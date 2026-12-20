@@ -141,6 +141,8 @@ public enum WorkoutProgression {
         switch variant {
         case .speedLite:
             steps = WorkoutCatalog.speedLite
+        case .flyingLite:
+            steps = WorkoutCatalog.flyingLite
         case .maintenance where workout.id == .nordic:
             steps = WorkoutCatalog.nordicMaintenance
         default:

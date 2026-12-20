@@ -48,9 +48,10 @@ extension PlanningStrings {
 
         warmUpModeTraining: { "Trénink · \($0) min" },
         warmUpModeMatch: { "Před zápasem · \($0) min" },
+        warmUpModeSplit: { "Před tréninkem, rozdělená · \($0) min" },
         warmUpModeAfter: { "Po tréninku · \($0) min" },
         warmUpFooter: "FIFA 11+ je fotbalová rozcvička s nejlepšími důkazy ze studií u amatérských hráčů. Dvakrát týdně před tréninkem; před zápasem jen běžecké části. Jak cviky dělat, ukazuje příručka FIFA 11+.",
-        warmUpAfterNote: "Část 2 po tréninku, 10 minut, jednou týdně: jedna studie s dospělými amatéry ji přidala k obvyklé rozcvičce. Nepočítá se jako jedna ze dvou celých rozcviček.",
+        warmUpAfterNote: "Část 2 po tréninku, 10 minut. Když ji uděláš po částech 1 a 3 před stejným tréninkem, počítá se jako jedna ze dvou plných rozcviček; sama o sobě ne. Studie s poloprofesionály zjistila, že rozdělená verze fungovala stejně jako všechny tři části před tréninkem.",
         teamDidWarmUp: "Tým dnes dělal 11+",
         teamWarmUpCounted: "Týmová rozcvička je dnes započítaná",
         postTrainingThisWeek: { "Část 2 po tréninku tento týden: \($0)" },

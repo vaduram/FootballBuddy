@@ -224,6 +224,8 @@ public enum WorkoutFormat {
         case .loadHigh: return s.blockLoadHigh
         case .oneHardPerDay: return s.blockOneHardPerDay
         case .weeklyLimit(let done): return s.blockWeeklyLimit(done)
+        case .preparationOnly: return s.blockPreparationOnly
+        case .weeklyLimitElevenPlus(let done): return s.blockWeeklyLimitElevenPlus(done)
         case .dayLimit(let minutes): return L10n.mobility(language).blockDayLimit(minutes)
         case .newExercise: return s.blockNewExercise
         case .alreadyDone: return s.blockAlreadyDone
@@ -294,7 +296,7 @@ public enum WorkoutFormat {
         if workout.id == .bikeFourByFour { mainNotes.append(s.bikeHeartRate) }
 
         var anchorNotes: [String] = []
-        let usesVIFT = variant != .speedLite && main.contains { $0.anchors.contains { if case .vift = $0 { true } else { false } } }
+        let usesVIFT = !variant.isMatchMinus2Primer && main.contains { $0.anchors.contains { if case .vift = $0 { true } else { false } } }
         let oldTest = usesVIFT && anchors.viftKmh != nil && anchors.viftOld
         if usesVIFT {
             anchorNotes.append(anchors.viftKmh.map { s.viftBasis(FitnessStrings.kmh($0, language: language)) } ?? s.noVIFT)
@@ -313,6 +315,7 @@ public enum WorkoutFormat {
 
         var whyNotes = workout.populations.map(s.population)
         if variant == .speedLite { whyNotes.insert(s.speedLite, at: 0) }
+        if variant == .flyingLite { whyNotes.insert(s.flyingLite, at: 0) }
         if workout.workoutClass == .recovery && !workout.isBodyArea { whyNotes.append(s.recoveryOptional) }
         if workout.activity == .swimming { whyNotes.append(s.swimmingNote) }
 
@@ -365,7 +368,7 @@ public enum WorkoutFormat {
             coolDown: lines(workout.coolDown, anchors: anchors, language: language), coolDownNote: s.coolDownNote,
             anchorNotes: anchorNotes, suggestsFitnessTest: usesVIFT && (anchors.viftKmh == nil || oldTest),
             feel: text.feel, why: text.why, whyNotes: whyNotes, source: s.source(workout.sources),
-            evidence: s.evidence(variant == .speedLite ? .d : workout.evidence), level: level, levelNote: levelNote,
+            evidence: s.evidence(variant.isMatchMinus2Primer ? .d : workout.evidence), level: level, levelNote: levelNote,
             today: today, safety: s.safetyNote)
     }
 }

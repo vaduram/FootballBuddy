@@ -196,11 +196,12 @@ extension WorkoutStrings {
         deloadWeek: "Lighter week (every fourth): about a third less volume, same intensity.",
         maintenance: "Maintenance: 2 × 5 once a week keeps the strength.",
         speedLite: "Two days before a match, only a short version: a few flat accelerations with full rest. This timing is the app's choice, not tested in studies (inferred).",
+        flyingLite: "Two days before a match, only a short version: 2 or 3 flying runs, a 20 m build-up and then 10 to 20 m flat out, with full rest. Some elite clubs include a short top-speed run this close to a match; the app offers it as a choice next to the accelerations, not as protection. This timing is the app's choice, not tested in studies (inferred).",
 
         timingAfterTeam: "After team training.",
-        timingAfterTeamOrApart: "After team training, or at least 6 hours apart.",
+        timingAfterTeamOrApart: "After team training, or at least 3 hours apart (6 hours is better).",
         timingAfterTeamWithoutSprints: "After team training, and only if it had no sprints.",
-        noteConsiderBike: "You did leg strength in the last 24 hours: the bike version gets in the way of strength less.",
+        noteConsiderBike: "You did leg strength in the last 24 hours: the bike version spares your legs. Running suits football fitness better, so the bike is the substitute.",
         noteFirstSessions: "New exercise: the first two sessions stay at level 1.",
         noteKeepUpWeek: "Your plan this week has no intervals or sprints because you chose to keep up with your competition. You can still do this one.",
         minutesToday: { "Today \($0) min." },
@@ -230,6 +231,8 @@ extension WorkoutStrings {
         blockLoadHigh: "This week is well above your usual load: no extra hard session.",
         blockOneHardPerDay: "Three days before the match, one hard extra a day is enough.",
         blockWeeklyLimit: { "Done \($0) \(simplePlural($0, "time", "times")) this week: that's enough for now." },
+        blockPreparationOnly: "Only in a preparation plan: these all-out runs are hard on the back of the thigh.",
+        blockWeeklyLimitElevenPlus: { "Done \($0) \(simplePlural($0, "time", "times")) this week, counting the Nordic in the FIFA 11+: that's enough for now." },
         blockNewExercise: "New exercise: the first two sessions need 4 days before a match.",
         blockAlreadyDone: "Already done today.",
         blockPlanComeback: "Your plan this week has no intervals or sprints: you are coming back step by step.",
@@ -279,6 +282,10 @@ private let englishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Repeated sprints", "Sprinting again after short breaks.",
         "All-out every rep, effort 9 by the end of a set. Stop the set if you slow down a lot.",
         "Programmes of short sprints with short rests improved repeated-sprint ability and intermittent running. In other weeks, mix in single sprints and intervals.")
+    case .sprintEndurance: WorkoutText(
+        "20-s all-out runs", "Sprint endurance: repeating all-out runs with long rests.",
+        "All-out, effort 10, with 2 minutes' rest. Only without any soreness at the back of the thigh. Stop the session if a run feels slower or the back of the thigh tightens.",
+        "In a small trial with 13 young professionals, 6 to 8 all-out runs of 20 s with 2 minutes' rest improved repeated sprints and intermittent running more than the same runs with 40 s rest. A second small trial, with 30-s runs in university players, improved both as well. Hard on the hamstrings, so it sits in the preparation period only. The trials ran two or three sessions a week; once a week is the app's choice (inferred).")
     case .sprintIntervals: WorkoutText(
         "30-s uphill intervals", "A hard aerobic and anaerobic session in little time.",
         "Near-maximal, effort 9–10, with a long walk between. Hard on the back of the thigh: the bike version is gentler.",
@@ -399,6 +406,7 @@ private let englishExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Flat acceleration sprint"
     case .repeatedSprint: "All-out sprint, starting every 20–25 s"
     case .uphillRun: "Near-maximal uphill run"
+    case .allOutRun: "All-out run, 20 s"
     case .smallSidedGame: "Small-sided game, 3 v 3 to 5 v 5"
     case .strides: "Strides"
     case .squat: "Half or back squat, or trap-bar deadlift"

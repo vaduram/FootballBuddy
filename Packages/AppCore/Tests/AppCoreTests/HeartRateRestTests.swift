@@ -38,13 +38,13 @@ struct HeartRateRestTests {
         #expect(heartRests(.bikeSprints).allSatisfy { $0 == (240, 240, 360) })
     }
 
-    @Test func seriesRestsMayBeShorterButTheShortRestsStayOnTheClock() {
+    @Test func seriesRestsAreNeverShorterThanPlannedAndTheShortRestsStayOnTheClock() {
         // 15/15: only the 3-min walk between the series; the 15-s rests are the training.
         let fifteen = plan(.fifteenFifteen).blocks(restUntil: 125)
         let rests = fifteen.filter { $0.kind == .rest && $0.part == .main }
         #expect(rests.filter { $0.heartRateRest != nil }.count == 1)
         #expect(rests.filter { $0.heartRateRest == nil }.allSatisfy { $0.seconds == 15 })
-        #expect(heartRests(.fifteenFifteen).first.map { $0 == (180, 90, 270) } ?? false)
+        #expect(heartRests(.fifteenFifteen).first.map { $0 == (180, 180, 270) } ?? false)
         #expect(heartRests(.thirtyThirty).count == 1)
         // The repeated-sprint set keeps its 20-s rests; only the walk between sets may wait for the heart rate.
         #expect(heartRests(.repeatedSprints).count == 1)
@@ -88,7 +88,7 @@ struct HeartRateRestTests {
     }
 
     @Test func aSprintRestIsNeverShortenedButALateHeartRateExtendsIt() {
-        let rest = GuidedPlan.heartRateRest(planned: 150, allOut: true, targetBpm: 125)
+        let rest = GuidedPlan.heartRateRest(planned: 150, targetBpm: 125)
         // Down to 120 after a minute: the rep still starts at 2:30, the countdown 5 s before.
         let early = decide(rest) { $0 < 60 ? 140 : 120 }
         #expect((early?.end ?? 0) == 150)
@@ -101,24 +101,24 @@ struct HeartRateRestTests {
     }
 
     @Test func aSeriesRestEndsOnTheHeartRateWithinItsLimits() {
-        let rest = GuidedPlan.heartRateRest(planned: 180, allOut: false, targetBpm: 125)
-        #expect(rest.minSeconds == 90)
+        let rest = GuidedPlan.heartRateRest(planned: 180, targetBpm: 125)
+        #expect(rest.minSeconds == 180)
         #expect(rest.maxSeconds == 270)
-        // Down at 1:40, held 5 s: go 5 s later.
+        // Down at 1:40, held 5 s: the rest still lasts the planned 3 min.
         let down = decide(rest) { $0 < 100 ? 150 : 118 }
-        #expect((down?.end ?? 0) == 110)
-        #expect((down?.at ?? 0) == 105)
-        // Down already at 0:30: not before the shortest rest.
-        let early = decide(rest) { $0 < 30 ? 150 : 110 }
-        #expect((early?.end ?? 0) == 90)
+        #expect((down?.end ?? 0) == 180)
+        #expect((down?.at ?? 0) == 175)
+        // Down only at 3:20: the rep starts 5 s after it has stayed there 5 s.
+        let late = decide(rest) { $0 < 200 ? 150 : 118 }
+        #expect((late?.end ?? 0) == 210)
         // Martin's 110 bpm: reachable as a target.
-        let strict = GuidedPlan.heartRateRest(planned: 180, allOut: false, targetBpm: 110)
-        let strictEnd = decide(strict) { $0 < 150 ? 130 : 109 }
-        #expect((strictEnd?.end ?? 0) == 160)
+        let strict = GuidedPlan.heartRateRest(planned: 180, targetBpm: 110)
+        let strictEnd = decide(strict) { $0 < 220 ? 130 : 109 }
+        #expect((strictEnd?.end ?? 0) == 230)
     }
 
     @Test func aSingleLowReadingOrNoHeartRateDoesNotStartTheRep() {
-        let rest = GuidedPlan.heartRateRest(planned: 180, allOut: false, targetBpm: 125)
+        let rest = GuidedPlan.heartRateRest(planned: 180, targetBpm: 125)
         // One reading of 1 s below the target among high ones.
         #expect(decide(rest) { $0 >= 100 && $0 < 101 ? 120 : 140 } == nil)
         // No heart rate at all: the planned rest, as without the option.
@@ -127,11 +127,11 @@ struct HeartRateRestTests {
         #expect((blind?.at ?? 0) == 175)
         // The rest decides once.
         var monitor = HeartRateRestMonitor()
-        let first = monitor.check(110, rest: rest, elapsedInBlock: 90)
-        let second = monitor.check(110, rest: rest, elapsedInBlock: 95)
-        let third = monitor.check(110, rest: rest, elapsedInBlock: 96)
+        let first = monitor.check(110, rest: rest, elapsedInBlock: 170)
+        let second = monitor.check(110, rest: rest, elapsedInBlock: 175)
+        let third = monitor.check(110, rest: rest, elapsedInBlock: 176)
         #expect(first == nil)
-        #expect((second ?? 0) == 100)
+        #expect((second ?? 0) == 180)
         #expect(third == nil)
         monitor.reset()
         let fresh = monitor.check(110, rest: rest, elapsedInBlock: 0)
@@ -140,7 +140,7 @@ struct HeartRateRestTests {
 
     @Test func aHeartRateLostAfterThePlannedRestStillGetsTheCountdown() {
         // A sprint rest (planned 2:30, longest 3:45), the heart rate above the target until it is lost at 3:20.
-        let rest = GuidedPlan.heartRateRest(planned: 150, allOut: true, targetBpm: 125)
+        let rest = GuidedPlan.heartRateRest(planned: 150, targetBpm: 125)
         let bpm = { (t: Double) -> Double? in t < 200 ? 140 : nil }
         let lost = decide(rest, bpm: bpm)
         #expect((lost?.at ?? 0) == 200)

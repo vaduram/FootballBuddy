@@ -5,7 +5,9 @@ import Foundation
 // - all-out work (sprints counted in metres, max intent, effort 10): the planned rest is the shortest, so the heart
 //   rate can only lengthen it. Sprint power comes back with phosphocreatine, which takes minutes (Bogdanis 1995:
 //   65 % after 1.5 min, 86 % after 6 min after a 30-s sprint), while a 5-s sprint hardly lifts the heart rate;
-// - the rest between series of intervals (15/15, 30/30): at least half the planned rest;
+// - the rest between series of intervals (15/15, 30/30): never below the planned rest either (research notes 10 and
+//   28, decision C12 of 19 Dec 2026: the NSCA table has a fixed 3 min between series), so the heart rate can only
+//   lengthen it;
 // - never the short rests that are the stimulus (15/15, 30/30, the repeated-sprint set, the 1:1 minutes), the active
 //   jog of the 4×4 or the small-sided game, strength, mobility or circuits, and never a fitness test.
 
@@ -51,10 +53,10 @@ extension GuidedPlan {
     /// At least one rest of this plan can end on the heart rate.
     public var takesHeartRateRest: Bool { blocks.contains { allowsHeartRateRest($0) } }
 
-    /// The shortest and longest rest around a planned one (D): all-out work never below the plan, the series rests not
-    /// below half of it (at least 1 min); the longest is the plan plus half of it (at least 1 min), on a 15-s step.
-    public static func heartRateRest(planned: Int, allOut: Bool, targetBpm: Int) -> HeartRateRest {
-        let shortest = allOut ? planned : max(heartRateRestMinimumSeconds, Int((Double(planned) / 2 / 5).rounded()) * 5)
+    /// The shortest and longest rest around a planned one (D): never below the plan; the longest is the plan plus half
+    /// of it (at least 1 min), on a 15-s step.
+    public static func heartRateRest(planned: Int, targetBpm: Int) -> HeartRateRest {
+        let shortest = planned
         let longest = Int((Double(planned + max(60, planned / 2)) / 15).rounded(.up)) * 15
         return HeartRateRest(targetBpm: targetBpm, minSeconds: shortest, maxSeconds: max(longest, shortest), plannedSeconds: planned)
     }
@@ -66,7 +68,7 @@ extension GuidedPlan {
         guard let targetBpm else { return timeline }
         return timeline.map { block in
             guard allowsHeartRateRest(block), let planned = block.seconds else { return block }
-            let rest = Self.heartRateRest(planned: planned, allOut: Self.isAllOut(steps[block.step]), targetBpm: targetBpm)
+            let rest = Self.heartRateRest(planned: planned, targetBpm: targetBpm)
             var copy = block
             copy.heartRateRest = rest
             copy.seconds = rest.maxSeconds

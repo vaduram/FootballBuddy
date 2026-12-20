@@ -120,7 +120,7 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 | Content | Class | Category (weekly cap) | Template | Before / after match | Team day | Effort target (D) |
 |---|---|---|---|---|---|---|
 | Squat, hinge, single leg, Nordic, jumps or full body as strength/power; jumps the majority | hard | plyometrics | S3 | MD-3 / MD+3 | after team | 5–7 |
-| … otherwise | hard | lower strength | S1 | MD-3 / MD+3 | after team or ≥ 6 h | 7–8 |
+| … otherwise | hard | lower strength | S1 | MD-3 / MD+3 | after team or ≥ 3 h (6 h better) | 7–8 |
 | Leg isometrics only | low leg: light legs (decision 2, decided 4 Dec 2026) | body area | B2 | MD-2 / MD+2 | yes | 5–7 |
 | Calves, groin, leg extension only | low leg | body area | B2 | MD-2 / MD+2 | yes | 4–6 |
 | Chest, back, shoulders | low leg | upper body | S8 | MD-2 / MD+1 | yes | 6–7 |
@@ -170,3 +170,9 @@ Demo screens (CI screenshots): `gym`, `gymswap`, `gymsession`, `gymsummary`, `gy
 - Leg isometrics are light legs (decision 2, 4 Dec 2026); a set that mixes them with other leg work stays hard. Sets logged before keep the class they were logged with.
 - Not built: the watch (phase 2), rep counting, animations, arms, combining upper-body parts into one set, the player's own gym (dumbbells, plates), a deload rule for custom sets (the library's 4th-week deload is not applied to them), a beginner flag, lb.
 - Checked only by tests and simulator screenshots; never used in a real gym.
+
+## Dec 2026 additions (package B6)
+
+- **Jump first:** `GymGenerator.generate(..., jumpFirst:)` puts one jump (CMJ, squat jump or box jump) before the main lift of a leg-strength set; `AppModel.gymPlan` passes it while `StrengthBlock` is active. Slot `-1`, so the slot numbers of the rest are unchanged. Hypertrophy, isometric and other parts are untouched.
+- **Gap to conditioning:** 3 h hard minimum in the text, 6 h recommended; no hour check in code.
+- **Nordic limit:** a gym set with Nordic counts against the same weekly limit as the card and the 11+ (`planner.elevenPlusDays`).

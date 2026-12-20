@@ -100,7 +100,7 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 *E. 30-15 IFT (VIFT)*
 
 - VIFT is the maximal capacity measure. Show it as the headline "aerobic/intermittent capacity" number and as an input to personal speed zones (§2.3).
-- The smallest observable change is one stage (0.5 km/h). I found **no verified amateur typical error for VIFT**, so wording should be factual ("+1 stage, 0.5 km/h faster than in September"), not a fitness verdict.
+- The smallest observable change is one stage (0.5 km/h). I found **no verified amateur typical error for VIFT**, so wording should be factual ("+1 stage, 0.5 km/h faster than in September"), not a fitness verdict. Dec 2026 (research row 8): the change is read in stages against the pro and semi-pro values (Buchheit 2021: typical error 0.5 km/h, 1 to 1.5 km/h meaningful for one player; Thomas 2016: 1 km/h in semi-pros): 1 stage is within the typical error, 2 stages (1 km/h) a probable change, 3 or more (1.5 km/h) a clear one (`IFTGrade`; the step names are ours). The first IFT test is a trial run: the change against it is not judged, grading starts with the third test.
 - The protocol's reference is the official audio [project docs, `FITNESS_TESTS.md`].
 
 **Minimum data before showing**

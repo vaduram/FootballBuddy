@@ -20,7 +20,7 @@ Co jsem v repu četl: `docs/research/algorithms/WORKOUTS.md` (pravidla, karty S1
 
 1. **Co má fotbalista v posilovně dělat.** Nejvíc dokladů má těžká síla dolních končetin s malým počtem opakování, skoky, Nordic (zadní stehno) a kodaňský cvik (třísla) [G1, G7, G8, G9, G20]. Horní polovina a střed těla jsou pro zdraví a pocit v soubojích. Přímý vliv na fotbalový výkon nemají doložený [G15, G16]. *Jistota: střední až vysoká.*
 2. **Dávka.** V sezóně stačí jeden silový trénink nohou týdně, pokud zůstane vysoká zátěž (váha) [G2, G3]. Mimo sezónu a v pauze dva až tři. Amatérská RCT: 2 × 30 min týdně po 7 týdnů v sezóně zvedlo 1RM a výskok o 11–18 %, sprint ne [G20].
-3. **Kdy vůči zápasu.** Těžké nohy a skoky nejdřív MD-3 a MD+3, po týmovém tréninku nebo s odstupem ≥ 6 h (stávající pravidla aplikace). Horní polovina, paže a střed i MD-2. Na MD-1 nic. Nízký objem izometrie nohou na MD-2 je otevřená otázka pro tebe (§1.3).
+3. **Kdy vůči zápasu.** Těžké nohy a skoky nejdřív MD-3 a MD+3, po týmovém tréninku nebo s odstupem ≥ 3 h, lépe 6 h (rozhodnutí P56, prosinec 2026; text bez kontroly hodin). Horní polovina, paže a střed i MD-2. Na MD-1 nic. Nízký objem izometrie nohou na MD-2 je otevřená otázka pro tebe (§1.3).
 4. **Katalog.** Navrhuji 97 cviků (§2.5). Každý má partii, pohybový vzor, vícekloubový/izolovaný, vybavení, varianty, obtížnost, zatěžované oblasti a to, zda ho hodinky spočítají. **Náhrada** se hledá nejdřív ve stejném vzoru (výpad → bulharský dřep, výstup na stupínek, dřep ve výpadu), pak na stejnou partii jiným vzorem.
 5. **Váhy.** Bez testu maxima. První trénink začne lehce a po každé sérii řekneš *lehké / akorát / těžké*. Aplikace z toho odhadne maximum (Epley) a navrhne další sérii. Když váhu změníš (50 → 70 kg), aplikace ji vezme jako nový základ. Další trénink z toho vychází. Kroky zvyšování podle ACSM: o 2–10 %, když dvakrát po sobě zvládneš o 1–2 opakování víc [G22].
 6. **Hodnocení „lehké/akorát/těžké“ je hrubé, ale funguje.** Odhad zbývajících opakování (RIR) se v průměru plete asi o 1 opakování, lidé spíš podceňují, kolik ještě zvládnou [G27]. Autoregulace podle RIR dává stejnou nebo o něco lepší sílu než pevná procenta [G26, G28, G29].
@@ -75,13 +75,13 @@ Dnešní pravidla (`WorkoutRules`, WORKOUTS.md §4.1) platí dál. Pro nové typ
 
 | Typ setu | Třída v aplikaci | Nejdřív před zápasem | Nejdřív po zápasu | V den týmového tréninku | Podklad |
 |---|---|---|---|---|---|
-| Nohy silově (dřep, tah, jednonohé, Nordic build-up) | `hardNeuromuscular`, `lowerStrength` | MD-3 | MD+3 | po tréninku nebo ≥ 6 h odstup | stávající pravidlo; Silva 2018 [G12]; Robineau 2016 [G14] (převzato) |
+| Nohy silově (dřep, tah, jednonohé, Nordic build-up) | `hardNeuromuscular`, `lowerStrength` | MD-3 | MD+3 | po tréninku nebo ≥ 3 h odstup (lépe 6 h) | stávající pravidlo; Silva 2018 [G12]; Robineau 2016 [G14] (převzato) |
 | Nohy dynamicky (skoky, švihy, výskoky se zátěží) | `hardNeuromuscular`, `plyometrics` | MD-3 | MD+3 | po tréninku, před silou | stávající S3 |
 | Nohy izometricky, nízký objem (≤ 4 cviky, výdrže) | **rozhodnuto 4. 12. 2026 (G2):** `lowLeg` jako lehké nohy (B2) | MD-2 | MD+2 | ano | Lum & Barbosa: méně únavy [G23]; konkrétní hranice D |
 | Horní polovina (prsa, záda, ramena) | `lowLeg`, `upperBody` | MD-2 | MD+1 (lehce) | ano | stávající S8 |
 | Paže, izolované cviky | `lowLeg`, `upperBody` | MD-2 | MD+1 | ano | D |
 | Střed těla | `lowLeg`, `core` | MD-2 (MD-1 jen v rámci mobility) | MD+1 | ano | stávající C1/C2 |
-| Celé tělo s nohama | podle nohou: `hardNeuromuscular` | MD-3 | MD+3 | po tréninku nebo ≥ 6 h | D |
+| Celé tělo s nohama | podle nohou: `hardNeuromuscular` | MD-3 | MD+3 | po tréninku nebo ≥ 3 h (lépe 6 h) | D |
 
 ### 1.4 Interference s během
 
@@ -801,3 +801,8 @@ Značka v hranatých závorkách říká, co jsem četl. „Převzato“ = z WOR
 
 **Z repa**
 - `docs/research/algorithms/WORKOUTS.md` (pravidla, karty, §5, §6 formulace), `PLANNING.md` (R5, MD), `SPORTS_SCIENCE.md`, `SENSORS_AND_SAMPLING.md`, `docs/PAIN_LOG.md`.
+
+## Dodatek, prosinec 2026 (balíček B6)
+
+- Blok síly: 2 lekce týdně 6 týdnů pro hráče bez silového základu, pak údržba 1× týdně (naše volba: 6 týdnů, základ = lekce za posledních 8 týdnů). Skok jde v sadě na nohy první. Viz algorithms/WORKOUTS.md a GYM_IMPLEMENTED.md.
+- Odstup od kondičního tréninku: tvrdé minimum 3 h, 6 h doporučení (text).

@@ -50,6 +50,14 @@ public struct PlanLibraryWeek: Sendable, Hashable {
 }
 
 extension PlanSnapshot {
+    /// The weeks of a pre-season plan that is not finished, for the library's preparation-only workout (R11).
+    public func preparationWeeks(calendar: Calendar) -> [DateInterval] {
+        guard plan.kind == .preseason, !isFinished else { return [] }
+        return weeks.compactMap { week in
+            calendar.date(byAdding: .day, value: 7, to: week.start).map { DateInterval(start: week.start, end: $0) }
+        }
+    }
+
     /// G16: the plan's weeks in which the library blocks what the week plan does not have: a comeback's ease-in and rebuild
     /// weeks (no intervals) and a season break's rest weeks (nothing hard). Past and coming weeks are included, so "the
     /// nearest day it fits" crosses into the next week correctly; a finished plan has none.

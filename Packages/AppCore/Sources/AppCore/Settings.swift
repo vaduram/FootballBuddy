@@ -148,8 +148,11 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var hardDaysOutside: [Date] = []
     /// Days the team led the FIFA 11+ warm-up (start of day); each one is also a completion in `warmUps`.
     public var teamWarmUpDays: [Date] = []
-    /// FIFA 11+ part 2 after training (10 min), counted apart from the full sessions.
+    /// FIFA 11+ part 2 after training (10 min); a full session only together with parts 1 and 3 before that training.
     public var postTrainingWarmUps: [Date] = []
+    /// FIFA 11+ parts 1 and 3 before training, the first half of a split session; with part 2 after it the same day
+    /// it is one full session (`FIFA11Plus.splitSessionDone`).
+    public var splitWarmUpParts: [Date] = []
     /// The part 2 level the player chose, and since when (for the next-level offer).
     public var warmUpLevel = 1
     public var warmUpLevelSince: Date?
@@ -236,6 +239,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         hardDaysOutside = (try? c.decodeIfPresent([Date].self, forKey: .hardDaysOutside)) ?? d.hardDaysOutside
         teamWarmUpDays = (try? c.decodeIfPresent([Date].self, forKey: .teamWarmUpDays)) ?? d.teamWarmUpDays
         postTrainingWarmUps = (try? c.decodeIfPresent([Date].self, forKey: .postTrainingWarmUps)) ?? d.postTrainingWarmUps
+        splitWarmUpParts = (try? c.decodeIfPresent([Date].self, forKey: .splitWarmUpParts)) ?? d.splitWarmUpParts
         warmUpLevel = min(3, max(1, (try? c.decodeIfPresent(Int.self, forKey: .warmUpLevel)) ?? d.warmUpLevel))
         warmUpLevelSince = try? c.decodeIfPresent(Date.self, forKey: .warmUpLevelSince)
         weeklyReviewReminder = (try? c.decodeIfPresent(Bool.self, forKey: .weeklyReviewReminder)) ?? d.weeklyReviewReminder

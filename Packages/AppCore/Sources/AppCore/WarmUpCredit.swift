@@ -3,8 +3,9 @@ import Foundation
 // FIFA 11+ around the team's week (docs/research/algorithms/PLANNING.md R12). The dose stays two full
 // sessions a week (Steib 2017, youth; Silvers-Granelli 2015, college men; teams managed 1.3 a week in
 // Soligard 2010). A warm-up the team leads counts. A 10-minute part 2 after training follows the one
-// adult male amateur trial that added it (Al Attar 2017); it is counted on its own, never as a full
-// session, and neither is a pre-match warm-up (parts 1 and 3 only).
+// adult male amateur trial that added it (Al Attar 2017). Split over one training day, parts 1 and 3 before
+// and part 2 after count as one full session (Whalan 2019, 25 semi-professional clubs: 11.8 against 12.3 injuries
+// per 1000 h, more doses; decision C15, Dec 2026); part 2 alone and a pre-match warm-up never count as full.
 
 /// Which version of the warm-up the player does.
 public enum WarmUpMode: String, Sendable, CaseIterable {
@@ -12,6 +13,8 @@ public enum WarmUpMode: String, Sendable, CaseIterable {
     case training
     /// Parts 1 and 3 before a match.
     case beforeMatch
+    /// Parts 1 and 3 before training, the first half of a split session (part 2 follows after training).
+    case beforeTrainingSplit
     /// Part 2 after training (10 min).
     case afterTraining
 }
@@ -31,7 +34,7 @@ extension FIFA11Plus {
         let all = exercises(in: language)
         switch mode {
         case .training: return all
-        case .beforeMatch: return all.filter { $0.part != 2 }
+        case .beforeMatch, .beforeTrainingSplit: return all.filter { $0.part != 2 }
         case .afterTraining: return all.filter { $0.part == 2 }
         }
     }
@@ -40,13 +43,18 @@ extension FIFA11Plus {
         let all = parts(in: language)
         switch mode {
         case .training: return all
-        case .beforeMatch: return all.filter { $0.id != 2 }
+        case .beforeMatch, .beforeTrainingSplit: return all.filter { $0.id != 2 }
         case .afterTraining: return all.filter { $0.id == 2 }.map { WarmUpPart(id: $0.id, title: $0.title, minutes: postTrainingMinutes) }
         }
     }
 
     public static func minutes(mode: WarmUpMode) -> Int {
         parts(mode: mode, in: .en).reduce(0) { $0 + $1.minutes }
+    }
+
+    /// Both halves of a split session were logged on `day`: parts 1 and 3 before training and part 2 after it.
+    public static func splitSessionDone(before: [Date], after: [Date], on day: Date, calendar: Calendar = Trends.weekCalendar()) -> Bool {
+        before.contains { calendar.isDate($0, inSameDayAs: day) } && after.contains { calendar.isDate($0, inSameDayAs: day) }
     }
 
     /// Weekdays (1 = Sunday) whose team training led the warm-up on at least 3 of its last 4 occasions

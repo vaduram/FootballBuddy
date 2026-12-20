@@ -85,6 +85,7 @@ public struct PlanningStrings: Sendable {
     // FIFA 11+ (R12)
     public let warmUpModeTraining: @Sendable (Int) -> String
     public let warmUpModeMatch: @Sendable (Int) -> String
+    public let warmUpModeSplit: @Sendable (Int) -> String
     public let warmUpModeAfter: @Sendable (Int) -> String
     public let warmUpFooter: String
     public let warmUpAfterNote: String
