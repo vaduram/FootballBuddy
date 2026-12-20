@@ -3,6 +3,8 @@ public struct SessionReport: Sendable, Hashable {
     public var duration: Double
     public var movement: MovementSummary
     public var heartRate: HeartRateSummary?
+    /// When the player ran at `fastRunningKmh` or faster (`HeartRateAnalyzer.fastRunning`); empty without that speed.
+    public var fastRunning: [ClosedRange<Double>]
 
     /// With `intervals`, only what was recorded inside them counts, so half-time, pauses and a break
     /// split off afterwards add neither distance nor minutes.
@@ -14,7 +16,8 @@ public struct SessionReport: Sendable, Hashable {
         filter: TrackFilter = TrackFilter(),
         speedZones: ZoneScale = .footballSpeedKmh,
         sprintRule: SprintRule = SprintRule(),
-        speedChangeRule: SpeedChangeRule = SpeedChangeRule()
+        speedChangeRule: SpeedChangeRule = SpeedChangeRule(),
+        fastRunningKmh: Double? = nil
     ) {
         let played = intervals.isEmpty ? heartRates : heartRates.filter { sample in intervals.contains { $0.contains(sample.time) } }
         if intervals.isEmpty {
@@ -23,13 +26,11 @@ public struct SessionReport: Sendable, Hashable {
         } else {
             duration = intervals.reduce(0) { $0 + $1.duration }
         }
-        movement = MovementAnalyzer.summarize(
-            MovementAnalyzer.segments(locations, within: intervals, filter: filter),
-            zones: speedZones,
-            sprint: sprintRule,
-            speedChange: speedChangeRule
-        )
-        heartRate = HeartRateAnalyzer.summarize(played, zones: .heartRate(maxHeartRate: maxHeartRate), intervals: intervals)
+        let segments = MovementAnalyzer.segments(locations, within: intervals, filter: filter)
+        movement = MovementAnalyzer.summarize(segments, zones: speedZones, sprint: sprintRule, speedChange: speedChangeRule)
+        fastRunning = fastRunningKmh.map { HeartRateAnalyzer.fastRunning(segments, aboveKmh: $0) } ?? []
+        heartRate = HeartRateAnalyzer.summarize(played, zones: .heartRate(maxHeartRate: maxHeartRate), intervals: intervals,
+                                                fastRunning: fastRunning)
     }
 
     /// Share of the active time covered by usable GPS fixes, 0–1 (decision O8): `movement.trackedSeconds` is the time

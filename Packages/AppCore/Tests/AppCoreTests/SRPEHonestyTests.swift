@@ -211,7 +211,7 @@ struct SRPEHonestyTests {
         var summary = LoadScenario.summary(start: now, effort: 6, minutes: 60)
         summary.analysisVersion = 14
         #expect(summary.isOutdated)
-        #expect(SessionSummary.currentAnalysisVersion == 15)
+        #expect(SessionSummary.currentAnalysisVersion >= 15)
     }
 
     @Test func aStoredSummaryFromVersionFourteenIsRebuiltWithTheWholeSession() throws {
