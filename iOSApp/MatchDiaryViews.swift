@@ -6,7 +6,7 @@ struct DiaryEntryTarget: Identifiable, Hashable {
     let id: UUID
 }
 
-/// The few taps after a match: result, minutes, position, goals, assists, own rating and a note.
+/// The few taps after a match: result, format and type, minutes, position, goals, assists, own rating, how much the player enjoyed it and a note.
 /// Opponent, result and minutes start from the fixture list and the recording.
 struct MatchDiarySheet: View {
     let id: UUID
@@ -59,6 +59,8 @@ struct MatchDiarySheet: View {
         let diary = Binding(get: { details.wrappedValue.diary ?? MatchDiary() }, set: { details.wrappedValue.diary = $0 })
         let recordedMinutes = Int((summary.activeSeconds / 60).rounded())
         let rating = diary.wrappedValue.rating
+        let playForFun = model.settings.playForFun
+        let strings = MatchRecordStrings.current
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text(Fmt.day(summary.startDate)).font(.footnote).foregroundStyle(Theme.secondary)
@@ -82,6 +84,10 @@ struct MatchDiarySheet: View {
                     if let fixtureScore, let now = details.wrappedValue.enteredScore, fixtureScore == [now.goalsFor, now.goalsAgainst] {
                         Text("Opponent and result from the fixture list.").font(.footnote).foregroundStyle(Theme.secondary)
                     }
+                }
+
+                Card {
+                    MatchSetupFields(diary: diary)
                 }
 
                 Card {
@@ -115,32 +121,40 @@ struct MatchDiarySheet: View {
                     }
                 }
 
-                Card {
-                    TrailingRow {
-                        Text("Your rating").font(.headline)
-                    } trailing: {
-                        Text(rating.map { "\($0) / 10" } ?? String(localized: "Not set"))
-                            .font(.subheadline).foregroundStyle(Theme.secondary)
-                    }
-                    Text("How you played, not how the team did.").font(.footnote).foregroundStyle(Theme.secondary)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 5 : 10),
-                              spacing: 4) {
-                        ForEach(1...10, id: \.self) { value in
-                            Button {
-                                diary.wrappedValue.rating = value
-                            } label: {
-                                Text("\(value)")
-                                    .font(.subheadline.bold())
-                                    .frame(maxWidth: .infinity, minHeight: 40)
-                                    .background(value == rating ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
-                                    .foregroundStyle(value == rating ? Theme.onAccent : Theme.text)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Rating \(value) of 10")
-                            .accessibilityAddTraits(value == rating ? .isSelected : [])
+                if playForFun {
+                    Text(verbatim: strings.funOnNote).font(.footnote).foregroundStyle(Theme.secondary)
+                } else {
+                    Card {
+                        TrailingRow {
+                            Text("Your rating").font(.headline)
+                        } trailing: {
+                            Text(rating.map { "\($0) / 10" } ?? String(localized: "Not set"))
+                                .font(.subheadline).foregroundStyle(Theme.secondary)
                         }
+                        Text("How you played, not how the team did.").font(.footnote).foregroundStyle(Theme.secondary)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 5 : 10),
+                                  spacing: 4) {
+                            ForEach(1...10, id: \.self) { value in
+                                Button {
+                                    diary.wrappedValue.rating = value
+                                } label: {
+                                    Text("\(value)")
+                                        .font(.subheadline.bold())
+                                        .frame(maxWidth: .infinity, minHeight: 40)
+                                        .background(value == rating ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                                        .foregroundStyle(value == rating ? Theme.onAccent : Theme.text)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Rating \(value) of 10")
+                                .accessibilityAddTraits(value == rating ? .isSelected : [])
+                            }
+                        }
+                        Text(verbatim: strings.ratingAnchors).font(.footnote).foregroundStyle(Theme.secondary)
+                        Text(verbatim: strings.ratingLater).font(.footnote).foregroundStyle(Theme.secondary)
                     }
                 }
+
+                EnjoymentCard(diary: diary)
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Note").font(.subheadline.weight(.semibold))
@@ -168,13 +182,13 @@ struct MatchDiaryCard: View {
             model.diaryEntry = DiaryEntryTarget(id: id)
         } label: {
             Card {
-                if let diary = details.diary, diary.rating != nil {
+                if let diary = details.diary, diary.rating != nil || model.settings.playForFun {
                     CardHeader(title: "Match diary", trailing: "Edit")
                     filled(diary)
                 } else {
                     CardHeader(title: "Match diary")
                     AdaptiveStack(spacing: 12) {
-                        Text("Add minutes, goals, assists and your own rating. Opponent and result come from the fixture list when it has them.")
+                        prompt
                             .font(.subheadline)
                             .foregroundStyle(Theme.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -189,6 +203,12 @@ struct MatchDiaryCard: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private var prompt: Text {
+        model.settings.playForFun
+            ? Text(verbatim: MatchRecordStrings.current.diaryPromptNoRating)
+            : Text("Add minutes, goals, assists and your own rating. Opponent and result come from the fixture list when it has them.")
     }
 
     private func filled(_ diary: MatchDiary) -> some View {
@@ -211,11 +231,14 @@ struct MatchDiaryCard: View {
                 value("Minutes", diary.minutesPlayed.map { "\($0)" } ?? "--")
                 value("Goals", "\(diary.goals)")
                 value("Assists", "\(diary.assists)")
-                value("Rating", diary.rating.map { "\($0)" } ?? "--")
+                if !model.settings.playForFun {
+                    value("Rating", diary.rating.map { "\($0)" } ?? "--")
+                }
             }
-            if let position = diary.position {
-                Text(position.title).font(.footnote).foregroundStyle(Theme.secondary)
-            }
+            let strings = MatchRecordStrings.current
+            let line = [diary.position?.title, strings.format(diary.effectiveFormat), strings.type(diary.effectiveType),
+                        diary.enjoyment.map { "\(strings.joyLabel) \($0) / 5" }].compactMap { $0 }.joined(separator: " · ")
+            Text(verbatim: line).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }
 

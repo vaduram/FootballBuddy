@@ -106,6 +106,16 @@ public struct SeasonSummary: Hashable, Sendable {
     /// Up to three, best rated first, then the most distance per minute.
     public var bestMatches: [SessionSummary]
     public var trend: SeasonTrend?
+    /// The format the per-90 numbers and the trend are averaged over: the most frequent one among the counted matches.
+    public var per90Format: MatchFormat? = nil
+    /// Counted matches of another format, left out of the per-90 numbers and the trend (`per90Format`).
+    public var otherFormatMatches: Int = 0
+
+    /// One line saying which format the per-90 numbers are from, when the season has more than one; `nil` otherwise.
+    public func formatNote(language: AppLanguage = .current) -> String? {
+        guard otherFormatMatches > 0, let per90Format else { return nil }
+        return MatchRecordStrings.strings(language).otherFormatsLeftOut(per90Format.title(in: language), otherFormatMatches)
+    }
 
     /// Plain-language caveats for small samples, in the current language.
     public func notes(_ strings: SeasonStrings = .current) -> [String] {
@@ -178,7 +188,9 @@ public enum SeasonCalculator {
         let inSeason = all.filter { season.contains($0.startDate) }
         let matches = inSeason.filter { $0.kind == .match }
         let matchMinutes = matches.reduce(0) { $0 + minutes(of: $1) }
-        let basisSessions = qualifyingMatches(matches)
+        let counted = qualifyingMatches(matches)
+        let format = FormatBasis.dominant(counted)
+        let basisSessions = format?.matches ?? []
         let exclusions = matches.compactMap { exclusion($0) }
 
         var wins = 0, draws = 0, losses = 0
@@ -191,6 +203,7 @@ public enum SeasonCalculator {
         var trend: SeasonTrend?
         let previousSeason = season.previous(startMonth: startMonth, calendar: calendar)
         let previousMatches = qualifyingMatches(all.filter { previousSeason.contains($0.startDate) })
+            .filter { format == nil || $0.matchFormat == format?.format }
         if let now = per90(basisSessions), let before = per90(previousMatches) {
             trend = makeTrend(.previousSeason, now: now, before: before)
         } else {
@@ -229,7 +242,9 @@ public enum SeasonCalculator {
             importedMatches: exclusions.filter { $0 == .imported }.count,
             wins: wins, draws: draws, losses: losses,
             bestMatches: Array(best.prefix(3)),
-            trend: trend
+            trend: trend,
+            per90Format: format?.format,
+            otherFormatMatches: format?.leftOut ?? 0
         )
     }
 

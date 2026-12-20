@@ -283,6 +283,8 @@ final class AppModel {
             settings.achievementLedger = DemoData.achievementLedger(now: now)
             if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
+            settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun"].contains(screen)
+            if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
             if screen == "pain" || screen == "painresult" || screen == "painmild" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
@@ -311,6 +313,11 @@ final class AppModel {
                         record.details.weather = nil
                         record.details.temperatureC = nil
                     }
+                    // The format screens: the match of five days ago was an indoor friendly, so the next one starts as one.
+                    if ["matchdiaryindoor", "summaryindoor"].contains(screen ?? ""), record.details.opponent == "TJ Slavoj Krásná" {
+                        record.details.diary?.format = .indoor
+                        record.details.diary?.type = .friendly
+                    }
                     // `summarygaps`: the watch held back the readings around the first fast efforts of the newest session.
                     if screen == "summarygaps", record.id == newest {
                         let fast = HeartRateAnalyzer.fastRunning(MovementAnalyzer.segments(record.locations, within: record.intervals),
@@ -324,6 +331,11 @@ final class AppModel {
                         settings.setHardDayOutside(record.startDate, true)
                     }
                     try? library.save(record, settings: settings, now: now)
+                }
+                if screen == "seasonmirror" {
+                    for record in DemoData.mirrorMatches(now: now) {
+                        try? library.save(record, settings: settings, now: now)
+                    }
                 }
                 self.settings = settings
                 if ["fitnesstest", "addtraining", "workout"].contains(screen) {
@@ -1505,7 +1517,7 @@ final class AppModel {
     /// Asks for the few taps a match still needs, right after it first synced.
     private func offerDiary(for id: UUID) {
         guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details,
-              MatchDiaryPrefill.needsEntry(details, kind: summary.kind) else { return }
+              MatchDiaryPrefill.needsEntry(details, kind: summary.kind, playForFun: settings.playForFun) else { return }
         // SwiftUI shows one sheet at a time: over the check-in, the HRV measurement or another sheet the
         // diary would not appear and would block the next offer. The summary's diary card stays.
         guard !isSheetShown else { return }
@@ -1523,7 +1535,8 @@ final class AppModel {
         guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details else { return nil }
         return MatchDiaryPrefill.prefill(details, activeSeconds: summary.activeSeconds,
                                          fixture: MatchDiaryPrefill.fixture(for: summary.startDate, in: fixtures),
-                                         position: settings.position)
+                                         position: settings.position,
+                                         setup: MatchDefaults.setup(before: summary.startDate, in: summaries))
     }
 
     /// Saves the diary sheet's fields onto the session as it is now, so a pitch found on the map
@@ -1625,7 +1638,7 @@ final class AppModel {
 
     /// The full recording as a file to share, e.g. for testers sending their sessions for analysis.
     func exportFile(_ id: UUID) -> URL? {
-        guard let record = try? library.store.record(id), let data = try? SessionCodec.encode(record.withoutReceiverData) else { return nil }
+        guard let record = try? library.store.record(id), let data = try? SessionCodec.encode(record.forSharing) else { return nil }
         let day = Calendar.current.isoDay(record.startDate)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(TemporaryExports.sessionPrefix)\(day)-\(record.kind.rawValue)-\(record.id.uuidString.prefix(8)).json")
@@ -2441,9 +2454,14 @@ final class AppModel {
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }
         case "details": if let latest { sessionsPath = [.summary(latest), .details(latest)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
-        case "season": tab = .trends; trendsPath = [.season]
+        case "season", "seasonmirror": tab = .trends; trendsPath = [.season]
+        case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }
+        case "summaryfun":
+            if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
+        case "settingsfun": tab = .settings; settingsScrollTarget = "playforfun"
+        case "settingshalf": tab = .settings; settingsScrollTarget = "halfbyformat"
         case "weekreview": tab = .trends; trendsPath = [.weekReview]
-        case "matchdiary":
+        case "matchdiary", "matchdiaryindoor", "matchdiaryfun":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]
                 diaryEntry = DiaryEntryTarget(id: match)

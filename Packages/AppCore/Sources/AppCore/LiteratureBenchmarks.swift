@@ -74,17 +74,31 @@ public enum LiteratureBenchmarks {
     }
 
     /// The context line for one saved match; `nil` for a match the card leaves out (imported, GPS for too little of
-    /// the time, too short) so the line never quotes a number the season rows ignore.
+    /// the time, too short) so the line never quotes a number the season rows ignore, and for a match that is not 11 a
+    /// side or is a veterans match: the references exist only for 11 a side (decision C16, `referenceNote`).
     public static func matchContext(position: PlayingPosition?, summary: SessionSummary,
                                     language: AppLanguage = .current) -> String? {
-        guard summary.kind == .match, SeasonCalculator.exclusion(summary) == nil else { return nil }
+        guard summary.kind == .match, SeasonCalculator.exclusion(summary) == nil, ReferenceRule.isComparable(summary) else { return nil }
         return matchContext(position: position, meters: summary.meters, activeSeconds: summary.activeSeconds, language: language)
+    }
+
+    /// Why a match of another format, or a veterans match, has no comparison; `nil` for a match that gets one or that the
+    /// card leaves out anyway.
+    public static func referenceNote(summary: SessionSummary, language: AppLanguage = .current) -> String? {
+        guard summary.kind == .match, SeasonCalculator.exclusion(summary) == nil, !ReferenceRule.isComparable(summary) else { return nil }
+        return MatchRecordStrings.strings(language).referenceOnly11
+    }
+
+    /// The same note for a season in which some counted matches are not 11 a side or are veterans matches.
+    public static func seasonReferenceNote(matches: [SessionSummary], language: AppLanguage = .current) -> String? {
+        SeasonCalculator.qualifyingMatches(matches).contains { !ReferenceRule.isComparable($0) }
+            ? MatchRecordStrings.strings(language).referenceOnly11 : nil
     }
 
     /// Season context: the player's average m/min over matches against the published range.
     public static func seasonContext(position: PlayingPosition?, matches: [SessionSummary],
                                      language: AppLanguage = .current) -> String? {
-        let counted = SeasonCalculator.qualifyingMatches(matches)
+        let counted = SeasonCalculator.qualifyingMatches(matches).filter { ReferenceRule.isComparable($0) }
         guard !counted.isEmpty, let range = range(position: position, metric: .metersPerMinute), let position else { return nil }
         let meters = counted.reduce(0) { $0 + $1.meters }
         let minutes = counted.reduce(0) { $0 + $1.activeSeconds } / 60
