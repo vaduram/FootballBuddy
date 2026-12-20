@@ -12,6 +12,7 @@ extension AppModel {
 
     /// A match the player's last match type suggests is a league match: the league notice about the watch applies.
     private func isCompetitiveMatch(_ fixture: Fixture) -> Bool {
+        if demoScreen == "matchdaykeeper" { return true }
         MatchDefaults.setup(before: fixture.kickoff, in: summaries).type == .league
     }
 
