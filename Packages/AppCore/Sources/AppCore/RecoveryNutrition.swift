@@ -359,7 +359,8 @@ extension RecoveryNutrition {
         let vegetarian = c.vegetarianExamples
         func meal(_ starch: Food, _ proteinFood: Food, mass: Double) -> MealExample {
             MealExamples.meal(starch, protein: proteinFood, carbs: mealCarbsPerKg * mass, protein: proteinPerKgMid * mass,
-                              carbsCap: aboutCap(round5(mealCarbsPerKg * mass)), proteinCap: proteinPerMeal(mass).upperBound)
+                              carbsCap: aboutCap(round5(mealCarbsPerKg * mass)), proteinCap: proteinPerMeal(mass).upperBound,
+                              proteinFloor: proteinPerMeal(mass).lowerBound)
         }
 
         switch gap {
@@ -799,9 +800,11 @@ public struct MealExample: Sendable, Hashable {
 /// the top of the protein range per meal.
 public enum MealExamples {
     /// A starch and a protein food: the starch carries the carbohydrate, the protein food tops the
-    /// protein up to `protein` grams. Smaller portions when that would carry more than the caps.
+    /// protein up to `protein` grams. Smaller portions when that would carry more than the caps; a
+    /// protein food that carries carbohydrate too (Greek yogurt) then takes it from the starch, so the
+    /// example stays at `proteinFloor` or above when it can.
     static func meal(_ starch: Food, protein proteinFood: Food, carbs: Double, protein: Double, carbsCap: Int,
-                     proteinCap: Int) -> MealExample {
+                     proteinCap: Int, proteinFloor: Int = 0) -> MealExample {
         let role: MealExample.Role = proteinFood == .eggs ? .alternative : .meal
         let step = proteinFood.countsPieces ? 1 : 10
         func example(_ starchGrams: Int) -> MealExample {
@@ -819,7 +822,7 @@ public enum MealExamples {
                 MealExample(role: role, portions: [Portion(starch, grams), Portion(proteinFood, $0)])
             }
         }
-        return capped(primary, smaller, carbs: carbsCap, protein: proteinCap)
+        return capped(primary, smaller, carbs: carbsCap, protein: proteinCap, proteinFloor: proteinFloor)
     }
 
     /// Small appetite after a match: half a litre of milk and bananas [N2][N19]; less milk when that
@@ -870,11 +873,17 @@ public enum MealExamples {
     }
 
     /// `primary` when it carries at most `carbs` and `protein` grams; otherwise the smaller example
-    /// that comes closest to the caps from below, or the smallest of all when none fits.
-    static func capped(_ primary: MealExample, _ smaller: [MealExample], carbs: Int, protein: Int = .max) -> MealExample {
+    /// that comes closest to the caps from below (one with `proteinFloor` grams of protein or more
+    /// when there is one), or the smallest of all when none fits.
+    static func capped(_ primary: MealExample, _ smaller: [MealExample], carbs: Int, protein: Int = .max,
+                       proteinFloor: Int = 0) -> MealExample {
         func fits(_ example: MealExample) -> Bool { example.carbs <= carbs && example.protein <= protein }
         if fits(primary) { return primary }
-        if let best = smaller.filter(fits).max(by: { ($0.carbs, $0.protein) < ($1.carbs, $1.protein) }) { return best }
+        let fitting = smaller.filter(fits)
+        let reaching = fitting.filter { $0.protein >= proteinFloor }
+        if let best = (reaching.isEmpty ? fitting : reaching).max(by: { ($0.carbs, $0.protein) < ($1.carbs, $1.protein) }) {
+            return best
+        }
         return ([primary] + smaller).min { ($0.carbs, $0.protein) < ($1.carbs, $1.protein) } ?? primary
     }
 

@@ -117,6 +117,26 @@ struct VegetarianExamplesTests {
         }
     }
 
+    /// Greek yogurt carries carbohydrate of its own: the starch gives way, not the protein.
+    @Test func everyMainMealExampleStaysInsideTheProteinRangeOfTheCard() {
+        let steps = stride(from: RecoveryNutrition.manualMassRange.lowerBound,
+                           through: RecoveryNutrition.manualMassRange.upperBound, by: RecoveryNutrition.massStepKg)
+        for kg in steps {
+            let mass = Double(kg)
+            let range = RecoveryNutrition.proteinPerMeal(mass)
+            for vegetarian in [false, true] {
+                for c in contexts(mass: mass, vegetarian: vegetarian) {
+                    let examples = RecoveryNutrition.advice(c, calendar: calendar).examples
+                    for example in examples where example.role == .meal || example.role == .alternative {
+                        #expect(range.contains(example.protein), "\(kg) kg, vegetarian \(vegetarian): \(example)")
+                    }
+                }
+            }
+        }
+        let evening = RecoveryNutrition.advice(contexts(mass: 75, vegetarian: true)[1], calendar: calendar)
+        #expect(evening.examples.first { $0.role == .meal }?.portions == [Portion(.rice, 260), Portion(.greekYogurt, 190)])
+    }
+
     @Test func everyCombinationOfAStarchAndAVegetarianProteinFoodKeepsTheCaps() {
         for mass in stride(from: 35.0, through: 130, by: 5) {
             let carbs = RecoveryNutrition.mealCarbsPerKg * mass
