@@ -143,6 +143,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var painLogConsent: Date?
     /// Matches the player marked as important (start of day): the 7 days before them taper (PLANNING.md R7).
     public var importantMatchDays: [Date] = []
+    /// Days the player labelled "hard day outside football" (start of day), shown with the day's sessions. A note only: no
+    /// load, fatigue, readiness or advice reads it (`HardDayOutside`).
+    public var hardDaysOutside: [Date] = []
     /// Days the team led the FIFA 11+ warm-up (start of day); each one is also a completion in `warmUps`.
     public var teamWarmUpDays: [Date] = []
     /// FIFA 11+ part 2 after training (10 min); a full session only together with parts 1 and 3 before that training.
@@ -233,6 +236,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         nutrition = (try? c.decodeIfPresent(NutritionSettings.self, forKey: .nutrition)) ?? d.nutrition
         painLogConsent = try c.decodeIfPresent(Date.self, forKey: .painLogConsent)
         importantMatchDays = (try? c.decodeIfPresent([Date].self, forKey: .importantMatchDays)) ?? d.importantMatchDays
+        hardDaysOutside = (try? c.decodeIfPresent([Date].self, forKey: .hardDaysOutside)) ?? d.hardDaysOutside
         teamWarmUpDays = (try? c.decodeIfPresent([Date].self, forKey: .teamWarmUpDays)) ?? d.teamWarmUpDays
         postTrainingWarmUps = (try? c.decodeIfPresent([Date].self, forKey: .postTrainingWarmUps)) ?? d.postTrainingWarmUps
         splitWarmUpParts = (try? c.decodeIfPresent([Date].self, forKey: .splitWarmUpParts)) ?? d.splitWarmUpParts

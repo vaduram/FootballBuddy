@@ -48,7 +48,9 @@ struct SessionLibraryTests {
         #expect(analysis.report.movement.meters > 6000 && analysis.report.movement.meters < 14000)
         #expect(analysis.sprints.count > 5)
         #expect(analysis.sprints.allSatisfy { $0.period == 0 ? $0.minute <= 45 : $0.minute >= 46 })
-        #expect(isClose(analysis.load ?? 0, 7 * 90))
+        // The whole recorded session: the break between the halves counts (decisions P13, Q1).
+        #expect(record.recordedSeconds > record.activeSeconds)
+        #expect(isClose(analysis.load ?? 0, 7 * record.recordedSeconds / 60))
         #expect(analysis.heatmap != nil)
         #expect(isClose(analysis.maxHeartRateUsed, 208 - 0.7 * 34))
     }
@@ -97,7 +99,7 @@ struct SessionLibraryTests {
 
         #expect(summary.name == "Cup match")
         #expect(summary.effort == 9)
-        #expect(isClose(summary.load ?? 0, 9 * 90))
+        #expect(isClose(summary.load ?? 0, 9 * record.recordedSeconds / 60))
     }
 
     /// The watch sends again until it sees the phone's confirmation, so the same session can
@@ -119,7 +121,9 @@ struct SessionLibraryTests {
         let effort = summary.effort
         let expectedEffort: Int? = 9
         let count = try library.summaries().count
-        #expect(stored.details == details)
+        var expected = details
+        expected.effortRatedAt = now
+        #expect(stored.details == expected)
         #expect(summary.name == "Cup match")
         #expect(effort == expectedEffort)
         #expect(count == 1)

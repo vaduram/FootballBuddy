@@ -267,7 +267,8 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         (value ?? mobility.map { MobilityCatalog.set($0).targetEffort.upperBound }).map { min(10, max(1, $0)) }
     }
 
-    /// Active seconds to whole minutes, at least one.
+    /// The seconds of the whole recorded workout, the player's pauses included (decisions P13 and Q1), to whole minutes,
+    /// at least one.
     public static func minutes(activeSeconds: Double) -> Int { max(1, Int((activeSeconds / 60).rounded())) }
 
     /// A mobility set is logged as mobility without a library workout, so it never counts as M1.
@@ -303,6 +304,8 @@ public struct GuidedResult: Codable, Sendable, Hashable {
 public struct GuidedCheckpoint: Codable, Sendable, Hashable {
     public var planID: UUID
     public var workout: WorkoutID
+    /// Seconds from the start of the workout to the checkpoint, the player's pauses included. The name is from before
+    /// decisions P13 and Q1 made the whole recorded workout the duration; it stays so checkpoints already written decode.
     public var activeSeconds: Double
     public var completedWork: Int
     public var totalWork: Int

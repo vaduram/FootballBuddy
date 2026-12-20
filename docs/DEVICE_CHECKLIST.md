@@ -38,6 +38,10 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] Skutečné názvy týmů z klubového kalendáře; po novém načtení kalendáře zůstane vybraný tým (WP10, L22).
 - [ ] Přepočet „Recalculating sessions…“ se nespustí při posunu připomínky dotazníku ani data zápasu; spustí se při změně max. tepu nebo zón (#525).
 - [ ] Vlastní max. tep 250 se odmítne; 205 se uloží hned po napsání (#525).
+- [ ] Hodnocení námahy zadané na iPhonu víc než 48 h po tréninku má značku „Doplněno později“ a týdenní zátěž řekne, kolik takových hodnocení má; hodnocení z hodinek značku nemá (B4).
+- [ ] Týdenní přehled: „Trénoval jsi bez hodinek?“ přidá jednotku (druh, začátek, délka, námaha); počítá se do týdenní zátěže, ne do karty hráče (B4).
+- [ ] Hodnocení z iPhonu se zapíše do Zdraví jako námaha tréninku; Apple Zdraví nabídne oprávnění až po otevření aplikace. Jestli to Apple započítá do své zátěže, je neověřené (B4).
+- [ ] Hodinky: po vedeném tréninku začíná výběr námahy na 5, ne na cílové hodnotě (B4).
 - [ ] Rozbor dotazníku přerušení (Po–So) dá plán bez neděle (#525).
 - [ ] Dialog „Smazat všechna data“ je čitelný v ostatních jazycích (#525).
 - [ ] Widgety: objeví se v galerii (plocha, zamčená obrazovka, hodinky) v jazyce telefonu; po vyplnění dotazníku se do pár sekund změní (docs/WIDGETS.md).

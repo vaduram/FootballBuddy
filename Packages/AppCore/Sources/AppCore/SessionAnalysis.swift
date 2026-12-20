@@ -53,7 +53,8 @@ public struct SessionAnalysis: Sendable {
     public var pitchIsEstimated = false
     /// Time and distance by third and channel; `nil` without any outline and on an estimated one.
     public var pitchZones: PitchZones?
-    /// Session RPE × active minutes (Foster's sRPE), when the player entered an effort.
+    /// Session RPE × the minutes of the whole recorded session (Foster's sRPE; `SessionRecord.recordedSeconds`), when the
+    /// player entered an effort.
     public var load: Double?
     /// Metres at or above the high-speed entry of the zones in use (personal or standard).
     public var highSpeedMeters: Double
@@ -158,7 +159,7 @@ public struct SessionAnalysis: Sendable {
             pitchZones = nil
         }
 
-        load = record.details.effort.map { Double($0) * record.activeSeconds / 60 }
+        load = record.details.effort.map { Double($0) * record.recordedSeconds / 60 }
         highSpeedMeters = report.movement.zones
             .filter { $0.band.id == ZoneBand.highSpeedID || $0.band.id == ZoneBand.sprintID }
             .reduce(0) { $0 + $1.meters }
@@ -211,6 +212,12 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// Steady runs of 3+ minutes for the heart-rate-at-speed trend (optional: older indexes lack them).
     public var steadyRuns: [SteadyRun]?
     public var effort: Int?
+    /// When the player gave `effort` on the phone (`SessionDetails.effortRatedAt`); `nil` for a watch rating and in indexes
+    /// from before it existed, which `LateRating` reads as given on time.
+    public var effortRatedAt: Date?
+    /// Added by hand, without a recording (`SessionRecord.addedByHand`).
+    public var addedByHand: Bool?
+    /// Effort × the minutes of the whole recorded session (`recordedSeconds`).
     public var load: Double?
     /// Gains of 9+ km/h within 3 s up to 60 % of the top speed (optional: older indexes lack them).
     public var accelerations: Int?
@@ -266,9 +273,11 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 13: a heart-rate sample outside `HeartRateProfile.validBpm` (25-250) is ignored by every heart-rate figure, as the
     ///     compact codec already drops it.
     /// 14: the same rule for the heart rate of steady runs and of the submax test phases.
-    /// 15: the stored sustained maximum heart rate of a wrist recording skips windows that hold a jump of more than
+    /// 15: the stored load is effort × the whole recorded session (start to the end of the last active interval), not
+    ///     × the active minutes (decisions P13, Q1).
+    /// 16: the stored sustained maximum heart rate of a wrist recording skips windows that hold a jump of more than
     ///     `HeartRateAnalyzer.artefactJumpBpm` between neighbouring readings (the personal maximum is learned from it).
-    public static let currentAnalysisVersion = 15
+    public static let currentAnalysisVersion = 16
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
@@ -283,6 +292,12 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// m/s, the top speed every record, season, card and league figure uses: held for 2 s, so one
     /// GPS jump cannot set it. Indexes saved before the 2-s value existed fall back to the 1-s one.
     public var robustTopSpeed: Double { sustainedTopSpeed ?? topSpeed }
+
+    /// The whole recorded session, as `SessionRecord.recordedSeconds`; indexes from before `endDate` was stored fall back
+    /// to the active time until the reindex fills it.
+    public var recordedSeconds: Double {
+        max(activeSeconds, endDate.map { $0.timeIntervalSince(startDate) } ?? 0)
+    }
 
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id
@@ -301,6 +316,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         sustainedMaxHeartRate = analysis.report.heartRate?.sustainedMaximum
         steadyRuns = SteadyRunDetector.runs(record, sprintStarts: analysis.report.movement.sprints.map(\.start))
         effort = record.details.effort
+        effortRatedAt = record.details.effort == nil ? nil : record.details.effortRatedAt
+        addedByHand = record.addedByHand
         load = analysis.load
         accelerations = analysis.report.movement.accelerations.count
         decelerations = analysis.report.movement.decelerations.count
