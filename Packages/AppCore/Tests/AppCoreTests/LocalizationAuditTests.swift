@@ -41,6 +41,7 @@ struct LocalizationAuditTests {
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
         Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
+        Table(name: "SleepProfileStrings", fields: { fields(of: L10n.sleepProfile($0)) }, instance: { L10n.sleepProfile($0) }),
         Table(name: "BodyStrings", fields: { fields(of: L10n.body($0)) }, instance: { L10n.body($0) }),
         Table(name: "NutritionStrings", fields: { fields(of: L10n.nutrition($0)) }, instance: { L10n.nutrition($0) }),
         Table(name: "WorkoutStrings", fields: { fields(of: L10n.workouts($0)) }, instance: { L10n.workouts($0) }),
@@ -1633,6 +1634,43 @@ extension LocalizationAuditTests {
             "targetEffort": probe(s.targetEffort),
             "save": probe(s.save),
             "logged": probe(s.logged),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: SleepProfileStrings) -> [String: [String]] {
+        [
+            "sleepSettingsTitle": probe(s.sleepSettingsTitle),
+            "needQuestion": probe(s.needQuestion),
+            "needQuestionNote": probe(s.needQuestionNote),
+            "needNotSure": probe(s.needNotSure),
+            "needAnswered": probe(s.needAnswered),
+            "needCheck": probe(s.needCheck),
+            "worksShifts": probe(s.worksShifts),
+            "worksShiftsNote": probe(s.worksShiftsNote),
+            "markNightTitle": probe(s.markNightTitle),
+            "markNightNote": probe(s.markNightNote),
+            "labelNightShift": probe(s.labelNightShift),
+            "labelUnusual": probe(s.labelUnusual),
+            "labelNone": probe(s.labelNone),
+            "markedNight": probe(s.markedNight),
+            "regularityTitle": probe(s.regularityTitle),
+            "regularityLearning": probe(s.regularityLearning),
+            "regularityAverages": probe(s.regularityAverages),
+            "regularityVariation": probe(s.regularityVariation),
+            "regularityVariationLater": probe(s.regularityVariationLater),
+            "regularityLeftOut": probe(s.regularityLeftOut),
+            "regularityNote": probe(s.regularityNote),
+            "regularityShiftNote": probe(s.regularityShiftNote),
+            "departureLabel": probe(s.departureLabel),
+            "departureNone": probe(s.departureNone),
+            "departureNote": probe(s.departureNote),
+            "planDeparture": probe(s.planDeparture),
+            "stagesNewAlgorithm": probe(s.stagesNewAlgorithm),
+            "stagesShow": probe(s.stagesShow),
+            "stagesHide": probe(s.stagesHide),
+            "matchDayOff": probe(s.matchDayOff),
         ]
     }
 }

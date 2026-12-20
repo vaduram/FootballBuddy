@@ -31,7 +31,7 @@ struct PerfCacheTests {
     @Test func readinessKeyCoversEveryInput() throws {
         let input = Self.readinessInput(at: PerfData.now)
         #expect(Mirror(reflecting: input).children.compactMap(\.label)
-                == ["now", "wellness", "sleep", "restingHeartRate", "morningHeartRate", "morningHRV", "matches"])
+                == ["now", "wellness", "sleep", "restingHeartRate", "morningHeartRate", "morningHRV", "matches", "sleepProfile", "matchToday"])
         let key = input.key(calendar: Self.calendar, language: .en)
         var changed: [ReadinessInput] = []
         func change(_ edit: (inout ReadinessInput) -> Void) {
@@ -45,6 +45,8 @@ struct PerfCacheTests {
         change { $0.morningHeartRate = [DailyValue(day: PerfData.now, value: 50)] }
         change { $0.morningHRV[$0.morningHRV.count - 1].value += 0.01 }
         change { $0.matches.removeLast() }
+        change { $0.sleepProfile.needAnswerHours = 9 }
+        change { $0.matchToday = true }
         change { $0.now = PerfData.now.addingTimeInterval(3600) }
         change { $0.now = PerfData.now.addingTimeInterval(86_400) }
         for other in changed {
