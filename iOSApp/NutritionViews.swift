@@ -219,10 +219,10 @@ struct NutritionSettingsSection: View {
                         Text(verbatim: s.minorSettingsNote)
                     } else {
                         Text(verbatim: s.massFooter)
-                        Text(verbatim: s.vegetarianFooter)
                         if nutrition.approximateMassKg != nil, let date = nutrition.approximateMassSetAt {
                             Text(verbatim: s.massSetOn(date.formatted(date: .abbreviated, time: .omitted)))
                         }
+                        Text(verbatim: s.vegetarianFooter)
                     }
                 }
             }

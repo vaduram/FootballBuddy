@@ -141,7 +141,7 @@ extension NutritionStrings {
         massBackupToggle: "Dołączaj masę ciała do kopii zapasowych",
         alcoholToggle: "Uwaga o alkoholu po meczach",
         vegetarianToggle: "Przykłady wegetariańskie",
-        vegetarianFooter: "Przykłady posiłków na karcie pomijają wtedy mięso. Zmieniają się tylko przykłady; ilości i wskazówki zostają takie same.",
+        vegetarianFooter: "Przykłady wegetariańskie: posiłki na karcie pomijają mięso. Zmieniają się tylko przykłady; ilości i wskazówki zostają takie same.",
         minorSettingsNote: "Poniżej 18 lat karta nie pokazuje ilości na kilogram ani niczego o alkoholu czy kofeinie.",
         ownLossRate: { "Twoja zwykła utrata: około \($0) na godzinę gry, z ostatnich \($1) ważeń." }
     )
