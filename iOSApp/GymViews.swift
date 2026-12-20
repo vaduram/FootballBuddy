@@ -834,6 +834,8 @@ struct GymSummaryContent: View {
                     NavigationLink(value: Route.gymHistory) {
                         Label(g.historyTitle, systemImage: "chart.line.uptrend.xyaxis").font(.subheadline.weight(.semibold))
                     }
+                    Text(verbatim: L10n.safety.gymIceNote).font(.footnote).foregroundStyle(Theme.secondary)
+                    SafetyCardLink(card: .recovery)
                 } else {
                     Text(verbatim: g.noHistory).foregroundStyle(Theme.secondary)
                 }

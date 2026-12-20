@@ -797,7 +797,8 @@ struct RecoveryNutritionTests {
             "Less than 0.2 kg between the two weigh-ins: no measurable loss.",
             "Sweat in the session: about 1.1 L (drunk during it: 1.0 L).",
         ])
-        #expect(L10n.body(.en).fluidLines(gained, showsKilograms: false, language: .en).count == 1)
+        #expect(L10n.body(.en).fluidLines(gained, showsKilograms: false, language: .en).count == 2)
+        #expect(L10n.body(.en).fluidLines(gained, showsKilograms: false, language: .en).first == L10n.body(.en).fluidOverDrank)
     }
 
     @Test func ownLossSaysWhyThereIsNothingExtraToDrink() {

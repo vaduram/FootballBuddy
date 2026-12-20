@@ -27,6 +27,9 @@ struct PitchMapEditor: View {
     @State private var moveStart: (corners: [CLLocationCoordinate2D], point: CLLocationCoordinate2D)?
     @State private var turnStart: (corners: [CLLocationCoordinate2D], angle: Double)?
     @State private var loaded = false
+    /// The AED question of a saved or new pitch; stays on the device with the pitch (docs/research/SAFETY_CARDS.md).
+    @State private var aedAnswer: AEDAnswer?
+    @State private var aedNote = ""
 
     private static let space = "pitchMap"
 
@@ -55,6 +58,11 @@ struct PitchMapEditor: View {
             }
             .onAppear(perform: load)
         }
+    }
+
+    private var asksAboutAED: Bool {
+        if case .session = target { return false }
+        return true
     }
 
     private var problem: PitchCalibration.Problem? {
@@ -278,6 +286,10 @@ struct PitchMapEditor: View {
             Text("Drag the corners onto the pitch lines. Drag the middle to move the outline, the arrows to turn it.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
+            if asksAboutAED {
+                Divider().overlay(Theme.divider)
+                AEDSection(answer: $aedAnswer, note: $aedNote)
+            }
         }
         .padding(16)
     }
@@ -342,6 +354,10 @@ struct PitchMapEditor: View {
             name = model.settings.pitch(start.id) == nil ? "" : start.name
         }
         loadedName = name
+        if case .saved = target, let saved = model.settings.pitch(start.id) {
+            aedAnswer = saved.aedAnswer
+            aedNote = saved.aedNote ?? ""
+        }
         source = start.source
         osmID = start.osmID
         frame()
@@ -408,9 +424,11 @@ struct PitchMapEditor: View {
         switch target {
         case .saved(let id):
             model.updateSavedPitch(id, corners: outline, source: source, osmID: osmID, name: typedName)
+            model.setPitchAED(id, answer: aedAnswer, note: aedNote)
         case .newPitch:
-            model.remember(ConfirmedOutline(corners: outline, source: source, osmID: osmID, osm: osmPitch, name: typedName,
-                                            confirmedByPlayer: true))
+            let savedID = model.remember(ConfirmedOutline(corners: outline, source: source, osmID: osmID, osm: osmPitch, name: typedName,
+                                                          confirmedByPlayer: true))
+            model.setPitchAED(savedID, answer: aedAnswer, note: aedNote)
         case .session(let id):
             // The session's own outline never shares an id with a saved pitch, so editing one leaves the other.
             let ownID = model.settings.pitch(pitchID) == nil ? pitchID : UUID()

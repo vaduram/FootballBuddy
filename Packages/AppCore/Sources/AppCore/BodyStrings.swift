@@ -60,6 +60,10 @@ public struct BodyStrings: Sendable {
     /// The litres range with its unit.
     public let fluidDrink: @Sendable (String) -> String
     public let fluidAboveTwoPercent: String
+    /// Shown when the mass went up by 0.3 kg or more between the weigh-ins (`SweatLoss.drankMoreThanSweated`).
+    public let fluidOverDrank: String
+    /// Its "Why?" line: the principle and its sources, and that the threshold is an estimate.
+    public let fluidOverDrankWhy: String
     public let fluidSource: String
     public let morningTitle: String
     /// The percent with its unit.
@@ -129,6 +133,14 @@ extension BodyStrings {
     public func fluidLines(_ loss: SweatLoss, showsKilograms: Bool = true, afterDrink: String? = nil,
                            language: AppLanguage = .current) -> [String] {
         var lines: [String]
+        if loss.drankMoreThanSweated {
+            lines = [fluidOverDrank]
+            if showsKilograms, let sweat = loss.sweatLitres, let drank = loss.drankLitres {
+                lines.append(fluidSweat(litre(sweat, language: language), litre(drank, language: language)))
+            }
+            lines.append(fluidOverDrankWhy)
+            return lines
+        }
         if loss.isLoss {
             let share = percent(Format.number(loss.percentOfBodyMass, digits: 1, language: language))
             lines = [showsKilograms ? fluidLoss(kg(Format.number(loss.lossKg, digits: 1, language: language)), share)
@@ -201,7 +213,9 @@ extension BodyStrings {
         fluidLossShare: { "\($0) lighter after the session" },
         fluidNoLoss: "Less than 0.2 kg between the two weigh-ins: no measurable loss.",
         fluidDrink: { "To recover fully before your next session, drink about \($0) over the next few hours, ideally with a meal or a salty snack." },
-        fluidAboveTwoPercent: "That is more than 2% of body mass. Above this, endurance often drops in lab studies; on hot days, try drinking a bit more during sessions.",
+        fluidAboveTwoPercent: "That is more than 2% of body mass. UEFA's nutrition statement advises avoiding a loss of more than 2–3 %. Above this, endurance often drops in lab studies; on hot days, try drinking a bit more during sessions.",
+        fluidOverDrank: "You probably drank more during the session than you sweated. You do not need to drink that much.",
+        fluidOverDrankWhy: "Why: the UEFA expert group statement on nutrition in elite football advises avoiding a fluid deficit and also a gain in body mass during exercise (Collins et al., 2021). Drinking more than you lose is named as the main cause of exercise-associated hyponatraemia (Hew-Butler et al., 2015). The 0.3 kg limit is our estimate, above the noise of a scale; it is not validated.",
         fluidSource: "Sports nutrition guidelines (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada, 2016): replace about 1.25–1.5 L for every kilogram lost; if your next session is more than a day away, your usual meals and drinks will do. Drinks during the session or before the second weigh-in make the loss look smaller.",
         morningTitle: "Morning body mass",
         morningDrop: { "This morning's body mass is about \($0) below your recent mornings. That can mean you're low on fluids, especially after a session or a hot day. If you're also thirsty or your urine is dark, drink a bit more today." },
@@ -258,7 +272,9 @@ extension BodyStrings {
         fluidLossShare: { "Po tréninku o \($0) méně" },
         fluidNoLoss: "Mezi oběma váženími méně než 0,2 kg: žádný měřitelný úbytek.",
         fluidDrink: { "Pro plné zotavení před dalším tréninkem vypij během několika příštích hodin zhruba \($0), ideálně k jídlu nebo se slanou svačinou." },
-        fluidAboveTwoPercent: "To je přes 2 % hmotnosti. Nad touto hranicí v laboratorních studiích často klesá vytrvalost; v horkých dnech zkus během tréninku pít trochu víc.",
+        fluidAboveTwoPercent: "To je přes 2 % hmotnosti. Stanovisko UEFA k výživě radí vyhnout se úbytku nad 2–3 %. Nad touto hranicí v laboratorních studiích často klesá vytrvalost; v horkých dnech zkus během tréninku pít trochu víc.",
+        fluidOverDrank: "Podle vážení bylo během tréninku pití nejspíš víc než potu. Tolik pít nemusíš.",
+        fluidOverDrankWhy: "Proč: stanovisko expertní skupiny UEFA o výživě v elitním fotbale radí vyhnout se deficitu tekutin a zároveň přírůstku hmotnosti při zátěži (Collins a kol., 2021). Pití nad ztráty je uváděno jako hlavní příčina hyponatremie z námahy (Hew-Butler a kol., 2015). Hranice 0,3 kg je náš odhad nad šumem váhy, není ověřená.",
         fluidSource: "Doporučení sportovní výživy (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada, 2016): za každý kilogram úbytku doplnit zhruba 1,25–1,5 l; když je další trénink za víc než den, stačí běžné jídlo a pití. Pití během tréninku nebo před druhým vážením úbytek zmenšuje.",
         morningTitle: "Ranní hmotnost",
         morningDrop: { "Dnešní ranní hmotnost je zhruba o \($0) nižší než v posledních dnech. Může to znamenat, že máš málo tekutin, hlavně po tréninku nebo horkém dni. Pokud máš i žízeň nebo tmavou moč, pij dnes o něco víc." },
@@ -315,7 +331,9 @@ extension BodyStrings {
         fluidLossShare: { "\($0) leichter nach der Einheit" },
         fluidNoLoss: "Weniger als 0,2 kg zwischen den beiden Messungen: kein messbarer Unterschied.",
         fluidDrink: { "Um bis zur nächsten Einheit wieder voll aufzufüllen, trink in den nächsten Stunden etwa \($0), am besten zu einer Mahlzeit oder mit einem salzigen Snack." },
-        fluidAboveTwoPercent: "Das sind mehr als 2 % des Körpergewichts. Darüber sinkt in Laborstudien oft die Ausdauer; trink an heißen Tagen während der Einheit etwas mehr.",
+        fluidAboveTwoPercent: "Das sind mehr als 2 % des Körpergewichts. Das UEFA-Ernährungsstatement rät, einen Verlust von mehr als 2–3 % zu vermeiden. Darüber sinkt in Laborstudien oft die Ausdauer; trink an heißen Tagen während der Einheit etwas mehr.",
+        fluidOverDrank: "Während der Einheit hast du wahrscheinlich mehr getrunken, als du geschwitzt hast. So viel musst du nicht trinken.",
+        fluidOverDrankWhy: "Warum: Die UEFA-Expertengruppe zur Ernährung im Spitzenfußball rät, sowohl ein Flüssigkeitsdefizit als auch eine Gewichtszunahme während der Belastung zu vermeiden (Collins et al., 2021). Mehr zu trinken, als man verliert, gilt als Hauptursache der belastungsassoziierten Hyponatriämie (Hew-Butler et al., 2015). Die Grenze von 0,3 kg ist unsere Schätzung oberhalb des Rauschens einer Waage; sie ist nicht validiert.",
         fluidSource: "Empfehlung der Sporternährung (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada, 2016): pro verlorenem Kilogramm etwa 1,25–1,5 l ersetzen; ist die nächste Einheit mehr als einen Tag entfernt, reichen normale Mahlzeiten und Getränke. Getränke während der Einheit oder vor der zweiten Messung lassen den Verlust kleiner aussehen.",
         morningTitle: "Morgengewicht",
         morningDrop: { "Dein Gewicht heute Morgen liegt etwa \($0) unter den letzten Morgen. Das kann bedeuten, dass dir Flüssigkeit fehlt, vor allem nach einer Einheit oder einem heißen Tag. Wenn du auch Durst hast oder dein Urin dunkel ist, trink heute etwas mehr." },
@@ -372,7 +390,9 @@ extension BodyStrings {
         fluidLossShare: { "\($0) de moins après la séance" },
         fluidNoLoss: "Moins de 0,2 kg entre les deux pesées : pas de différence mesurable.",
         fluidDrink: { "Pour bien récupérer avant ta prochaine séance, bois environ \($0) dans les heures qui viennent, idéalement avec un repas ou un en-cas salé." },
-        fluidAboveTwoPercent: "C'est plus de 2 % de la masse corporelle. Au-delà, l'endurance baisse souvent dans les études en laboratoire ; par temps chaud, essaie de boire un peu plus pendant les séances.",
+        fluidAboveTwoPercent: "C'est plus de 2 % de la masse corporelle. Le texte de l'UEFA sur la nutrition conseille d'éviter une perte de plus de 2–3 %. Au-delà, l'endurance baisse souvent dans les études en laboratoire ; par temps chaud, essaie de boire un peu plus pendant les séances.",
+        fluidOverDrank: "Pendant la séance, tu as probablement bu plus que tu n'as transpiré. Tu n'as pas besoin de boire autant.",
+        fluidOverDrankWhy: "Pourquoi : le groupe d'experts de l'UEFA sur la nutrition dans le football d'élite conseille d'éviter à la fois un déficit hydrique et une prise de poids pendant l'effort (Collins et al., 2021). Boire plus qu'on ne perd est cité comme la cause principale de l'hyponatrémie liée à l'effort (Hew-Butler et al., 2015). Le seuil de 0,3 kg est notre estimation, au-dessus du bruit d'une balance ; il n'est pas validé.",
         fluidSource: "Recommandations de nutrition sportive (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada, 2016) : remplacer environ 1,25–1,5 L par kilogramme perdu ; si la prochaine séance est dans plus d'un jour, les repas et boissons habituels suffisent. Ce que tu bois pendant la séance ou avant la deuxième pesée fait paraître la perte plus faible.",
         morningTitle: "Masse du matin",
         morningDrop: { "Ta masse de ce matin est environ \($0) en dessous de tes derniers matins. Cela peut signifier que tu manques de liquide, surtout après une séance ou une journée chaude. Si tu as aussi soif ou si tes urines sont foncées, bois un peu plus aujourd'hui." },
@@ -429,7 +449,9 @@ extension BodyStrings {
         fluidLossShare: { "\($0) menos tras la sesión" },
         fluidNoLoss: "Menos de 0,2 kg entre las dos pesadas: ninguna diferencia medible.",
         fluidDrink: { "Para recuperarte del todo antes de la próxima sesión, bebe unos \($0) en las próximas horas, a ser posible con una comida o un tentempié salado." },
-        fluidAboveTwoPercent: "Es más del 2 % de la masa corporal. Por encima, la resistencia suele bajar en estudios de laboratorio; en días de calor, intenta beber algo más durante las sesiones.",
+        fluidAboveTwoPercent: "Es más del 2 % de la masa corporal. El documento de la UEFA sobre nutrición aconseja evitar una pérdida de más del 2–3 %. Por encima, la resistencia suele bajar en estudios de laboratorio; en días de calor, intenta beber algo más durante las sesiones.",
+        fluidOverDrank: "Durante la sesión probablemente bebiste más de lo que sudaste. No necesitas beber tanto.",
+        fluidOverDrankWhy: "Por qué: el grupo de expertos de la UEFA sobre nutrición en el fútbol de élite aconseja evitar tanto un déficit de líquidos como un aumento de peso durante el esfuerzo (Collins et al., 2021). Beber más de lo que se pierde se cita como la causa principal de la hiponatremia asociada al ejercicio (Hew-Butler et al., 2015). El umbral de 0,3 kg es nuestra estimación, por encima del ruido de una báscula; no está validado.",
         fluidSource: "Recomendaciones de nutrición deportiva (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada, 2016): reponer unos 1,25–1,5 l por cada kilo perdido; si la próxima sesión es dentro de más de un día, bastan las comidas y bebidas normales. Lo que bebas durante la sesión o antes de la segunda pesada hace que la pérdida parezca menor.",
         morningTitle: "Masa por la mañana",
         morningDrop: { "Tu masa de esta mañana está alrededor de un \($0) por debajo de tus últimas mañanas. Puede significar que te falta líquido, sobre todo después de una sesión o de un día caluroso. Si además tienes sed o la orina oscura, bebe algo más hoy." },
@@ -486,7 +508,9 @@ extension BodyStrings {
         fluidLossShare: { "\($0) mniej po treningu" },
         fluidNoLoss: "Mniej niż 0,2 kg między dwoma ważeniami: brak mierzalnej różnicy.",
         fluidDrink: { "Aby w pełni się zregenerować przed kolejnym treningiem, wypij w ciągu kilku najbliższych godzin około \($0), najlepiej do posiłku albo ze słoną przekąską." },
-        fluidAboveTwoPercent: "To ponad 2% masy ciała. Powyżej tego progu wytrzymałość w badaniach laboratoryjnych często spada; w upalne dni spróbuj pić trochę więcej w trakcie treningu.",
+        fluidAboveTwoPercent: "To ponad 2% masy ciała. Stanowisko UEFA o żywieniu radzi unikać utraty powyżej 2–3%. Powyżej tego progu wytrzymałość w badaniach laboratoryjnych często spada; w upalne dni spróbuj pić trochę więcej w trakcie treningu.",
+        fluidOverDrank: "Podczas treningu wypito prawdopodobnie więcej, niż wypocono. Nie musisz tyle pić.",
+        fluidOverDrankWhy: "Dlaczego: grupa ekspertów UEFA ds. żywienia w piłce elitarnej radzi unikać zarówno deficytu płynów, jak i przyrostu masy ciała podczas wysiłku (Collins i in., 2021). Picie więcej, niż się traci, jest wskazywane jako główna przyczyna hiponatremii związanej z wysiłkiem (Hew-Butler i in., 2015). Próg 0,3 kg to nasza ocena powyżej szumu wagi; nie jest zwalidowany.",
         fluidSource: "Zalecenia żywienia w sporcie (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada, 2016): uzupełnić około 1,25–1,5 l na każdy utracony kilogram; jeśli kolejny trening jest za więcej niż dobę, wystarczą zwykłe posiłki i napoje. Picie w trakcie treningu lub przed drugim ważeniem sprawia, że ubytek wygląda na mniejszy.",
         morningTitle: "Poranna masa ciała",
         morningDrop: { "Dzisiejsza poranna masa ciała jest o około \($0) niższa niż w ostatnich dniach. Może to oznaczać, że brakuje ci płynów, zwłaszcza po treningu lub upalnym dniu. Jeśli do tego chce ci się pić albo mocz jest ciemny, pij dziś trochę więcej." },

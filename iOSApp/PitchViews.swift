@@ -272,6 +272,8 @@ struct PitchView: View {
                                 .id("zones")
                         }
 
+                        SafetyCardLink(card: .collapse)
+
                         if !session.analysis.pitchIsEstimated {
                             swapDirectionButton(flipped: session.record.details.attackingDirectionFlipped == true)
                         }

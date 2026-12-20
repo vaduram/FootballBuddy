@@ -607,6 +607,9 @@ struct PitchesView: View {
             } footer: {
                 Text("Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch.")
             }
+            Section {
+                SafetyCardLink(card: .collapse)
+            }
         }
         .scrollContentBackground(.hidden)
         .readableWidth()
@@ -686,6 +689,7 @@ struct PitchesView: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondary)
             PitchSourceText(pitch: pitch).font(.footnote).foregroundStyle(Theme.secondary)
+            SavedPitchAED(pitchID: pitch.id)
             PitchOutline(pitch: pitch)
                 .frame(height: 160)
                 .contentShape(Rectangle())
