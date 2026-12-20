@@ -185,6 +185,7 @@ jobs:
           ALL_WATCH="$ALL_WATCH guidedupdate guidedeffort referee"
           ALL_IOS="$ALL_IOS lookupstep lookupask weatherfailed"
           ALL_IOS="$ALL_IOS painmild"
+          ALL_IOS="$ALL_IOS illnessoffer safetylibrary safetycollapse safetyheart safetyrecovery safetyankle"
           ALL_IOS="$ALL_IOS watchsettings about aboutreferee"
           ALL_IOS="$ALL_IOS widgettap widgettapgym notificationsoff healthsave fixtureteams"
           ALL_IOS="$ALL_IOS cardgk cardfun"

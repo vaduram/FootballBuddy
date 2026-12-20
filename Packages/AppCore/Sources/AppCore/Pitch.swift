@@ -17,6 +17,10 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
     public var mergedOSMIDs: [Int64]?
     /// The app chose the name (from OpenStreetMap, the address or a number); the player has not renamed it.
     public var namedAutomatically: Bool?
+    /// The player's answer to "Do you know where the nearest AED is at this pitch?"; `nil` until answered. Stays on the device.
+    public var aedAnswer: AEDAnswer?
+    /// The player's own note about the AED ("in the clubhouse, the groundsman has the key"). Never looked up, never sent anywhere.
+    public var aedNote: String?
 
     public init(id: UUID = UUID(), name: String, corners: [GeoCoordinate], source: PitchSource = .watch, osmID: Int64? = nil,
                 savedAt: Date? = nil, namedAutomatically: Bool? = nil) {
@@ -31,7 +35,7 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, corners, source, osmID, savedAt, mergedIDs, mergedOSMIDs, namedAutomatically
+        case id, name, corners, source, osmID, savedAt, mergedIDs, mergedOSMIDs, namedAutomatically, aedAnswer, aedNote
     }
 
     /// Pitches saved before `source` existed were marked on the watch.
@@ -46,6 +50,21 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
         mergedIDs = try c.decodeIfPresent([UUID].self, forKey: .mergedIDs)
         mergedOSMIDs = try c.decodeIfPresent([Int64].self, forKey: .mergedOSMIDs)
         namedAutomatically = try c.decodeIfPresent(Bool.self, forKey: .namedAutomatically)
+        aedAnswer = try? c.decodeIfPresent(AEDAnswer.self, forKey: .aedAnswer)
+        aedNote = try? c.decodeIfPresent(String.self, forKey: .aedNote)
+    }
+
+    /// The note without surrounding blanks; `nil` when it is empty.
+    public var trimmedAEDNote: String? {
+        let text = aedNote?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text?.isEmpty == false ? text : nil
+    }
+
+    /// Sets the answer and the note; an empty note is dropped.
+    public mutating func setAED(answer: AEDAnswer?, note: String?) {
+        aedAnswer = answer
+        let text = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        aedNote = text?.isEmpty == false ? text : nil
     }
 
     /// This pitch, or one merged into it.
@@ -74,6 +93,11 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
         let second = (bc + da) / 2
         return (max(first, second), min(first, second))
     }
+}
+
+public enum AEDAnswer: String, Codable, Sendable {
+    case known
+    case notKnown
 }
 
 /// Flat east/north meters around an origin; accurate enough at pitch scale.

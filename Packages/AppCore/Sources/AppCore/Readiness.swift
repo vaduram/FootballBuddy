@@ -21,9 +21,12 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
     public var outsideStress: Int?
     /// "I feel ill" (cold, fever, stomach): the day stays out of every usual value and readiness says rest.
     public var ill: Bool?
+    /// The level picked with "I feel ill" (IllnessReturn.swift); `nil` on days saved before the two levels.
+    public var illness: IllnessLevel?
 
     public init(day: Date, fatigue: Int, sleepQuality: Int, soreness: Int, stress: Int, mood: Int,
-                alcohol: AlcoholAmount? = nil, lateCaffeine: Bool? = nil, outsideStress: Int? = nil, ill: Bool? = nil) {
+                alcohol: AlcoholAmount? = nil, lateCaffeine: Bool? = nil, outsideStress: Int? = nil, ill: Bool? = nil,
+                illness: IllnessLevel? = nil) {
         self.day = day
         self.fatigue = fatigue
         self.sleepQuality = sleepQuality
@@ -34,6 +37,7 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
         self.lateCaffeine = lateCaffeine
         self.outsideStress = outsideStress
         self.ill = ill
+        self.illness = illness
     }
 
     public var total: Int { fatigue + sleepQuality + soreness + stress + mood }

@@ -70,7 +70,18 @@ public struct PhoneDay {
         context.nextMatchImportant = nextMatchImportant
         context.adjustment = adjustment
         context.breakDay = plan?.breakDay(today: now, calendar: calendar)
+        context.illnessStage = illnessStage(readiness: readiness)
         return DayPlanner.advise(context, calendar: calendar)
+    }
+
+    /// Where the player is in an illness and the test session after it.
+    public func illnessStage(readiness: Readiness) -> IllnessReturn.Stage {
+        IllnessReturn.stage(settings.illnessReturn, todayIll: readiness.ill, now: now, calendar: calendar)
+    }
+
+    /// The rest-day ceiling of the day with the test session after an illness applied: at most light until it is done or declined.
+    public func restCeiling(_ existing: TrainingType?, readiness: Readiness) -> TrainingType? {
+        IllnessReturn.ceiling(illnessStage(readiness: readiness), existing: existing)
     }
 
     public func advice(planned: TrainingAdvice) -> TrainingAdvice {
@@ -128,7 +139,7 @@ public struct PhoneDay {
             readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: load.isWellAbove,
             log: activityLog, plan: weekPlanTarget(plan: plan, adjustment: adjustment)
         )
-        context.restDay = RestDayCall.decide(memory, readiness: readiness)?.ceiling
+        context.restDay = restCeiling(RestDayCall.decide(memory, readiness: readiness)?.ceiling, readiness: readiness)
         context.fatigueWeekPeak = max(memory.fatigue.level, memory.fatigueWeekPeak)
         context.ill = readiness.ill
         let pain = painLog.dayEffect(now: now, calendar: calendar)

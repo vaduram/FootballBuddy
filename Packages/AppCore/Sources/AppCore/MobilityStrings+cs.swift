@@ -46,6 +46,7 @@ extension MobilityStrings {
             case .evening: "Večerní zklidnění"
             case .yoga: "Jóga"
             case .breathing: "Dýchání"
+            case .roller: "Válec"
             default: id.area.map(czechArea) ?? ""
             }
         },
@@ -66,6 +67,7 @@ extension MobilityStrings {
             case .evening: "Polohy na zemi a pomalé dýchání před spaním."
             case .yoga: "Jóga na volný den: flow, pozice ve stoje, na zemi a uvolnění."
             case .breathing: "Pomalé dýchání, asi 6 dechů za minutu."
+            case .roller: "Válení lýtek, stehen a horních zad, pro dobrý pocit."
             }
         },
         setWhy: { id in
@@ -82,6 +84,8 @@ extension MobilityStrings {
                 "V malé studii vysokoškolských sportovců zlepšilo 10 týdnů jógy 2× týdně ohebnost a rovnováhu. U profesionálních fotbalistů 12 týdnů jógy navíc nezpomalilo sprint ani změny směru (konferenční abstrakt). Ve studiích byla jóga stejně bezpečná jako běžné cvičení."
             case .breathing:
                 "Dýchání asi 6× za minutu zvedá variabilitu srdečního tepu během cvičení a krátce po něm. V jedné studii 15 min před spaním po 30 dní zlepšilo hodnocení spánku. Po náročných intervalech regeneraci neurychlilo, proto je tu na zklidnění, ne na regeneraci."
+            case .roller:
+                "Válec zvětšil rozsah pohybu zhruba stejně jako protahování a před cvičením nesnížil sílu. Sada je jen pro pocit: studie neukazují prevenci ani rychlejší zotavení."
             default:
                 "Jakékoli protažení zvětší rozsah pohybu hned po cvičení. Dlouhodobě rozsah roste, když se protahuješ pravidelně aspoň 2 týdny; statické výdrže a stah–povolení víc než švihy. Ve studiích fungovalo asi 5 min týdně na sval, aspoň 5 dní v týdnu. Víc studie neukázaly, proto aplikace víc neslibuje."
             }

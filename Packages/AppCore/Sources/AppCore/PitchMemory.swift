@@ -265,6 +265,9 @@ public enum PitchMemory {
             merged.append(id)
         }
         pitches[index].mergedIDs = merged
+        // The AED note is the player's own: the merged pitch keeps its own, or takes the one of the pitch merged into it.
+        if pitches[index].aedAnswer == nil { pitches[index].aedAnswer = from.aedAnswer }
+        if pitches[index].trimmedAEDNote == nil { pitches[index].aedNote = from.aedNote }
         if pitches[index].osmID == nil, let osmID = from.osmID, pitches[index].source == .openStreetMap {
             pitches[index].osmID = osmID
         }

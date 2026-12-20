@@ -46,6 +46,7 @@ extension MobilityStrings {
             case .evening: "Calma por la noche"
             case .yoga: "Yoga"
             case .breathing: "Respiración"
+            case .roller: "Rodillo de espuma"
             default: id.area.map(spanishArea) ?? ""
             }
         },
@@ -66,6 +67,7 @@ extension MobilityStrings {
             case .evening: "Posiciones en el suelo y respiración lenta antes de dormir."
             case .yoga: "Yoga para un día libre: flow, posturas de pie y en el suelo, y relajación."
             case .breathing: "Respiración lenta, unas 6 respiraciones por minuto."
+            case .roller: "Rodar gemelos, muslos y espalda alta, por la sensación."
             }
         },
         setWhy: { id in
@@ -82,6 +84,8 @@ extension MobilityStrings {
                 "En un estudio pequeño con deportistas universitarios, 10 semanas de yoga 2 veces por semana mejoraron la flexibilidad y el equilibrio. En futbolistas profesionales, 12 semanas de yoga extra no hicieron más lentos los sprints ni los cambios de dirección (resumen de congreso). En los ensayos, el yoga fue tan seguro como el ejercicio habitual."
             case .breathing:
                 "Respirar unas 6 veces por minuto sube la variabilidad de la frecuencia cardiaca durante y poco después. En un estudio, 15 min antes de dormir durante 30 días mejoraron la valoración del sueño. Después de intervalos duros no aceleró la recuperación, así que la app lo ofrece para calmarte, no para recuperar."
+            case .roller:
+                "Un rodillo de espuma amplió el rango de movimiento más o menos como el estiramiento y no redujo la fuerza antes del ejercicio. Este set es solo para la sensación: los estudios no muestran prevención ni una recuperación más rápida."
             default:
                 "Cualquier estiramiento da más amplitud de movimiento justo después. Con las semanas crece si estiras con regularidad al menos 2 semanas; los estiramientos estáticos y contraer–relajar la aumentan más que los balanceos. En los estudios funcionaron unos 5 min por semana y músculo, al menos 5 días. Los estudios no muestran más, así que la app no promete más."
             }

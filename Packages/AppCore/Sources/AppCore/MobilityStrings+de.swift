@@ -46,6 +46,7 @@ extension MobilityStrings {
             case .evening: "Abends zur Ruhe kommen"
             case .yoga: "Yoga"
             case .breathing: "Atmung"
+            case .roller: "Faszienrolle"
             default: id.area.map(germanArea) ?? ""
             }
         },
@@ -66,6 +67,7 @@ extension MobilityStrings {
             case .evening: "Positionen am Boden und langsames Atmen vor dem Schlafen."
             case .yoga: "Yoga für einen freien Tag: Flow, Positionen im Stehen und am Boden, Entspannung."
             case .breathing: "Langsames Atmen, etwa 6 Atemzüge pro Minute."
+            case .roller: "Waden, Oberschenkel und oberen Rücken rollen, für das Gefühl."
             }
         },
         setWhy: { id in
@@ -82,6 +84,8 @@ extension MobilityStrings {
                 "In einer kleinen Studie mit College-Sportlern verbesserten 10 Wochen Yoga 2-mal pro Woche Beweglichkeit und Gleichgewicht. Bei Profifußballern machten 12 Wochen zusätzliches Yoga Sprints und Richtungswechsel nicht langsamer (Kongress-Abstract). In Studien war Yoga so sicher wie übliches Training."
             case .breathing:
                 "Atmen mit etwa 6 Atemzügen pro Minute erhöht die Herzfrequenzvariabilität währenddessen und kurz danach. In einer Studie verbesserten 15 Min. vor dem Schlafen über 30 Tage den bewerteten Schlaf. Nach harten Intervallen beschleunigte es die Erholung nicht, deshalb bietet die App es zum Runterkommen an, nicht zur Erholung."
+            case .roller:
+                "Eine Faszienrolle vergrößerte den Bewegungsumfang etwa so wie Dehnen und senkte vor dem Training die Kraft nicht. Dieses Set ist nur für das Gefühl: Die Studien zeigen weder Vorbeugung noch schnellere Erholung."
             default:
                 "Jedes Dehnen bringt direkt danach mehr Bewegungsumfang. Über Wochen wächst er, wenn du mindestens 2 Wochen regelmäßig dehnst; statisches Halten und Anspannen–Entspannen mehr als Schwingen. In Studien wirkten etwa 5 Min. pro Woche und Muskel an mindestens 5 Tagen. Mehr zeigen Studien nicht, also verspricht die App nicht mehr."
             }

@@ -85,6 +85,10 @@ watch app ship together.
 - Each set once a day (like the library workouts), from either side: a watch result for a set already logged that
   day is not logged again, and neither is Done on the phone after the watch's result (`ActivityLogEntry.isAlreadyLogged`).
 
+## Foam roller set (C14)
+
+`MobilitySetID.roller` (W-ROLL, sources Konrad 2022; Wiewelhove 2019; Wilke 2020) holds the three roller exercises that were in the catalogue only: calf, quad and upper-back rolling, 45 s per hold (60 s in the long version). The text is for the feel only and promises no prevention and no faster recovery (docs/research/SAFETY_CARDS.md §4). The hamstring and glute roller exercises the research note proposes are not added.
+
 ## Not in phase 1
 
 Reminders (§4), Mindful Minutes, side/PNF/breath haptics and Health workout types per set (phase 2), the 4-week
