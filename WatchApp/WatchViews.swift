@@ -617,27 +617,67 @@ struct HalftimeView: View {
 
     var body: some View {
         let half = controller.recorder.map { controller.analysis(of: $0.record).periods.last }
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Half-time").font(.headline).foregroundStyle(Theme.accent)
-                    Spacer()
-                    Text(Format.duration(half??.activeSeconds ?? 0)).font(.caption2).foregroundStyle(Theme.secondary)
-                        .accessibilityLabel(Text(verbatim: Spoken.duration(half??.activeSeconds ?? 0)))
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Half-time").font(.headline).foregroundStyle(Theme.accent)
+                        Spacer()
+                        Text(Format.duration(half??.activeSeconds ?? 0)).font(.caption2).foregroundStyle(Theme.secondary)
+                            .accessibilityLabel(Text(verbatim: Spoken.duration(half??.activeSeconds ?? 0)))
+                    }
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
+                        Stat(value: ((half??.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km",
+                             spoken: (Text("Distance"), Spoken.km(half??.movement.meters ?? 0)))
+                        Stat(value: "\(half??.movement.sprints.count ?? 0)", label: "sprints")
+                        Stat(value: half??.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm",
+                             spoken: (Text("Average heart rate"), half??.heartRate.map { Spoken.bpm($0.average) } ?? "--"))
+                        Stat(value: ((half??.movement.sustainedTopSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h",
+                             spoken: (Text("Top speed"), Spoken.kmh(half??.movement.sustainedTopSpeed ?? 0)))
+                    }
+                    // Without the switch the screen has exactly the views it had before.
+                    if !controller.halfTimeTipLines(at: Date()).isEmpty {
+                        HalftimeTipsView().id("halftimetips")
+                    }
+                    Button(controller.startNextTitle) { controller.startNextHalf() }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Theme.onAccent)
+                    Button("End session", role: .destructive) { controller.end() }
                 }
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
-                    Stat(value: ((half??.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km",
-                         spoken: (Text("Distance"), Spoken.km(half??.movement.meters ?? 0)))
-                    Stat(value: "\(half??.movement.sprints.count ?? 0)", label: "sprints")
-                    Stat(value: half??.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm",
-                         spoken: (Text("Average heart rate"), half??.heartRate.map { Spoken.bpm($0.average) } ?? "--"))
-                    Stat(value: ((half??.movement.sustainedTopSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h",
-                         spoken: (Text("Top speed"), Spoken.kmh(half??.movement.sustainedTopSpeed ?? 0)))
+            }
+            .onAppear {
+                if controller.demoScrollsToTips { proxy.scrollTo("halftimetips", anchor: .center) }
+            }
+        }
+    }
+}
+
+/// The two optional lines between the numbers and the buttons (`HalfTimeTips`, package D3b). The controller decides which lines
+/// there are; the lines wrap and the screen scrolls, so no text is cut at any text size.
+private struct HalftimeTipsView: View {
+    @Environment(WorkoutController.self) private var controller
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 15 : 5)) { context in
+            let lines = controller.halfTimeTipLines(at: context.date)
+            if !lines.isEmpty {
+                let words = HalfTimeTipStrings.current
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                        VStack(alignment: .leading, spacing: 0) {
+                            if case .warmUp(now: true) = line {
+                                Text(verbatim: words.now).font(.caption2.weight(.bold)).foregroundStyle(Theme.accent)
+                            }
+                            Text(verbatim: words.text(for: line))
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
-                Button(controller.startNextTitle) { controller.startNextHalf() }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(Theme.onAccent)
-                Button("End session", role: .destructive) { controller.end() }
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
         }
     }
