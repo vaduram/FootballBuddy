@@ -133,6 +133,20 @@ public struct ReadinessStrings: Sendable {
     /// Mornings with, mornings without, the minimum for each.
     public let habitNeedMore: @Sendable (Int, Int, Int) -> String
     public let habitExcluded: String
+    public let condAlcoholAfterMatch: String
+    public let condNoAlcoholAfterMatch: String
+    /// The alcohol groups are the mornings after matches: most evenings with alcohol followed a match.
+    public let habitAfterMatchOnly: String
+    /// Mornings with, mornings without, the minimum for each; the alcohol groups after matches.
+    public let habitNeedMoreAfterMatch: @Sendable (Int, Int, Int) -> String
+    /// Under the alcohol pattern when sleep length is its headline: sleep length shows alcohol poorly.
+    public let habitAlcoholSleepWeak: String
+    /// The morning after an evening match (Leota 2025).
+    public let eveningMatchExpected: String
+    /// The same morning with alcohol logged for the evening: both facts, no verdict.
+    public let eveningMatchWithAlcohol: String
+    /// Added to the HRV sign when it stops counting beside the resting heart rate after an evening match.
+    public let hrvExpectedAfterEveningMatch: String
 
     // Recovery chart captions: what the latest day is, so the caption never says "inside" for a point
     // outside the band or "short" for a long night.

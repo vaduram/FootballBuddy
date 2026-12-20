@@ -22,6 +22,8 @@ public struct HabitPattern: Sendable, Equatable, Identifiable {
         case sleepQuality
         /// The morning check-in total without its stress answer (4...20).
         case checkInWithoutStress
+        /// Next-morning heart rate against the usual, in beats per minute (alcohol).
+        case morningHeartRate
     }
 
     public var id: String { kind.rawValue }
@@ -37,6 +39,8 @@ public struct HabitPattern: Sendable, Equatable, Identifiable {
     public var text: String
     /// Further outcomes: next-morning HRV and heart rate, the dose split, how the groups were chosen.
     public var lines: [String] = []
+    /// The groups are mornings after a match: most of the evenings with alcohol follow one.
+    public var afterMatch = false
 
     public var hasEnoughData: Bool { valueWith != nil && valueWithout != nil }
 }
@@ -55,14 +59,19 @@ public enum HabitPatterns {
         let day = calendar.startOfDay(for: today)
         let start = calendar.date(byAdding: .day, value: -windowDays, to: day) ?? day
         let context = ReadinessContext(matches: matches, wellness: wellness, calendar: calendar)
-        // Post-match mornings and ill days would mix the habit with match fatigue or illness.
-        let entries = wellness.filter {
+        // Post-match mornings and ill days would mix the habit with match fatigue or illness. The alcohol pattern
+        // compares the post-match mornings among themselves when most evenings with alcohol follow a match.
+        let inWindow = wellness.filter {
             let day = calendar.storedDay($0.day)
-            return day > start && day <= today && $0.ill != true && context.daysAfterMatch(day, calendar: calendar) != 1
+            return day > start && day <= today && $0.ill != true
         }.sorted { calendar.storedDay($0.day) < calendar.storedDay($1.day) }
+        let entries = inWindow.filter { context.daysAfterMatch(calendar.storedDay($0.day), calendar: calendar) != 1 }
+        let afterMatch = inWindow.filter { context.daysAfterMatch(calendar.storedDay($0.day), calendar: calendar) == 1 }
         let outcomes = Outcomes(nights: nights, morningHRV: morningHRV, restingHeartRate: restingHeartRate,
                                 morningHeartRate: morningHeartRate, wellness: wellness, context: context, today: today, calendar: calendar)
-        return HabitPattern.Kind.allCases.map { pattern($0, entries: entries, outcomes: outcomes, calendar: calendar, language: language) }
+        return HabitPattern.Kind.allCases.map {
+            pattern($0, entries: entries, afterMatch: afterMatch, outcomes: outcomes, calendar: calendar, language: language)
+        }
     }
 
     /// `true` with the habit, `false` without, `nil` when the morning has no answer (or a middle stress score).
@@ -110,21 +119,33 @@ public enum HabitPatterns {
         }
     }
 
-    static func pattern(_ kind: HabitPattern.Kind, entries: [WellnessEntry], outcomes: Outcomes, calendar: Calendar,
-                        language: AppLanguage) -> HabitPattern {
+    /// With alcohol logged, the post-match mornings replace the other mornings when they hold more of the evenings with
+    /// alcohol, so the pattern is still one comparison (PatternTest's list stays as it is).
+    static func mostlyAfterMatch(entries: [WellnessEntry], afterMatch: [WellnessEntry]) -> Bool {
+        func drinks(_ list: [WellnessEntry]) -> Int { list.filter { group(.alcohol, $0) == true }.count }
+        return drinks(afterMatch) > drinks(entries)
+    }
+
+    static func pattern(_ kind: HabitPattern.Kind, entries plain: [WellnessEntry], afterMatch matchMornings: [WellnessEntry] = [],
+                        outcomes: Outcomes, calendar: Calendar, language: AppLanguage) -> HabitPattern {
         let s = L10n.plan(language)
         let r = L10n.readiness(language)
+        let afterMatch = kind == .alcohol && mostlyAfterMatch(entries: plain, afterMatch: matchMornings)
+        let entries = afterMatch ? matchMornings : plain
         let (title, condWith, condWithout) = switch kind {
-        case .alcohol: (s.habitTitleAlcohol, s.condAlcohol, s.condNoAlcohol)
+        case .alcohol: (s.habitTitleAlcohol, afterMatch ? r.condAlcoholAfterMatch : s.condAlcohol,
+                        afterMatch ? r.condNoAlcoholAfterMatch : s.condNoAlcohol)
         case .lateCaffeine: (r.caffeineTitle, s.condCaffeine, s.condNoCaffeine)
         case .outsideStress: (s.habitTitleStress, s.condStressHigh, s.condStressLow)
         }
         var answered = entries.compactMap { entry in Self.group(kind, entry).map { (entry: entry, with: $0) } }
         var lines: [String] = []
+        if afterMatch { lines.append(r.habitAfterMatchOnly) }
         let withMornings = answered.filter(\.with)
         let weekendWith = withMornings.filter { calendar.isDateInWeekend(Days.noon($0.entry.day)) }.count
         let weekendWithout = answered.filter { !$0.with && calendar.isDateInWeekend(Days.noon($0.entry.day)) }.count
-        if !withMornings.isEmpty, Double(weekendWith) / Double(withMornings.count) >= weekendShare, weekendWithout >= minimumNights {
+        if !afterMatch, !withMornings.isEmpty, Double(weekendWith) / Double(withMornings.count) >= weekendShare,
+           weekendWithout >= minimumNights {
             answered = answered.filter { calendar.isDateInWeekend(Days.noon($0.entry.day)) }
             lines.append(r.habitWeekendOnly)
         }
@@ -134,10 +155,18 @@ public enum HabitPatterns {
 
         let metric: HabitPattern.Metric
         let valuesWith: [Double], valuesWithout: [Double]
+        // Alcohol is judged on the next morning's heart rate, the signal it moves most (READINESS.md 3.9); sleep length
+        // only where there are too few heart-rate mornings.
+        let heartWith = kind == .alcohol ? with.compactMap { outcomes.heartRateDelta[day($0)] } : []
+        let heartWithout = kind == .alcohol ? without.compactMap { outcomes.heartRateDelta[day($0)] } : []
         if kind == .outsideStress {
             metric = .checkInWithoutStress
             valuesWith = with.map { Double($0.total - $0.stress) }
             valuesWithout = without.map { Double($0.total - $0.stress) }
+        } else if heartWith.count >= minimumNights, heartWithout.count >= minimumNights {
+            metric = .morningHeartRate
+            valuesWith = heartWith
+            valuesWithout = heartWithout
         } else {
             let hoursWith = with.compactMap { outcomes.sleepByDay[day($0)] }
             let hoursWithout = without.compactMap { outcomes.sleepByDay[day($0)] }
@@ -150,26 +179,39 @@ public enum HabitPatterns {
         guard valuesWith.count >= minimumNights, valuesWithout.count >= minimumNights,
               let valueWith = median ? Stats.median(valuesWith) : Stats(valuesWith)?.mean,
               let valueWithout = median ? Stats.median(valuesWithout) : Stats(valuesWithout)?.mean else {
+            let missing = afterMatch ? r.habitNeedMoreAfterMatch : r.habitNeedMore
             return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: valuesWith.count, nightsWithout: valuesWithout.count,
-                                valueWith: nil, valueWithout: nil, text: r.habitNeedMore(valuesWith.count, valuesWithout.count, minimumNights))
+                                valueWith: nil, valueWithout: nil, text: missing(valuesWith.count, valuesWithout.count, minimumNights),
+                                lines: afterMatch ? [r.habitAfterMatchOnly] : [], afterMatch: afterMatch)
+        }
+
+        if metric == .morningHeartRate {
+            let higher = valueWith - valueWithout
+            let text = r.habitHeartRate(condWith, Int(higher.rounded()), valuesWith.count, valuesWithout.count)
+                + verdict(abs(higher) >= PatternTest.restingSWC - 1e-9
+                          ? PatternTest.compare(.habitNextHeartRate, valuesWith, valuesWithout, swc: 0) : nil, language: language)
+            lines += alcoholLines(condWith, with: with, without: without, outcomes: outcomes, calendar: calendar, language: language,
+                                  sleepIsHeadline: false)
+            return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: valuesWith.count, nightsWithout: valuesWithout.count,
+                                valueWith: valueWith, valueWithout: valueWithout, text: text, lines: lines, afterMatch: afterMatch)
         }
 
         func format(_ value: Double) -> String {
             switch metric {
             case .sleepHours: ReadinessCalculator.hoursText(value, language: language)
             case .sleepQuality: s.ofFive(Format.number(value, digits: 1, language: language))
-            case .checkInWithoutStress: Format.number(value, digits: 1, language: language) + "/20"
+            case .checkInWithoutStress, .morningHeartRate: Format.number(value, digits: 1, language: language) + "/20"
             }
         }
         let swc = switch metric {
         case .sleepHours: PatternTest.sleepSWCHours
         case .sleepQuality: sameQuality
-        case .checkInWithoutStress: PatternTest.checkInSWC
+        case .checkInWithoutStress, .morningHeartRate: PatternTest.checkInSWC
         }
         let label = switch metric {
         case .sleepHours: s.metricSleep
         case .sleepQuality: s.metricSleepQuality
-        case .checkInWithoutStress: r.metricCheckInWithoutStress
+        case .checkInWithoutStress, .morningHeartRate: r.metricCheckInWithoutStress
         }
         let groupText: @Sendable (String, String, Int) -> String = metric == .checkInWithoutStress ? r.habitGroupMornings : s.habitGroup
         var text = s.habitLine(label, groupText(condWith, format(valueWith), valuesWith.count),
@@ -178,31 +220,45 @@ public enum HabitPatterns {
                         language: language)
 
         if kind == .alcohol {
-            lines += heartLines(condWith, with: with, without: without, outcomes: outcomes, calendar: calendar, language: language)
-            let light = with.filter { $0.alcohol == .oneOrTwo }, heavy = with.filter { $0.alcohol == .threeOrMore }
-            let lightHours = light.compactMap { outcomes.sleepByDay[day($0)] }, heavyHours = heavy.compactMap { outcomes.sleepByDay[day($0)] }
-            if lightHours.count >= minimumNights, heavyHours.count >= minimumNights,
-               let a = Stats.median(lightHours), let b = Stats.median(heavyHours) {
-                lines.append(s.habitLine(s.metricSleep,
-                                         s.habitGroup(r.condOneOrTwo, ReadinessCalculator.hoursText(a, language: language), lightHours.count),
-                                         s.habitGroup(r.condThreeOrMore, ReadinessCalculator.hoursText(b, language: language), heavyHours.count)))
-                if heavy.count >= minimumNights {
-                    lines += heartLines(r.condThreeOrMore, with: heavy, without: without, outcomes: outcomes, calendar: calendar,
-                                        language: language)
-                }
-            }
-            lines.append(r.habitContextAlcohol)
+            lines += alcoholLines(condWith, with: with, without: without, outcomes: outcomes, calendar: calendar, language: language,
+                                  sleepIsHeadline: metric == .sleepHours)
         } else if kind == .outsideStress {
             lines += heartLines(condWith, with: with, without: without, outcomes: outcomes, calendar: calendar, language: language,
                                 heartRate: false)
         }
         return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: valuesWith.count, nightsWithout: valuesWithout.count,
-                            valueWith: valueWith, valueWithout: valueWithout, text: text, lines: lines)
+                            valueWith: valueWith, valueWithout: valueWithout, text: text, lines: lines, afterMatch: afterMatch)
+    }
+
+    /// The lines under the alcohol headline: next-morning HRV (and heart rate when sleep is the headline), the dose split and
+    /// the context. Numbers only: the headline is the one test of the pattern (PatternTest), so these carry no verdict.
+    static func alcoholLines(_ condition: String, with: [WellnessEntry], without: [WellnessEntry], outcomes: Outcomes,
+                             calendar: Calendar, language: AppLanguage, sleepIsHeadline: Bool) -> [String] {
+        let s = L10n.plan(language)
+        let r = L10n.readiness(language)
+        func day(_ e: WellnessEntry) -> Date { calendar.storedDay(e.day) }
+        var lines = heartLines(condition, with: with, without: without, outcomes: outcomes, calendar: calendar, language: language,
+                               heartRate: sleepIsHeadline, verdicts: false)
+        let light = with.filter { $0.alcohol == .oneOrTwo }, heavy = with.filter { $0.alcohol == .threeOrMore }
+        let lightHours = light.compactMap { outcomes.sleepByDay[day($0)] }, heavyHours = heavy.compactMap { outcomes.sleepByDay[day($0)] }
+        if lightHours.count >= minimumNights, heavyHours.count >= minimumNights,
+           let a = Stats.median(lightHours), let b = Stats.median(heavyHours) {
+            lines.append(s.habitLine(s.metricSleep,
+                                     s.habitGroup(r.condOneOrTwo, ReadinessCalculator.hoursText(a, language: language), lightHours.count),
+                                     s.habitGroup(r.condThreeOrMore, ReadinessCalculator.hoursText(b, language: language), heavyHours.count)))
+            if heavy.count >= minimumNights {
+                lines += heartLines(r.condThreeOrMore, with: heavy, without: without, outcomes: outcomes, calendar: calendar,
+                                    language: language, verdicts: false)
+            }
+        }
+        if sleepIsHeadline { lines.append(r.habitAlcoholSleepWeak) }
+        lines.append(r.habitContextAlcohol)
+        return lines
     }
 
     /// Next-morning HRV (% of the usual) and heart rate (bpm above the usual) with against without.
     static func heartLines(_ condition: String, with: [WellnessEntry], without: [WellnessEntry], outcomes: Outcomes,
-                           calendar: Calendar, language: AppLanguage, heartRate: Bool = true) -> [String] {
+                           calendar: Calendar, language: AppLanguage, heartRate: Bool = true, verdicts: Bool = true) -> [String] {
         let r = L10n.readiness(language)
         func values(_ entries: [WellnessEntry], _ table: [Date: Double]) -> [Double] {
             entries.compactMap { table[calendar.storedDay($0.day)] }
@@ -213,16 +269,16 @@ public enum HabitPatterns {
            let a = Stats(hrvWith)?.mean, let b = Stats(hrvWithout)?.mean {
             let lower = b - a
             lines.append(r.habitHRV(condition, Int(lower.rounded()), hrvWith.count, hrvWithout.count)
-                         + verdict(abs(lower) >= outcomes.hrvSWCPercent - 1e-9 ? PatternTest.compare(.habitNextHRV, hrvWithout, hrvWith, swc: 0) : nil,
-                                   language: language))
+                         + (verdicts ? verdict(abs(lower) >= outcomes.hrvSWCPercent - 1e-9
+                                               ? PatternTest.compare(.habitNextHRV, hrvWithout, hrvWith, swc: 0) : nil, language: language) : ""))
         }
         let hrWith = values(with, outcomes.heartRateDelta), hrWithout = values(without, outcomes.heartRateDelta)
         if heartRate, hrWith.count >= minimumNights, hrWithout.count >= minimumNights,
            let a = Stats(hrWith)?.mean, let b = Stats(hrWithout)?.mean {
             let higher = a - b
             lines.append(r.habitHeartRate(condition, Int(higher.rounded()), hrWith.count, hrWithout.count)
-                         + verdict(abs(higher) >= PatternTest.restingSWC - 1e-9 ? PatternTest.compare(.habitNextHeartRate, hrWith, hrWithout, swc: 0) : nil,
-                                   language: language))
+                         + (verdicts ? verdict(abs(higher) >= PatternTest.restingSWC - 1e-9
+                                               ? PatternTest.compare(.habitNextHeartRate, hrWith, hrWithout, swc: 0) : nil, language: language) : ""))
         }
         return lines
     }
