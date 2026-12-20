@@ -47,6 +47,7 @@ struct WeekReviewView: View {
     var body: some View {
         let review = model.weeklyReview
         let w = L10n.weekReview
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(verbatim: Self.range(review.week))
@@ -68,6 +69,8 @@ struct WeekReviewView: View {
                         fitnessCard(text)
                     }
                     nextWeekCard(review)
+                    WhenWherePlanCard()
+                        .id("plan")
                 }
                 Text(verbatim: w.note)
                     .font(.footnote)
@@ -79,6 +82,14 @@ struct WeekReviewView: View {
         .background(Theme.background)
         .navigationTitle(w.title)
         .sheet(item: $addingSession) { AddSessionSheet(prefill: $0) }
+        // The `weekplan` demo screen: scroll to the plan once.
+        .task {
+            guard model.scrollToPlan else { return }
+            model.scrollToPlan = false
+            try? await Task.sleep(for: .milliseconds(400))
+            withAnimation { proxy.scrollTo("plan", anchor: .top) }
+        }
+        }
     }
 
     /// "Did you train without the watch?": a session with no recording is missing from the weekly load (decision C8).
