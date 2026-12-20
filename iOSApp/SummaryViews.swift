@@ -164,6 +164,12 @@ struct SessionSummaryView: View {
                     halfTimeSuggestion(split)
                 }
 
+                if RecordingEdit.showsStretches(record) {
+                    StretchesCard(id: id, record: record)
+                } else if RecordingEdit.isEditable(record) {
+                    EditRecordingLink(id: id)
+                }
+
                 if record.kind == .match {
                     MatchDiaryCard(id: id, details: record.details)
                 }

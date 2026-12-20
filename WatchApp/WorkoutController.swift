@@ -884,6 +884,11 @@ final class WorkoutController {
             self.recorder = recorder
             page = name == "zones" ? .zones : name == "controls" ? .controls : .metrics
             screen = .workout
+        case "liveoff", "controlsoff":
+            recorder.pause(at: cut)
+            self.recorder = recorder
+            page = name == "controlsoff" ? .controls : .metrics
+            screen = .workout
         case "halftime":
             recorder.endPeriod(at: cut)
             self.recorder = recorder

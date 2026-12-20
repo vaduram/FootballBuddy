@@ -145,6 +145,7 @@ struct RouteView: View {
         case .sprints(let id): SprintsView(id: id)
         case .details(let id): DetailsView(id: id)
         case .compare(let id): CompareView(id: id)
+        case .editRecording(let id): RecordingEditView(id: id)
         case .records: RecordsView()
         case .recovery: RecoveryView()
         case .recoveryDetail(let id, let selected): RecoveryDetailView(seriesID: id, initialSelection: selected)

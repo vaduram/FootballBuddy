@@ -14,6 +14,7 @@ enum Route: Hashable {
     case sprints(UUID)
     case details(UUID)
     case compare(UUID)
+    case editRecording(UUID)
     case records
     case recovery
     case recoveryDetail(String, selected: Date? = nil)
@@ -66,7 +67,7 @@ extension Route {
     /// The recorded session this screen shows.
     var sessionID: UUID? {
         switch self {
-        case .summary(let id), .afterTraining(let id), .pitch(let id), .sprints(let id), .details(let id), .compare(let id): id
+        case .summary(let id), .afterTraining(let id), .pitch(let id), .sprints(let id), .details(let id), .compare(let id), .editRecording(let id): id
         default: nil
         }
     }
@@ -311,7 +312,12 @@ final class AppModel {
             if screen != "empty" {
                 let records = DemoData.library(now: now)
                 let newest = records.max { $0.startDate < $1.startDate }?.id
+                let newestMatch = records.filter { $0.kind == .match }.max { $0.startDate < $1.startDate }?.id
                 for var record in records {
+                    // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
+                    if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
+                        record = Self.demoEditedMatch(record, standingAtTheEnd: screen == "editrecording")
+                    }
                     // `weatherfailed`: the newest session's weather lookup gave up (Z22, `weatherWait`).
                     if screen == "weatherfailed", record.id == newest {
                         record.details.weather = nil
@@ -1340,6 +1346,23 @@ final class AppModel {
             }
         } catch {
             errorMessage = String(localized: "The details could not be saved.")
+        }
+    }
+
+    /// The edit of the time on the pitch (package D1): saved and analysed again from the new stretches. `nil` when saved,
+    /// else the rule the stretches broke; nothing is saved then.
+    @discardableResult
+    func saveRecordingEdit(_ id: UUID, stretches: [ActiveInterval]) -> RecordingEdit.Refusal? {
+        do {
+            try library.editRecording(id, stretches: stretches, settings: settings, now: Date())
+            invalidate(id)
+            reload()
+            return nil
+        } catch let refusal as RecordingEdit.Refusal {
+            return refusal
+        } catch {
+            errorMessage = String(localized: "The details could not be saved.")
+            return nil
         }
     }
 
@@ -2490,6 +2513,10 @@ final class AppModel {
             }
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }
         case "details": if let latest { sessionsPath = [.summary(latest), .details(latest)] }
+        case "matchstretches":
+            if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match)] }
+        case "editrecording":
+            if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match), .editRecording(match)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
         case "season", "seasonmirror": tab = .trends; trendsPath = [.season]
         case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }
