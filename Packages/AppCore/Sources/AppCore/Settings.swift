@@ -194,6 +194,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// The sleep need the player answered, the shift work switch, the nights marked as not usual and the departure times of away
     /// matches (SleepProfile.swift). Stays on the device and in the player's own backup.
     public var sleepProfile = SleepProfile()
+    /// The day number of the return whose "Welcome back" card the player closed (`Returns`).
+    public var welcomeBackClosed: Int?
+    /// The player's own line for each half-season (SeasonGoal.swift). Stays on the device and in the player's own backup.
+    public var seasonGoals: [SeasonGoal] = []
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -283,6 +287,11 @@ public struct AppSettings: Codable, Sendable, Hashable {
         communityRetiredIDs = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityRetiredIDs)) ?? d.communityRetiredIDs
         illnessReturn = try? c.decodeIfPresent(IllnessReturn.self, forKey: .illnessReturn)
         sleepProfile = (try? c.decodeIfPresent(SleepProfile.self, forKey: .sleepProfile)) ?? d.sleepProfile
+        welcomeBackClosed = try? c.decodeIfPresent(Int.self, forKey: .welcomeBackClosed)
+        seasonGoals = ((try? c.decodeIfPresent([SeasonGoal].self, forKey: .seasonGoals)) ?? d.seasonGoals).compactMap { goal in
+            let text = SeasonGoals.clipped(goal.text)
+            return text.isEmpty ? nil : SeasonGoal(half: goal.half, text: text)
+        }
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

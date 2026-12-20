@@ -1,6 +1,6 @@
 # Achievements, endless levels and monthly challenges
 
-State: 30 Nov 2026. Background for `Achievements`, `AchievementLadders`, `MonthlyChallenges` and `AchievementLedger` (AppCore) and the Achievements screen (Trends → Achievements). Story #302.
+State: 20 Dec 2026 (returns, swap and season goal added, package D4a). Background for `Achievements`, `AchievementLadders`, `MonthlyChallenges` and `AchievementLedger` (AppCore) and the Achievements screen (Trends → Achievements). Story #302.
 
 ## What the research supports
 
@@ -32,7 +32,7 @@ Not found: any study of badges, levels or challenges in amateur footballers, or 
 | Area | Badges |
 |---|---|
 | Streaks | Check-in week (7 days), check-in 4 weeks (at least 5 check-ins in each of 4 weeks in a row), FIFA 11+ habit (twice a week, 4 weeks), every week (4), season rhythm (12 weeks), sleep week (7 nights of 7 h+) |
-| Milestones | First match, first check-in, first FIFA 11+, home ground (first pitch), first morning HRV, whole pitch (≥ 30 s in each of the 9 zones in one session on a saved outline; not for goalkeepers), full month (every challenge of a month) |
+| Milestones | First match, first check-in, first FIFA 11+, home ground (first pitch), first morning HRV, whole pitch (≥ 30 s in each of the 9 zones in one session on a saved outline; not for goalkeepers), full month (every challenge of a month), returns (a count, shown once the first return has happened; no levels, see "Returns" below) |
 | Community (only while sharing) | Community member, first friend, in your competition |
 | Personal bests | Top speed record, longest sprint record |
 
@@ -87,6 +87,8 @@ Choice: each kind gets a need score from the player's own data (for example the 
 
 - `AppSettings.achievementDates`: unlock dates (badges by kind, levels as `kind@threshold`); earlier unlocks survive trimmed data.
 - `AppSettings.achievementLedger`: the day (or week) numbers each level that reads trimmed data has counted (check-ins and HRV are kept a year, Health sleep and the extras log 60 days (completed library workouts and gym sets stay, `ActivityLogRetention`), FIFA 11+ 200 entries), stored as ranges, the days season-break plans paused (entry `breakDays`, kept after the plan is stopped, O2), and every month's challenges with their best progress and completion. Only ever added to; backups merge both sides. When the two sides chose a month's challenges apart (a backup restored on a new phone that had already picked the month from no history), the side further on keeps the month, the backup on a tie. "Done" on a planned day stores that day's local midnight; it is read like a check-in stamp, so a flight west does not add a shifted copy of the day.
+- The ledger also holds the days of the returns (entry `returns`, `AchievementLedger.returnsKey`; only added to, merged like the levels' days, kept by an older version that saves the ledger again). Each stored challenge keeps the two numbers of its "why this one" line (`ChallengeRecord.basisDone` and `basisOf`), and a month keeps the kind that was swapped out (`ChallengeMonth.swappedFrom`). All three are optional keys: an older version ignores them and shows the month as it is.
+- `AppSettings.welcomeBackClosed` (the return whose card was closed) and `AppSettings.seasonGoals` (the player's own lines, one per half-season): on the device and in the player's own backup, in no export.
 - `SessionSummary.pitchZonesVisited`: one bit per pitch zone with 30 s or more; filled for sessions analysed from this version on (older ones count once they are reanalysed).
 
 ## Not verified or open
@@ -105,4 +107,41 @@ Choice: each kind gets a need score from the player's own data (for example the 
 - Before: "check-in month" needed 30 days in a row; one missed morning sent the count to 0. Now `checkIn4Weeks` needs at least 5 check-ins (distinct days, Monday weeks) in each of 4 weeks in a row. The 5 days and the 4 weeks are our choice. It follows the weekly counting that Silverman and Barasch (2023) recommend instead of a daily chain: a missed day costs nothing as long as the week still has 5. Ill, pain and break weeks still pause as in rule 4.
 - Players who already earned "check-in month" keep it: the stored key `checkIn30` is migrated to `checkIn4Weeks` with its date (`renamedKeys`).
 - No text in the app says a series was "broken" or "lost" (searched all six languages; guard test in `PresentationTests`).
-- "Swap one challenge per month" (C21) is NOT built: challenges are generated per month and stored in the ledger, and there is no choice mechanism. A swap needs decisions on what replaces the challenge, what it does to the "full month" badge and the challenge level, and how a backup merge treats a swapped month.
+- "Swap one challenge per month" (C21) was not built here; it is built in package D4a, see "Challenge swap" below.
+
+## Returns, "Welcome back", challenge swap and season goal (D4a, Dec 2026)
+
+Package D4a of the December 2026 research (report chapter 4.6; decisions C21 and C25). It changes no training advice and no load number: the comeback plan after 14 days without football (`TrainingPlanner`) is untouched. Every value marked "our choice" is a design choice, not a research value.
+
+### What the sources support
+
+- **Milkman et al. 2021** ([Nature 600(7889):478-483, doi 10.1038/s41586-021-04128-4](https://doi.org/10.1038/s41586-021-04128-4); read in the author manuscript, PMC8822539, by the coordinator on 20 Dec 2026): a megastudy of 54 four-week programmes with about 61 000 gym members (the report gives 61 293). The top programme gave a micro-reward for returning after a missed workout: 0.40 more weekly visits (27 %); the points were worth about 9 US cents. 45 % of the programmes raised weekly visits; a measurable change after the four weeks showed in only 8 %; forecasts did not predict what would work. The paper says the effects of the top programmes are probably inflated, because they were picked as the top. *Confidence: medium. Gym members, material points.*
+- **No reward here.** The study's reward was material. The app gives no points and no reward: expected tangible rewards lower intrinsic motivation and positive informational feedback raises it (Deci, Koestner, Ryan 1999, above; verified in the abstract). So "Welcome back" and the Returns badge rest on **indirect support: our choice, not proven**.
+- **Fresh start.** Temporal landmarks (the start of a week, a month, a season) motivate aspirational behaviour ([Dai, Milkman, Riis 2014, Management Science 60(10):2563-2582](https://doi.org/10.1287/mnsc.2014.1901)). The phenomenon is verified from the abstract; the percentages of the paper were not verified, so none is quoted. Used for the offer to write a new season goal at the start of a half-season.
+- **A broken series lowers what people do next** (Silverman & Barasch 2023, above; direction verified from the abstract only). The app never announces a broken series, and no new text mentions a break, a series, missed days or failing.
+- **Process goals.** The numbers of Williamson 2024 were not verified by anyone; none is quoted. The season-goal hint ("a goal about what you do is in your own hands; a result depends on others too") quotes no study and no number and claims no measured effect: it says only who the goal depends on.
+
+### Welcome back and Returns
+
+- **A return** is a recorded or logged session (training, match or test: a `SessionSummary`) with 14 or more days without any session before it (`Returns.gapDays`; its day is more than 14 days after the day of the session before it, so a match every second weekend, 14 days apart, is not a return). The comeback suggestion uses the same number (`TrainingPlanner.comebackDays`: it appears on the 14th day without football) and also looks only at recorded sessions: extras in the activity log do not count. The first session ever is not a return. Two sessions on one day count once.
+- **The card** "Welcome back" shows on Today on the day of the return and the next day (`Returns.shownDays` = 2, our choice) until the player closes it. One title and two plain sentences; no count of days, no "missed", no advice about load, nothing about health: a break spent ill or with logged pain gets the same card. No notification, nothing on the watch. It sits below the advice card, so on a match day the match-day card is the only card above the advice. The comeback plan card (`PlanTodayCard`) is a separate card with its own advice; the Welcome back card says nothing about training, so the two never say the same thing.
+- **The badge** "Returns" counts every return. The first return unlocks it and is celebrated once; later returns raise the number on the badge and are not celebrated again. Returns before this version count from the stored history, quietly. **No levels, on purpose** (our choice): a ladder would make a break look like a goal. For the same reason the badge is not listed before the first return.
+- **Delete all data** removes the sessions and the ledger, so the count and the badge go with them; the closed-card mark goes too.
+
+### Challenge swap
+
+- Once a month the player may swap one of the month's challenges that is not done. The replacement is the next candidate the generator would have picked for that month from the same history (the generator's ranked list, `MonthlyChallenges.ranked`, then the same rule as the choice: first a kind from an area the month does not have, then the best of the rest). It is never a kind the month already has and never the swapped kind again; it counts from the start of the month, and the swapped challenge leaves the month with its progress (the dialog says so); if the replacement would be done at once, the next candidate is taken; if none is left the swap is not offered. The same history gives the same replacement.
+- Each challenge shows one "why this one" sentence built from the two numbers the generator used (for example mornings with a check-in in the 8 weeks before the month: 20 of 56; the month's own progress is a separate number). The numbers are stored with the challenge. A challenge with nothing to go on says so. No new kinds, no points, no penalty, no count of swaps shown.
+- A swapped month is stored in the ledger like any month; an older version shows its challenges as they are and may forget that the swap was used.
+- The swap changes no badge rule: "full month" counts the challenges the month has at the end.
+
+### Season goal
+
+- On the Season screen the player may write one line (up to 80 characters, our choice) for the half-season. `Season.swift` knows only whole seasons, so a half-season is six months from the season's start (July-December and January-June by default, our choice). The old line stays with its half-season and is shown when that season is picked. The app never judges the line: no bar, no "missed", no reminder. It also shows as one quiet line at the top of the weekly review.
+- It stays on the device and in the player's own backup (`AppSettings.seasonGoals`); it is not in the community profile or week, the shared recording, the player card or any export (test `theGoalIsInNoExportThatLeavesTheDevice`). "Delete all data" removes it (`clearSeasonGoals`).
+
+### Not verified or open
+
+- That a "Welcome back" card or a count of returns changes whether players come back: nothing here tests it; the support is indirect (Milkman 2021 used material points; the effects of its top programmes are probably inflated). Real weeks of use are needed to see whether players find it warm or odd.
+- The 14 days, the two days of the card, the 80 characters and the six-month halves are our choices.
+- A player who has no session yet in a new season sees the previous season on the Season screen (the picker lists seasons with sessions), so the offer to write the new half-season's goal waits for the first session of the season.

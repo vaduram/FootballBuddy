@@ -63,6 +63,12 @@ public struct ChallengeStatus: Sendable, Equatable, Identifiable {
     public var completedOn: Date?
     /// Days of the month marked ill, with pain that limited the day, or in a season break.
     public var pausedDays: Int
+    /// The numbers of the "why this one" line: from the eight weeks before the month, as `ChallengeRecord.basisDone` and `basisOf`.
+    public var basisDone: Int? = nil
+    public var basisOf: Int? = nil
+    /// The kind this challenge would be swapped for; `nil` when the swap is not offered (this month's one swap is used, the
+    /// challenge is done, or no candidate is left).
+    public var swapTo: ChallengeKind? = nil
 
     public var id: String { "\(month)-\(kind.rawValue)" }
     public var isDone: Bool { completedOn != nil }
@@ -74,6 +80,11 @@ public struct ChallengeStatus: Sendable, Equatable, Identifiable {
     /// Said only when the pauses changed something this month.
     public func pauseLine(_ strings: MotivationStrings = L10n.motivation) -> String? {
         pausedDays > 0 && (target < plannedTarget || kind.isWeekly) ? strings.pausedNote(pausedDays) : nil
+    }
+    /// "Why this one", from the numbers the generator used; `nil` for a month an older version chose.
+    public func whyLine(_ strings: ReturnStrings = .current) -> String? {
+        guard let basisDone, let basisOf else { return nil }
+        return basisOf == 0 ? strings.whyFresh : strings.whyChallenge(kind, basisDone, basisOf)
     }
 }
 
@@ -135,34 +146,64 @@ enum MonthlyChallenges {
     /// nothing logged inside the month changes them, except that a month first seen after it began (a
     /// newcomer, weeks without the app) asks no more than `reachable` and leaves out what can no longer be done.
     static func generate(_ month: Month, _ data: AchievementData, previous: [[ChallengeKind]] = []) -> [ChallengeRecord] {
+        let chosen = fill(ranked(month, data, previous: previous), keeping: [], count: maxPerMonth)
+        return chosen
+            .sorted { $0.kind.group.rawValue != $1.kind.group.rawValue ? $0.kind.group.rawValue < $1.kind.group.rawValue
+                : $0.kind.seed < $1.kind.seed }
+            .map { $0.record }
+    }
+
+    /// A challenge the generator can offer: the target, how much the player needs it (the larger, the earlier it is picked)
+    /// and the two numbers of the "why this one" line.
+    struct Candidate {
+        let kind: ChallengeKind
+        var target: Int
+        let need: Double
+        let basisDone: Int
+        let basisOf: Int
+
+        var record: ChallengeRecord {
+            ChallengeRecord(kind: kind.rawValue, target: target, basisDone: basisDone, basisOf: basisOf)
+        }
+    }
+
+    /// The candidates in the order the generator prefers them: the same history gives the same order. A swap takes the next
+    /// one from this list.
+    static func ranked(_ month: Month, _ data: AchievementData, previous: [[ChallengeKind]] = []) -> [Candidate] {
         let start = month.firstDay - baselineDays, end = month.firstDay - 1
         let days = Double(month.days)
         func inWindow(_ day: Int) -> Bool { day >= start && day <= end }
         func perMonth(_ count: Int) -> Double { Double(count) * days / Double(baselineDays) }
         func clamp(_ value: Int, _ low: Int, _ high: Int) -> Int { min(max(value, low), max(low, high)) }
 
-        var candidates: [(kind: ChallengeKind, target: Int, need: Double)] = []
+        var candidates: [Candidate] = []
 
-        let checkIns = perMonth(data.checkInDays.keys.filter(inWindow).count)
-        candidates.append((.checkIns, clamp(Int(checkIns.rounded()) + 3, 8, month.days - 4), 1 - min(1, checkIns / days)))
+        let checkInDays = data.checkInDays.keys.filter(inWindow).count
+        let checkIns = perMonth(checkInDays)
+        candidates.append(Candidate(kind: .checkIns, target: clamp(Int(checkIns.rounded()) + 3, 8, month.days - 4),
+                                    need: 1 - min(1, checkIns / days), basisDone: checkInDays, basisOf: baselineDays))
 
         let hrv = data.hrvDays.keys.filter(inWindow).count
         if hrv >= 4 {
             let base = perMonth(hrv)
-            candidates.append((.hrvMornings, clamp(Int(base.rounded()) + 2, 6, month.days - 8), 1 - min(1, base / (0.7 * days))))
+            candidates.append(Candidate(kind: .hrvMornings, target: clamp(Int(base.rounded()) + 2, 6, month.days - 8),
+                                        need: 1 - min(1, base / (0.7 * days)), basisDone: hrv, basisOf: baselineDays))
         }
 
         let nights = data.sleepHours.filter { inWindow($0.key) }
         if nights.count >= 14 {
-            let share = Double(nights.values.filter { $0 >= Achievements.sleepHours }.count) / Double(nights.count)
-            candidates.append((.goodNights, clamp(Int((share * days).rounded()) + 2, 6, month.days - 6), 1 - share))
+            let good = nights.values.filter { $0 >= Achievements.sleepHours }.count
+            let share = Double(good) / Double(nights.count)
+            candidates.append(Candidate(kind: .goodNights, target: clamp(Int((share * days).rounded()) + 2, 6, month.days - 6),
+                                        need: 1 - share, basisDone: good, basisOf: nights.count))
         }
 
         let windowWeeks = Set((start...end).map(Days.week))
         let warmUpWeeks = Dictionary(grouping: data.warmUpDays.filter(inWindow), by: Days.week).values
             .filter { $0.count >= FIFA11Plus.sessionsPerWeek }.count
-        candidates.append((.warmUpWeeks, max(2, month.weeks.count - 1),
-                           1 - min(1, Double(warmUpWeeks) / Double(max(1, windowWeeks.count)))))
+        candidates.append(Candidate(kind: .warmUpWeeks, target: max(2, month.weeks.count - 1),
+                                    need: 1 - min(1, Double(warmUpWeeks) / Double(max(1, windowWeeks.count))),
+                                    basisDone: warmUpWeeks, basisOf: windowWeeks.count))
 
         let windowSessions = data.sessions.filter { inWindow($0.day) }
         let matches = windowSessions.filter { $0.summary.kind == .match }
@@ -170,22 +211,29 @@ enum MonthlyChallenges {
         let expectedMatches = fixtures > 0 ? Double(fixtures) : perMonth(matches.count)
         if expectedMatches.rounded() >= 2 {
             let recovered = matches.filter { data.recovered(matchDay: $0.day) != nil }.count
-            candidates.append((.recoveryAfterMatches, 2, matches.isEmpty ? 0.5 : 1 - Double(recovered) / Double(matches.count)))
+            candidates.append(Candidate(kind: .recoveryAfterMatches, target: 2,
+                                        need: matches.isEmpty ? 0.5 : 1 - Double(recovered) / Double(matches.count),
+                                        basisDone: recovered, basisOf: matches.count))
             let noted = matches.filter { $0.summary.diary != nil }.count
-            candidates.append((.matchNotes, 2, matches.isEmpty ? 0.5 : 1 - Double(noted) / Double(matches.count)))
+            candidates.append(Candidate(kind: .matchNotes, target: 2,
+                                        need: matches.isEmpty ? 0.5 : 1 - Double(noted) / Double(matches.count),
+                                        basisDone: noted, basisOf: matches.count))
         }
 
         // Only when three of every four usual sessions make 3 or more: a lower usual month would need extra sessions.
         let rated = Int((perMonth(windowSessions.count) * 0.75).rounded())
         if rated >= 3 {
             let unrated = windowSessions.filter { $0.summary.effort == nil }.count
-            candidates.append((.ratedSessions, min(rated, 12), Double(unrated) / Double(windowSessions.count)))
+            candidates.append(Candidate(kind: .ratedSessions, target: min(rated, 12),
+                                        need: Double(unrated) / Double(windowSessions.count),
+                                        basisDone: windowSessions.count - unrated, basisOf: windowSessions.count))
         }
 
         let mobility = data.mobilityDays.filter(inWindow).count
         if data.extrasOn || mobility > 0 {
             let base = perMonth(mobility)
-            candidates.append((.mobility, clamp(Int(base.rounded()) + 2, 4, 12), base < 4 ? 1 - base / 4 : 0.2))
+            candidates.append(Candidate(kind: .mobility, target: clamp(Int(base.rounded()) + 2, 4, 12),
+                                        need: base < 4 ? 1 - base / 4 : 0.2, basisDone: mobility, basisOf: baselineDays))
         }
 
         if !windowSessions.isEmpty {
@@ -193,16 +241,21 @@ enum MonthlyChallenges {
                 let monday = week * 7 - 3
                 return !(monday...(monday + 6)).filter(inWindow).contains(where: data.isRestDay)
             }.count
-            candidates.append((.restWeeks, month.weeks.count, Double(withoutRest) / Double(max(1, windowWeeks.count))))
+            candidates.append(Candidate(kind: .restWeeks, target: month.weeks.count,
+                                        need: Double(withoutRest) / Double(max(1, windowWeeks.count)),
+                                        basisDone: windowWeeks.count - withoutRest, basisOf: windowWeeks.count))
         }
 
         let share = Double(month.lastDay - max(data.today, month.firstDay) + 1) / days
         let sessionsAhead = Int((perMonth(windowSessions.count) * share).rounded(.up))
         let matchesAhead = fixtures > 0 ? data.fixtureDays.filter { $0 >= data.today && $0 <= month.lastDay }.count
             : Int((perMonth(matches.count) * share).rounded(.up))
-        candidates = candidates.compactMap { candidate -> (kind: ChallengeKind, target: Int, need: Double)? in
+        candidates = candidates.compactMap { candidate -> Candidate? in
             let most = reachable(candidate.kind, month, data, sessionsAhead: sessionsAhead, matchesAhead: matchesAhead)
-            return most >= 1 ? (candidate.kind, min(candidate.target, most), candidate.need) : nil
+            guard most >= 1 else { return nil }
+            var kept = candidate
+            kept.target = min(candidate.target, most)
+            return kept
         }
 
         let last = previous.first ?? [], before = previous.dropFirst().first ?? []
@@ -212,20 +265,72 @@ enum MonthlyChallenges {
             let penalty: Double = last.contains(candidate.kind) ? repeatPenalty : 0
             return candidate.need + jitterWeight * jitter(month.key, candidate.kind) - penalty
         }
-        let ranked = pool.indices.sorted { (a: Int, b: Int) -> Bool in
+        return pool.indices.sorted { (a: Int, b: Int) -> Bool in
             scores[a] != scores[b] ? scores[a] > scores[b] : pool[a].kind.seed < pool[b].kind.seed
         }.map { pool[$0] }
-        var chosen: [(kind: ChallengeKind, target: Int, need: Double)] = []
-        for candidate in ranked where chosen.count < maxPerMonth && !chosen.contains(where: { $0.kind.group == candidate.kind.group }) {
+    }
+
+    /// Up to `count` candidates from `ranked` for a month that already has the kinds in `kept`: first one from each group the
+    /// month does not have yet, then the best of what is left. Kinds in `excluded` are never taken.
+    static func fill(_ ranked: [Candidate], keeping kept: [ChallengeKind], excluding excluded: Set<ChallengeKind> = [],
+                     count: Int) -> [Candidate] {
+        var chosen: [Candidate] = []
+        var kinds = kept
+        for candidate in ranked where chosen.count < count && !excluded.contains(candidate.kind)
+            && !kinds.contains(where: { $0.group == candidate.kind.group }) {
             chosen.append(candidate)
+            kinds.append(candidate.kind)
         }
-        for candidate in ranked where chosen.count < maxPerMonth && !chosen.contains(where: { $0.kind == candidate.kind }) {
+        for candidate in ranked where chosen.count < count && !excluded.contains(candidate.kind) && !kinds.contains(candidate.kind) {
             chosen.append(candidate)
+            kinds.append(candidate.kind)
         }
         return chosen
-            .sorted { $0.kind.group.rawValue != $1.kind.group.rawValue ? $0.kind.group.rawValue < $1.kind.group.rawValue
-                : $0.kind.seed < $1.kind.seed }
-            .map { ChallengeRecord(kind: $0.kind.rawValue, target: $0.target) }
+    }
+
+    // MARK: Swapping
+
+    /// The challenge that replaces `swapped` in `stored` this month: the next candidate the generator would have picked from the
+    /// same history for the kinds the month keeps. It is never a kind the month has, and never one that would be done at once from
+    /// the month's start (it counts from the 1st, so the next candidate is taken instead). `nil` when the month's swap is used,
+    /// `swapped` is done or not in the month, or no candidate is left.
+    static func replacement(for swapped: ChallengeKind, in stored: ChallengeMonth, ranked: [Candidate], _ data: AchievementData) -> Candidate? {
+        guard stored.swappedFrom == nil,
+              let record = stored.challenges.first(where: { $0.kind == swapped.rawValue }), record.completedOn == nil else { return nil }
+        let month = Month(key: stored.month)
+        let kept = stored.challenges.filter { $0.kind != swapped.rawValue }.compactMap { ChallengeKind(rawValue: $0.kind) }
+        var excluded: Set<ChallengeKind> = [swapped]
+        while let candidate = fill(ranked, keeping: kept, excluding: excluded, count: 1).first {
+            if status(candidate.record, kind: candidate.kind, month: month, data).completedOn == nil { return candidate }
+            excluded.insert(candidate.kind)
+        }
+        return nil
+    }
+
+    /// `stored` with `swapped` replaced; `nil` when `replacement` finds none.
+    static func swap(_ swapped: ChallengeKind, in months: [ChallengeMonth], _ data: AchievementData) -> [ChallengeMonth]? {
+        let currentKey = key(day: data.today)
+        guard let index = months.firstIndex(where: { $0.month == currentKey }) else { return nil }
+        let order = ranked(Month(key: currentKey), data, previous: previousKinds(months, currentKey))
+        guard let candidate = replacement(for: swapped, in: months[index], ranked: order, data) else { return nil }
+        var result = months
+        var month = result[index]
+        month.challenges.removeAll { $0.kind == swapped.rawValue }
+        month.challenges.append(candidate.record)
+        month.challenges.sort { (a: ChallengeRecord, b: ChallengeRecord) -> Bool in
+            guard let x = ChallengeKind(rawValue: a.kind), let y = ChallengeKind(rawValue: b.kind) else { return a.kind < b.kind }
+            return x.group.rawValue != y.group.rawValue ? x.group.rawValue < y.group.rawValue : x.seed < y.seed
+        }
+        month.swappedFrom = swapped.rawValue
+        result[index] = month
+        return result
+    }
+
+    /// The kinds of the two months before `key`, the latest first.
+    static func previousKinds(_ months: [ChallengeMonth], _ key: Int) -> [[ChallengeKind]] {
+        [1, 2].map { back in
+            months.first { $0.month == key - back }?.challenges.compactMap { ChallengeKind(rawValue: $0.kind) } ?? []
+        }
     }
 
     /// The most a challenge chosen today can still reach in `month`: what the days before today hold plus a
@@ -345,12 +450,11 @@ enum MonthlyChallenges {
         let currentKey = key(day: data.today)
         var months = stored
         if !months.contains(where: { $0.month == currentKey }) {
-            let previous = [1, 2].map { back in
-                months.first { $0.month == currentKey - back }?.challenges.compactMap { ChallengeKind(rawValue: $0.kind) } ?? []
-            }
+            let previous = previousKinds(months, currentKey)
             months.append(ChallengeMonth(month: currentKey, challenges: generate(Month(key: currentKey), data, previous: previous)))
             months.sort { $0.month < $1.month }
         }
+        var order: [Candidate]?
         var fresh: [ChallengeStatus] = []
         var reports: [ChallengeMonthReport] = []
         for i in months.indices {
@@ -371,10 +475,16 @@ enum MonthlyChallenges {
                     months[i].challenges[j] = record
                 }
                 let target = record.countedTarget ?? record.target
+                var swapTo: ChallengeKind?
+                if month.key == currentKey, months[i].swappedFrom == nil, record.completedOn == nil {
+                    if order == nil { order = ranked(month, data, previous: previousKinds(months, currentKey)) }
+                    swapTo = replacement(for: kind, in: months[i], ranked: order ?? [], data)?.kind
+                }
                 statuses.append(ChallengeStatus(
                     kind: kind, month: month.key, target: target, plannedTarget: record.target,
                     progress: record.completedOn != nil ? target : min(record.progress, target), completedOn: record.completedOn,
-                    pausedDays: data.paused.filter { $0 >= month.firstDay && $0 <= min(month.lastDay, data.today) }.count
+                    pausedDays: data.paused.filter { $0 >= month.firstDay && $0 <= min(month.lastDay, data.today) }.count,
+                    basisDone: record.basisDone, basisOf: record.basisOf, swapTo: swapTo
                 ))
             }
             reports.append(ChallengeMonthReport(month: month.key, challenges: statuses, daysLeft: max(0, month.lastDay - data.today + 1)))

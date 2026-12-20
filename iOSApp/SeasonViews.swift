@@ -25,6 +25,8 @@ struct SeasonView: View {
                     .pickerStyle(.menu)
                 }
 
+                SeasonGoalCard(season: season)
+
                 let honest = CardHonestStrings.current
                 Text(honest.developmentTitle).font(.headline)
                 runningTrends
