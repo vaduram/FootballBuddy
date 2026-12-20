@@ -1425,6 +1425,7 @@ extension LocalizationAuditTests {
             "sleepExpectedAfterEveningMatch": probe(s.sleepExpectedAfterEveningMatch),
             "sleepDebtAfterEveningMatch": probe(s.sleepDebtAfterEveningMatch),
             "restingAcute": probe(s.restingAcute),
+            "restingAcuteCause": probe(s.restingAcuteCause),
             "restingSustained": probe(s.restingSustained),
             "restingNormal": probe(s.restingNormal),
             "restingFromStrap": probe(s.restingFromStrap),

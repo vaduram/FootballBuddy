@@ -170,14 +170,14 @@ struct TodayView: View {
             ForEach(readiness.components) { component in
                 HStack(alignment: .top, spacing: 10) {
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: icon(component.status))
-                            .foregroundStyle(color(component.status))
+                        Image(systemName: icon(component))
+                            .foregroundStyle(color(component))
                             .frame(width: 20)
-                            .accessibilityLabel(Text(statusName(component.status)))
+                            .accessibilityLabel(statusLabel(component))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(component.title).font(.subheadline.weight(.semibold))
                             Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
-                            if let hint = model.personalHint(component: component.id) {
+                            if !component.affected, let hint = model.personalHint(component: component.id) {
                                 Text(hint).font(.footnote.weight(.semibold)).foregroundStyle(Theme.heartZones[3])
                             }
                         }
@@ -337,6 +337,18 @@ struct TodayView: View {
         }
     }
 
+    private func icon(_ component: ReadinessComponent) -> String {
+        component.affected ? "circle.dashed" : icon(component.status)
+    }
+
+    private func color(_ component: ReadinessComponent) -> Color {
+        component.affected ? Theme.secondary : color(component.status)
+    }
+
+    private func statusLabel(_ component: ReadinessComponent) -> Text {
+        component.affected ? Text(verbatim: EveningStrings.current.affectedTag) : Text(statusName(component.status))
+    }
+
     private func icon(_ status: ComponentStatus) -> String {
         switch status {
         case .normal: "checkmark.circle.fill"
@@ -437,6 +449,8 @@ struct CheckInView: View {
     @State private var outsideStress: Int?
     @State private var ill = false
     @State private var illness: IllnessLevel?
+    @State private var evening = EveningAnswers()
+    @State private var cycle = false
     @State private var painSheet: PainSheet?
 
     private let items: [(title: String, low: String, high: String)] = [
@@ -491,6 +505,9 @@ struct CheckInView: View {
                             .foregroundStyle(Theme.secondary)
                         if ill { IllnessLevelPicker(level: $illness).padding(.top, 6) }
                     }
+                    if model.settings.eveningMarks || model.settings.cycleMark {
+                        EveningContextSection(evening: $evening, cycle: $cycle).id("evening")
+                    }
                     if model.settings.habitQuestions {
                         Divider().overlay(Theme.divider)
                         HabitQuestions(alcohol: $alcohol, lateCaffeine: $lateCaffeine, outsideStress: $outsideStress,
@@ -501,6 +518,7 @@ struct CheckInView: View {
                 }
                 .padding(20)
             }
+            .modifier(DemoScrollTo(id: model.demoScreen == "evening" ? "evening" : nil))
             .background(Theme.background)
             .sheet(item: $painSheet) { PainFlowSheet(start: $0) }
             .navigationTitle("Check-in")
@@ -511,12 +529,7 @@ struct CheckInView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        model.saveCheckIn(WellnessEntry(
-                            day: Calendar.current.startOfDay(for: Date()),
-                            fatigue: values[0], sleepQuality: values[1], soreness: values[2], stress: values[3], mood: values[4],
-                            alcohol: alcohol, lateCaffeine: lateCaffeine, outsideStress: outsideStress, ill: ill ? true : nil,
-                            illness: ill ? illness : nil
-                        ))
+                        model.saveCheckIn(entryToSave())
                         dismiss()
                     }
                     .bold()
@@ -530,8 +543,23 @@ struct CheckInView: View {
                     outsideStress = entry.outsideStress
                     ill = entry.ill ?? false
                     illness = entry.illness
+                    evening = EveningAnswers(coldWater: entry.coldWater, sauna: entry.sauna)
+                    cycle = entry.cycleAffects == true
                 }
             }
         }
+    }
+
+    private func entryToSave() -> WellnessEntry {
+        var entry = WellnessEntry(
+            day: Calendar.current.startOfDay(for: Date()),
+            fatigue: values[0], sleepQuality: values[1], soreness: values[2], stress: values[3], mood: values[4],
+            alcohol: alcohol, lateCaffeine: lateCaffeine, outsideStress: outsideStress, ill: ill ? true : nil,
+            illness: ill ? illness : nil
+        )
+        entry.coldWater = evening.coldWater
+        entry.sauna = evening.sauna
+        entry.cycleAffects = cycle ? true : nil
+        return entry
     }
 }

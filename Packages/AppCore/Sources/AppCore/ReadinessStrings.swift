@@ -45,6 +45,8 @@ public struct ReadinessStrings: Sendable {
     /// Latest value, days above the line (2 or 3), usual low and high. Values come as text: whole numbers,
     /// or with decimals where whole numbers would contradict the sentence (`ReadinessCalculator.quote`).
     public let restingAcute: @Sendable (String, Int, String, String) -> String
+    /// What a rise like that comes with; left out on a morning shown as affected (EveningContext.swift).
+    public let restingAcuteCause: String
     /// 7-day average, usual low and high.
     public let restingSustained: @Sendable (String, String, String) -> String
     public let restingNormal: @Sendable (String, String, String) -> String
