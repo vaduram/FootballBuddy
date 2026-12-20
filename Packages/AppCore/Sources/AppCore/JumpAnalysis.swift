@@ -116,7 +116,9 @@ public enum JumpFlightDetector {
         let x = { (i: Int) in Double(i - peak) / fps }
 
         // Take-off: the fastest upward ankle before the apex; the push-off band before it is measured
-        // against the flight line's speed there, not the noisy peak.
+        // against the flight line's speed there, not the noisy peak. A clip that starts at the top of
+        // the jump has no push-off in it.
+        guard peak >= h else { return nil }
         let before = max(h, peak - reach)..<peak
         guard let upIndex = before.filter({ velocity[$0] != nil }).max(by: { velocity[$0]! < velocity[$1]! }) else { return nil }
         let up = flightVelocity(x(upIndex))
@@ -129,10 +131,12 @@ public enum JumpFlightDetector {
         }
         let takeOffX = intersection(push, flightVelocity) ?? x(upIndex)
 
-        // Landing: the fastest downward ankle after the apex, then the landing band after it.
-        let after = (peak + 1)..<min(y.count - h, peak + reach)
-        guard !after.isEmpty,
-              let downIndex = after.filter({ velocity[$0] != nil }).min(by: { velocity[$0]! < velocity[$1]! }) else { return nil }
+        // Landing: the fastest downward ankle after the apex, then the landing band after it. A clip
+        // that ends at the top of the jump has no landing in it.
+        let afterEnd = min(y.count - h, peak + reach)
+        guard afterEnd > peak + 1 else { return nil }
+        let after = (peak + 1)..<afterEnd
+        guard let downIndex = after.filter({ velocity[$0] != nil }).min(by: { velocity[$0]! < velocity[$1]! }) else { return nil }
         let down = flightVelocity(x(downIndex))
         guard down < 0 else { return nil }
         var land: [(x: Double, y: Double)] = []
