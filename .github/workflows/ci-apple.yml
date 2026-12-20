@@ -182,7 +182,7 @@ jobs:
           ALL_IOS="$ALL_IOS summarycharts"
           ALL_IOS="$ALL_IOS reindexing"
           ALL_IOS="$ALL_IOS guidedeffort"
-          ALL_WATCH="$ALL_WATCH guidedupdate"
+          ALL_WATCH="$ALL_WATCH guidedupdate guidedeffort"
           ALL_IOS="$ALL_IOS lookupstep lookupask weatherfailed"
           ALL_IOS="$ALL_IOS painmild"
           ALL_IOS="$ALL_IOS widgettap widgettapgym notificationsoff healthsave fixtureteams"

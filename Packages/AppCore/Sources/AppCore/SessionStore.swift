@@ -309,8 +309,18 @@ public final class SessionLibrary {
     @discardableResult
     public func updateDetails(_ id: UUID, details: SessionDetails, settings: AppSettings, now: Date) throws -> SessionSummary {
         var record = try store.record(id)
+        let previousEffort = record.details.effort
         record.details = details
+        record.details.stampEffort(previous: previousEffort, now: now)
         return try save(record, settings: settings, now: now)
+    }
+
+    /// Saves a session the player added by hand (`ManualSession`).
+    @discardableResult
+    public func addManual(kind: SessionKind, start: Date, minutes: Int, effort: Int, settings: AppSettings, now: Date,
+                          language: AppLanguage = .current) throws -> SessionSummary {
+        try save(ManualSession.record(kind: kind, start: start, minutes: minutes, effort: effort, now: now, language: language),
+                 settings: settings, now: now)
     }
 
     /// Moves a session between match and training (decision Z16, 4 Dec 2026) and saves it with `details` in one
@@ -321,7 +331,9 @@ public final class SessionLibrary {
     public func changeKind(_ id: UUID, to kind: SessionKind, details: SessionDetails, settings: AppSettings, now: Date,
                            language: AppLanguage = .current) throws -> SessionSummary {
         var record = try store.record(id)
+        let previousEffort = record.details.effort
         record.details = details
+        record.details.stampEffort(previous: previousEffort, now: now)
         if record.kind != kind {
             record.kind = kind
             if FixtureAutofill.isDefaultName(record.details.name) {

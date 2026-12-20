@@ -76,7 +76,10 @@ struct LoadTrendScenarioTests {
                 #expect(abs((after.usual ?? 0) - (before.usual ?? 0) - load / 4) < 1e-9)
                 if let a = after.ratio, let b = before.ratio { #expect(a <= b) }
             default:
-                #expect(after == before)
+                // After a break the share of the usual week before it reads the weeks before the break, however far back.
+                var changed = after
+                changed.returnShare = before.returnShare
+                #expect(changed == before)
             }
         }
     }

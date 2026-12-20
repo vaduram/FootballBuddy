@@ -42,6 +42,7 @@ extension AppModel {
 struct WeekReviewView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var addingSession: AddSessionPrefill?
 
     var body: some View {
         let review = model.weeklyReview
@@ -57,6 +58,7 @@ struct WeekReviewView: View {
                 AdaptiveColumns {
                     loadCard(review)
                     sessionsCard(review)
+                    unrecordedCard(review)
                     if review.plan != nil {
                         planCard(review)
                     }
@@ -76,6 +78,28 @@ struct WeekReviewView: View {
         }
         .background(Theme.background)
         .navigationTitle(w.title)
+        .sheet(item: $addingSession) { AddSessionSheet(prefill: $0) }
+    }
+
+    /// "Did you train without the watch?": a session with no recording is missing from the weekly load (decision C8).
+    private func unrecordedCard(_ review: WeeklyReview) -> some View {
+        let s = L10n.srpe
+        let days = review.missingSessions.map { $0.day.formatted(.dateTime.weekday(.abbreviated)) }.joined(separator: ", ")
+        return Card {
+            Text(verbatim: s.unrecordedTitle).font(.headline)
+            Text(verbatim: s.unrecordedBody).font(.subheadline).foregroundStyle(Theme.secondary)
+            if !days.isEmpty {
+                Text(verbatim: s.unrecordedPlanned(days)).font(.footnote.weight(.semibold))
+            }
+            Button {
+                let first = review.missingSessions.first
+                addingSession = AddSessionPrefill(
+                    start: first.map { $0.start ?? $0.day.addingTimeInterval(18 * 3600) } ?? Date().addingTimeInterval(-3600),
+                    minutes: first?.minutes ?? TeamSession.defaultDuration)
+            } label: {
+                Label { Text(verbatim: s.addSession) } icon: { Image(systemName: "plus.circle") }
+            }
+        }
     }
 
     static func range(_ week: DateInterval) -> String {
@@ -117,6 +141,9 @@ struct WeekReviewView: View {
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
             if trend.includesEstimate {
                 Text(verbatim: L10n.insights.ldIncludesEstimate).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            if trend.lateRated > 0 {
+                Text(verbatim: L10n.srpe.lateCount(trend.lateRated)).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {
@@ -161,6 +188,7 @@ struct WeekReviewView: View {
                 }
                 ForEach(review.sessions) { session in
                     NavigationLink(value: Route.summary(session.id)) {
+                        VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 8) {
                             Text(session.startDate.formatted(.dateTime.weekday(.abbreviated)))
                                 .font(.footnote.weight(.semibold))
@@ -177,6 +205,11 @@ struct WeekReviewView: View {
                             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                         }
                         .frame(minHeight: 32)
+                        let notes = Self.rowNotes(session, hardDayOutside: model.settings.isHardDayOutside(session.startDate))
+                        if !notes.isEmpty {
+                            Text(verbatim: notes).font(.caption).foregroundStyle(Theme.secondary)
+                        }
+                        }
                     }
                     .buttonStyle(.plain)
                 }
@@ -187,6 +220,16 @@ struct WeekReviewView: View {
                     .foregroundStyle(Theme.secondary)
             }
         }
+    }
+
+    /// The marks under a session in the list: "Added later", "Added by hand, no recording", the day's label.
+    static func rowNotes(_ session: SessionSummary, hardDayOutside: Bool) -> String {
+        let s = L10n.srpe
+        var notes: [String] = []
+        if session.ratedLate { notes.append(s.lateMark) }
+        if session.addedByHand == true { notes.append(s.byHand) }
+        if hardDayOutside { notes.append(s.hardDayOutside) }
+        return notes.joined(separator: " · ")
     }
 
     // MARK: Readiness and sleep

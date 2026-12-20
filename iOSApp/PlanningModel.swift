@@ -118,6 +118,22 @@ extension AppModel {
         MatchTaper.isImportant(day, important: settings.importantMatchDays, calendar: .current)
     }
 
+    /// The label "hard day outside football": a note shown with the day's sessions, read by no number or advice.
+    func setHardDayOutside(_ day: Date, _ on: Bool) {
+        updateWithoutReindex { $0.setHardDayOutside(day, on) }
+    }
+
+    /// A session trained without the watch (decision C8): kind, start, length and effort. It has no workout in Health,
+    /// so nothing is written there.
+    func addManualSession(kind: SessionKind, start: Date, minutes: Int, effort: Int) {
+        do {
+            try library.addManual(kind: kind, start: start, minutes: minutes, effort: effort, settings: settings, now: Date())
+            reload()
+        } catch {
+            errorMessage = String(localized: "The details could not be saved.")
+        }
+    }
+
     func setImportantMatch(_ day: Date, _ important: Bool) {
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: day)
