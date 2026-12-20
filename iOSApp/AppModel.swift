@@ -258,7 +258,7 @@ final class AppModel {
             var settings = AppSettings()
             settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep", "watchstep"].contains(screen)
             settings.birthYear = 1992
-            settings.position = screen == "cardgk" ? .goalkeeper : .midfielder
+            settings.position = ["cardgk", "matchdaykeeper", "aboutrefereekeeper"].contains(screen ?? "") ? .goalkeeper : .midfielder
             settings.foot = .right
             // The `...estimated` screens show a session whose pitch is only guessed from the track; the `...small` ones a 40 x 25 m pitch.
             let demoPitches = screen?.hasSuffix("small") == true ? DemoData.smallPitches : DemoData.pitches
@@ -2557,7 +2557,7 @@ final class AppModel {
         case "matchdaysettings": tab = .settings; settingsScrollTarget = "matchday"
         case "watchsettings": tab = .settings; settingsScrollTarget = "waterlock"
         case "about": tab = .settings; settingsPath = [.about]
-        case "aboutreferee": tab = .settings; settingsPath = [.about, .aboutReferee]
+        case "aboutreferee", "aboutrefereekeeper": tab = .settings; settingsPath = [.about, .aboutReferee]
         case "notificationsoff":
             tab = .settings
             notificationsDenied = true
