@@ -184,6 +184,27 @@ Podklad pro story #300. Stav k 30. 11. 2026. Navazuje na [BODY_COMPOSITION.md](B
 - **Doplňky.** IOC: doplňky nenahradí jídlo; u mladých sportovců je nedoporučuje [N5]. Karta jmenuje obyčejné potraviny.
 - **Záznam jídla.** Aplikace nebude zjišťovat, co hráč snědl. Nemusí to tedy ani hodnotit.
 
+### 1.9 Poločas na hodinkách (balíček D3b, rozhodnutí C15 a C25)
+
+Volitelný přepínač „Tipy v poločase na hodinkách“ (iPhone, Nastavení → Apple Watch). Výchozí je vypnutý a platí jen pro zápas. Zapnutý ukáže na obrazovce poločasu pod čísly dva krátké řádky a během pauzy jednou zavibruje. Na hodinkách nejsou gramy ani kalorie a tento dokument gramy pro poločas neuvádí. Pravidla jsou v `HalfTimeTips.swift`, texty v `HalfTimeTipStrings`.
+
+| Řádek na hodinkách | Zdroj a co se četlo |
+|---|---|
+| **Napij se a dej si něco sladkého, když to máš.** | Sacharidy před a během zápasu: Pueyo 2024, systematický přehled, 61 studií, 1 111 dospělých [N30] (plný text, první polovina). Poznámka 12 (rešerše 2026) řádek 97: lepší střelba a sprint ke konci zápasu, malé vzorky, žádný RCT s nízkým rizikem zkreslení. Řádek 163: 30 g před každým poločasem znamenalo menší pokles sprintu ve 2. poločase, studie různorodé a malé. Řádky 26 a 166: pokusy během zápasu byly většinou na neprofesionálech, proto jsou pro amatéra přenositelné; jistota střední. Stanovisko UEFA [N2] radí sacharidy po rozcvičce a v poločase; jeho gramy sem nepřebíráme. Studie měřily sacharidy, ne pití samo; slova „napij se“ jsou z věty připomínky ve zprávě rešerše 2026 (kap. 4.5), ne z měření. |
+| **Před 2. poločasem: lehký klus a pár krátkých zrychlení, asi 3 min. Může pomoct rychlosti na začátku.** | Mohr 2004 [N31] (jen abstrakt): 16 hráčů (8 + 8 podle zprávy rešerše 2026, kap. 4.3; tabulka v poznámce 08 uvádí 25 hráčů, rozpor jsem bez plného textu nevyřešil), sprint byl na začátku 2. poločasu o 2,4 % pomalejší bez opětovné rozcvičky. Abstrakt nedává délku ani způsob rozcvičky. „Asi 3 minuty“, „lehký klus a pár krátkých zrychlení“ a 7. minuta jsou naše volba. Studie měřila sprint, ne zranění, proto text říká „rychlost“ a nikdy „proti zranění“. |
+
+**Co nikdo netestoval.** Že připomínka na hodinkách změní, co hráč v poločase udělá nebo jak hraje druhý poločas, nezkoumal nikdo (poznámka 12, řádek 392: „účinek připomínky neověřen“). Text proto říká nejvýš „může pomoct“ a slibuje jen to, co zdroje měřily.
+
+**Kdy hodinky zavibrují (naše volba, `HalfTimeTips`).**
+
+- Jednou, 7 minut po začátku přestávky (`nudgeAfter`). Amatérská pauza trvá odhadem 10–15 min a hodinky nevědí, kdy rozhodčí zápas obnoví; 7 minut nechá asi 3 minuty na druhý řádek a brzký začátek.
+- Začátek přestávky je klepnutí na Poločas, nebo místo, kde začal klid, když hráč potvrdil dotaz „Poločas?“. Po restartu aplikace uprostřed pauzy je to konec posledního úseku záznamu.
+- Od té chvíle je druhý řádek označen „Teď“ (barvou a slovem).
+- Nikdy víc než jednou za přestávku, nikdy během hry, ne po začátku 2. poločasu nebo po konci záznamu a ne dřív, než hráč dotaz „Poločas?“ potvrdí.
+- Později než 20 minut po začátku přestávky už ne (`nudgeLatest`, naše volba): hodinky po pádu aplikace nebo velmi pozdním potvrzení nejsou v bodě, pro který je vibrace míněna.
+- Typ vibrace je `.notification`, který aplikace používá pro upozornění (dotaz „Poločas?“, varování baterie). Směrové typy `.directionUp` a `.directionDown` Apple definuje jako hodnotu nad nebo pod prahem (zpráva rešerše 2026, kap. 4.6, Apple HIG Playing haptics), proto tady ne.
+- Hodinky kontrolují čas jednou za 10 s, vibrace tedy přijde 7:00 až 7:10 po začátku přestávky.
+
 ---
 
 ## 2. Vstupy, které aplikace má
@@ -417,7 +438,7 @@ Zelenina a ovoce navíc podle chuti; sacharidů přidají málo. Sodík tohoto d
 
 ### 4.6 Co aplikace umí (30. 11. 2026)
 
-Fáze 1 a 2 jsou hotové podle doporučení v 4.5 (každé rozhodnutí je jedna konstanta nebo přepínač). Pravidla, výchozí hodnoty aplikace, zdroje a hodnoty potravin: [algorithms/IMPLEMENTED_NUTRITION.md](algorithms/IMPLEMENTED_NUTRITION.md). Fáze 3 (karta před zápasem, kofein před zápasem, řádek na hodinkách) zatím ne.
+Fáze 1 a 2 jsou hotové podle doporučení v 4.5 (každé rozhodnutí je jedna konstanta nebo přepínač). Pravidla, výchozí hodnoty aplikace, zdroje a hodnoty potravin: [algorithms/IMPLEMENTED_NUTRITION.md](algorithms/IMPLEMENTED_NUTRITION.md). Fáze 3 (karta před zápasem, kofein před zápasem) zatím ne. Dva řádky o pití a rozcvičce na hodinkách o poločase jsou od balíčku D3b hotové jako volba, viz 1.9.
 
 ## 5. Co by změnilo doporučení
 
@@ -470,3 +491,5 @@ Z BODY_COMPOSITION.md: [B38] Shirreffs 1996 (sodík v rehydratačním nápoji), 
 - [N27] Klimesova I, Krejci J, Botek M, McKune AJ, Jakubec A, Neuls F, Sladeckova B, Valenta M. 2022. Prevalence of dehydration and the relationship with fluid intake and self-assessment of hydration status in Czech First League soccer players. J Hum Kinet 82:101–110. https://doi.org/10.2478/hukin-2022-0035 [plný text]
 - [N28] Hew-Butler T, Rosner MH, Fowkes-Godek S, et al. 2015. Statement of the Third International Exercise-Associated Hyponatremia Consensus Development Conference, Carlsbad, California, 2015. Clin J Sport Med 25(4). https://doi.org/10.1097/JSM.0000000000000221 [sekundárně, úryvky]
 - [N29] Schwellnus MP. 2009. Cause of exercise associated muscle cramps (EAMC) – altered neuromuscular control, dehydration or electrolyte depletion? Br J Sports Med 43:401–408. https://pubmed.ncbi.nlm.nih.gov/18981039/ [abstrakt]
+- [N30] Pueyo M, Llodio I, Cámara J, Castillo D, Granados C. 2024. Influence of carbohydrate intake on different parameters of soccer players' performance: systematic review. Nutrients 16(21):3731. https://doi.org/10.3390/nu16213731 ; https://pmc.ncbi.nlm.nih.gov/articles/PMC11547566/ [plný text, první polovina; podle poznámky 12 rešerše 2026] — A
+- [N31] Mohr M, Krustrup P, Nybo L et al. 2004. Muscle temperature and sprint performance during soccer matches--beneficial effect of re-warm-up at half-time. Scand J Med Sci Sports 14(3):156–162. https://doi.org/10.1111/j.1600-0838.2004.00349.x [abstrakt] — B
