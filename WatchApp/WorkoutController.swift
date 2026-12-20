@@ -636,22 +636,39 @@ final class WorkoutController {
 
     /// Water Lock, when the player chose it for matches (decision C22). Apple: it can be enabled only "when the app is running in
     /// the foreground during an active workout or location session", on a watch whose `waterResistanceRating` is `.wr50`, and
-    /// "remains active until the user unlocks it. You can't programmatically unlock the watch."
+    /// "remains active until the user unlocks it. You can't programmatically unlock the watch." The rating also has `.wr100`
+    /// (Apple Watch Ultra), which that sentence does not name; the call is made there too and only `.ipx7` is left out.
     private func lockScreenIfWanted() {
         guard !demo, WatchPlayPolicy.locksScreen(kind, optionOn: phoneSettings?.waterLockInMatch) else { return }
         let device = WKInterfaceDevice.current()
-        guard device.waterResistanceRating == .wr50 else { return }
+        guard device.waterResistanceRating != .ipx7 else { return }
         device.enableWaterLock()
     }
 
     private static let refereeNoticeKey = "refereeNoticeSeen"
 
-    var refereeNoticeSeen: Bool { UserDefaults.standard.bool(forKey: Self.refereeNoticeKey) }
+    /// Also kept in memory: the demo mode stores nothing and would come back to the notice for ever.
+    @ObservationIgnored private var refereeNoticeClosed = false
+
+    var refereeNoticeSeen: Bool { refereeNoticeClosed || UserDefaults.standard.bool(forKey: Self.refereeNoticeKey) }
+
+    private func closeRefereeNotice() {
+        refereeNoticeClosed = true
+        if !demo { UserDefaults.standard.set(true, forKey: Self.refereeNoticeKey) }
+    }
 
     /// "Start the match" on the notice: it is not shown again, and the match starts.
     func acknowledgeRefereeNotice() {
-        if !demo { UserDefaults.standard.set(true, forKey: Self.refereeNoticeKey) }
+        closeRefereeNotice()
         begin()
+    }
+
+    /// Back from the notice without recording, for a player who goes to ask the referee first. The notice was read, so it is
+    /// not shown again; it stays in the iPhone settings under "What the app is and is not".
+    func leaveRefereeNotice() {
+        closeRefereeNotice()
+        battery.stop()
+        screen = .start
     }
 
     func mark(_ kind: MarkKind) {

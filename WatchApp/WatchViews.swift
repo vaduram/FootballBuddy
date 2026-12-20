@@ -302,6 +302,7 @@ struct SetupView: View {
 }
 
 /// Once, before the first match recording (`WatchPlayPolicy.needsRefereeNotice`). It never says the watch is allowed.
+/// The title is the way back, as on the setup screen: the notice tells the player to ask first, so it must not force a start.
 struct RefereeNoticeView: View {
     @Environment(WorkoutController.self) private var controller
 
@@ -309,7 +310,14 @@ struct RefereeNoticeView: View {
         let s = WatchPlayStrings.current
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: s.refereeTitle).font(.headline).foregroundStyle(Theme.accent)
+                Button {
+                    controller.leaveRefereeNotice()
+                } label: {
+                    Label(s.refereeTitle, systemImage: "chevron.left")
+                        .font(.headline)
+                        .foregroundStyle(Theme.accent)
+                }
+                .buttonStyle(.plain)
                 Text(verbatim: s.referee).font(.footnote)
                 Button(s.refereeStart) { controller.acknowledgeRefereeNotice() }
                     .buttonStyle(.borderedProminent)

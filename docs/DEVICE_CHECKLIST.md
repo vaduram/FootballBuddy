@@ -150,8 +150,8 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] Haptika podle Applu: tep pod pásmem vedeného běhu hodinky zabrnkají „Down“, nad pásmem „Up“ (dřív opačně). Na displeji vždy stojí „Rychleji“ nebo „Pomaleji“. Čte hráč „Down“ jako „zrychli“, nebo jako „spadl jsi pod“? (`GuidedHaptic`, `docs/research/algorithms/WORKOUTS.md` §5.2)
 - [ ] Rytmus pěti kliků u tempa je ve výchozím stavu vypnutý; na obrazovce plánu jde zapnout. Po zapnutí: poznají hráči při běhu 10 a 14 km/h rychlejší rytmus od pomalejšího? (§5.4)
 - [ ] Zápas: nahoře není počet sprintů, objeví se o poločase a na konci. Trénink počet sprintů dál ukazuje.
-- [ ] Water Lock v zápase (Nastavení → Apple Watch, výchozí vypnuto): hodinky ho zapnou po začátku zápasu i po začátku druhého poločasu; šlo to z popředí aplikace při běžícím tréninku? Na hodinkách bez odolnosti WR50 se nezapne nic. Pauza, Poločas a Konec na dotek nereagují, dokud hráč nepodrží korunku; Action button a Double Tap při zapnutém Water Lock Apple v dokumentaci neuvádí, ověřit.
-- [ ] Upozornění na rozhodčího se ukáže před prvním zápasem, i při startu ze Siri nebo Action buttonu, a pak už ne. Zápas se po „Začít zápas“ opravdu spustí.
+- [ ] Water Lock v zápase (Nastavení → Apple Watch, výchozí vypnuto): hodinky ho zapnou po začátku zápasu i po začátku druhého poločasu; šlo to z popředí aplikace při běžícím tréninku? Na hodinkách s odolností jen IPX7 se nezapne nic; na Apple Watch Ultra (WR100) ověřit, že se zapne (dokumentace Applu jmenuje jen WR50). Pauza, Poločas a Konec na dotek nereagují, dokud hráč nepodrží korunku; Action button a Double Tap při zapnutém Water Lock Apple v dokumentaci neuvádí, ověřit.
+- [ ] Upozornění na rozhodčího se ukáže před prvním zápasem, i při startu ze Siri nebo Action buttonu, a pak už ne. Zápas se po „Začít zápas“ opravdu spustí; ťuknutí na nadpis se šipkou vrátí na úvodní obrazovku a nic nenahrává.
 
 ## Co dělat při chybě
 
