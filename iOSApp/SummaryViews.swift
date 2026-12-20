@@ -164,6 +164,10 @@ struct SessionSummaryView: View {
                     halfTimeSuggestion(split)
                 }
 
+                if RecordingEdit.showsStretches(record) {
+                    StretchesCard(id: id, record: record)
+                }
+
                 if record.kind == .match {
                     MatchDiaryCard(id: id, details: record.details)
                 }
@@ -239,6 +243,11 @@ struct SessionSummaryView: View {
                         marks(record)
                     }
                     kicks(record)
+                }
+
+                // Rarely needed, so it closes the summary instead of standing above the numbers.
+                if !RecordingEdit.showsStretches(record), RecordingEdit.isEditable(record) {
+                    EditRecordingLink(id: id)
                 }
             }
             .padding(.horizontal, 20)

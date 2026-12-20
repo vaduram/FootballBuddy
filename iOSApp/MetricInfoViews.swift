@@ -51,6 +51,7 @@ struct MetricInfoView: View {
                     if let insight = model.personalInsight(explanation.id) {
                         PersonalInsightSection(insight: insight)
                         if explanation.id == "sleep" {
+                            SleepRegularitySection()
                             sleepStages
                         }
                         DisclosureGroup(isExpanded: $showsGeneral) {
@@ -86,7 +87,7 @@ struct MetricInfoView: View {
         let report = model.sleepStageReport
         if report.status != .noNight {
             Divider().overlay(Theme.divider)
-            SleepStagesSection(report: report)
+            SleepStagesSection(report: report, startExpanded: model.scrollToSleepStages)
                 .id("sleepStages")
         }
     }

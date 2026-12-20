@@ -132,6 +132,7 @@ struct OnboardingView: View {
                 PermissionRow(symbol: "location.fill", color: Theme.accent, title: "Location",
                               detail: "GPS on the watch for distance, speed, sprints and the heatmap. The watch asks when you start a session.",
                               done: false, action: nil)
+                SleepNeedRow()
                 Text("Heart rate zones start from an estimate for your age and move up by themselves when a session measures a higher maximum. Position and stronger foot are optional, in Settings.")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)

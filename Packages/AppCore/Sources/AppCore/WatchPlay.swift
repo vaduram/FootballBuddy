@@ -63,7 +63,7 @@ public struct WatchPlayStrings: Sendable {
         wearTitle: "Wearing the watch",
         goalkeeperWear: "Goalkeepers: consider a heart rate chest strap and the watch off your hand during matches.",
         waterLockTitle: "Water Lock in matches",
-        waterLockNote: "When a match starts, the watch turns on Water Lock, so rain, sweat and tackles cannot press anything on the screen. While it is on, the watch does not respond to touch, so Pause, Half-time and End need the screen unlocked. Only you can unlock it: press and hold the Digital Crown. Only watches that support Water Lock. Whether it helps in football is untested."
+        waterLockNote: "When a match starts, the watch turns on Water Lock, so rain, sweat and tackles cannot press anything on the screen. While it is on, the watch does not respond to touch, so its controls (Off the pitch, Half-time, End) need the screen unlocked. Only you can unlock it: press and hold the Digital Crown. Only watches that support Water Lock. Whether it helps in football is untested."
     )
 
     static let cs = WatchPlayStrings(
@@ -81,7 +81,7 @@ public struct WatchPlayStrings: Sendable {
         wearTitle: "Nošení hodinek",
         goalkeeperWear: "Brankáři: zvaž hrudní pás na tep a hodinky mimo ruku během zápasů.",
         waterLockTitle: "Water Lock v zápase",
-        waterLockNote: "Po začátku zápasu hodinky zapnou Water Lock, aby déšť, pot ani souboje na displeji nic nezmáčkly. Dokud je zapnutý, hodinky na dotek nereagují, takže Pauza, Poločas a Konec potřebují odemčený displej. Odemknout ho můžeš jen ty: stiskni a podrž digitální korunku. Jen pro hodinky, které Water Lock podporují. Jestli to ve fotbale pomáhá, nikdo netestoval."
+        waterLockNote: "Po začátku zápasu hodinky zapnou Water Lock, aby déšť, pot ani souboje na displeji nic nezmáčkly. Dokud je zapnutý, hodinky na dotek nereagují, takže ovladače (Mimo hřiště, Poločas, Konec) potřebují odemčený displej. Odemknout ho můžeš jen ty: stiskni a podrž digitální korunku. Jen pro hodinky, které Water Lock podporují. Jestli to ve fotbale pomáhá, nikdo netestoval."
     )
 
     static let de = WatchPlayStrings(
@@ -99,7 +99,7 @@ public struct WatchPlayStrings: Sendable {
         wearTitle: "Die Uhr tragen",
         goalkeeperWear: "Torhüter: Zieh einen Herzfrequenz-Brustgurt in Betracht und trag die Uhr im Spiel nicht am Handgelenk.",
         waterLockTitle: "Water Lock im Spiel",
-        waterLockNote: "Wenn ein Spiel beginnt, schaltet die Uhr Water Lock ein, damit Regen, Schweiß und Zweikämpfe auf dem Display nichts auslösen. Solange es an ist, reagiert die Uhr nicht auf Berührung, daher brauchen Pause, Halbzeit und Beenden ein entsperrtes Display. Nur du kannst es entsperren: Digital Crown gedrückt halten. Nur für Uhren, die Water Lock unterstützen. Ob es im Fußball hilft, ist nicht getestet."
+        waterLockNote: "Wenn ein Spiel beginnt, schaltet die Uhr Water Lock ein, damit Regen, Schweiß und Zweikämpfe auf dem Display nichts auslösen. Solange es an ist, reagiert die Uhr nicht auf Berührung, daher brauchen die Bedienelemente (Nicht auf dem Platz, Halbzeit, Beenden) ein entsperrtes Display. Nur du kannst es entsperren: Digital Crown gedrückt halten. Nur für Uhren, die Water Lock unterstützen. Ob es im Fußball hilft, ist nicht getestet."
     )
 
     static let fr = WatchPlayStrings(
@@ -117,7 +117,7 @@ public struct WatchPlayStrings: Sendable {
         wearTitle: "Porter la montre",
         goalkeeperWear: "Gardiens : pense à une ceinture cardiaque et à la montre hors du poignet pendant les matchs.",
         waterLockTitle: "Water Lock en match",
-        waterLockNote: "Quand un match commence, la montre active Water Lock, pour que la pluie, la sueur et les contacts ne déclenchent rien à l’écran. Tant qu’il est actif, la montre ne réagit pas au toucher : Pause, Mi-temps et Terminer demandent un écran déverrouillé. Toi seul peux le déverrouiller : appuie longuement sur la Digital Crown. Seulement pour les montres qui gèrent Water Lock. Son utilité au football n’a pas été testée."
+        waterLockNote: "Quand un match commence, la montre active Water Lock, pour que la pluie, la sueur et les contacts ne déclenchent rien à l’écran. Tant qu’il est actif, la montre ne réagit pas au toucher : les commandes (Hors du terrain, Mi-temps, Terminer) demandent un écran déverrouillé. Toi seul peux le déverrouiller : appuie longuement sur la Digital Crown. Seulement pour les montres qui gèrent Water Lock. Son utilité au football n’a pas été testée."
     )
 
     static let es = WatchPlayStrings(
@@ -135,7 +135,7 @@ public struct WatchPlayStrings: Sendable {
         wearTitle: "Llevar el reloj",
         goalkeeperWear: "Porteros: considera una banda de pulso en el pecho y el reloj fuera de la mano durante los partidos.",
         waterLockTitle: "Water Lock en partidos",
-        waterLockNote: "Cuando empieza un partido, el reloj activa Water Lock para que la lluvia, el sudor y los choques no pulsen nada en la pantalla. Mientras está activo, el reloj no responde al tacto, así que Pausa, Descanso y Terminar necesitan la pantalla desbloqueada. Solo tú puedes desbloquearlo: mantén pulsada la corona Digital Crown. Solo para relojes compatibles con Water Lock. Si ayuda en el fútbol, no está probado."
+        waterLockNote: "Cuando empieza un partido, el reloj activa Water Lock para que la lluvia, el sudor y los choques no pulsen nada en la pantalla. Mientras está activo, el reloj no responde al tacto, así que los controles (Fuera del campo, Descanso, Terminar) necesitan la pantalla desbloqueada. Solo tú puedes desbloquearlo: mantén pulsada la corona Digital Crown. Solo para relojes compatibles con Water Lock. Si ayuda en el fútbol, no está probado."
     )
 
     static let pl = WatchPlayStrings(
@@ -153,6 +153,6 @@ public struct WatchPlayStrings: Sendable {
         wearTitle: "Noszenie zegarka",
         goalkeeperWear: "Bramkarze: rozważ pas piersiowy do tętna i zegarek poza ręką podczas meczów.",
         waterLockTitle: "Water Lock w meczu",
-        waterLockNote: "Gdy zaczyna się mecz, zegarek włącza Water Lock, żeby deszcz, pot i starcia niczego nie naciskały na ekranie. Dopóki jest włączony, zegarek nie reaguje na dotyk, więc Pauza, Przerwa i Koniec wymagają odblokowanego ekranu. Tylko ty możesz go odblokować: przytrzymaj Digital Crown. Tylko dla zegarków, które obsługują Water Lock. Czy pomaga w piłce nożnej, nie zostało sprawdzone."
+        waterLockNote: "Gdy zaczyna się mecz, zegarek włącza Water Lock, żeby deszcz, pot i starcia niczego nie naciskały na ekranie. Dopóki jest włączony, zegarek nie reaguje na dotyk, więc przyciski (Poza boiskiem, Przerwa, Koniec) wymagają odblokowanego ekranu. Tylko ty możesz go odblokować: przytrzymaj Digital Crown. Tylko dla zegarków, które obsługują Water Lock. Czy pomaga w piłce nożnej, nie zostało sprawdzone."
     )
 }

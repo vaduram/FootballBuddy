@@ -23,13 +23,17 @@ public struct HealthSleepSample: Sendable, Hashable {
     public var isAsleep: Bool
     /// `nil` for "in bed" and for sleep without a stage (older watches, rings that write only "asleep").
     public var stage: SleepStage?
+    /// The major version of the operating system that wrote the sample (`HKSourceRevision.operatingSystemVersion`: the
+    /// watchOS version for an Apple Watch); `nil` when Health does not tell.
+    public var osMajor: Int?
 
-    public init(source: HealthSource, start: Date, end: Date, isAsleep: Bool, stage: SleepStage? = nil) {
+    public init(source: HealthSource, start: Date, end: Date, isAsleep: Bool, stage: SleepStage? = nil, osMajor: Int? = nil) {
         self.source = source
         self.start = start
         self.end = end
         self.isAsleep = isAsleep
         self.stage = stage
+        self.osMajor = osMajor
     }
 }
 
@@ -87,7 +91,8 @@ public enum HealthSourceSelector {
             pick(candidates, choice: choice).map { night in
                 let staged = pickStages(candidates, samples: bySource, choice: choice)
                 return SleepNight(day: day, asleepSeconds: night.total, source: night.source, endedAt: night.end,
-                                  stages: staged?.stages, stageSource: staged?.source)
+                                  stages: staged?.stages, stageSource: staged?.source, startedAt: night.start,
+                                  stagesOSMajor: staged?.osMajor)
             }
         }
         .sorted { $0.day < $1.day }
@@ -193,7 +198,7 @@ public enum HealthSourceSelector {
     /// for its main sleep, else from an Apple Watch that did, else from any other source that did, the longest main sleep
     /// first. A watch and a ring worn together so give the watch's stages every night.
     static func pickStages(_ candidates: [String: Night], samples bySource: [String: [HealthSleepSample]],
-                           choice: HealthSourceChoice) -> (stages: SleepStageBreakdown, source: HealthSource)? {
+                           choice: HealthSourceChoice) -> (stages: SleepStageBreakdown, source: HealthSource, osMajor: Int?)? {
         let ordered = candidates.values.sorted { a, b in
             let chosenA = choice == .source(a.source.id), chosenB = choice == .source(b.source.id)
             if chosenA != chosenB { return chosenA }
@@ -202,11 +207,19 @@ public enum HealthSourceSelector {
             return (a.source.name, a.source.id) < (b.source.name, b.source.id)
         }
         for night in ordered {
-            if let stages = SleepStageBreakdown(samples: bySource[night.source.id] ?? [], from: night.start, to: night.end) {
-                return (stages, night.source)
+            let samples = bySource[night.source.id] ?? []
+            if let stages = SleepStageBreakdown(samples: samples, from: night.start, to: night.end) {
+                // Only an Apple Watch's system version says which sleep algorithm wrote the stages; a ring's app runs on the phone.
+                return (stages, night.source, night.source.isAppleWatch ? osMajor(of: samples, from: night.start, to: night.end) : nil)
             }
         }
         return nil
+    }
+
+    /// The newest major operating system version among the night's staged samples; a night that spans an update counts for the new
+    /// version. `nil` when no sample says.
+    static func osMajor(of samples: [HealthSleepSample], from start: Date, to end: Date) -> Int? {
+        samples.filter { $0.stage != nil && $0.end > start && $0.start < end }.compactMap(\.osMajor).max()
     }
 
     // MARK: Resting heart rate
