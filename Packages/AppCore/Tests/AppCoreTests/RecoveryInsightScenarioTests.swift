@@ -119,7 +119,7 @@ struct PersonalInsightSweepTests {
             case .green: #expect(readiness.headline == t.rdGreen && off.isEmpty, "run \(run)")
             case .orange: #expect(readiness.headline == t.rdOneOff(off[0]), "run \(run)")
             case .red: #expect(readiness.headline == t.rdSeveralOff(off.count, off.joined(separator: ", ")) && off.count >= 2, "run \(run)")
-            case .unknown: #expect(readiness.headline == t.rdLearning, "run \(run)")
+            case .unknown: #expect(readiness.headline == t.rdLearning(light.judged, light.components.count), "run \(run)")
             }
 
             // Check-in: "Below your usual: 14/25 (usually 18)" only when the total is below.
