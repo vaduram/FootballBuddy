@@ -97,15 +97,16 @@ extension ReadinessCalculator {
     }
 
     /// The HRV and the resting heart rate of a marked morning: values and "affected" with what moved them, no colour, not counted.
+    /// The sources of the cold water sentence measured the HRV only, so the resting heart rate gets a sentence that names the rule.
     static func affected(_ components: [ReadinessComponent], marks: [EveningMark], language: AppLanguage) -> [ReadinessComponent] {
         let s = EveningStrings.strings(language)
-        let sentence = marks.map(s.sentence).joined(separator: " ")
         return components.map { component in
             guard component.id == "hrv" || component.id == "restingHR", component.status != .insufficientData else { return component }
             var marked = component
             marked.status = .normal
             marked.affected = true
-            marked.detail += " " + s.affectedTag + ". " + sentence
+            let resting = component.id == "restingHR"
+            marked.detail += " " + s.affectedTag + ". " + marks.map { s.sentence($0, resting: resting) }.joined(separator: " ")
             return marked
         }
     }

@@ -66,16 +66,16 @@ extension ReadinessCalculator {
     /// The four signs for `date`; HRV only for players who measure.
     public static func components(_ input: ReadinessInput, at date: Date, context: ReadinessContext,
                                   calendar: Calendar, language: AppLanguage = .current) -> [ReadinessComponent] {
+        let marked = affectedMorning(input, at: date, context: context, calendar: calendar)
         var components = [
             wellness(today: date, entries: input.wellness, context: context, calendar: calendar, language: language),
             sleep(today: date, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar, language: language),
             restingHeartRate(today: date, apple: input.restingHeartRate, strap: input.morningHeartRate, context: context,
-                             calendar: calendar, language: language),
+                             calendar: calendar, language: language, withCause: !marked.applies),
         ]
         if let sign = hrv(today: date, values: input.morningHRV, context: context, calendar: calendar, language: language) {
             components.append(sign)
         }
-        let marked = affectedMorning(input, at: date, context: context, calendar: calendar)
         if marked.applies { return affected(components, marks: marked.marks, language: language) }
         return afterEveningMatch(components, input: input, at: date, context: context, calendar: calendar, language: language)
     }

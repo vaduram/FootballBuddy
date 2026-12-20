@@ -582,7 +582,8 @@ public enum ReadinessCalculator {
     /// The strap's morning heart rate when the player measures it, otherwise Apple Health's daily value;
     /// the two never share a baseline.
     public static func restingHeartRate(today: Date, apple: [DailyValue], strap: [DailyValue], context: ReadinessContext,
-                                        calendar: Calendar, language: AppLanguage = .current) -> ReadinessComponent {
+                                        calendar: Calendar, language: AppLanguage = .current,
+                                        withCause: Bool = true) -> ReadinessComponent {
         let s = L10n.strings(language), r = L10n.readiness(language)
         let source = restingSource(today: today, apple: apple, strap: strap, context: context, calendar: calendar)
         let day = calendar.startOfDay(for: today)
@@ -594,6 +595,7 @@ public enum ReadinessCalculator {
         if verdict.findings.contains(.acuteRise) {
             let q = quote([verdict.acutePeak ?? verdict.latest], against: verdict.band, language: language)
             detail = r.restingAcute(q.values[0], verdict.acuteHits, q.low, q.high)
+            if withCause { detail += " " + r.restingAcuteCause }
         } else {
             let q = quote([verdict.mean], against: verdict.band, language: language)
             detail = verdict.findings.contains(.sustainedRise) ? r.restingSustained(q.values[0], q.low, q.high)

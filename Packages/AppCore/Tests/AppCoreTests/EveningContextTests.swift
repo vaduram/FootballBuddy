@@ -70,7 +70,7 @@ struct EveningMarksMorningTests {
             #expect(component.affected)
             #expect(component.status == .normal)
             #expect(!component.hasVerdict)
-            #expect(component.detail.contains(e.affectedTag + ". " + e.sentenceColdWater))
+            #expect(component.detail.contains(e.affectedTag + ". " + (id == "hrv" ? e.sentenceColdWater : e.sentenceColdWaterResting)))
         }
         #expect(sign("wellness", result)?.affected == false)
         #expect(result.deviations == 0)
@@ -456,6 +456,7 @@ struct EveningStringsTests {
             let s = EveningStrings.strings(language)
             let texts = [s.eveningTitle, s.eveningNote, s.coldWater, s.coldWaterHint, s.sauna, s.noneOfThese, s.cycleTap, s.cycleNote,
                          s.eveningSwitch, s.eveningSwitchFooter, s.cycleSwitch, s.cycleSwitchFooter, s.affectedTag, s.sentenceColdWater,
+                         s.sentenceColdWaterResting,
                          s.sentenceAlcohol, s.sentenceCycle, s.markColdWater, s.markAlcohol, s.markCycle, s.guardNote, s.shownSauna,
                          s.shownLateCaffeine, s.eveningMatchWithMarks("MARK"), s.yesterdayLine("ITEM")]
             for text in texts { #expect(!text.isEmpty, "\(language)") }
@@ -478,12 +479,89 @@ struct EveningStringsTests {
     @Test func noTextClaimsMoreThanTheSourcesDo() {
         for language in AppLanguage.allCases {
             let s = EveningStrings.strings(language)
-            let all = [s.sentenceColdWater, s.sentenceAlcohol, s.sentenceCycle, s.cycleSwitchFooter, s.eveningSwitchFooter]
+            let all = [s.sentenceColdWater, s.sentenceColdWaterResting, s.sentenceAlcohol, s.sentenceCycle, s.cycleSwitchFooter,
+                       s.eveningSwitchFooter]
                 .joined(separator: " ").lowercased()
             for banned in ["validated", "diagnos", "injury", "ovalid", "diagnóz", "zranění", "verletzung", "blessure", "lesión", "uraz"] {
                 #expect(!all.contains(banned), "\(language): \(banned)")
             }
         }
+    }
+}
+
+struct EveningReviewTests {
+    private func sheets(_ today: WellnessEntry?) -> (hrv: PersonalInsight?, resting: PersonalInsight?, readiness: PersonalInsight?) {
+        let i = input(today: today)
+        let personal = PersonalInsightInput(today: now, wellness: i.wellness, sleep: i.sleep, morningHRV: i.morningHRV,
+                                            morningHeartRate: i.morningHeartRate)
+        func sheet(_ id: String) -> PersonalInsight? { PersonalInsights.insight(id, personal, calendar: calendar, language: .en) }
+        return (sheet("hrv"), sheet("restingHeartRate"), sheet("readiness"))
+    }
+
+    @Test func theRestingDetailOfAMarkedMorningLeavesOutWhatARiseComesWith() {
+        let control = evaluate(input())
+        let marked = evaluate(input(today: entry(0, coldWater: true)))
+
+        #expect(sign("restingHR", control)?.detail.contains(r.restingAcuteCause) == true)
+        #expect(sign("restingHR", marked)?.detail.contains(r.restingAcuteCause) == false)
+        #expect(sign("restingHR", marked)?.detail.contains(e.sentenceColdWater) == false)
+        #expect(sign("restingHR", marked)?.detail.hasSuffix(e.affectedTag + ". " + e.sentenceColdWaterResting) == true)
+    }
+
+    @Test func theHRVSheetOfAMarkedMorningStillSaysBelowUsualAndGivesNoVerdict() throws {
+        let t = L10n.insights(.en)
+        let control = try #require(sheets(nil).hrv)
+        let marked = try #require(sheets(entry(0, coldWater: true)).hrv)
+
+        #expect(control.tone == .caution)
+        #expect(control.meaning.first == t.hvMeaningLow)
+        #expect(marked.headline == control.headline)
+        #expect(marked.tone == .neutral)
+        #expect(!marked.meaning.contains(t.hvMeaningLow) && !marked.meaning.contains(t.hvMeaningOK))
+        #expect(marked.meaning.contains { $0.contains(e.sentenceColdWater) })
+    }
+
+    @Test func theRestingSheetOfAMarkedMorningGivesNoAdvice() throws {
+        let t = L10n.insights(.en)
+        let control = try #require(sheets(nil).resting)
+        let marked = try #require(sheets(entry(0, coldWater: true)).resting)
+
+        #expect(control.tone == .caution)
+        #expect(control.improve == [t.rhTipHigh])
+        #expect(marked.headline == control.headline)
+        #expect(marked.tone == .neutral)
+        #expect(marked.improve.isEmpty)
+        #expect(!marked.meaning.contains(t.rhMeaningHigh) && !marked.meaning.contains(t.rhMeaningTogether))
+        #expect(marked.meaning.contains { $0.contains(e.sentenceColdWaterResting) })
+    }
+
+    @Test func theReadinessSheetShowsTheAffectedSignsWithoutAColour() throws {
+        let marked = try #require(sheets(entry(0, coldWater: true)).readiness)
+
+        #expect(marked.numbers.first { $0.id == "hrv" }?.tone == .neutral)
+        #expect(marked.numbers.first { $0.id == "restingHR" }?.tone == .neutral)
+        #expect(marked.numbers.first { $0.id == "wellness" }?.tone == .good)
+    }
+
+    /// After three hard days the rest-day rule lifts the ceiling when two signs are known and none is off (HardDays.swift).
+    /// A sign shown as affected is not one of them.
+    @Test func anAffectedSignIsNoProofOfCopingAfterHardDays() {
+        let ledger = HardDayLedger(streak: 3, streakDays: (0..<3).map { HardDay(day: day(-3 + $0), reason: .effort) },
+                                   lastSevenDays: 3, usualPerWeek: nil, weekLoad: 0, estimatedSessions: 0, todayIsHard: false)
+        let fatigue = FatigueState(at: day(0, hour: 7), internalResidual: 0, internalReference: 527, mechanicalResidual: 0,
+                                   mechanicalReference: 0.78, parameters: .typical, typicalMatch: true)
+        let memory = TrainingMemory(hardDays: ledger, fatigue: fatigue, limits: .typical, lastMatch: nil, hardWeekday: nil,
+                                    loads: [], hasHeartRate: false, hasMatchReference: false)
+        func readiness(affected: Bool) -> Readiness {
+            ReadinessCalculator.readiness([
+                ReadinessComponent(id: "wellness", title: "", status: .normal, detail: ""),
+                ReadinessComponent(id: "hrv", title: "", status: .normal, detail: "", affected: affected),
+                ReadinessComponent(id: "restingHR", title: "", status: .insufficientData, detail: ""),
+            ])
+        }
+
+        #expect(RestDayCall.decide(memory, readiness: readiness(affected: false))?.adjustment == .coping)
+        #expect(RestDayCall.decide(memory, readiness: readiness(affected: true))?.adjustment == nil)
     }
 }
 

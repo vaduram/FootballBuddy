@@ -22,6 +22,8 @@ public struct EveningStrings: Sendable {
     /// The word beside the HRV and the resting heart rate on a marked morning.
     public let affectedTag: String
     public let sentenceColdWater: String
+    /// The same mark under the resting heart rate.
+    public let sentenceColdWaterResting: String
     public let sentenceAlcohol: String
     public let sentenceCycle: String
     public let markColdWater: String
@@ -49,9 +51,9 @@ public struct EveningStrings: Sendable {
         }
     }
 
-    func sentence(_ mark: EveningMark) -> String {
+    func sentence(_ mark: EveningMark, resting: Bool = false) -> String {
         switch mark {
-        case .coldWater: sentenceColdWater
+        case .coldWater: resting ? sentenceColdWaterResting : sentenceColdWater
         case .alcohol: sentenceAlcohol
         case .cycle: sentenceCycle
         }
@@ -80,6 +82,7 @@ public struct EveningStrings: Sendable {
         cycleSwitchFooter: "Only for those who have a menstrual cycle. Adds one optional tap to the morning check-in: it marks the day, and the night's HRV and resting heart rate are shown as affected. Nothing else is kept: no dates, no phase, no prediction, nothing read from Health. The tap stays on your iPhone and in your own backups and is never sent anywhere.",
         affectedTag: "Affected",
         sentenceColdWater: "Cold water in the evening can move the night's HRV up or down. It says little about your recovery today.",
+        sentenceColdWaterResting: "Cold water yesterday evening: the resting heart rate and the HRV are shown without a verdict today.",
         sentenceAlcohol: "After alcohol the heart rate tends to be higher and the HRV lower.",
         sentenceCycle: "HRV and resting heart rate shift during the cycle. Today they are shown without a verdict.",
         markColdWater: "cold water",
@@ -107,6 +110,7 @@ public struct EveningStrings: Sendable {
         cycleSwitchFooter: "Jen pro toho, kdo menstruační cyklus má. Přidá do ranního dotazníku jedno volitelné klepnutí: den označí a noční HRV s klidovým tepem se ukážou jako ovlivněné. Nic dalšího se neukládá: žádná data, žádná fáze, žádný odhad, nic ze Zdraví. Klepnutí zůstává v tvém iPhonu a ve tvých zálohách a nikam se neposílá.",
         affectedTag: "Ovlivněno",
         sentenceColdWater: "Studená voda večer může noční HRV posunout nahoru i dolů. O tvém dnešním zotavení říká málo.",
+        sentenceColdWaterResting: "Včera večer studená voda: klidový tep a HRV se dnes ukazují bez hodnocení.",
         sentenceAlcohol: "Po alkoholu bývá tep vyšší a HRV nižší.",
         sentenceCycle: "HRV a klidový tep se během cyklu mění. Dnes se ukazují bez hodnocení.",
         markColdWater: "studená voda",
@@ -134,6 +138,7 @@ public struct EveningStrings: Sendable {
         cycleSwitchFooter: "Nur für Menschen mit Menstruationszyklus. Fügt dem Morgen-Check-in ein optionales Antippen hinzu: Es markiert den Tag, und die nächtliche HRV und der Ruhepuls werden als beeinflusst gezeigt. Sonst wird nichts gespeichert: keine Daten, keine Phase, keine Vorhersage, nichts aus Health. Das Antippen bleibt auf deinem iPhone und in deinen eigenen Backups und wird nirgendwohin gesendet.",
         affectedTag: "Beeinflusst",
         sentenceColdWater: "Kaltes Wasser am Abend kann die nächtliche HRV nach oben oder unten verschieben. Über deine Erholung heute sagt es wenig.",
+        sentenceColdWaterResting: "Gestern Abend kaltes Wasser: Ruhepuls und HRV werden heute ohne Urteil gezeigt.",
         sentenceAlcohol: "Nach Alkohol sind der Puls meist höher und die HRV niedriger.",
         sentenceCycle: "HRV und Ruhepuls verschieben sich im Verlauf des Zyklus. Heute werden sie ohne Urteil gezeigt.",
         markColdWater: "kaltes Wasser",
@@ -161,6 +166,7 @@ public struct EveningStrings: Sendable {
         cycleSwitchFooter: "Seulement pour les personnes qui ont un cycle menstruel. Ajoute un geste facultatif au bilan du matin : il marque la journée, et la VFC de la nuit et la fréquence cardiaque au repos sont indiquées comme influencées. Rien d’autre n’est enregistré : pas de dates, pas de phase, pas de prévision, rien lu dans Santé. Le geste reste sur ton iPhone et dans tes propres sauvegardes et n’est envoyé nulle part.",
         affectedTag: "Influencé",
         sentenceColdWater: "L’eau froide le soir peut déplacer la VFC de la nuit vers le haut ou vers le bas. Elle dit peu de choses sur ta récupération d’aujourd’hui.",
+        sentenceColdWaterResting: "Eau froide hier soir : la fréquence cardiaque au repos et la VFC sont affichées aujourd’hui sans verdict.",
         sentenceAlcohol: "Après l’alcool, la fréquence cardiaque tend à être plus haute et la VFC plus basse.",
         sentenceCycle: "La VFC et la fréquence cardiaque au repos varient au cours du cycle. Aujourd’hui, elles sont affichées sans verdict.",
         markColdWater: "eau froide",
@@ -188,6 +194,7 @@ public struct EveningStrings: Sendable {
         cycleSwitchFooter: "Solo para quien tiene ciclo menstrual. Añade un toque opcional al registro de la mañana: marca el día, y la VFC de la noche y el pulso en reposo se muestran como afectados. No se guarda nada más: sin fechas, sin fase, sin predicción, nada leído de Salud. El toque se queda en tu iPhone y en tus propias copias de seguridad y no se envía a ningún sitio.",
         affectedTag: "Afectado",
         sentenceColdWater: "El agua fría por la noche puede mover la VFC de la noche hacia arriba o hacia abajo. Dice poco sobre tu recuperación de hoy.",
+        sentenceColdWaterResting: "Agua fría ayer por la noche: el pulso en reposo y la VFC se muestran hoy sin veredicto.",
         sentenceAlcohol: "Después del alcohol el pulso suele ser más alto y la VFC más baja.",
         sentenceCycle: "La VFC y el pulso en reposo cambian a lo largo del ciclo. Hoy se muestran sin veredicto.",
         markColdWater: "agua fría",
@@ -215,6 +222,7 @@ public struct EveningStrings: Sendable {
         cycleSwitchFooter: "Tylko dla osób, które mają cykl menstruacyjny. Dodaje do porannej ankiety jedno opcjonalne stuknięcie: oznacza dzień, a nocne HRV i tętno spoczynkowe są pokazane jako zmienione. Nic więcej nie jest zapisywane: bez dat, bez fazy, bez prognozy, nic z aplikacji Zdrowie. Stuknięcie zostaje na twoim iPhonie i w twoich kopiach zapasowych i nigdzie nie jest wysyłane.",
         affectedTag: "Zmienione",
         sentenceColdWater: "Zimna woda wieczorem może przesunąć nocne HRV w górę lub w dół. Mało mówi o twojej dzisiejszej regeneracji.",
+        sentenceColdWaterResting: "Wczoraj wieczorem zimna woda: tętno spoczynkowe i HRV są dziś pokazane bez oceny.",
         sentenceAlcohol: "Po alkoholu tętno bywa wyższe, a HRV niższe.",
         sentenceCycle: "HRV i tętno spoczynkowe zmieniają się w trakcie cyklu. Dziś są pokazane bez oceny.",
         markColdWater: "zimna woda",

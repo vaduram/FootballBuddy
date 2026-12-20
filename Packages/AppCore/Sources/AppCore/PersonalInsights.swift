@@ -281,6 +281,13 @@ struct Engine {
                                              language: language)
     }
 
+    /// The sign as the Today card shows it on a morning marked as affected (EveningContext.swift): `component` gives the
+    /// sign's own verdict and does not know the mark. `nil` on any other morning.
+    func affectedSign(_ id: String) -> ReadinessComponent? {
+        ReadinessCalculator.components(readinessInput, at: input.today, context: context, calendar: calendar, language: language)
+            .first { $0.id == id && $0.affected }
+    }
+
     /// Consecutive days, today included, on which the sign was off.
     func streak(_ id: String) -> Int {
         ReadinessCalculator.deviationStreak(id, input: readinessInput, context: context, calendar: calendar)
@@ -313,6 +320,7 @@ struct Engine {
             let sign = ReadinessSign(rawValue: component.id)
             let first = sign.flatMap { insights[$0] }?.numbers.first
             let tone: InsightTone = switch component.status {
+            case _ where component.affected: .neutral
             case .deviation: .caution
             case .normal: .good
             case .expected: .neutral
@@ -675,6 +683,9 @@ struct Engine {
             return PersonalInsight(id: "restingHeartRate", headline: t.rhLearning, tone: .learning)
         }
         let elevated = !verdict.findings.isEmpty
+        // A morning shown as affected (EveningContext.swift): the numbers stay, the verdict and the advice do not.
+        let shown = affectedSign("restingHR")
+        let plain = shown != nil
         let below = !elevated && verdict.mean < verdict.band.lowerBound
         let nowValue = Int(verdict.mean.rounded()), usualValue = Int(verdict.median.rounded())
         // The headline quotes the 7-day average, or the high days when only the acute rule lifted the sign (the
@@ -683,7 +694,8 @@ struct Engine {
         let quoted = ReadinessCalculator.quote([acuteOnly ? verdict.acutePeak ?? verdict.latest : verdict.mean],
                                                against: verdict.band, language: language)
         var numbers = [InsightNumber(id: "average", label: t.labelAverage7, value: "\(nowValue) \(t.bpm)",
-                                     usual: t.usually("\(usualValue) \(t.bpm)"), tone: elevated ? .caution : .good),
+                                     usual: t.usually("\(usualValue) \(t.bpm)"),
+                                     tone: plain ? .neutral : elevated ? .caution : .good),
                        InsightNumber(id: "range", label: t.labelUsualRange, value: "\(quoted.low)–\(quoted.high) \(t.bpm)")]
         let change = restingChange()
         if let change {
@@ -691,7 +703,9 @@ struct Engine {
                                          tone: change >= 3 ? .caution : .neutral))
         }
         var meaning: [String] = []
-        if elevated {
+        if plain, let detail = shown?.detail {
+            meaning.append(detail)
+        } else if elevated {
             meaning.append(t.rhMeaningHigh)
             let lowCheckIn = component("wellness")?.status == .deviation
             let shortNight = component("sleep")?.status == .deviation
@@ -707,7 +721,7 @@ struct Engine {
         }
         var watchOut: [String] = []
         if let change, change >= 3 { watchOut.append(t.rhRising(change)) }
-        let improve = elevated ? [t.rhTipHigh] : []
+        let improve = elevated && !plain ? [t.rhTipHigh] : []
 
         var patterns: [InsightPattern] = []
         let curve = recoveryCurve { date, matchDay in
@@ -723,7 +737,7 @@ struct Engine {
         }
         let headline = elevated ? t.rhHigh(quoted.values[0], usualValue) : below ? t.rhLow(quoted.values[0], usualValue) : t.rhOK(quoted.values[0])
         return PersonalInsight(id: "restingHeartRate", headline: headline,
-                               tone: elevated ? .caution : .good, numbers: numbers, meaning: meaning,
+                               tone: plain ? .neutral : elevated ? .caution : .good, numbers: numbers, meaning: meaning,
                                watchOut: watchOut, improve: improve, patterns: patterns)
     }
 
@@ -744,6 +758,9 @@ struct Engine {
         let verdict = component("hrv")
         let low = verdict?.status == .deviation
         let findings = verdict?.findings ?? []
+        // A morning shown as affected (EveningContext.swift): the headline and the numbers stay, the verdict does not.
+        let shown = affectedSign("hrv")
+        let plain = shown != nil
         let high = !low && findings.contains(.aboveUsual)
         // Off for two very low mornings while the week is in range: the headline quotes this morning.
         let today = input.morningHRV.first { calendar.isStoredDay($0.day, sameDayAs: day) }?.value
@@ -752,7 +769,7 @@ struct Engine {
                                                against: exp(usual.band.lowerBound)...exp(usual.band.upperBound), language: language)
         let numbers = [
             InsightNumber(id: "average", label: t.labelAverage7, value: "\(ms(now.mean)) ms", usual: t.usually("\(ms(usual.mean)) ms"),
-                          tone: low ? .caution : .good),
+                          tone: plain ? .neutral : low ? .caution : .good),
             InsightNumber(id: "range", label: t.labelUsualRange, value: "\(quoted.low)–\(quoted.high) ms"),
             InsightNumber(id: "count", label: t.labelMeasurementsWeek, value: "\(windows.recent.count)",
                           tone: windows.recent.count < ReadinessCalculator.hrvReliableMin ? .neutral : .good),
@@ -780,8 +797,9 @@ struct Engine {
         let headline = low ? t.hvLow(quoted.values[0], ms(usual.mean))
             : high ? t.hvHigh(quoted.values[0], ms(usual.mean)) : t.hvOK(quoted.values[0])
         return PersonalInsight(id: "hrv", headline: headline,
-                               tone: low ? .caution : .good, numbers: numbers,
-                               meaning: [low ? t.hvMeaningLow : t.hvMeaningOK] + (verdict.map { [$0.detail] } ?? []),
+                               tone: plain ? .neutral : low ? .caution : .good, numbers: numbers,
+                               meaning: (plain ? [] : [low ? t.hvMeaningLow : t.hvMeaningOK])
+                                   + ((shown ?? verdict).map { [$0.detail] } ?? []),
                                watchOut: watchOut, improve: improve, patterns: patterns)
     }
 
