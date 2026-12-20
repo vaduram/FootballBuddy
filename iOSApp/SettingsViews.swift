@@ -233,6 +233,7 @@ struct SettingsView: View {
                             }
                         ))
                         WeeklyReviewReminderRows()
+                        ReminderCountsRows()
                     } header: {
                         Text("Reminders")
                     } footer: {
