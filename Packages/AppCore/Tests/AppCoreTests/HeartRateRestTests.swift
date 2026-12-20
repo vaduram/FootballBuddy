@@ -228,23 +228,23 @@ struct HeartRateRestTests {
         #expect((options.pace(for: .fourByFour) ?? 0) == 16)
         options.setPace(nil, for: .fourByFour)
         #expect(options.pace(for: .fourByFour) == nil)
-        options.paceHaptics = .off
+        options.paceHaptics = .rhythm
         options.restByHeartRate = true
         options.restTargetBpm = 115
         let data = try #require(options.encoded())
         #expect(GuidedOptions.decode(data) == options)
-        // Nothing saved, or something unreadable: the defaults, with the rhythm.
+        // Nothing saved, or something unreadable: the defaults, with the rhythm off (decision C22).
         #expect(GuidedOptions.decode(nil) == GuidedOptions())
         #expect(GuidedOptions.decode(Data("{".utf8)) == GuidedOptions())
-        #expect(GuidedOptions().paceHaptics == .rhythm)
+        #expect(GuidedOptions().paceHaptics == .off)
         // A style from a newer app falls back; the rest of the options stay.
-        let newer = GuidedOptions.decode(Data(#"{"h":"wave","r":true,"t":118}"#.utf8))
-        #expect(newer.paceHaptics == .rhythm)
+        let newer = GuidedOptions.decode(Data(#"{"h2":"wave","r":true,"t":118}"#.utf8))
+        #expect(newer.paceHaptics == .off)
         #expect(newer.restByHeartRate)
         #expect((newer.restTargetBpm ?? 0) == 120)
     }
 
-    /// H9: the picker starts at 6 km/h; a target kept from before reads as 6, a stored 1×/2× style as the rhythm.
+    /// H9: the picker starts at 6 km/h; a target kept from before reads as 6, a stored 1×/2× style as off.
     @Test func paceTargetsStartAtSixKmh() throws {
         var options = GuidedOptions()
         options.setPace(5, for: .easyRun)
@@ -254,12 +254,12 @@ struct HeartRateRestTests {
         #expect(options.pace(for: .easyRun) == six)
         #expect(options.pace(for: .recoveryJog) == six)
         #expect(options.pace(for: .fourByFour) == six)
-        let stored = GuidedOptions.decode(Data(#"{"p":{"easyRun":5,"recoveryJog":5.5,"fourByFour":9.5},"h":"count","r":true}"#.utf8))
+        let stored = GuidedOptions.decode(Data(#"{"p":{"easyRun":5,"recoveryJog":5.5,"fourByFour":9.5},"h2":"count","r":true}"#.utf8))
         let nineAndAHalf: Double? = 9.5
         #expect(stored.pace(for: .easyRun) == six)
         #expect(stored.pace(for: .recoveryJog) == six)
         #expect(stored.pace(for: .fourByFour) == nineAndAHalf)
-        #expect(stored.paceHaptics == .rhythm)
+        #expect(stored.paceHaptics == .off)
         #expect(stored.restByHeartRate)
     }
 

@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var confirmDeleteAll = false
     @State private var exportURLs: [URL] = []
     @State private var consentFiles: [URL] = []
+    @State private var showsHalfByFormat = false
 
     var body: some View {
         @Bindable var model = model
@@ -81,7 +82,7 @@ struct SettingsView: View {
                         Text("Sharing and friends live in the Community tab.")
                     }
 
-                    Section("Apple Watch") {
+                    Section {
                         let status = model.watchStatus
                         LabeledContent("Status", value: status.installed ? String(localized: "App installed")
                                         : status.paired ? String(localized: "App not installed") : String(localized: "Not paired"))
@@ -91,6 +92,33 @@ struct SettingsView: View {
                         ), in: 10...60, step: 5) {
                             LabeledContent("Half length", value: String(localized: "\(model.settings.defaultHalfMinutes) min"))
                         }
+                        halfLengthByFormat
+                        Toggle(WatchPlayStrings.current.waterLockTitle, isOn: Binding(
+                            get: { model.settings.waterLockInMatch },
+                            set: { value in model.update { $0.waterLockInMatch = value } }
+                        ))
+                        .id("waterlock")
+                    } header: {
+                        Text("Apple Watch")
+                    } footer: {
+                        Text(verbatim: WatchPlayStrings.current.waterLockNote)
+                    }
+
+                    Section {
+                        Toggle(MatchRecordStrings.current.funTitle, isOn: Binding(
+                            get: { model.settings.playForFun },
+                            set: { value in model.update { $0.playForFun = value } }
+                        ))
+                        .id("playforfun")
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(verbatim: MatchRecordStrings.current.funDetail)
+                            Text(verbatim: MatchRecordStrings.current.funWhy)
+                        }
+                    }
+
+                    Section {
+                        NavigationLink(WatchPlayStrings.current.aboutTitle, value: Route.about)
                     }
 
                     Section("Data") {
@@ -287,6 +315,27 @@ struct SettingsView: View {
     private func setReminder(_ hour: Int?) {
         model.update { $0.checkInReminderHour = hour }
         model.rescheduleCheckInReminder(ask: true)
+    }
+
+    /// The half length of a format that differs from the one above (decision Q5). Another format starts from the length above.
+    private var halfLengthByFormat: some View {
+        let strings = MatchRecordStrings.current
+        return DisclosureGroup(strings.halfByFormatTitle, isExpanded: $showsHalfByFormat) {
+            ForEach([MatchFormat.nineASide, .sevenASide, .fiveASide, .indoor], id: \.self) { format in
+                Stepper(value: Binding(
+                    get: { model.settings.halfMinutes(for: format) },
+                    set: { value in model.update { $0.setHalfMinutes(value, for: format) } }
+                ), in: AppSettings.halfMinutesRange, step: 5) {
+                    LabeledContent(strings.format(format), value: String(localized: "\(model.settings.halfMinutes(for: format)) min"))
+                }
+            }
+            if !model.settings.halfMinutesByFormat.isEmpty {
+                Button(strings.halfByFormatReset) { model.update { $0.halfMinutesByFormat = [:] } }
+            }
+            Text(verbatim: strings.halfByFormatNote).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+        .id("halfbyformat")
+        .task { if model.demoScreen == "settingshalf" { showsHalfByFormat = true } }
     }
 
     /// A reminder switch is on (U2): the check-in, FIFA 11+, bedtime or the Sunday review.

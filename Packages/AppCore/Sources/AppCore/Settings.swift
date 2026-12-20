@@ -58,6 +58,12 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var sprintMinDuration: Double = SprintRule.minimumDuration
     public var saveToHealth = true
     public var defaultHalfMinutes = 45
+    /// The half length the player entered for a format (`MatchFormat.rawValue`); a format without one uses `defaultHalfMinutes`
+    /// (decision Q5, package B7). Keyed by the raw value so the file stays a plain JSON object.
+    public var halfMinutesByFormat: [String: Int] = [:]
+    /// "I play for fun" (decision P11): after a match no rating, no comparison with references or other matches. The
+    /// recording, the diary and the enjoyment question stay; nothing is deleted.
+    public var playForFun = false
     public var pitches: [PitchCalibration] = []
     /// Grounds of saved pitches the player deleted (Z20): the map never adds them again on its own (`PitchMemory.notDeleted`).
     public var deletedPitches: [DeletedPitch] = []
@@ -75,6 +81,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Keep the wrist motion of counted strength sets with the confirmed count, to tune rep counting (beta). Off by
     /// default: storing it waits for Martin's decision 10 in GYM.md §6.6. Stays on the watch and iPhone.
     public var collectRepMotion = false
+    /// Water Lock on the watch while a match records (decision C22): rain, sweat and tackles do not touch the screen. Off by
+    /// default, because whether it helps in football is untested and a locked screen cannot be tapped (`WatchPlayPolicy`).
+    public var waterLockInMatch = false
     /// Hour of the daily check-in reminder; `nil` means off.
     public var checkInReminderHour: Int?
     /// Days the player usually trains, as `Calendar` weekdays (1 = Sunday).
@@ -192,6 +201,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
                                 try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration)
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
+        halfMinutesByFormat = (try? c.decodeIfPresent([String: Int].self, forKey: .halfMinutesByFormat)) ?? d.halfMinutesByFormat
+        playForFun = (try? c.decodeIfPresent(Bool.self, forKey: .playForFun)) ?? d.playForFun
         pitches = c.contains(.pitches) ? c.decodeLenientList(PitchCalibration.self, forKey: .pitches, in: decoder) : d.pitches
         deletedPitches = (try? c.decodeIfPresent([DeletedPitch].self, forKey: .deletedPitches)) ?? d.deletedPitches
         automaticPitchLookup = try c.decodeIfPresent(Bool.self, forKey: .automaticPitchLookup) ?? d.automaticPitchLookup
@@ -200,6 +211,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
         collectRepMotion = try c.decodeIfPresent(Bool.self, forKey: .collectRepMotion) ?? d.collectRepMotion
+        waterLockInMatch = try c.decodeIfPresent(Bool.self, forKey: .waterLockInMatch) ?? d.waterLockInMatch
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
         trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays
         warmUpReminder = try c.decodeIfPresent(Bool.self, forKey: .warmUpReminder) ?? d.warmUpReminder

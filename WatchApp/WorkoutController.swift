@@ -5,7 +5,7 @@ import Observation
 import WatchKit
 
 enum WatchScreen: Equatable {
-    case start, setup, workout, halftime, effort, finished, pitchMarking, strap
+    case start, setup, refereeNotice, workout, halftime, effort, finished, pitchMarking, strap
 }
 
 enum WorkoutPage: Hashable {
@@ -511,7 +511,7 @@ final class WorkoutController {
     /// A match or training is recording, or its effort question or pitch marking is still open.
     var hasOpenSession: Bool {
         switch screen {
-        case .start, .setup, .strap, .finished: return false
+        case .start, .setup, .refereeNotice, .strap, .finished: return false
         case .workout, .halftime, .effort, .pitchMarking: return true
         }
     }
@@ -536,7 +536,13 @@ final class WorkoutController {
         }
     }
 
+    /// The notice about the referee is shown before the first match recording, once (`WatchPlayPolicy`). It also catches a
+    /// match started from Siri, the Action button or a prompt, which skip the setup screen.
     func begin() {
+        if WatchPlayPolicy.needsRefereeNotice(kind, alreadySeen: refereeNoticeSeen) {
+            screen = .refereeNotice
+            return
+        }
         let start = Date()
         startDate = start
         frozenTime = nil
@@ -582,6 +588,7 @@ final class WorkoutController {
             do {
                 try await health.requestAuthorization()
                 try await health.start(at: start)
+                lockScreenIfWanted()
                 // Batched high-rate motion only flows while the workout session runs.
                 startMotionIfWanted()
             } catch {
@@ -621,9 +628,47 @@ final class WorkoutController {
         recorder?.startNextPeriod(at: now)
         log(buffer.drain(then: .startNextPeriod, at: now))
         health.resume()
+        lockScreenIfWanted()
         startMotionIfWanted()
         page = .metrics
         screen = .workout
+    }
+
+    /// Water Lock, when the player chose it for matches (decision C22). Apple: it can be enabled only "when the app is running in
+    /// the foreground during an active workout or location session", on a watch whose `waterResistanceRating` is `.wr50`, and
+    /// "remains active until the user unlocks it. You can't programmatically unlock the watch." The rating also has `.wr100`
+    /// (Apple Watch Ultra), which that sentence does not name; the call is made there too and only `.ipx7` is left out.
+    private func lockScreenIfWanted() {
+        guard !demo, WatchPlayPolicy.locksScreen(kind, optionOn: phoneSettings?.waterLockInMatch) else { return }
+        let device = WKInterfaceDevice.current()
+        guard device.waterResistanceRating != .ipx7 else { return }
+        device.enableWaterLock()
+    }
+
+    private static let refereeNoticeKey = "refereeNoticeSeen"
+
+    /// Also kept in memory: the demo mode stores nothing and would come back to the notice for ever.
+    @ObservationIgnored private var refereeNoticeClosed = false
+
+    var refereeNoticeSeen: Bool { refereeNoticeClosed || UserDefaults.standard.bool(forKey: Self.refereeNoticeKey) }
+
+    private func closeRefereeNotice() {
+        refereeNoticeClosed = true
+        if !demo { UserDefaults.standard.set(true, forKey: Self.refereeNoticeKey) }
+    }
+
+    /// "Start the match" on the notice: it is not shown again, and the match starts.
+    func acknowledgeRefereeNotice() {
+        closeRefereeNotice()
+        begin()
+    }
+
+    /// Back from the notice without recording, for a player who goes to ask the referee first. The notice was read, so it is
+    /// not shown again; it stays in the iPhone settings under "What the app is and is not".
+    func leaveRefereeNotice() {
+        closeRefereeNotice()
+        battery.stop()
+        screen = .start
     }
 
     func mark(_ kind: MarkKind) {
@@ -833,6 +878,8 @@ final class WorkoutController {
         switch name {
         case "setup":
             screen = .setup
+        case "referee":
+            screen = .refereeNotice
         case "live", "zones", "controls":
             self.recorder = recorder
             page = name == "zones" ? .zones : name == "controls" ? .controls : .metrics

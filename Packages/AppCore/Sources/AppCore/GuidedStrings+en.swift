@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Pace",
         paceNone: "No target",
-        paceHint: "For the runs of the main set: the watch taps when you're off this pace.",
+        paceHint: "For the runs of the main set: the screen shows when you're off this pace. Taps for it are optional, below.",
         paceTaps: "Pace taps",
         paceStyleRhythm: "Taps speed up: faster · slow down: slower",
         paceStyleOff: "Screen only",

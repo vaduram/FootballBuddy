@@ -204,6 +204,8 @@ public struct PhoneDay {
         }
         var watch = WatchSettings(settings: settings, maxHeartRate: maxHeartRate, upcomingMatches: matches, now: now,
                                   calendar: weekCalendar, analysis: analysis)
+        // The next match is assumed to be like the last one (`MatchDefaults`), so its half length is the one entered for that format.
+        watch.halfMinutes = settings.halfMinutes(for: MatchDefaults.setup(before: now, in: summaries).format)
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         watch.matchDays = MatchSchedule.untimedMatchDays(fixtures, manual: settings.nextMatchDate, now: now, horizon: horizon,
                                                          calendar: calendar)

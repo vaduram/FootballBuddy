@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Bez cíle",
-        paceHint: "Pro běhy hlavní části: hodinky ťuknou, když se od tempa vzdálíš.",
+        paceHint: "Pro běhy hlavní části: displej ukáže, když se od tempa vzdálíš. Ťuky jsou volitelné, níže.",
         paceTaps: "Upozornění na tempo",
         paceStyleRhythm: "Ťuky zrychlují: rychleji · zpomalují: pomaleji",
         paceStyleOff: "Jen na displeji",
