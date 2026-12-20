@@ -22,6 +22,11 @@ public struct CornerAverager: Sendable {
 
     public var isReady: Bool { fixes.count >= requiredFixes }
 
+    /// The mean `horizontalAccuracy` of the accepted fixes, in metres, as the watch reported it; `nil` without a fix.
+    public var meanReportedAccuracy: Double? {
+        fixes.isEmpty ? nil : fixes.compactMap(\.horizontalAccuracy).reduce(0, +) / Double(fixes.count)
+    }
+
     /// Inverse-variance weighted mean of the accepted fixes.
     public var estimate: GeoCoordinate? {
         guard !fixes.isEmpty else { return nil }
@@ -37,9 +42,12 @@ public struct CornerAverager: Sendable {
     }
 }
 
-/// Marking a pitch on the watch: four corners in order around the pitch.
+/// Marking a pitch on the watch: four corners in order around the pitch, fitted to a rectangle (`PitchFit`).
 public struct PitchMarking: Sendable {
     public private(set) var corners: [GeoCoordinate] = []
+    /// Sum and count of the accuracies of every fix that went into a marked corner.
+    private var reportedAccuracySum = 0.0
+    private var usedFixes = 0
     public var current = CornerAverager()
 
     public init() {}
@@ -56,16 +64,36 @@ public struct PitchMarking: Sendable {
     @discardableResult
     public mutating func markCorner() -> Bool {
         guard !isComplete, current.isReady, let corner = current.estimate else { return false }
+        reportedAccuracySum += current.fixes.compactMap(\.horizontalAccuracy).reduce(0, +)
+        usedFixes += current.fixes.count
         corners.append(corner)
         current.reset()
         return true
     }
 
+    /// The rectangle closest to the four marked corners; `nil` until the fourth is marked, and for corners that span none.
+    public var fit: PitchFit? {
+        isComplete ? PitchFit.rectangle(through: corners) : nil
+    }
+
+    /// The pitch to send: the fitted corners, in the order they were marked. `nil` when `PitchProjector` rejects them.
     public func calibration(name: String) -> PitchCalibration? {
-        guard isComplete else { return nil }
-        let pitch = PitchCalibration(name: name, corners: corners)
+        guard let fit else { return nil }
+        let pitch = PitchCalibration(name: name, corners: fit.corners)
         guard PitchProjector(calibration: pitch) != nil else { return nil }
         return pitch
+    }
+
+    /// The mean accuracy the watch reported for the fixes behind the corners, in metres. Not measured by the app.
+    public var meanReportedAccuracy: Double? {
+        usedFixes > 0 ? reportedAccuracySum / Double(usedFixes) : nil
+    }
+
+    /// After the fourth corner: how far the marked corners were from the rectangle and what the watch reported, each
+    /// rounded to a whole metre. Shown as it is; no marking is rejected for it.
+    public func resultLine(_ strings: PitchStrings = .current) -> String? {
+        guard let fit, let accuracy = meanReportedAccuracy else { return nil }
+        return strings.markingResult(Int(fit.residualMeters.rounded()), Int(accuracy.rounded()))
     }
 
     /// Sent to the phone as WatchConnectivity user info.
