@@ -21,6 +21,8 @@ struct LocalizationAuditTests {
         Table(name: "WidgetStrings", fields: { fields(of: WidgetStrings.strings($0)) }, instance: { WidgetStrings.strings($0) }),
         Table(name: "PitchStrings", fields: { fields(of: PitchStrings.strings($0)) }, instance: { PitchStrings.strings($0) }),
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
+        Table(name: "MatchRecordStrings", fields: { fields(of: MatchRecordStrings.strings($0)) },
+              instance: { MatchRecordStrings.strings($0) }),
         Table(name: "GPSQualityStrings", fields: { fields(of: GPSQualityStrings.strings($0)) },
               instance: { GPSQualityStrings.strings($0) }),
         Table(name: "DayPlanStrings", fields: { fields(of: L10n.plan($0)) }, instance: { L10n.plan($0) }),
@@ -115,6 +117,7 @@ extension LocalizationAuditTests {
         ("InsightStrings", "ldTipLearning"), ("InsightStrings", "hvTipRegular"),
         ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"), ("SeasonStrings", "shortAppearances"),
         ("SeasonStrings", "partialGPSMatches"), ("SeasonStrings", "importedMatches"),
+        ("MatchRecordStrings", "otherFormatsLeftOut"), ("MatchRecordStrings", "matchesCount"),
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
         ("MotivationStrings", "streakNow"), ("MotivationStrings", "amount"), ("MotivationStrings", "daysLeft"),
         ("MotivationStrings", "pausedNote"),
@@ -948,6 +951,36 @@ extension LocalizationAuditTests {
             "trendPreviousSeason": probe(s.trendPreviousSeason),
             "trendFirstHalf": probe(s.trendFirstHalf),
             "versus": probe(s.versus),
+        ]
+    }
+
+    static func fields(of s: MatchRecordStrings) -> [String: [String]] {
+        [
+            "formatHeading": probe(s.formatHeading), "typeHeading": probe(s.typeHeading),
+            "format11": probe(s.format11), "format9": probe(s.format9), "format7": probe(s.format7),
+            "format5": probe(s.format5), "formatIndoor": probe(s.formatIndoor),
+            "typeLeague": probe(s.typeLeague), "typeFriendly": probe(s.typeFriendly), "typeVeterans": probe(s.typeVeterans),
+            "setupNote": probe(s.setupNote),
+            "referenceOnly11": probe(s.referenceOnly11),
+            "otherFormatsLeftOut": probe(s.otherFormatsLeftOut),
+            "halfByFormatTitle": probe(s.halfByFormatTitle),
+            "halfByFormatNote": probe(s.halfByFormatNote),
+            "halfByFormatReset": probe(s.halfByFormatReset),
+            "ratingAnchors": probe(s.ratingAnchors),
+            "ratingLater": probe(s.ratingLater),
+            "joyQuestion": probe(s.joyQuestion),
+            "joyScale": probe(s.joyScale),
+            "joyWhy": probe(s.joyWhy),
+            "joyLabel": probe(s.joyLabel),
+            "mirrorTitle": probe(s.mirrorTitle),
+            "mirrorWin": probe(s.mirrorWin), "mirrorDraw": probe(s.mirrorDraw), "mirrorLoss": probe(s.mirrorLoss),
+            "mirrorNote": probe(s.mirrorNote),
+            "matchesCount": probe(s.matchesCount),
+            "funTitle": probe(s.funTitle),
+            "funDetail": probe(s.funDetail),
+            "funWhy": probe(s.funWhy),
+            "funOnNote": probe(s.funOnNote),
+            "diaryPromptNoRating": probe(s.diaryPromptNoRating),
         ]
     }
 

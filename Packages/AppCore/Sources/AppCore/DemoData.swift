@@ -151,6 +151,29 @@ public enum DemoData {
         }
     }
 
+    /// Eleven more matches with a result and a rating, for the season screen's rating by result and the format note: five
+    /// wins and five losses of 11 a side, and an indoor friendly won 4:2 (screen `seasonmirror`). With the library's own
+    /// three results that is seven wins, six losses and one draw, so the draw group stays hidden.
+    public static func mirrorMatches(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {
+        let today = calendar.startOfDay(for: now)
+        let plan: [(score: (Int, Int), rating: Int, format: MatchFormat)] = [
+            ((2, 0), 8, .elevenASide), ((0, 1), 4, .elevenASide), ((3, 1), 7, .elevenASide), ((1, 2), 5, .elevenASide),
+            ((2, 1), 8, .elevenASide), ((0, 2), 3, .elevenASide), ((1, 0), 9, .elevenASide), ((1, 3), 5, .elevenASide),
+            ((4, 2), 9, .fiveASide), ((2, 0), 7, .elevenASide), ((0, 3), 4, .elevenASide),
+        ]
+        return plan.enumerated().compactMap { index, entry in
+            guard let day = calendar.date(byAdding: .day, value: -(33 + 7 * index), to: today),
+                  let start = calendar.date(byAdding: .hour, value: 10, to: day) else { return nil }
+            var record = session(kind: .match, startDate: start, effort: 6 + index % 3, seed: UInt64(30 + index))
+            record.details.opponent = "Demo \(index + 1)"
+            record.details.goalsFor = entry.score.0
+            record.details.goalsAgainst = entry.score.1
+            record.details.diary = MatchDiary(minutesPlayed: 90, position: .midfielder, rating: entry.rating, isHome: index % 2 == 0,
+                                              format: entry.format, type: entry.format == .fiveASide ? .friendly : .league)
+            return record
+        }
+    }
+
     /// A full session: 2 × 45 min match or a 70 min training, recorded like the watch does.
     public static func session(kind: SessionKind, startDate: Date, effort: Int, seed: UInt64) -> SessionRecord {
         var random = DemoRandom(seed: seed)

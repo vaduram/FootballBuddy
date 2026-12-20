@@ -11,15 +11,39 @@ public struct MatchDiary: Codable, Sendable, Hashable {
     public var rating: Int?
     /// `nil` when unknown.
     public var isHome: Bool?
+    /// Format and type of the match (decision C16). `nil` reads as 11 a side, league (`effectiveFormat`,
+    /// `effectiveType`). Optional, so older sessions still decode and an older app ignores them.
+    public var format: MatchFormat?
+    public var type: MatchType?
+    /// "How much did you enjoy it?", 1...5, asked after a match and optional (decision C20). Changes no number and no advice.
+    public var enjoyment: Int?
 
     public init(minutesPlayed: Int? = nil, position: PlayingPosition? = nil, goals: Int = 0, assists: Int = 0,
-                rating: Int? = nil, isHome: Bool? = nil) {
+                rating: Int? = nil, isHome: Bool? = nil, format: MatchFormat? = nil, type: MatchType? = nil,
+                enjoyment: Int? = nil) {
         self.minutesPlayed = minutesPlayed.map { min(200, max(0, $0)) }
         self.position = position
         self.goals = max(0, goals)
         self.assists = max(0, assists)
         self.rating = rating.map { min(10, max(1, $0)) }
         self.isHome = isHome
+        self.format = format
+        self.type = type
+        self.enjoyment = enjoyment.map { min(5, max(1, $0)) }
+    }
+
+    /// A value this version does not know (a format added later) drops that field, not the whole diary.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        minutesPlayed = try c.decodeIfPresent(Int.self, forKey: .minutesPlayed)
+        position = try c.decodeIfPresent(PlayingPosition.self, forKey: .position)
+        goals = try c.decodeIfPresent(Int.self, forKey: .goals) ?? 0
+        assists = try c.decodeIfPresent(Int.self, forKey: .assists) ?? 0
+        rating = try c.decodeIfPresent(Int.self, forKey: .rating)
+        isHome = try c.decodeIfPresent(Bool.self, forKey: .isHome)
+        format = try? c.decodeIfPresent(MatchFormat.self, forKey: .format)
+        type = try? c.decodeIfPresent(MatchType.self, forKey: .type)
+        enjoyment = (try? c.decodeIfPresent(Int.self, forKey: .enjoyment)).map { min(5, max(1, $0)) }
     }
 }
 
@@ -80,11 +104,11 @@ public enum MatchDiaryPrefill {
 
     /// Fills what the recording and the fixture know; anything the player already entered stays.
     public static func prefill(_ details: SessionDetails, activeSeconds: Double, fixture: Fixture?,
-                               position: PlayingPosition?) -> SessionDetails {
+                               position: PlayingPosition?, setup: MatchSetup = .standard) -> SessionDetails {
         var out = fixture.map { applyFixture(details, fixture: $0) } ?? details
         if out.diary == nil {
             out.diary = MatchDiary(minutesPlayed: Int((activeSeconds / 60).rounded()), position: position,
-                                   isHome: fixture?.isHome)
+                                   isHome: fixture?.isHome, format: setup.format, type: setup.type)
         }
         return out
     }
@@ -102,8 +126,9 @@ public enum MatchDiaryPrefill {
         return out
     }
 
-    /// A match that still needs the player's few taps after it synced.
-    public static func needsEntry(_ details: SessionDetails, kind: SessionKind) -> Bool {
-        kind == .match && (details.diary == nil || details.diary?.rating == nil)
+    /// A match that still needs the player's few taps after it synced. With "I play for fun" there is no rating to wait
+    /// for, so a saved diary is enough (decision P11).
+    public static func needsEntry(_ details: SessionDetails, kind: SessionKind, playForFun: Bool = false) -> Bool {
+        kind == .match && (details.diary == nil || (details.diary?.rating == nil && !playForFun))
     }
 }
