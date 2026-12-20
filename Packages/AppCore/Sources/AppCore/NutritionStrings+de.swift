@@ -140,6 +140,8 @@ extension NutritionStrings {
         massSetOn: { "Eingetragen am \($0)." },
         massBackupToggle: "Körpergewicht in Backups aufnehmen",
         alcoholToggle: "Hinweis zu Alkohol nach Spielen",
+        vegetarianToggle: "Vegetarische Beispiele",
+        vegetarianFooter: "Vegetarische Beispiele: Die Mahlzeiten auf der Karte lassen Fleisch weg. Nur die Beispiele ändern sich; Mengen und Hinweise bleiben gleich.",
         minorSettingsNote: "Unter 18 zeigt die Karte keine Mengen pro Kilogramm und nichts zu Alkohol oder Koffein.",
         ownLossRate: { "Dein üblicher Verlust: etwa \($0) pro Stunde Spiel, aus deinen letzten \($1) Wiegungen." }
     )

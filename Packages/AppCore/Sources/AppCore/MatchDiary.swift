@@ -17,10 +17,22 @@ public struct MatchDiary: Codable, Sendable, Hashable {
     public var type: MatchType?
     /// "How much did you enjoy it?", 1...5, asked after a match and optional (decision C20). Changes no number and no advice.
     public var enjoyment: Int?
+    /// Rare, countable events the player remembers clearly (package D7a); each `nil` until touched and left out of every total
+    /// then. 0...`counterLimit`. Which of them the sheet shows follows the position chosen in this diary (`DiaryCounter.shown`).
+    public var shotsOnTarget: Int?
+    public var saves: Int?
+    public var goalsConceded: Int?
+    /// The two optional reflection questions: "What went well?" and "What will I try next time?". Tags and a short text, the
+    /// player's own record: no number, advice or badge reads them and they never leave the device (`SessionRecord.forSharing`).
+    public var wentWell: DiaryAnswer?
+    public var nextTime: DiaryAnswer?
+
+    public static let counterLimit = 99
 
     public init(minutesPlayed: Int? = nil, position: PlayingPosition? = nil, goals: Int = 0, assists: Int = 0,
                 rating: Int? = nil, isHome: Bool? = nil, format: MatchFormat? = nil, type: MatchType? = nil,
-                enjoyment: Int? = nil) {
+                enjoyment: Int? = nil, shotsOnTarget: Int? = nil, saves: Int? = nil, goalsConceded: Int? = nil,
+                wentWell: DiaryAnswer? = nil, nextTime: DiaryAnswer? = nil) {
         self.minutesPlayed = minutesPlayed.map { min(200, max(0, $0)) }
         self.position = position
         self.goals = max(0, goals)
@@ -30,7 +42,14 @@ public struct MatchDiary: Codable, Sendable, Hashable {
         self.format = format
         self.type = type
         self.enjoyment = enjoyment.map { min(5, max(1, $0)) }
+        self.shotsOnTarget = shotsOnTarget.map(Self.clampedCounter)
+        self.saves = saves.map(Self.clampedCounter)
+        self.goalsConceded = goalsConceded.map(Self.clampedCounter)
+        self.wentWell = wentWell?.nonEmpty
+        self.nextTime = nextTime?.nonEmpty
     }
+
+    static func clampedCounter(_ value: Int) -> Int { min(counterLimit, max(0, value)) }
 
     /// A value this version does not know (a format added later) drops that field, not the whole diary.
     public init(from decoder: Decoder) throws {
@@ -44,6 +63,11 @@ public struct MatchDiary: Codable, Sendable, Hashable {
         format = try? c.decodeIfPresent(MatchFormat.self, forKey: .format)
         type = try? c.decodeIfPresent(MatchType.self, forKey: .type)
         enjoyment = (try? c.decodeIfPresent(Int.self, forKey: .enjoyment)).map { min(5, max(1, $0)) }
+        shotsOnTarget = (try? c.decodeIfPresent(Int.self, forKey: .shotsOnTarget)).map(Self.clampedCounter)
+        saves = (try? c.decodeIfPresent(Int.self, forKey: .saves)).map(Self.clampedCounter)
+        goalsConceded = (try? c.decodeIfPresent(Int.self, forKey: .goalsConceded)).map(Self.clampedCounter)
+        wentWell = (try? c.decodeIfPresent(DiaryAnswer.self, forKey: .wentWell))?.nonEmpty
+        nextTime = (try? c.decodeIfPresent(DiaryAnswer.self, forKey: .nextTime))?.nonEmpty
     }
 }
 
@@ -115,13 +139,22 @@ public enum MatchDiaryPrefill {
 
     /// The diary sheet's own fields from `entry` on top of the session as it is now. The sheet's
     /// draft was taken when it opened; a pitch found on the map or another edit in the meantime stays.
-    public static func applyEntry(_ entry: SessionDetails, to current: SessionDetails) -> SessionDetails {
+    /// The counters the position does not show are dropped, the others are kept within their bounds, and a goalkeeper's goals
+    /// conceded is filled from the result when `DiaryCounters.concededPrefill` allows it (`recordedMinutes` and
+    /// `wholeMatchMinutes` are what the sheet knew; without them nothing is prefilled).
+    public static func applyEntry(_ entry: SessionDetails, to current: SessionDetails, recordedMinutes: Int? = nil,
+                                  wholeMatchMinutes: Int? = nil) -> SessionDetails {
         var out = current
         out.opponent = entry.opponent
         out.goalsFor = entry.goalsFor
         out.goalsAgainst = entry.goalsAgainst
         out = out.completingScore()
         out.diary = entry.diary
+        out.diary?.normaliseForSaving()
+        if let recordedMinutes, let wholeMatchMinutes, out.diary?.goalsConceded == nil,
+           let conceded = DiaryCounters.concededPrefill(out, recordedMinutes: recordedMinutes, wholeMatchMinutes: wholeMatchMinutes) {
+            out.diary?.goalsConceded = conceded
+        }
         out.notes = entry.notes
         return out
     }

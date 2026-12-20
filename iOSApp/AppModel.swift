@@ -355,6 +355,12 @@ final class AppModel {
                         record.details.diary?.format = .indoor
                         record.details.diary?.type = .friendly
                     }
+                    // `matchdiarykeeper`: the match of five days ago was played in goal; the goals conceded start from the result.
+                    if screen == "matchdiarykeeper", record.details.diary?.nextTime != nil {
+                        record.details.diary?.position = .goalkeeper
+                        record.details.diary?.shotsOnTarget = nil
+                        record.details.diary?.saves = 7
+                    }
                     // `summarygaps`: the watch held back the readings around the first fast efforts of the newest session.
                     if screen == "summarygaps", record.id == newest {
                         let fast = HeartRateAnalyzer.fastRunning(MovementAnalyzer.segments(record.locations, within: record.intervals),
@@ -1640,7 +1646,10 @@ final class AppModel {
     /// while the sheet was open stays assigned.
     func saveDiary(_ id: UUID, entry: SessionDetails) {
         guard let current = (try? library.store.record(id))?.details else { return }
-        updateDetails(id, details: MatchDiaryPrefill.applyEntry(entry, to: current))
+        let wholeMatch = DiaryCounters.wholeMatchMinutes(format: entry.diary?.effectiveFormat ?? .standard, settings: settings)
+        let saved = MatchDiaryPrefill.applyEntry(entry, to: current, recordedMinutes: self.summary(id).map { Int(($0.activeSeconds / 60).rounded()) },
+                                                 wholeMatchMinutes: wholeMatch)
+        updateDetails(id, details: saved)
     }
 
     /// Seasons with a recorded session, newest first; the current one when nothing is recorded yet.
@@ -2450,7 +2459,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2476,6 +2485,13 @@ final class AppModel {
         case "bedtime": todayPath = [.bedtime]
         case "addtraining": todayPath = [.addTraining]
         case "aftertraining": if let latest { todayPath = [.afterTraining(latest)] }
+        case "aftertrainingveg":
+            updateWithoutReindex { $0.nutrition.vegetarianExamples = true }
+            if let latest { todayPath = [.afterTraining(latest)] }
+        case "nutritionsettings":
+            updateWithoutReindex { $0.nutrition.vegetarianExamples = true }
+            tab = .settings
+            settingsScrollTarget = "vegetarian"
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "gym", "gymswap", "gymsession", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
         case "illnessoffer":
@@ -2597,7 +2613,7 @@ final class AppModel {
         case "editrecording":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match), .editRecording(match)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
-        case "season", "seasonmirror", "seasongoal", "seasongoaledit": tab = .trends; trendsPath = [.season]
+        case "season", "seasonmirror", "seasongoal", "seasongoaledit", "seasoncounters": tab = .trends; trendsPath = [.season]
         case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }
         case "summaryfun":
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
@@ -2620,6 +2636,13 @@ final class AppModel {
             seedDemoReminderCounts()
             tab = .settings
             settingsScrollTarget = "remindercounts"
+        case "matchdiarycounters", "matchdiarykeeper", "matchdiaryreflect":
+            if let match = summaries.first(where: { $0.diary?.nextTime != nil })?.id {
+                sessionsPath = [.summary(match)]
+                diaryEntry = DiaryEntryTarget(id: match)
+            }
+        case "summarydiary":
+            if let match = summaries.first(where: { $0.diary?.nextTime != nil })?.id { sessionsPath = [.summary(match)] }
         case "matchdiary", "matchdiaryindoor", "matchdiaryfun":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]

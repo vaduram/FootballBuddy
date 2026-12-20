@@ -16,73 +16,85 @@ struct SeasonView: View {
         let season = selected ?? seasons[0]
         let summary = model.seasonSummary(season)
         let card = model.playerCard(for: season)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if seasons.count > 1 {
-                    Picker("Season", selection: Binding(get: { season }, set: { selected = $0 })) {
-                        ForEach(seasons, id: \.self) { Text($0.label).tag($0) }
+        let counters = DiaryTotals.totals(model.summaries.filter { season.contains($0.startDate) }, position: model.settings.position)
+        let keeper = model.settings.position == .goalkeeper
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if seasons.count > 1 {
+                        Picker("Season", selection: Binding(get: { season }, set: { selected = $0 })) {
+                            ForEach(seasons, id: \.self) { Text($0.label).tag($0) }
+                        }
+                        .pickerStyle(.menu)
                     }
-                    .pickerStyle(.menu)
-                }
 
-                SeasonGoalCard(season: season)
+                    SeasonGoalCard(season: season)
 
-                let honest = CardHonestStrings.current
-                Text(honest.developmentTitle).font(.headline)
-                runningTrends
+                    let honest = CardHonestStrings.current
+                    Text(honest.developmentTitle).font(.headline)
+                    runningTrends
 
-                if card.rating.comparison == .compared {
-                    Text(honest.comparisonTitle).font(.headline)
-                }
-                VStack(spacing: 8) {
-                    PlayerCard(data: card)
-                    cardButtons
-                }
-                .frame(maxWidth: .infinity)
-
-                if card.summary.season != season {
-                    note(SeasonStrings.current.cardShowsSeason(card.summary.season.label))
-                }
-                ForEach(summary.notes(), id: \.self) { text in
-                    note(text)
-                }
-
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
-                                         count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
-                          spacing: 10) {
-                    StatTile(label: "Matches", value: "\(summary.matches)")
-                    StatTile(label: "Minutes played", value: "\(Int(summary.matchMinutes.rounded()))", unit: "min",
-                             spoken: Spoken.minutes(summary.matchMinutes))
-                    StatTile(label: "Goals", value: "\(summary.goals)")
-                    StatTile(label: "Assists", value: "\(summary.assists)")
-                    StatTile(label: "Your average rating", value: summary.ratingAverage.map { Fmt.number($0, digits: 1) } ?? "--")
-                    StatTile(label: "Top speed", value: Fmt.kmh(summary.topSpeed), unit: "km/h", spoken: Spoken.kmh(summary.topSpeed))
-                    StatTile(label: "Distance", value: Fmt.number(summary.kilometres, digits: 1), unit: "km",
-                             spoken: Spoken.measurement(summary.kilometres, UnitLength.kilometers, digits: 1))
-                    StatTile(label: "Sessions", value: "\(summary.sessions)")
-                }
-
-                AdaptiveColumns(spacing: 16) {
-                    per90Card(summary)
-                    if summary.wins + summary.draws + summary.losses > 0 {
-                        resultsCard(summary)
+                    if card.rating.comparison == .compared {
+                        Text(honest.comparisonTitle).font(.headline)
                     }
-                } trailing: {
-                    bestMatches(summary)
-                    let seasonMatches = model.summaries.filter { season.contains($0.startDate) }
-                    if let line = LiteratureBenchmarks.seasonContext(position: model.settings.position, matches: seasonMatches) {
-                        LiteratureContextCard(line: line)
+                    VStack(spacing: 8) {
+                        PlayerCard(data: card)
+                        cardButtons
                     }
-                    if let note = LiteratureBenchmarks.seasonReferenceNote(matches: seasonMatches) {
-                        FormatReferenceNoteCard(line: note)
+                    .frame(maxWidth: .infinity)
+
+                    if card.summary.season != season {
+                        note(SeasonStrings.current.cardShowsSeason(card.summary.season.label))
                     }
-                    if !model.settings.playForFun, let mirror = RatingByResult.mirror(seasonMatches) {
-                        RatingByResultCard(mirror: mirror)
+                    ForEach(summary.notes(), id: \.self) { text in
+                        note(text)
+                    }
+
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
+                                             count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
+                              spacing: 10) {
+                        StatTile(label: "Matches", value: "\(summary.matches)")
+                        StatTile(label: "Minutes played", value: "\(Int(summary.matchMinutes.rounded()))", unit: "min",
+                                 spoken: Spoken.minutes(summary.matchMinutes))
+                        if keeper {
+                            ForEach(counters, id: \.counter) { DiaryCounterTile(total: $0) }
+                        }
+                        StatTile(label: "Goals", value: "\(summary.goals)")
+                        StatTile(label: "Assists", value: "\(summary.assists)")
+                        if !keeper {
+                            ForEach(counters, id: \.counter) { DiaryCounterTile(total: $0) }
+                        }
+                        StatTile(label: "Your average rating", value: summary.ratingAverage.map { Fmt.number($0, digits: 1) } ?? "--")
+                        StatTile(label: "Top speed", value: Fmt.kmh(summary.topSpeed), unit: "km/h", spoken: Spoken.kmh(summary.topSpeed))
+                        StatTile(label: "Distance", value: Fmt.number(summary.kilometres, digits: 1), unit: "km",
+                                 spoken: Spoken.measurement(summary.kilometres, UnitLength.kilometers, digits: 1))
+                        StatTile(label: "Sessions", value: "\(summary.sessions)")
+                    }
+                    .id("seasonCounters")
+
+                    AdaptiveColumns(spacing: 16) {
+                        per90Card(summary)
+                        if summary.wins + summary.draws + summary.losses > 0 {
+                            resultsCard(summary)
+                        }
+                    } trailing: {
+                        bestMatches(summary)
+                        let seasonMatches = model.summaries.filter { season.contains($0.startDate) }
+                        if let line = LiteratureBenchmarks.seasonContext(position: model.settings.position, matches: seasonMatches) {
+                            LiteratureContextCard(line: line)
+                        }
+                        if let note = LiteratureBenchmarks.seasonReferenceNote(matches: seasonMatches) {
+                            FormatReferenceNoteCard(line: note)
+                        }
+                        if !model.settings.playForFun, let mirror = RatingByResult.mirror(seasonMatches) {
+                            RatingByResultCard(mirror: mirror)
+                        }
                     }
                 }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 32)
+            .task { await showDemoCounters(proxy) }
         }
         .background(Theme.background)
         .navigationTitle("Season \(season.label)")
@@ -97,6 +109,14 @@ struct SeasonView: View {
             noPersonFound = !photo.isCutout
             model.setPlayerPhoto(photo)
         }
+    }
+
+    /// The `seasoncounters` demo screen scrolls to the tiles, which sit below the player card.
+    @MainActor
+    private func showDemoCounters(_ proxy: ScrollViewProxy) async {
+        guard model.demoScreen == "seasoncounters" else { return }
+        try? await Task.sleep(for: .milliseconds(500))
+        proxy.scrollTo("seasonCounters", anchor: .top)
     }
 
     /// The card editor and the photo, which is the player card's own: changing it here changes it there.

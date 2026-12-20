@@ -6,8 +6,9 @@ struct DiaryEntryTarget: Identifiable, Hashable {
     let id: UUID
 }
 
-/// The few taps after a match: result, format and type, minutes, position, goals, assists, own rating, how much the player enjoyed it and a note.
-/// Opponent, result and minutes start from the fixture list and the recording.
+/// The few taps after a match: result, format and type, minutes, position, goals, assists, the counters of the position, own rating,
+/// how much the player enjoyed it, a note and, folded away, two reflection questions (package D7a). Opponent, result and minutes
+/// start from the fixture list and the recording.
 struct MatchDiarySheet: View {
     let id: UUID
     @Environment(AppModel.self) private var model
@@ -16,12 +17,17 @@ struct MatchDiarySheet: View {
     @State private var draft: SessionDetails?
     /// The score the fixture list filled in when the sheet opened; the note under the score shows only while it stands.
     @State private var fixtureScore: [Int]?
+    /// The reflection questions are folded away until the player opens them (the demo screens open them).
+    @State private var reflectionOpen = false
 
     var body: some View {
         NavigationStack {
             Group {
                 if let summary = model.summary(id), let saved = model.session(id)?.record.details {
-                    form(summary: summary, saved: saved)
+                    ScrollViewReader { proxy in
+                        form(summary: summary, saved: saved)
+                            .task { await showDemoPart(proxy) }
+                    }
                 } else {
                     ContentUnavailableView("Session not found", systemImage: "exclamationmark.triangle")
                 }
@@ -61,6 +67,9 @@ struct MatchDiarySheet: View {
         let rating = diary.wrappedValue.rating
         let playForFun = model.settings.playForFun
         let strings = MatchRecordStrings.current
+        let concededPrefill = DiaryCounters.concededPrefill(
+            details.wrappedValue, recordedMinutes: recordedMinutes,
+            wholeMatchMinutes: DiaryCounters.wholeMatchMinutes(format: diary.wrappedValue.effectiveFormat, settings: model.settings))
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text(Fmt.day(summary.startDate)).font(.footnote).foregroundStyle(Theme.secondary)
@@ -119,7 +128,10 @@ struct MatchDiarySheet: View {
                     } trailing: {
                         Stepper("\(diary.wrappedValue.assists)", value: diary.assists, in: 0...20).fixedSize()
                     }
+                    Divider().overlay(Theme.divider)
+                    DiaryCountersBlock(diary: diary, concededPrefill: concededPrefill)
                 }
+                .id("diaryCounters")
 
                 if playForFun {
                     Text(verbatim: strings.funOnNote).font(.footnote).foregroundStyle(Theme.secondary)
@@ -164,10 +176,23 @@ struct MatchDiarySheet: View {
                         .padding(.vertical, 12)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
+
+                DiaryReflectionCard(diary: diary, isOpen: $reflectionOpen)
+                    .id("diaryReflection")
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }
+    }
+
+    /// The demo screens put the part they show in view without a tap: `matchdiarycounters` the counters, `matchdiarykeeper` the
+    /// goalkeeper's counters, `matchdiaryreflect` the reflection, opened.
+    @MainActor
+    private func showDemoPart(_ proxy: ScrollViewProxy) async {
+        guard let screen = model.demoScreen, ["matchdiarycounters", "matchdiarykeeper", "matchdiaryreflect"].contains(screen) else { return }
+        if screen == "matchdiaryreflect" { reflectionOpen = true }
+        try? await Task.sleep(for: .milliseconds(500))
+        proxy.scrollTo(screen == "matchdiaryreflect" ? "diaryReflection" : "diaryCounters", anchor: .top)
     }
 }
 
@@ -236,6 +261,7 @@ struct MatchDiaryCard: View {
                 }
             }
             let strings = MatchRecordStrings.current
+            DiaryCardExtras(diary: diary)
             let line = [diary.position?.title, strings.format(diary.effectiveFormat), strings.type(diary.effectiveType),
                         diary.enjoyment.map { "\(strings.joyLabel) \($0) / 5" }].compactMap { $0 }.joined(separator: " · ")
             Text(verbatim: line).font(.footnote).foregroundStyle(Theme.secondary)
