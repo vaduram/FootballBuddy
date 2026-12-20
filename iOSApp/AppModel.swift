@@ -124,6 +124,8 @@ final class AppModel {
     var scrollToLevels = false
     /// Set by the `pitchzones` demo screen: the Pitch screen scrolls down to the zones once.
     var scrollToZones = false
+    /// Set by the `weekplan` demo screen: the weekly review scrolls down to the plan once.
+    var scrollToPlan = false
     /// Set by the `sleepstages` demo screen: the Sleep sheet scrolls down to the stages once.
     var scrollToSleepStages = false
     /// Set by the `summarycharts` demo screen: the session screen scrolls down to its heart-rate chart once.
@@ -2506,6 +2508,18 @@ final class AppModel {
         case "settingsfun": tab = .settings; settingsScrollTarget = "playforfun"
         case "settingshalf": tab = .settings; settingsScrollTarget = "halfbyformat"
         case "weekreview": tab = .trends; trendsPath = [.weekReview]
+        case "weekplan":
+            updateWithoutReindex {
+                $0.whenWherePlan = WhenWherePlan(item: .copenhagen, weekday: 7, part: .morning, place: .home,
+                                                 fallbackWeekday: 1, fallbackPart: .evening)
+            }
+            tab = .trends
+            trendsPath = [.weekReview]
+            scrollToPlan = true
+        case "remindercounts":
+            seedDemoReminderCounts()
+            tab = .settings
+            settingsScrollTarget = "remindercounts"
         case "matchdiary", "matchdiaryindoor", "matchdiaryfun":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]

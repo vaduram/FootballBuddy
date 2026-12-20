@@ -56,14 +56,16 @@ public struct InsightStrings: Sendable {
     public let rdGreen: String
     public let rdOneOff: @Sendable (String) -> String
     public let rdSeveralOff: @Sendable (Int, String) -> String
-    public let rdLearning: String
+    /// "Still learning your normal: 1 of 4 signs have a result".
+    public let rdLearning: @Sendable (Int, Int) -> String
     public let rdMeaningGreen: String
     public let rdMeaningOff: String
     public let rdMeaningRed: String
 
     // Check-in
     public let ciLow: @Sendable (Int, Int) -> String
-    public let ciOK: @Sendable (Int) -> String
+    /// "Within your usual: 18/25 (usually 19)", from the total and the usual total.
+    public let ciOK: @Sendable (Int, Int) -> String
     public let ciMissing: String
     public let ciLearning: @Sendable (Int) -> String
     public let ciAfterMatch: String

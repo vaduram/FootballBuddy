@@ -28,7 +28,7 @@ struct DemoDataTests {
             warmUps: warmUps, hasPitch: true, ledger: DemoData.achievementLedger(now: now, calendar: calendar)
         ), calendar: calendar)
         let earned = report.achievements.filter(\.isEarned).map(\.kind)
-        #expect(earned.contains(.checkIn30) && earned.contains(.firstMatch) && earned.contains(.firstPitch))
+        #expect(earned.contains(.checkIn4Weeks) && earned.contains(.firstMatch) && earned.contains(.firstPitch))
         #expect(earned.contains(.fullMonth), "\(earned)")
         // Levels at several heights, with one still to start, and a history of three months.
         let levels = Set(report.ladders.map(\.level))

@@ -142,6 +142,12 @@ struct TrendsView: View {
             }
             if let trend, trend.points.count >= 2 {
                 Chart {
+                    if let band = trend.usualBand, let first = trend.points.first?.date, let last = trend.points.last?.date {
+                        RectangleMark(xStart: .value("From", first), xEnd: .value("To", last),
+                                      yStart: .value("Low", band.lowerBound), yEnd: .value("High", band.upperBound))
+                            .foregroundStyle(Theme.secondary.opacity(0.18))
+                            .accessibilityHidden(true)
+                    }
                     ForEach(Array(trend.points.enumerated()), id: \.offset) { _, point in
                         PointMark(x: .value("Date", point.date), y: .value("bpm", point.bpm))
                             .foregroundStyle(Theme.heart)
@@ -151,6 +157,10 @@ struct TrendsView: View {
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 130)
+                if let band = trend.usualBand {
+                    Text(verbatim: ReminderPlanStrings.current.usualBand(Int(band.lowerBound.rounded()), Int(band.upperBound.rounded())))
+                        .font(.caption).foregroundStyle(Theme.secondary)
+                }
             }
             if trend?.source == .watch {
                 Text(verbatim: s.steadyWatchSensor).font(.caption).foregroundStyle(Theme.secondary)

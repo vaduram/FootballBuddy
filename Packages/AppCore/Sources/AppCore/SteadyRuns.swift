@@ -170,6 +170,14 @@ public struct HeartRateAtSpeed: Sendable, Equatable {
     public var thresholdBpm: Double?
     /// `nil` until both 4-week windows have 3 runs; `falling` means a lower heart rate, which usually means fitter.
     public var direction: TrainingStatus.Direction?
+
+    /// The player's usual range for the chart's shaded band: the mean of the 12 weeks of runs plus and minus their own
+    /// spread. Our choice of one spread; `nil` until there are `HeartRateAtSpeedTrend.minRunsForNoise` runs, when the
+    /// spread is the player's own and not the 5 bpm default.
+    public var usualBand: ClosedRange<Double>? {
+        guard points.count >= HeartRateAtSpeedTrend.minRunsForNoise, let mean = Stats(points.map(\.bpm))?.mean else { return nil }
+        return (mean - noiseBpm)...(mean + noiseBpm)
+    }
 }
 
 public enum HeartRateAtSpeedTrend {
