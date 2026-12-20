@@ -79,6 +79,7 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] Tep z HealthKitu asi každých 5 s, s pásem každou sekundu; po odpojení pásu převezmou hodinky (ROADMAP).
 - [ ] Živý tep ukáže „--“ po 15 s bez vzorků (#523).
 - [ ] Always On překresluje jen po 15 s; označení hřiště sedí na několik metrů (ROADMAP).
+- [ ] Označení hřiště na hodinkách (D5b): totéž hřiště označit ve třech různých dnech, vždy čtyři rohy za sebou bez přestávky. Porovnat rohy na mapě v editoru proti leteckému snímku a zapsat obě čísla z hodinek (zbytek a hlášená přesnost). Dívat se, jestli se rohy ze tří dnů liší o 2 až 5 m a jestli se k nim zbytek chová jako šum, nebo ne; číslo „dobrého“ zbytku zatím neznáme.
 - [ ] Pauza a poločas: živý počet sprintů na hodinkách se shoduje s obrazovkou poločasu ve skutečném zápase (#524).
 - [ ] Pauza podle tepu: po sprintu začne úsek až po plánované pauze, u sérií 15/15 dřív, když tep klesne; bez tepu podle času (ROADMAP).
 - [ ] Vedený trénink: „Spustit na hodinkách“ hodinky otevře (`startWatchApp`), připravená session se nespustí dvakrát, haptika při tepu mimo pásmo neotravuje (ROADMAP).
