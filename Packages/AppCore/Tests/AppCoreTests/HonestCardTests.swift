@@ -260,6 +260,6 @@ struct HonestCardTests {
         let data = try JSONEncoder().encode(old)
         let decoded = try JSONDecoder().decode(SessionSummary.self, from: data)
         #expect(rating([decoded, decoded], .midfielder).score(.sprints)?.rangeBand != nil)
-        #expect(SessionSummary.currentAnalysisVersion == 16)
+        #expect(SessionSummary.currentAnalysisVersion == 17)
     }
 }
