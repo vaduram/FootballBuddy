@@ -170,6 +170,8 @@ public struct SleepStageReport: Sendable, Hashable {
     public var patterns: [InsightPattern]
     /// Staged nights in the window the usual range comes from.
     public var usualNights: Int
+    /// One line when the usual range started again because the watch's operating system got a new major version.
+    public var newSeries: String?
 
     /// SLEEP_STAGES 5.2 point 4 and 6.4: the note that stages are an estimate stays under everything that shows stage
     /// minutes, the last night's bar or the patterns from earlier nights (which remain when last night has no stages).
@@ -228,10 +230,15 @@ public enum SleepStages {
         let t = L10n.sleepStages(language)
         let day = calendar.startOfDay(for: input.today)
         let matches = PlayedMatch.from(sessions: input.sessions, fixtures: input.fixtures, now: input.today, calendar: calendar)
-        let context = ReadinessContext(matches: matches, wellness: input.wellness, calendar: calendar)
+        let context = ReadinessContext(matches: matches, wellness: input.wellness, calendar: calendar, sleepProfile: input.sleepProfile)
         let latestStaged = input.sleep.filter { $0.stages != nil && calendar.storedDay($0.day) <= input.today }.max { $0.day < $1.day }
         let source = latestStaged?.stagesFrom?.id
-        let patterns = Self.patterns(input, source: source, context: context, calendar: calendar, language: language)
+        let major = latestStaged?.stagesOSMajor
+        /// Stage numbers of different major versions of the watch's system are not comparable (SLEEP_STAGES.md 6.7).
+        func sameSeries(_ night: SleepNight) -> Bool {
+            major == nil || night.stagesOSMajor == nil || night.stagesOSMajor == major
+        }
+        let patterns = Self.patterns(input, source: source, major: major, context: context, calendar: calendar, language: language)
         /// Nights of 3 h or more with stages of the reference device from `first` to `last` days before today, without ill days.
         func staged(from first: Int, to last: Int) -> [SleepNight] {
             let start = calendar.date(byAdding: .day, value: -first, to: day) ?? day
@@ -239,13 +246,15 @@ public enum SleepStages {
             return input.sleep.filter {
                 let noon = Days.noon($0.day)
                 return noon >= start && calendar.startOfDay(for: noon) <= end && $0.stages.map(countsInStatistics) == true
-                    && $0.stagesFrom?.id == source && !context.isIll(noon, calendar: calendar)
+                    && $0.stagesFrom?.id == source && sameSeries($0) && !context.isIll(noon, calendar: calendar)
+                    && !context.isUnusualNight(noon, calendar: calendar)
             }
         }
         let baseline = staged(from: windowNights, to: 1)
+        let newSeries = Self.newSeriesLine(input.sleep, source: source, major: major, calendar: calendar, language: language)
         func empty(_ status: SleepStageReport.Status, note: String? = nil) -> SleepStageReport {
             SleepStageReport(status: status, lastNight: nil, rows: [], note: note, context: nil, patterns: patterns,
-                             usualNights: baseline.count)
+                             usualNights: baseline.count, newSeries: newSeries)
         }
 
         guard let night = input.sleep.first(where: { calendar.isSameDay($0.day, day) }) else {
@@ -306,7 +315,20 @@ public enum SleepStages {
 
         return SleepStageReport(status: ready ? .ready : .learning, lastNight: stages, rows: rows,
                                 note: ready ? nil : t.learning(minimumNights - baseline.count), context: shorter,
-                                patterns: patterns, usualNights: baseline.count)
+                                patterns: patterns, usualNights: baseline.count, newSeries: newSeries)
+    }
+
+    /// "Your watch probably got a new sleep algorithm with watchOS 27 (from 12 November) ..." when nights of the same Apple Watch
+    /// carry an older major version before the first night of the current one. The date is the first night recorded on it.
+    static func newSeriesLine(_ sleep: [SleepNight], source: String?, major: Int?, calendar: Calendar,
+                              language: AppLanguage) -> String? {
+        guard let major else { return nil }
+        let own = sleep.filter { $0.stages != nil && $0.stagesFrom?.id == source && $0.stagesOSMajor != nil }
+            .sorted { $0.day < $1.day }
+        guard let lastOld = own.last(where: { $0.stagesOSMajor != major }),
+              let first = own.first(where: { $0.day > lastOld.day && $0.stagesOSMajor == major }) else { return nil }
+        let date = ScheduleFormat.dayMonth(calendar.storedDay(first.day), language: language, timeZone: calendar.timeZone)
+        return L10n.sleepProfile(language).stagesNewAlgorithm(String(major), date)
     }
 
     /// "45 min", or "4 h 5 min" in a row whose numbers reach two hours.
@@ -319,8 +341,8 @@ public enum SleepStages {
     /// Evening habits and matches against the stages of the night after, each with at least eight
     /// nights per group (PatternTest). Alcohol and caffeine leave out the nights after a match,
     /// as the habit diary does; ill days are left out everywhere.
-    static func patterns(_ input: PersonalInsightInput, source: String?, context: ReadinessContext, calendar: Calendar,
-                         language: AppLanguage) -> [InsightPattern] {
+    static func patterns(_ input: PersonalInsightInput, source: String?, major: Int? = nil, context: ReadinessContext,
+                         calendar: Calendar, language: AppLanguage) -> [InsightPattern] {
         let t = L10n.sleepStages(language)
         let day = calendar.startOfDay(for: input.today)
         let lookback = calendar.date(byAdding: .day, value: -PersonalInsights.patternLookbackDays, to: day) ?? day
@@ -329,7 +351,8 @@ public enum SleepStages {
             let key = calendar.storedDay(night.day)
             guard key >= lookback && key <= input.today else { continue }
             if let stages = night.stages, countsInStatistics(stages), night.stagesFrom?.id == source,
-               !context.isIll(key, calendar: calendar) {
+               major == nil || night.stagesOSMajor == nil || night.stagesOSMajor == major,
+               !context.isIll(key, calendar: calendar), !context.isUnusualNight(key, calendar: calendar) {
                 nights[key] = stages
             }
         }

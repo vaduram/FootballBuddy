@@ -59,15 +59,24 @@ public struct SleepNight: Codable, Sendable, Hashable {
     /// The device the stages came from, when it is not the one whose sleep the night counts (decision Z10); `nil` without
     /// stages and in nights built before it existed.
     public var stageSource: HealthSource?
+    /// When the first sleep of the night began: the fall-asleep time of the regularity comes from it. Not stored: nights are built
+    /// from Health each time.
+    public var startedAt: Date?
+    /// The major version of the operating system that wrote the stages (`HealthSleepSample.osMajor`); the usual range of the stages
+    /// starts a new series at each major version (SLEEP_STAGES.md 6.7). `nil` when Health does not tell.
+    public var stagesOSMajor: Int?
 
     public init(day: Date, asleepSeconds: Double, source: HealthSource? = nil, endedAt: Date? = nil,
-                stages: SleepStageBreakdown? = nil, stageSource: HealthSource? = nil) {
+                stages: SleepStageBreakdown? = nil, stageSource: HealthSource? = nil, startedAt: Date? = nil,
+                stagesOSMajor: Int? = nil) {
         self.day = day
         self.asleepSeconds = asleepSeconds
         self.source = source
         self.endedAt = endedAt
         self.stages = stages
         self.stageSource = stageSource
+        self.startedAt = startedAt
+        self.stagesOSMajor = stagesOSMajor
     }
 
     /// The device whose stages the night carries: `stageSource`, else the night's own source; `nil` without stages.
@@ -476,6 +485,11 @@ public enum ReadinessCalculator {
         guard let night = nights.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else {
             return ReadinessComponent(id: "sleep", title: s.signSleep, status: .insufficientData, detail: s.sleepMissing)
         }
+        // A night the player marked is neither judged nor counted: the sign has no result and the others share its weight.
+        if context.isUnusualNight(night.day, calendar: calendar) {
+            return ReadinessComponent(id: "sleep", title: s.signSleep, status: .insufficientData,
+                                      detail: L10n.sleepProfile(language).markedNight(Self.hoursText(night.hours, language: language)))
+        }
         let verdict = sleepVerdict(day: day, nights: nights, wellness: wellness, context: context, calendar: calendar)
         let hoursText = { (hours: Double) in Self.hoursText(hours, language: language) }
         let last = hoursText(night.hours)
@@ -513,7 +527,7 @@ public enum ReadinessCalculator {
     /// The same rules for the Today verdict and the Recovery chart.
     static func sleepVerdict(day: Date, nights: [SleepNight], wellness: [WellnessEntry], context: ReadinessContext,
                              calendar: Calendar) -> SleepVerdict {
-        let nights = nights.filter(\.countsAsNight)
+        let nights = nights.filter { $0.countsAsNight && !context.isUnusualNight($0.day, calendar: calendar) }
         let byDay = Dictionary(nights.map { (calendar.storedDay($0.day), $0.hours) }, uniquingKeysWith: max)
         let hours = byDay[day] ?? 0
         let median = sleepMedian(day: day, nights: nights, context: context, calendar: calendar)
@@ -762,6 +776,7 @@ public enum ReadinessCalculator {
         let baseline = nights.filter {
             let noon = Days.noon($0.day)
             return $0.countsAsNight && noon >= windowStart && noon < day && !context.isIll(noon, calendar: calendar)
+                && !context.isUnusualNight(noon, calendar: calendar)
         }.map(\.hours)
         return baseline.count >= sleepMinNights ? Stats.median(baseline) : nil
     }

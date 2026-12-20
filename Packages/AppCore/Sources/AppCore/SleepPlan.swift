@@ -10,6 +10,8 @@ public struct SleepNeed: Sendable, Equatable {
         case goodNights(Int)
         /// Median of all recent nights: too few rated good nights.
         case allNights(Int)
+        /// Not enough nights from the watch yet: the player's own answer to "how many hours do you need to feel rested?".
+        case answered
         /// Not enough nights from the watch yet.
         case typical
     }
@@ -20,6 +22,9 @@ public struct SleepNeed: Sendable, Equatable {
     public var raisedToFloor: Bool
     /// 25th to 75th percentile of the good nights, when the need comes from them.
     public var goodRange: ClosedRange<Double>? = nil
+    /// The player's own answer, inside the 7 to 10 hours of the rule, when the nights give a need an hour or more away from it:
+    /// shown next to the computed value as a check. The plan keeps the computed value.
+    public var answer: Double? = nil
 }
 
 public struct BedtimePlan: Sendable, Equatable {
@@ -38,6 +43,8 @@ public struct BedtimePlan: Sendable, Equatable {
     public var match: Fixture?
     /// The kickoff moved the wake-up earlier than usual.
     public var wakeFromKickoff: Bool
+    /// The player's departure for this away match, in minutes after midnight, when it moved the wake-up (decision P23).
+    public var departure: Int? = nil
     /// Hours the last three nights fell short of the need, summed.
     public var shortfallHours: Double
     /// A match the day after tomorrow: the second of the two earlier nights before it.
@@ -63,6 +70,10 @@ public struct BedtimePlan: Sendable, Equatable {
             let kickoff = match.hasKickoffTime ? SleepPlanner.clock(match.kickoff, calendar: calendar, language: language) : nil
             lines.append(s.bedtimeMatch(match.opponent, kickoff) + (wakeFromKickoff ? " " + s.wakeForKickoff : ""))
             if wakeFromKickoff { lines.append(r.planEarlyKickoff) }
+            if let departure {
+                lines.append(L10n.sleepProfile(language).planDeparture(ScheduleFormat.time(minutes: departure, language: language)))
+                lines.append(r.planEarlyKickoff)
+            }
         } else if matchInTwoDays != nil {
             lines.append(r.planBanking(SleepPlanner.beforeMatchMinutes))
         }
@@ -81,11 +92,16 @@ public struct BedtimePlan: Sendable, Equatable {
         var needText = switch need.basis {
         case .goodNights(let n): s.needGoodNights(n)
         case .allNights(let n): s.needAllNights(n)
+        case .answered: L10n.sleepProfile(language).needAnswered
         case .typical: s.needTypical
         }
         if let range = need.goodRange {
             needText += " " + L10n.readiness(language).needGoodRange(ReadinessCalculator.hoursText(range.lowerBound, language: language),
                                                                     ReadinessCalculator.hoursText(range.upperBound, language: language))
+        }
+        if let answer = need.answer {
+            needText += " " + L10n.sleepProfile(language).needCheck(ReadinessCalculator.hoursText(answer, language: language),
+                                                                    ReadinessCalculator.hoursText(need.hours, language: language))
         }
         let wakeText = switch wakeBasis {
         case .usual(let n): s.wakeUsual(n)
@@ -125,6 +141,8 @@ public enum SleepPlanner {
     public static let reminderLeadMinutes = 30
     /// The bedtime reminders reach this many evenings ahead; new sleep, check-ins or fixtures rebuild them.
     public static let reminderNights = 7
+    /// The player's answer is shown next to the computed need when they are this far apart (our choice).
+    public static let answerCheckHours = 1.0
     static let shortfallToMentionHours = 1.5
     static let weekShortfallToMentionHours = 3.0
 
@@ -145,6 +163,8 @@ public enum SleepPlanner {
         let goodDays = Set(wellness.filter { $0.sleepQuality >= 4 && near.contains($0.day) }.map { calendar.storedDay($0.day) })
         let good = recent.filter { goodDays.contains(calendar.storedDay($0.day)) }
 
+        let answered = context.sleepNeedAnswer
+        let answer = answered.map { min(ceilingHours, max(floorHours, $0)) }
         let median: Double
         let basis: SleepNeed.Basis
         var goodRange: ClosedRange<Double>?
@@ -157,16 +177,20 @@ public enum SleepPlanner {
         } else if recent.count >= minimumNights, let value = Stats.median(recent.map(\.hours)) {
             median = value
             basis = .allNights(recent.count)
+        } else if let answer, let answered {
+            return SleepNeed(hours: answer, basis: .answered, raisedToFloor: answered < floorHours)
         } else {
             return SleepNeed(hours: typicalNeedHours, basis: .typical, raisedToFloor: false)
         }
-        return SleepNeed(hours: min(ceilingHours, max(floorHours, median)), basis: basis, raisedToFloor: median < floorHours,
-                         goodRange: goodRange)
+        let hours = min(ceilingHours, max(floorHours, median))
+        let check = answer.flatMap { abs($0 - hours) >= answerCheckHours - 1e-9 ? $0 : nil }
+        return SleepNeed(hours: hours, basis: basis, raisedToFloor: median < floorHours, goodRange: goodRange, answer: check)
     }
 
-    /// Nights that say little about the need: after an evening match, after 3 or more drinks, ill nights.
+    /// Nights that say little about the need: after an evening match, after 3 or more drinks, ill nights and the nights the
+    /// player marked as night shift or unusual.
     static func atypicalNights(wellness: [WellnessEntry], context: ReadinessContext, calendar: Calendar) -> Set<Date> {
-        var days = context.illDays
+        var days = context.illDays.union(context.unusualNights)
         for entry in wellness where entry.ill == true || entry.alcohol == .threeOrMore {
             days.insert(calendar.storedDay(entry.day))
         }
@@ -179,7 +203,7 @@ public enum SleepPlanner {
     /// The evening of `day`: bed in time to sleep the need before tomorrow's wake-up.
     public static func plan(night day: Date, nights: [SleepNight], wellness: [WellnessEntry], fixtures: [Fixture],
                             today: Date, calendar: Calendar, context: ReadinessContext = .none) -> BedtimePlan? {
-        let nights = nights.filter(\.countsAsNight)
+        let nights = nights.filter { $0.countsAsNight && !context.isUnusualNight($0.day, calendar: calendar) }
         let evening = calendar.startOfDay(for: day)
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: evening),
               let dayAfter = calendar.date(byAdding: .day, value: 2, to: evening) else { return nil }
@@ -203,12 +227,22 @@ public enum SleepPlanner {
 
         var wakeMinutes = usualWake
         var wakeFromKickoff = false
-        if let match, match.hasKickoffTime {
-            let kickoff = calendar.dateComponents([.hour, .minute], from: match.kickoff)
-            let latest = (kickoff.hour ?? 0) * 60 + (kickoff.minute ?? 0) - wakeBeforeKickoffMinutes
-            if latest < wakeMinutes {
-                wakeMinutes = max(0, latest)
-                wakeFromKickoff = true
+        var wakeFromDeparture: Int?
+        if let match {
+            var kickoffMinutes: Int?
+            if match.hasKickoffTime {
+                let kickoff = calendar.dateComponents([.hour, .minute], from: match.kickoff)
+                kickoffMinutes = (kickoff.hour ?? 0) * 60 + (kickoff.minute ?? 0)
+            }
+            // The departure counts only where it is earlier than the kickoff.
+            var leaves = context.departureMinutes[match.id]
+            if let departure = leaves, let kickoffMinutes, departure >= kickoffMinutes { leaves = nil }
+            if let anchor = [kickoffMinutes, leaves].compactMap({ $0 }).min() {
+                let latest = anchor - wakeBeforeKickoffMinutes
+                if latest < wakeMinutes {
+                    wakeMinutes = max(0, latest)
+                    if let leaves, anchor == leaves { wakeFromDeparture = leaves } else { wakeFromKickoff = true }
+                }
             }
         }
         guard let wake = calendar.clockTime(wakeMinutes, on: tomorrow) else { return nil }
@@ -228,7 +262,7 @@ public enum SleepPlanner {
                 }
         }
         return BedtimePlan(night: evening, bedtime: bedtime, wake: wake, need: need, wakeBasis: wakeBasis, match: match,
-                           wakeFromKickoff: wakeFromKickoff, shortfallHours: shortfall(nightsBack: 3),
+                           wakeFromKickoff: wakeFromKickoff, departure: wakeFromDeparture, shortfallHours: shortfall(nightsBack: 3),
                            matchInTwoDays: matchInTwoDays, eveningMatchTonight: eveningMatchTonight,
                            afterEveningMatch: afterEveningMatch, weekShortfallHours: shortfall(nightsBack: 7))
     }
@@ -283,7 +317,8 @@ public enum SleepPlanner {
         let evening = calendar.startOfDay(for: day)
         guard let morning = calendar.date(byAdding: .day, value: 1, to: evening) else { return nil }
         let need = need(nights: nights, wellness: wellness, today: today, calendar: calendar, context: context)
-        let (wakeMinutes, _) = usualWakeMinutes(nights: nights, before: today, tomorrow: morning, calendar: calendar)
+        let usual = nights.filter { !context.isUnusualNight($0.day, calendar: calendar) }
+        let (wakeMinutes, _) = usualWakeMinutes(nights: usual, before: today, tomorrow: morning, calendar: calendar)
         guard let wake = calendar.clockTime(wakeMinutes, on: morning) else { return nil }
         let raw = wake.addingTimeInterval(-Double(Int((need.hours * 60).rounded()) + fallAsleepMinutes) * 60)
         return raw.addingTimeInterval(-raw.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 300))
