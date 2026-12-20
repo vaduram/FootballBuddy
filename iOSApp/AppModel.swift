@@ -14,6 +14,7 @@ enum Route: Hashable {
     case sprints(UUID)
     case details(UUID)
     case compare(UUID)
+    case editRecording(UUID)
     case records
     case recovery
     case recoveryDetail(String, selected: Date? = nil)
@@ -67,7 +68,7 @@ extension Route {
     /// The recorded session this screen shows.
     var sessionID: UUID? {
         switch self {
-        case .summary(let id), .afterTraining(let id), .pitch(let id), .sprints(let id), .details(let id), .compare(let id): id
+        case .summary(let id), .afterTraining(let id), .pitch(let id), .sprints(let id), .details(let id), .compare(let id), .editRecording(let id): id
         default: nil
         }
     }
@@ -272,6 +273,8 @@ final class AppModel {
             settings.extraActivities = [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
             settings.bedtimeReminder = true
             settings.habitQuestions = true
+            settings.eveningMarks = ["evening", "affected"].contains(screen)
+            settings.cycleMark = screen == "evening"
             let now = Date()
             // Every demo screen but the two that show the S1 question runs as answered, so the tabs show.
             if !["lookupstep", "lookupask"].contains(screen) { settings.lookupConsentAnswered = now }
@@ -326,7 +329,12 @@ final class AppModel {
             if screen != "empty" {
                 let records = DemoData.library(now: now)
                 let newest = records.max { $0.startDate < $1.startDate }?.id
+                let newestMatch = records.filter { $0.kind == .match }.max { $0.startDate < $1.startDate }?.id
                 for var record in records {
+                    // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
+                    if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
+                        record = Self.demoEditedMatch(record, standingAtTheEnd: screen == "editrecording")
+                    }
                     // `weatherfailed`: the newest session's weather lookup gave up (Z22, `weatherWait`).
                     if screen == "weatherfailed", record.id == newest {
                         record.details.weather = nil
@@ -364,13 +372,19 @@ final class AppModel {
                 }
                 if Self.videoDemoScreens.contains(screen ?? "") { videoTests = DemoData.videoTests(now: now) }
                 if Self.gymDemoScreens.contains(screen ?? "") { gymLog = DemoData.gymLog(now: now) }
-                wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
+                wellness = DemoData.wellness(now: now).filter { !["checkin", "evening"].contains(screen) || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
                 if screen == "matchmorning", !sleepNights.isEmpty { sleepNights[0].asleepSeconds = 5.2 * 3600 }
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
                 morningHRV = DemoData.morningHRV(now: now)
                 morningHeartRate = DemoData.morningHeartRate(now: now)
+                if screen == "affected" {
+                    let marked = DemoData.affectedMorning(wellness: wellness, hrv: morningHRV, heart: morningHeartRate, now: now)
+                    wellness = marked.wellness
+                    morningHRV = marked.hrv
+                    morningHeartRate = marked.heart
+                }
                 warmUps = DemoData.warmUps(now: now)
                 bodyReadings = DemoData.bodyReadings(now: now)
             }
@@ -1369,6 +1383,23 @@ final class AppModel {
             }
         } catch {
             errorMessage = String(localized: "The details could not be saved.")
+        }
+    }
+
+    /// The edit of the time on the pitch (package D1): saved and analysed again from the new stretches. `nil` when saved,
+    /// else the rule the stretches broke; nothing is saved then.
+    @discardableResult
+    func saveRecordingEdit(_ id: UUID, stretches: [ActiveInterval]) -> RecordingEdit.Refusal? {
+        do {
+            try library.editRecording(id, stretches: stretches, settings: settings, now: Date())
+            invalidate(id)
+            reload()
+            return nil
+        } catch let refusal as RecordingEdit.Refusal {
+            return refusal
+        } catch {
+            errorMessage = String(localized: "The details could not be saved.")
+            return nil
         }
     }
 
@@ -2389,7 +2420,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) {
             tab = .sessions
         }
@@ -2398,7 +2429,7 @@ final class AppModel {
         case "painconsent": painSheet = .entry(nil)
         case "painresult", "painmild": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
-        case "score": scrollToReadiness = true
+        case "score", "affected": scrollToReadiness = true
         case "community": tab = .community
         case "league": tab = .community; communityPath = [.league]
         case "levels": tab = .community; communityPath = [.levels]
@@ -2407,7 +2438,7 @@ final class AppModel {
         case "backup":
             tab = .settings
             if let data = try? BackupFile.data(backupContents()) { prepareRestore(data) }
-        case "checkin": showCheckIn = true
+        case "checkin", "evening": showCheckIn = true
         case "warmup": showWarmUp = true
         case "hrv", "hrvauto": showHRV = true
         case "consent": tab = .settings; showRecordingConsent = true
@@ -2523,6 +2554,10 @@ final class AppModel {
             }
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }
         case "details": if let latest { sessionsPath = [.summary(latest), .details(latest)] }
+        case "matchstretches":
+            if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match)] }
+        case "editrecording":
+            if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match), .editRecording(match)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
         case "season", "seasonmirror": tab = .trends; trendsPath = [.season]
         case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }

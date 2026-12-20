@@ -201,7 +201,7 @@ Common inputs:
 
 ### 3.1 Session load
 
-**Current:** `RPE × recorded minutes`, `nil` without RPE. *Changed 20 Dec 2026 (P13, Q1; analysis version 15):* the minutes are the whole recorded session, from its start to the end of its last active interval, so pauses and the break between periods count (`SessionRecord.recordedSeconds`); before, they were the active minutes. The note on training load points out that the classic sRPE uses the whole session, so AU still do not compare 1:1 with the literature (research note 03).
+**Current:** `RPE × recorded minutes`, `nil` without RPE. *Changed 20 Dec 2026 (P13, Q1; analysis version 15):* the minutes are the whole recorded session, from its start to the end of its last active interval, so pauses and the break between periods count (`SessionRecord.recordedSeconds`); before, they were the active minutes. The note on training load points out that the classic sRPE uses the whole session, so AU still do not compare 1:1 with the literature (research note 03). *After an edit of the recording (D1, `RECORDING_EDIT.md`):* the same definition applies to the edited stretches, so trimming the end shortens the minutes, trimming the start does not (the minutes count from the session start), and time off the pitch in the middle stays in them, while distance, per-minute numbers and played minutes use only the stretches on the pitch; no stored value changes its definition, so the analysis version stays 16.
 **Weakness:** one averaged intensity per session; HR and GPS unused; missing ratings become holes.
 
 **Proposed: three channels**
