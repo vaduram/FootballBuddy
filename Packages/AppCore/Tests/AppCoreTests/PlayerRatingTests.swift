@@ -71,6 +71,12 @@ struct PlayerRatingTests {
                                                    sessionsPerWeek: 2, position: .midfielder)
         for attribute in [CardAttribute.speed, .stamina, .fastRunning, .sprints] {
             let score = try #require(rating.score(attribute))
+            if attribute == .fastRunning || attribute == .sprints {
+                // Bands, not T-scores: the reference average of the position sits at the top edge of its range.
+                #expect(score.rangeBand == .within && score.tScore == nil && rating.value(attribute) == nil, "\(attribute)")
+                #expect(isClose(score.z ?? 1, 0, tolerance: 1e-6), "\(attribute)")
+                continue
+            }
             #expect(isClose(score.tScore ?? 0, 50, tolerance: 1e-6), "\(attribute)")
             #expect(rating.value(attribute) == 72)
         }
@@ -92,12 +98,14 @@ struct PlayerRatingTests {
         #expect(one > 1)
     }
 
-    @Test func overallIsThePlainMeanOfTheScoredRunningAttributes() throws {
+    /// Decision Q3: stamina, top speed and the two bands of fast running and sprints, a third each.
+    @Test func overallIsThePlainMeanOfThreeDimensions() throws {
+        // A defender: 600 m of fast running is above the range (+1), 40 m of sprints below it (-1): the dimension is 0.
         let list = (0..<4).map { summary(date(2026, 9, 1 + 7 * $0), km: 11, fast: 600, sprint: 40, topSpeedKmh: 27) }
         let rating = PlayerRatingCalculator.rating(matches: list, sessionsPerWeek: 3, position: .defender)
-        let zs = [CardAttribute.speed, .stamina, .fastRunning, .sprints].compactMap { rating.score($0)?.z }
-        #expect(zs.count == 4)
-        #expect(rating.overall == PlayerRatingCalculator.cardNumber(zs.reduce(0, +) / 4))
+        #expect(rating.score(.fastRunning)?.rangeBand == .above && rating.score(.sprints)?.rangeBand == .below)
+        let stamina = try #require(rating.score(.stamina)?.z), speed = try #require(rating.score(.speed)?.z)
+        #expect(rating.overall == PlayerRatingCalculator.cardNumber((stamina + speed + 0) / 3))
     }
 
     @Test func regularityNeverMovesTheOverall() {
@@ -122,7 +130,9 @@ struct PlayerRatingTests {
         let rating = PlayerRatingCalculator.rating(matches: referenceMatches(4, position: nil, start: date(2026, 9, 1)),
                                                    sessionsPerWeek: 2, position: .goalkeeper)
         #expect(rating.overall == nil)
-        #expect(rating.attributes.count == 4)
+        // Package B7b: the numbers stay, the scores go (the running norms of outfield players say nothing about a goalkeeper).
+        #expect(rating.attributes.isEmpty)
+        #expect(rating.score(.stamina) != nil && rating.score(.stamina)?.z == nil)
     }
 
     @Test func smallSamplesAreMarkedOrLeftOut() {
@@ -250,7 +260,7 @@ struct PlayerRatingTests {
         let last = Season.containing(date(2027, 3, 1), calendar: calendar)
         let lastSeason = referenceMatches(4, position: .midfielder, start: date(2027, 3, 1))
         let preSeason = [summary(date(2027, 7, 10), minutes: 60, km: 6)]
-        let more = preSeason + [summary(date(2027, 7, 17), minutes: 45, km: 4.5)]
+        let more = preSeason + [summary(date(2027, 7, 17), minutes: 60, km: 6)]
         var imported = summary(date(2027, 7, 17), minutes: 120, km: 12)
         imported.importedFrom = .gpx
         let trainingsOnly = [summary(date(2027, 3, 1), kind: .training)]

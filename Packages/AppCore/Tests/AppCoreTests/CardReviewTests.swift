@@ -20,8 +20,8 @@ struct CardReviewTests {
 
     // MARK: Provisional note
 
-    /// A forward's sprint band rests on the default spread (30 % of 274 m against an SD of 88 m), which is still
-    /// wider than ±5 T after 3 matches. Identical matches do not "differ a lot": the note names the 4th match.
+    /// A forward's sprint band rests on the default spread (40 % of 274 m against an SD of 88 m), which is still
+    /// wider than ±5 T after 3 matches. Identical matches do not "differ a lot": the note names the 6th match.
     @Test func aForwardWithThreeSteadyMatchesIsToldTheMatchThatSettlesTheCard() throws {
         let three = PlayerRatingCalculator.rating(matches: steadyMatches(3, .forward), sessionsPerWeek: nil, position: .forward)
         let sprintBand = try #require(three.score(.sprints)?.band)
@@ -30,13 +30,16 @@ struct CardReviewTests {
         let two = PlayerRatingCalculator.rating(matches: steadyMatches(2, .forward), sessionsPerWeek: nil, position: .forward)
         for language in AppLanguage.allCases {
             let s = PlayerCardStrings.strings(language)
-            #expect(three.provisionalNote(s) == s.provisional(4), "\(language)")
+            #expect(three.provisionalNote(s) == s.provisional(6), "\(language)")
             #expect(three.provisionalNote(s) != s.provisionalUneven)
             // "Until 3 matches" would be wrong too: the third match does not settle it.
-            #expect(two.provisionalNote(s) == s.provisional(4), "\(language)")
+            #expect(two.provisionalNote(s) == s.provisional(6), "\(language)")
         }
+        // The default sprint spread is 40 % (package B7b): the card settles at 6 matches, where the player's own spread starts.
         let four = PlayerRatingCalculator.rating(matches: steadyMatches(4, .forward), sessionsPerWeek: nil, position: .forward)
-        #expect(!four.isProvisional)
+        #expect(four.isProvisional)
+        let six = PlayerRatingCalculator.rating(matches: steadyMatches(6, .forward), sessionsPerWeek: nil, position: .forward)
+        #expect(!six.isProvisional)
         let midfielder = PlayerRatingCalculator.rating(matches: steadyMatches(3, .midfielder), sessionsPerWeek: nil, position: .midfielder)
         #expect(!midfielder.isProvisional)
     }
@@ -101,8 +104,8 @@ struct CardReviewTests {
             let keeper = s.reference(for: .goalkeeper, language: language)
             #expect(keeper == s.referenceGoalkeeper, "\(language)")
             #expect(keeper != s.referenceNoPosition)
-            #expect(keeper.contains(Format.number(peak.mean, digits: 1, language: language)))
-            #expect(keeper.contains(Format.number(peak.sd, digits: 1, language: language)))
+            // Goalkeepers are not compared, so their line names no reference value (package B7b, decision C16).
+            #expect(!keeper.contains(Format.number(peak.mean, digits: 1, language: language)))
             #expect(s.reference(for: nil, language: language) == s.referenceNoPosition)
             for position in [PlayingPosition.defender, .midfielder, .forward] {
                 #expect(s.reference(for: position, language: language) == s.referenceNote(position.title(language)))
@@ -128,10 +131,11 @@ struct CardReviewTests {
         #expect(per90 == nil)
 
         let minimum = "\(Int(SeasonCalculator.minimumAppearanceMinutes))", total = "\(Int(SeasonCalculator.minimumMatchMinutes))"
+        let compared = "\(Int(PlayerRatingCalculator.minimumComparisonMinutes))"
         for language in AppLanguage.allCases {
             let card = PlayerCardStrings.strings(language), season = SeasonStrings.strings(language)
-            #expect(card.notEnoughData.contains(minimum) && card.notEnoughData.contains(total), "\(language)")
-            #expect(card.provisional(PlayerRatingCalculator.settledMatches).contains(minimum), "\(language)")
+            #expect(card.notEnoughData.contains(compared) && card.notEnoughData.contains(total), "\(language)")
+            #expect(card.provisional(PlayerRatingCalculator.settledMatches).contains(compared), "\(language)")
             #expect(season.noMatchYet.contains(minimum) && season.noMatchYet.contains(total), "\(language)")
             for text in [card.notEnoughData, card.provisional(3), season.noMatchYet] {
                 #expect(text.contains("GPS"), "\(language): \(text)")
