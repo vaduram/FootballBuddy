@@ -81,7 +81,7 @@ struct SettingsView: View {
                         Text("Sharing and friends live in the Community tab.")
                     }
 
-                    Section("Apple Watch") {
+                    Section {
                         let status = model.watchStatus
                         LabeledContent("Status", value: status.installed ? String(localized: "App installed")
                                         : status.paired ? String(localized: "App not installed") : String(localized: "Not paired"))
@@ -91,6 +91,19 @@ struct SettingsView: View {
                         ), in: 10...60, step: 5) {
                             LabeledContent("Half length", value: String(localized: "\(model.settings.defaultHalfMinutes) min"))
                         }
+                        Toggle(WatchPlayStrings.current.waterLockTitle, isOn: Binding(
+                            get: { model.settings.waterLockInMatch },
+                            set: { value in model.update { $0.waterLockInMatch = value } }
+                        ))
+                        .id("waterlock")
+                    } header: {
+                        Text("Apple Watch")
+                    } footer: {
+                        Text(verbatim: WatchPlayStrings.current.waterLockNote)
+                    }
+
+                    Section {
+                        NavigationLink(WatchPlayStrings.current.aboutTitle, value: Route.about)
                     }
 
                     Section("Data") {

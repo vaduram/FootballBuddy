@@ -13,7 +13,7 @@
 - **Co nejde:** teplota těla během hry (Series 8+ měří jen v noci), měření SpO₂, HRV nebo dechu na vyžádání (jen čteme, co změřil systém). Okolní teplotu bereme z počasí podle GPS.
 - **Jazyk UI:** základ angličtina, čeština přibude jako lokalizace.
 - **Repo:** veřejné na GitHubu, dokud není Mac (macOS minuty v CI jsou pro veřejné repo zdarma). Po příchodu Macu (cca 17.–18. 12. 2026) se přepne na soukromé. Proto: žádná tajemství v repu (klíče, certifikáty, tokeny patří do GitHub Secrets) a žádný soubor LICENSE.
-- **Použití:** tréninky a přátelské zápasy. V mistrovských zápasech hodinky nejspíš neprojdou: IFAB Law 4 zakazuje hráčům elektronická zařízení mimo EPTS povolený soutěží, FAČR (Soutěžní řád §47) nechává přípustnost výstroje na rozhodčím, DFB (Regel 4) elektroniku výslovně zakazuje. Chytré hodinky jsou elektronika, výklad je ale střední jistoty (rešerše, témata 18, 22, 30).
+- **Použití:** tréninky a přátelské zápasy. V mistrovských zápasech hodinky nejspíš neprojdou: IFAB Law 4 zakazuje hráčům elektronická zařízení mimo EPTS povolený soutěží, FAČR (Soutěžní řád §47) nechává přípustnost výstroje na rozhodčím, DFB (Regel 4) elektroniku výslovně zakazuje. Chytré hodinky jsou elektronika, výklad je ale střední jistoty (rešerše, témata 18, 22, 30). Aplikace to hráči říká před prvním zápasem a na obrazovce „Co aplikace je a není“; nikdy netvrdí, že jsou hodinky povolené, ani neradí je zakrýt.
 
 ## Prostředí a omezení
 

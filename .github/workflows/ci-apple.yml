@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       screens:
-        description: "Screenshots: core (6 iPhone + 3 watch screens), ios or watch (every screen of one app), all (both, about 30 min), none"
+        description: "Screenshots: core (6 iPhone + 5 watch screens), ios or watch (every screen of one app), all (both, about 30 min), none"
         type: choice
         default: core
         options: [core, ios, watch, all, none]
@@ -182,15 +182,16 @@ jobs:
           ALL_IOS="$ALL_IOS summarycharts"
           ALL_IOS="$ALL_IOS reindexing"
           ALL_IOS="$ALL_IOS guidedeffort"
-          ALL_WATCH="$ALL_WATCH guidedupdate guidedeffort"
+          ALL_WATCH="$ALL_WATCH guidedupdate guidedeffort referee"
           ALL_IOS="$ALL_IOS lookupstep lookupask weatherfailed"
           ALL_IOS="$ALL_IOS painmild"
+          ALL_IOS="$ALL_IOS watchsettings about aboutreferee"
           ALL_IOS="$ALL_IOS widgettap widgettapgym notificationsoff healthsave fixtureteams"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;
             watch) IOS_SCREENS="";       WATCH_SCREENS=$ALL_WATCH ;;
-            *)     IOS_SCREENS="today explain sessions summary pitch trends"; WATCH_SCREENS="start live controls" ;;
+            *)     IOS_SCREENS="today explain sessions summary pitch trends"; WATCH_SCREENS="start live controls referee guidedpace" ;;
           esac
           if [ -n "$EXTRA_SCREENS" ]; then IOS_SCREENS="$IOS_SCREENS $EXTRA_SCREENS"; fi
           # iPhone Duo: display 1 is the outer screen, 3 the inner one (black while the simulator is folded).

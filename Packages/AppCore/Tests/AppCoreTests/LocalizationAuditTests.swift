@@ -21,6 +21,8 @@ struct LocalizationAuditTests {
         Table(name: "WidgetStrings", fields: { fields(of: WidgetStrings.strings($0)) }, instance: { WidgetStrings.strings($0) }),
         Table(name: "PitchStrings", fields: { fields(of: PitchStrings.strings($0)) }, instance: { PitchStrings.strings($0) }),
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
+        Table(name: "WatchPlayStrings", fields: { fields(of: WatchPlayStrings.strings($0)) },
+              instance: { WatchPlayStrings.strings($0) }),
         Table(name: "GPSQualityStrings", fields: { fields(of: GPSQualityStrings.strings($0)) },
               instance: { GPSQualityStrings.strings($0) }),
         Table(name: "DayPlanStrings", fields: { fields(of: L10n.plan($0)) }, instance: { L10n.plan($0) }),
@@ -950,6 +952,26 @@ extension LocalizationAuditTests {
             "trendPreviousSeason": probe(s.trendPreviousSeason),
             "trendFirstHalf": probe(s.trendFirstHalf),
             "versus": probe(s.versus),
+        ]
+    }
+
+    static func fields(of s: WatchPlayStrings) -> [String: [String]] {
+        [
+            "refereeTitle": probe(s.refereeTitle),
+            "referee": probe(s.referee),
+            "refereeStart": probe(s.refereeStart),
+            "aboutTitle": probe(s.aboutTitle),
+            "aboutIs": probe(s.aboutIs),
+            "aboutEstimates": probe(s.aboutEstimates),
+            "aboutNotMedical": probe(s.aboutNotMedical),
+            "aboutData": probe(s.aboutData),
+            "noticesHeader": probe(s.noticesHeader),
+            "refereeLink": probe(s.refereeLink),
+            "wearLink": probe(s.wearLink),
+            "wearTitle": probe(s.wearTitle),
+            "goalkeeperWear": probe(s.goalkeeperWear),
+            "waterLockTitle": probe(s.waterLockTitle),
+            "waterLockNote": probe(s.waterLockNote),
         ]
     }
 

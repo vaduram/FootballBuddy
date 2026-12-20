@@ -301,6 +301,24 @@ struct SetupView: View {
     }
 }
 
+/// Once, before the first match recording (`WatchPlayPolicy.needsRefereeNotice`). It never says the watch is allowed.
+struct RefereeNoticeView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        let s = WatchPlayStrings.current
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: s.refereeTitle).font(.headline).foregroundStyle(Theme.accent)
+                Text(verbatim: s.referee).font(.footnote)
+                Button(s.refereeStart) { controller.acknowledgeRefereeNotice() }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.onAccent)
+            }
+        }
+    }
+}
+
 struct WorkoutPagesView: View {
     @Environment(WorkoutController.self) private var controller
 
@@ -364,7 +382,9 @@ struct MetricsView: View {
                 HStack {
                     Text(controller.periodTitle).foregroundStyle(Theme.accent)
                     Spacer()
-                    Text("Sprints \(metrics.sprints)").foregroundStyle(Theme.secondary)
+                    if WatchPlayPolicy.showsLiveSprints(controller.kind) {
+                        Text("Sprints \(metrics.sprints)").foregroundStyle(Theme.secondary)
+                    }
                 }
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
