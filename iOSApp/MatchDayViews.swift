@@ -13,7 +13,7 @@ extension AppModel {
     /// A match the player's last match type suggests is a league match: the league notice about the watch applies.
     private func isCompetitiveMatch(_ fixture: Fixture) -> Bool {
         if demoScreen == "matchdaykeeper" { return true }
-        MatchDefaults.setup(before: fixture.kickoff, in: summaries).type == .league
+        return MatchDefaults.setup(before: fixture.kickoff, in: summaries).type == .league
     }
 
     /// The card for now; `nil` while it is off or has nothing to show. No warm-up step on a day marked ill or after a pain-log

@@ -16,7 +16,7 @@ struct AboutAppView: View {
             Section(s.noticesHeader) {
                 NavigationLink(s.refereeLink, value: Route.aboutReferee)
                 NavigationLink(s.wearLink) {
-                    WatchNoticeView(title: s.wearTitle, text: s.goalkeeperWear)
+                    WearNoticeScreen()
                 }
             }
         }
@@ -49,6 +49,17 @@ struct WatchNoticeView: View {
         .background(Theme.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Wearing the watch (from the screen above): the line for goalkeepers and, for a player whose position is goalkeeper, the note
+/// with the reason under it.
+struct WearNoticeScreen: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let s = WatchPlayStrings.current
+        WatchNoticeView(title: s.wearTitle, text: s.goalkeeperWear, extra: s.positionNote(for: model.settings.position))
     }
 }
 

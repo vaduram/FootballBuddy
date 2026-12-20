@@ -382,7 +382,7 @@ Zdroje: SpO2 [D7], teplota [D14, D40], EKG [D2], 800 Hz [D24], GPS [D38–D40, W
 
 **Zranění brankářů a hodinky (D8)**
 - [G1] Cope 2013, *Wilderness & Environmental Medicine* (kazuistika, těsné hodinky pod rukavicí jako páka při pádu), https://doi.org/10.1016/j.wem.2012.08.017, jen abstrakt a ten jsem v této práci neotevřel (údaj je z reportu ř. 1142 a poznámky 22).
-- [G2] Andersson JK, Bengtsson H, Waldén M, Karlsson J, Ekstrand J. 2021. Hand, Wrist, and Forearm Injuries in Male Professional Soccer Players: A Prospective Cohort Study of 558 Team-Seasons From 2001-2002 to 2018-2019. *Orthop J Sports Med* 9(1):2325967120977091. https://pmc.ncbi.nlm.nih.gov/articles/PMC7841683/ (stránka PMC, plný text).
+- [G2] Andersson JK, Bengtsson H, Waldén M, Karlsson J, Ekstrand J. 2021. Hand, Wrist, and Forearm Injuries in Male Professional Soccer Players: A Prospective Cohort Study of 558 Team-Seasons From 2001-2002 to 2018-2019. *Orthop J Sports Med* 9(1):2325967120977091. https://pmc.ncbi.nlm.nih.gov/articles/PMC7841683/ (stránka PMC, plný text; čteno 20. 12. 2026 dvakrát nezávisle přes výtah stránky nástrojem, při práci a při revizi, obě čtení dala stejná čísla tabulky 3; PDF neotevřeno).
 
 **Pravidla**
 - [L1] IFAB. *Laws of the Game – Law 4: The Players' Equipment.* https://www.theifab.com/laws/latest/the-players-equipment/
