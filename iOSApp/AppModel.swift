@@ -334,6 +334,8 @@ final class AppModel {
                 let newest = records.max { $0.startDate < $1.startDate }?.id
                 let newestMatch = records.filter { $0.kind == .match }.max { $0.startDate < $1.startDate }?.id
                 for var record in records {
+                    // The match-day screens show the hours before today's match, so it is not recorded yet.
+                    if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
                     if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
