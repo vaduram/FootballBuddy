@@ -84,7 +84,7 @@ review, 20 Dec 2026):
 Before: no AED question.
 
 Now: in the pitch editor (saved and new pitches) and in the pitch list: "Do you know where the nearest AED is at this pitch?", a free note stored with the pitch on the
-device (`PitchCalibration.aedAnswer`, `aedNote`, kept by backup and by pitch merge, not sent to the watch), and "Check that it is reachable in the evening and at the weekend."
+device (`PitchCalibration.aedAnswer`, `aedNote`, kept by backup and by pitch merge, not sent to the watch), and "Check that the AED is reachable in the evening and at the weekend."
 No AED map and no OpenStreetMap data. In Czech only a link to https://www.zachrankaapp.cz/aed; other languages get the sentence without a link.
 
 Card "Collapse on the pitch": What to do when someone collapses and does not respond.
