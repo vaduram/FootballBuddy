@@ -253,7 +253,7 @@ final class AppModel {
             var settings = AppSettings()
             settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep", "watchstep"].contains(screen)
             settings.birthYear = 1992
-            settings.position = .midfielder
+            settings.position = screen == "cardgk" ? .goalkeeper : .midfielder
             settings.foot = .right
             // The `...estimated` screens show a session whose pitch is only guessed from the track.
             settings.pitches = screen?.hasSuffix("estimated") == true ? [] : DemoData.pitches
@@ -289,7 +289,7 @@ final class AppModel {
             settings.achievementLedger = DemoData.achievementLedger(now: now)
             if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
-            settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun"].contains(screen)
+            settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun", "cardfun"].contains(screen)
             if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
@@ -1576,8 +1576,10 @@ final class AppModel {
         let shown = PlayerRatingCalculator.cardSeason(for: season, summaries: summaries, now: now)
         return PlayerCardData(
             summary: seasonSummary(shown),
-            rating: PlayerRatingCalculator.rating(summaries: summaries, season: shown, position: settings.position, now: now),
+            rating: PlayerRatingCalculator.rating(summaries: summaries, season: shown, position: settings.position, now: now,
+                                                  compare: !settings.playForFun),
             position: settings.position,
+            comparing: !settings.playForFun,
             club: settings.club,
             competition: settings.competition,
             name: settings.cardName,
@@ -2374,7 +2376,7 @@ final class AppModel {
         case "league": tab = .community; communityPath = [.league]
         case "levels": tab = .community; communityPath = [.levels]
         case "friends": tab = .community; communityPath = [.friends]
-        case "playercard": tab = .community; showCardEditor = true
+        case "playercard", "cardgk", "cardfun": tab = .community; showCardEditor = true
         case "backup":
             tab = .settings
             if let data = try? BackupFile.data(backupContents()) { prepareRestore(data) }

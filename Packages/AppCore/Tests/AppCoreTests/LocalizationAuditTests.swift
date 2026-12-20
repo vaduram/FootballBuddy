@@ -39,6 +39,8 @@ struct LocalizationAuditTests {
         Table(name: "BreakStrings", fields: { fields(of: BreakStrings.strings($0)) }, instance: { BreakStrings.strings($0) }),
         Table(name: "PlayerCardStrings", fields: { fields(of: PlayerCardStrings.strings($0)) },
               instance: { PlayerCardStrings.strings($0) }),
+        Table(name: "CardHonestStrings", fields: { fields(of: CardHonestStrings.strings($0)) },
+              instance: { CardHonestStrings.strings($0) }),
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
@@ -193,6 +195,8 @@ extension LocalizationAuditTests {
         "GuidedStrings.effortValue", "InsightStrings.ciOK", "PainStrings.level", "ReadinessStrings.checkInLowestItem",
         "ScoreStrings.outOf100", "LevelStrings.demandIndex", "PlanningStrings.postTrainingThisWeek",
         "TechniqueStrings.lowFrameRate", "VideoTestStrings.lowFrameRate", "WorkoutStrings.maxHREstimated",
+        // The text names "11 a side", which the sweep reads as the count 1; the count itself is 3 to 6 matches.
+        "PlayerCardStrings.provisional",
     ]
 
     /// Plural-sensitive fields still not decided. Each one carries figures that are configuration constants or ranges; the
@@ -1298,6 +1302,22 @@ extension LocalizationAuditTests {
             "perWeekUnit": probe(s.perWeekUnit),
             "photoPrivacy": probe(s.photoPrivacy),
             "photoNoPerson": probe(s.photoNoPerson),
+        ]
+    }
+
+    static func fields(of s: CardHonestStrings) -> [String: [String]] {
+        [
+            "bandBelowShort": probe(s.bandBelowShort), "bandWithinShort": probe(s.bandWithinShort),
+            "bandAboveShort": probe(s.bandAboveShort),
+            "bandBelow": probe(s.bandBelow), "bandWithin": probe(s.bandWithin), "bandAbove": probe(s.bandAbove),
+            "rangeMetres": probe(s.rangeMetres),
+            "rangeKilometres": probe(s.rangeKilometres),
+            "spokenBanded": probe(s.spokenBanded),
+            "whyBands": probe(s.whyBands),
+            "funNote": probe(s.funNote),
+            "noComparableNote": probe(s.noComparableNote),
+            "developmentTitle": probe(s.developmentTitle),
+            "comparisonTitle": probe(s.comparisonTitle),
         ]
     }
 
