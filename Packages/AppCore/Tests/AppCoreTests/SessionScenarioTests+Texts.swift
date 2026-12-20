@@ -71,7 +71,7 @@ struct SessionTextScenarioTests {
     // MARK: Match context
 
     /// "You ran 104 m/min. Amateur midfielders in one study ran 92–120 m/min." quotes metres per
-    /// minute played, rounded, and shows nothing for short appearances, goalkeepers or no position.
+    /// minute played, rounded, and shows nothing for appearances under 60 minutes, goalkeepers or no position.
     @Test func matchContextQuotesMetresPerMinutePlayed() {
         let published: [PlayingPosition: String] = [.defender: "91–111 m/min", .midfielder: "92–120 m/min", .forward: "102–120 m/min"]
         var random = Sim.Random(seed: 12)
@@ -80,7 +80,7 @@ struct SessionTextScenarioTests {
             let meters = random.chance(0.1) ? 0 : random.uniform(0...14_000)
             let seconds = random.uniform(0...7200)
             let position = random.chance(0.15) ? nil : PlayingPosition.allCases[random.int(0...3)]
-            let shows = seconds >= 30 * 60 && meters > 0 && position.flatMap { published[$0] } != nil
+            let shows = seconds >= 60 * 60 && meters > 0 && position.flatMap { published[$0] } != nil
             for language in AppLanguage.allCases {
                 let line = LiteratureBenchmarks.matchContext(position: position, meters: meters, activeSeconds: seconds, language: language)
                 #expect((line != nil) == shows, "\(language) \(meters) m in \(seconds) s as \(String(describing: position))")
@@ -99,14 +99,14 @@ struct SessionTextScenarioTests {
         #expect(midfielder.contains("110 m/min") && midfielder.contains("92–120 m/min"), "\(midfielder)")
         let defender = try #require(LiteratureBenchmarks.matchContext(position: .defender, meters: 6000, activeSeconds: 60 * 60, language: .en))
         #expect(defender.contains("100 m/min") && defender.contains("91–111 m/min"), "\(defender)")
-        let forward = try #require(LiteratureBenchmarks.matchContext(position: .forward, meters: 3030, activeSeconds: 30 * 60, language: .en))
+        let forward = try #require(LiteratureBenchmarks.matchContext(position: .forward, meters: 6060, activeSeconds: 60 * 60, language: .en))
         #expect(forward.contains("101 m/min") && forward.contains("102–120 m/min"), "\(forward)")
-        #expect(LiteratureBenchmarks.matchContext(position: .midfielder, meters: 3000, activeSeconds: 29 * 60 + 59, language: .en) == nil)
+        #expect(LiteratureBenchmarks.matchContext(position: .midfielder, meters: 6000, activeSeconds: 59 * 60 + 59, language: .en) == nil)
         #expect(LiteratureBenchmarks.matchContext(position: .goalkeeper, meters: 5000, activeSeconds: 90 * 60, language: .en) == nil)
         #expect(LiteratureBenchmarks.matchContext(position: nil, meters: 9900, activeSeconds: 90 * 60, language: .en) == nil)
     }
 
-    /// The season line pools matches of 30+ minutes: total metres over total minutes. Which sessions count is set when
+    /// The season line pools matches of 60+ minutes (decision C16): total metres over total minutes. Which sessions count is set when
     /// the session is built, not recomputed from its numbers.
     @Test func seasonContextPoolsOnlyRealAppearances() throws {
         var random = Sim.Random(seed: 13)
@@ -116,7 +116,7 @@ struct SessionTextScenarioTests {
             let matches = (0..<random.int(1...8)).map { i -> SessionSummary in
                 let isMatch = random.chance(0.8), isShort = random.chance(0.3)
                 var s = Self.session(Self.date(2026, 9, 1 + i), kind: isMatch ? .match : .training, meters: random.uniform(1000...12_000))
-                s.activeSeconds = (isShort ? random.uniform(10...29) : random.uniform(30...95)) * 60
+                s.activeSeconds = (isShort ? random.uniform(10...59) : random.uniform(60...95)) * 60
                 if isMatch && !isShort { counted.append(s) }
                 return s
             }
