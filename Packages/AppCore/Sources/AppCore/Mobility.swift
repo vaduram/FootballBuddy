@@ -319,7 +319,7 @@ public enum MobilityCatalog {
 /// The sets of §3.2 (one per body area) and §3.3 (whole sets).
 public enum MobilitySetID: String, Codable, CaseIterable, Sendable, Identifiable {
     case hips, groin, hamstrings, calvesAnkles, quads, lowerBack, thoracic, shoulders, neck
-    case preTraining, recovery, morning, evening, yoga, breathing
+    case preTraining, recovery, morning, evening, yoga, breathing, roller
 
     public var id: String { rawValue }
 
@@ -328,7 +328,7 @@ public enum MobilitySetID: String, Codable, CaseIterable, Sendable, Identifiable
 
     public static let areaSets: [MobilitySetID] = MobilityArea.allCases.compactMap { MobilitySetID(rawValue: $0.rawValue) }
     /// In the order the screen lists them.
-    public static let wholeSets: [MobilitySetID] = [.preTraining, .recovery, .evening, .morning, .yoga, .breathing]
+    public static let wholeSets: [MobilitySetID] = [.preTraining, .recovery, .evening, .morning, .yoga, .breathing, .roller]
 
     public var lengths: [MobilityLength] { self == .breathing ? [.short, .long, .extended] : [.short, .long] }
 
@@ -350,6 +350,7 @@ public enum MobilitySetID: String, Codable, CaseIterable, Sendable, Identifiable
         case .evening: "W-PM"
         case .yoga: "W-YOGA"
         case .breathing: "W-BR"
+        case .roller: "W-ROLL"
         }
     }
 
@@ -362,6 +363,7 @@ public enum MobilitySetID: String, Codable, CaseIterable, Sendable, Identifiable
         case .evening: "Laborde 2019; Laborde 2022; Afonso 2021"
         case .yoga: "Polsgrove 2016; Pereira 2023 (ECSS abstract); Cramer 2015"
         case .breathing: "Laborde 2022; Laborde 2019; Raidl 2026"
+        case .roller: "Konrad 2022; Wiewelhove 2019; Wilke 2020"
         default: "Konrad 2024; Thomas 2018; Garber 2011 (ACSM); Warneke 2025"
         }
     }
@@ -558,6 +560,10 @@ extension MobilityCatalog {
                 : [i(.slowBreathing, breaths: 6), i(.catCow), i(.sunSalutation, 3), i(.warriorTwo), i(.triangle), i(.tree),
                    i(.lowLunge), i(.downwardDog), i(.pigeon), i(.sphinx), i(.childsPose, hold: 45), i(.butterfly), i(.lyingTwist),
                    i(.happyBaby), i(.finalRelaxation, hold: 120)]
+        case .roller:
+            return long
+                ? [i(.calfRoll, hold: 60), i(.quadRoll, hold: 60), i(.thoracicRoll, hold: 60)]
+                : [i(.calfRoll), i(.quadRoll), i(.thoracicRoll)]
         case .breathing:
             switch length {
             case .short: return [i(.slowBreathing, breaths: 18)]

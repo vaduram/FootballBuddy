@@ -125,6 +125,7 @@ extension LocalizationAuditTests {
             "tipsTitle": [s.tipsTitle], "tips": s.tips, "noReadings": [s.noReadings], "massOnly": [s.massOnly],
             "fluidTitle": [s.fluidTitle], "fluidHowTo": [s.fluidHowTo], "fluidLoss": texts(s.fluidLoss), "fluidLossShare": text(s.fluidLossShare),
             "fluidNoLoss": [s.fluidNoLoss], "fluidDrink": text(s.fluidDrink), "fluidAboveTwoPercent": [s.fluidAboveTwoPercent],
+            "fluidOverDrank": [s.fluidOverDrank], "fluidOverDrankWhy": [s.fluidOverDrankWhy],
             "fluidSource": [s.fluidSource], "morningTitle": [s.morningTitle], "morningDrop": text(s.morningDrop),
             "morningInfoOnly": [s.morningInfoOnly], "settingsToggle": [s.settingsToggle], "settingsFooter": [s.settingsFooter], "compositionToggle": [s.compositionToggle], "compositionFooter": [s.compositionFooter],
             "backupToggle": [s.backupToggle], "backupFooter": [s.backupFooter], "sourceTitle": [s.sourceTitle],

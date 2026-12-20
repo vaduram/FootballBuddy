@@ -46,6 +46,7 @@ extension MobilityStrings {
             case .evening: "Wieczorne wyciszenie"
             case .yoga: "Joga"
             case .breathing: "Oddech"
+            case .roller: "Wałek do masażu"
             default: id.area.map(polishArea) ?? ""
             }
         },
@@ -66,6 +67,7 @@ extension MobilityStrings {
             case .evening: "Pozycje na podłodze i wolny oddech przed snem."
             case .yoga: "Joga na wolny dzień: flow, pozycje stojące i na podłodze, relaks."
             case .breathing: "Wolne oddychanie, około 6 oddechów na minutę."
+            case .roller: "Wałkowanie łydek, ud i górnej części pleców, dla odczucia."
             }
         },
         setWhy: { id in
@@ -82,6 +84,8 @@ extension MobilityStrings {
                 "W małym badaniu sportowców akademickich 10 tygodni jogi 2 razy w tygodniu poprawiło gibkość i równowagę. U zawodowych piłkarzy 12 tygodni dodatkowej jogi nie spowolniło sprintów ani zmian kierunku (streszczenie z kongresu). W badaniach joga była tak samo bezpieczna jak zwykłe ćwiczenia."
             case .breathing:
                 "Oddychanie około 6 razy na minutę podnosi zmienność rytmu serca w trakcie i krótko po. W jednym badaniu 15 min przed snem przez 30 dni poprawiło ocenę snu. Po ciężkich interwałach nie przyspieszyło regeneracji, więc aplikacja proponuje je do wyciszenia, a nie do regeneracji."
+            case .roller:
+                "Wałek zwiększył zakres ruchu mniej więcej tak jak rozciąganie i nie zmniejszył siły przed wysiłkiem. Ta seria jest tylko dla odczucia: badania nie wykazują zapobiegania ani szybszej regeneracji."
             default:
                 "Każde rozciąganie daje większy zakres ruchu zaraz po nim. Z tygodniami zakres rośnie, gdy rozciągasz się regularnie co najmniej 2 tygodnie; statyczne przytrzymania i napnij–rozluźnij zwiększają go bardziej niż wymachy. W badaniach działało około 5 min tygodniowo na mięsień, co najmniej 5 dni w tygodniu. Badania nie pokazują nic więcej, więc aplikacja nic więcej nie obiecuje."
             }

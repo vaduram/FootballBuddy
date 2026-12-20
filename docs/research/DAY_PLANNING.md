@@ -117,6 +117,12 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 
 ---
 
+## 5. Nemoc ve dvou úrovních a zkušební trénink (C19)
+
+„Cítím se nemocný“ má dvě úrovně (jen rýma, příznaky v celém těle). Obě zůstávají dnem odpočinku; u příznaků v celém těle text radí k lékaři při horečce, příznacích na hrudi nebo prudkém tepu. Po vypnutí přepínače aplikace ukáže kartu o prvním tréninku: po rýmě popíše vlastní zkušební trénink podle konsenzu (60–70 % obvyklé intenzity, kontrola po 10–20 minutách a po 24 hodinách, až v klidu nezbývají příznaky); po příznacích v celém těle a po nemoci bez zapsané úrovně řekne, že návrat má podle konsenzu vést lékař, protože konsenzus vlastní test popisuje jen pro lehké infekce. Hráč kartu může odmítnout. Do dokončení nebo odmítnutí plán nenabízí zátěž zápasu ani těžký trénink (nejvýš lehký den; `IllnessReturn`, `DayPlanner.advise`, `PhoneDay.restCeiling`). Nabídka bez odpovědi vyprší 14 dní po posledním nemocném dni (vlastní volba). Zdroj a omezení: [research/SAFETY_CARDS.md](SAFETY_CARDS.md) §1 (konsenzus expertů, obsah vysoká jistota, validace nízká).
+
+---
+
 ## Zdroje (nové)
 
 - [D1] Mah CD, Mah KE, Kezirian EJ, Dement WC. 2011. The effects of sleep extension on the athletic performance of collegiate basketball players. Sleep 34(7):943–950. https://doi.org/10.5665/SLEEP.1132 [abstrakt]

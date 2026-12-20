@@ -264,6 +264,11 @@ public struct SweatLoss: Sendable, Hashable {
             return sweat > 0 ? sweat : nil
         }
     }
+    /// Body mass gained between the weigh-ins (the opposite of `lossKg`).
+    public var gainKg: Double { -lossKg }
+    /// The player drank more than they sweated: the mass went up by at least `Hydration.overDrinkingGainKg`. The threshold is
+    /// the research's estimate (above the noise of a scale), not validated.
+    public var drankMoreThanSweated: Bool { gainKg >= Hydration.overDrinkingGainKg - Hydration.slack }
     /// Losses above 2 % of body mass are where performance starts to suffer.
     public var isAboveTwoPercent: Bool { percentOfBodyMass > Hydration.performanceLossPercent + Hydration.slack }
 }
@@ -283,6 +288,9 @@ public enum Hydration {
     /// Scale resolution plus noise (app default).
     public static let minimumLossKg = 0.2
     public static let performanceLossPercent = 2.0
+    /// A gain from the first weigh-in to the second from which the over-drinking notice shows (C17). An estimate
+    /// above the noise of a scale, not validated.
+    public static let overDrinkingGainKg = 0.3
     /// Local hours that count as a morning weigh-in (app default).
     public static let morningHours = 4..<11
     public static let morningBaselineDays = 7

@@ -62,10 +62,10 @@ struct MobilityTests {
         #expect(MobilityCatalog.all.allSatisfy { $0.animationID == nil })
     }
 
-    /// Roller work, box breathing and the body scan are in the catalogue only (§2.11, §3.2 roller variant: D).
+    /// Box breathing and the body scan are in the catalogue only (§2.11); the roller exercises are in the roller set (C14).
     @Test func setsUseTheCatalogueAndLeaveTheOptionalOnesOut() {
         let used = Set(MobilityCatalog.allSets.flatMap { $0.items.map(\.exercise) })
-        #expect(MobilityExerciseID.allCases.filter { !used.contains($0) } == [.calfRoll, .quadRoll, .thoracicRoll, .boxBreathing, .bodyScan])
+        #expect(MobilityExerciseID.allCases.filter { !used.contains($0) } == [.boxBreathing, .bodyScan])
         for set in MobilityCatalog.allSets {
             #expect(Set(set.items.map(\.exercise)).count == set.items.count, "\(set.key) repeats an exercise")
         }
@@ -101,6 +101,7 @@ struct MobilityTests {
         (.morning, .short, 238, 2, 4, 313, 5), (.morning, .long, 478, 6, 6, 603, 10),
         (.evening, .short, 345, 3, 4, 425, 7), (.evening, .long, 865, 3, 8, 1005, 17),
         (.yoga, .short, 925, 8, 14, 1180, 20), (.yoga, .long, 1453, 14, 19, 1813, 30),
+        (.roller, .short, 225, 2, 2, 270, 5), (.roller, .long, 300, 2, 2, 345, 6),
         (.breathing, .short, 180, 0, 0, 185, 3), (.breathing, .long, 600, 0, 0, 605, 10), (.breathing, .extended, 900, 0, 0, 905, 15),
     ]
 
