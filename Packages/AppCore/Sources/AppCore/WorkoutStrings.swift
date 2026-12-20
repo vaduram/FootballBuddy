@@ -162,8 +162,6 @@ public struct WorkoutStrings: Sendable {
     public let timingAfterTeam: String
     public let timingAfterTeamOrApart: String
     public let timingAfterTeamWithoutSprints: String
-    public let noteBreaststroke: String
-    public let noteShortLever: String
     public let noteConsiderBike: String
     public let noteFirstSessions: String
     /// G16: an interval or sprint session while keeping up and the week's plan has none.

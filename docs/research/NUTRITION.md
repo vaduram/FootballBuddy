@@ -74,10 +74,10 @@ Podklad pro story #300. Stav k 30. 11. 2026. Navazuje na [BODY_COMPOSITION.md](B
 |---|---|---|---|
 | Volno, regenerace | 3–5 | ACSM lehká [N1]; dolní část UEFA 3–6 [N2] | střední |
 | Lehký trénink, aktivace (RPE ≤ 4 nebo kratší než 45 min) | 3–5 | ACSM lehká [N1] | střední |
-| Běžný nebo hlavní trénink 45–90 min | 5–7 | ACSM střední [N1]. UEFA pro týden s jedním zápasem uvádí 3–6 [N2], takže pro amatéra je 5–7 spíš horní hranice (amatér netrénuje denně); viz rozhodnutí 4.5/3 | nízká–střední |
+| Běžný nebo hlavní trénink 45–90 min | 3–6 (od 19. 12. 2026, C17; dřív 5–7) | UEFA pro týden s jedním zápasem a jeden trénink denně: „3–6 g/kg may be sufficient“ [N2]. ACSM střední 5–7 [N1] je pro amatéra, který netrénuje denně, spíš horní hranice a už se nepoužívá; viz rozhodnutí 4.5/3 | nízká–střední |
 | MD-1 | 6–8 | UEFA [N2] | střední (PRO) |
 | Zápas | 6–8 | UEFA [N2] | střední (PRO) |
-| MD+1 po aspoň 60 odehraných minutách | 6–8 | UEFA [N2]; glykogen po 24 h o 27 % níž [N14] | nízká–střední (PRO; 60 min je naše volba) |
+| MD+1 po aspoň 60 odehraných minutách, jen když je další zápas do 72 h (C17) | 6–8 | UEFA [N2]; glykogen po 24 h o 27 % níž [N14]. Bez dalšího zápasu do 72 h je to běžný den (poznámka 12 navrhuje i těžký trénink do 72 h; v kódu je jen zápas) | nízká–střední (PRO; 60 min a 72 h jsou naše volba) |
 | Dvě jednotky za den, turnaj | 6–8 | UEFA [N2]; ACSM vysoká 6–10 [N1] | střední |
 
 ### 1.3 Bílkoviny

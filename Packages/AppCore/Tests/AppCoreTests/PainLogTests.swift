@@ -106,7 +106,28 @@ struct PainLogTests {
         #expect(gate.count == BodyRegion.allCases.count)
         #expect(gate.values.allSatisfy { $0 == 10 })
         let result = log.result(for: e, now: now, calendar: calendar)
-        #expect(result.lines == [L10n.pain(.en).headKnockBody])
+        let en = L10n.pain(.en)
+        #expect(result.lines == [en.headKnockBody, en.headKnockTimeline, en.headKnockSigns])
+    }
+
+    /// C19: the head-knock text carries the guideline's timeline and warning signs, never a go-ahead; only text changed.
+    @Test func theHeadKnockTextGivesTheTimelineAndTheWarningSignsButNoClearance() {
+        let needles: [AppLanguage: (timeline: [String], never: [String])] = [
+            .en: (["24 hours", "14 days", "day 21", "28 days", "Grassroots", "doctor or physio decides"], ["you can play", "you may play", "safe to play", "cleared to"]),
+            .cs: (["24 hodin", "14 dnech", "21. den", "28 dní", "Grassroots", "Rozhoduje lékař"], ["můžeš hrát", "smíš hrát", "bezpečné hrát"]),
+            .de: (["24 Stunden", "14 Tagen", "Tag 21", "28 Tage", "Grassroots", "entscheidet"], ["du kannst spielen", "du darfst spielen"]),
+            .fr: (["24 heures", "14 jours", "jour 21", "28 jours", "Grassroots", "décide"], ["tu peux jouer"]),
+            .es: (["24 horas", "14 días", "día 21", "28 días", "Grassroots", "Lo decide"], ["puedes jugar"]),
+            .pl: (["24 godziny", "14 dniach", "dniu 21", "28 dni", "Grassroots", "Decyduje"], ["możesz grać"]),
+        ]
+        for language in AppLanguage.allCases {
+            let s = L10n.pain(language)
+            let timeline = s.headKnockTimeline
+            for needle in needles[language]?.timeline ?? [] { #expect(timeline.contains(needle), "\(language): \(needle)") }
+            let all = [s.headKnockBody, timeline, s.headKnockSigns, s.dayHeadKnock, s.statusHeadKnock].joined(separator: " ").lowercased()
+            for phrase in needles[language]?.never ?? [] { #expect(!all.contains(phrase.lowercased()), "\(language): \(phrase)") }
+            #expect(s.headKnockSigns.count > 150, "\(language)")
+        }
     }
 
     /// Another yes answer makes the area a referral, but Today still says "no training" as for the knock alone,
@@ -724,6 +745,8 @@ struct PainLogTests {
 
     /// Words that share a banned start: "health" is not "heal".
     static let allowedStarts = ["health"]
+    /// Allowed only inside the two head-knock guideline texts: the guideline's title and "suspected skull fracture".
+    static let guidelineStarts = ["concussion", "fractur", "zlomen", "złaman"]
 
     /// Phrases checked as substrings.
     static let bannedPhrases: [AppLanguage: [String]] = [
@@ -780,8 +803,13 @@ struct PainLogTests {
             let texts = everyText(language)
             #expect(texts.count > 150)
             let starts = (Self.bannedStarts[language] ?? []) + (Self.bannedStarts[.en] ?? []).filter { language != .en && $0.count > 5 }
+            let s = L10n.pain(language)
+            // C19: the guideline's own title and warning signs name "concussion" and a skull fracture; no other text may,
+            // and these two texts may use no other banned word.
+            let guideline = [s.headKnockTimeline, s.headKnockSigns]
             for text in texts {
-                for word in Self.words(text) where !Self.allowedStarts.contains(where: { word.hasPrefix($0) }) {
+                let allowed = Self.allowedStarts + (guideline.contains(text) ? Self.guidelineStarts : [])
+                for word in Self.words(text) where !allowed.contains(where: { word.hasPrefix($0) }) {
                     for banned in starts where word.hasPrefix(banned) {
                         Issue.record("\(language): \"\(word)\" in: \(text)")
                     }
@@ -914,6 +942,8 @@ extension LocalizationAuditTests {
             "referralToday": painProbe(s.referralToday),
             "headKnockTitle": painProbe(s.headKnockTitle),
             "headKnockBody": painProbe(s.headKnockBody),
+            "headKnockTimeline": painProbe(s.headKnockTimeline),
+            "headKnockSigns": painProbe(s.headKnockSigns),
             "clearButton": painProbe(s.clearButton),
             "clearNote": painProbe(s.clearNote),
             "restTitle": painProbe(s.restTitle),

@@ -350,8 +350,6 @@ public enum WorkoutFormat {
             }
             for note in permit.notes {
                 switch note {
-                case .avoidBreaststrokeKick: today.append(s.noteBreaststroke)
-                case .shortLever: today.append(s.noteShortLever)
                 case .considerBike: today.append(s.noteConsiderBike)
                 case .firstSessions: today.append(s.noteFirstSessions)
                 case .keepUpWeek: today.append(s.noteKeepUpWeek)

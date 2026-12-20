@@ -202,8 +202,6 @@ extension WorkoutStrings {
         timingAfterTeam: "Après l’entraînement d’équipe.",
         timingAfterTeamOrApart: "Après l’entraînement d’équipe, ou avec au moins 3 heures d’écart (6 heures, c’est mieux).",
         timingAfterTeamWithoutSprints: "Après l’entraînement d’équipe, et seulement s’il n’y avait pas de sprints.",
-        noteBreaststroke: "Ton aine est marquée comme douloureuse : évite les battements de brasse.",
-        noteShortLever: "Ton genou est marqué comme douloureux : garde le bras de levier court (genou sur le banc).",
         noteConsiderBike: "Force des jambes dans les dernières 24 heures : la version à vélo ménage les jambes. Pour la condition physique du foot, la course est préférable ; le vélo la remplace.",
         noteFirstSessions: "Nouvel exercice : les deux premières séances restent au niveau 1.",
         noteKeepUpWeek: "Ton plan ne prévoit cette semaine ni fractionné ni sprints, car tu veux tenir le rythme de ton championnat. Tu peux quand même faire cette séance.",

@@ -395,7 +395,7 @@ struct WorkoutLibraryTests {
         #expect(permit(.coreCircuit, c) != nil)
         #expect(permit(.ankleBalance, c) != nil)
         c.pain = [.groin: 1]
-        #expect(permit(.easySwim, c)?.notes.contains(.avoidBreaststrokeKick) == true)
+        #expect(block(.easySwim, c) == .sore(.groin))
         #expect(block(.copenhagen, c) == .sore(.groin))
         c.pain = [.ankle: 3]
         #expect(block(.easyRun, c) == .sore(.ankle))
@@ -403,6 +403,30 @@ struct WorkoutLibraryTests {
         #expect(permit(.easySpin, c) != nil)
         c.pain = [.knee: 0]
         #expect(permit(.plyometrics, c) != nil)
+    }
+
+    @Test func aSoreAreaNeverChangesHowAnExerciseIsDone() {
+        let calm = context(to: 6, since: nil)
+        for region in BodyRegion.allCases {
+            var sore = calm
+            sore.pain = [region: 2]
+            for workout in WorkoutCatalog.all {
+                guard let permit = permit(workout.id, sore) else { continue }
+                #expect(permit.notes == self.permit(workout.id, calm)?.notes, "\(workout.id.code) \(region)")
+                #expect(permit.variant == self.permit(workout.id, calm)?.variant, "\(workout.id.code) \(region)")
+            }
+        }
+        var knee = calm
+        knee.pain = [.knee: 1]
+        #expect(block(.copenhagen, knee) == .sore(.knee))
+        var groin = calm
+        groin.pain = [.groin: 1]
+        #expect(block(.easySwim, groin) == .sore(.groin))
+        #expect(block(.swimIntervals, groin) == .sore(.groin))
+        for language in AppLanguage.allCases {
+            let text = WorkoutFormat.block(.sore(.knee), language: language)
+            #expect(!text.isEmpty)
+        }
     }
 
     @Test func painAtFourOrMoreLeavesOnlyRecoveryAndAskForAProfessional() {

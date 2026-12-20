@@ -201,8 +201,6 @@ extension WorkoutStrings {
         timingAfterTeam: "Después del entrenamiento del equipo.",
         timingAfterTeamOrApart: "Después del entrenamiento del equipo, o con al menos 3 horas de margen (mejor 6 horas).",
         timingAfterTeamWithoutSprints: "Después del entrenamiento del equipo, y solo si no tuvo sprints.",
-        noteBreaststroke: "Tienes la ingle marcada como dolorida: evita la patada de braza.",
-        noteShortLever: "Tienes la rodilla marcada como dolorida: usa la palanca corta (rodilla en el banco).",
         noteConsiderBike: "Fuerza de piernas en las últimas 24 horas: la versión en bici cuida las piernas. Para la condición física del fútbol es mejor correr; la bici es el sustituto.",
         noteFirstSessions: "Ejercicio nuevo: las dos primeras sesiones se quedan en el nivel 1.",
         noteKeepUpWeek: "Tu plan no tiene esta semana intervalos ni sprints porque quieres estar al nivel de tu competición. Aun así puedes hacer esta sesión.",

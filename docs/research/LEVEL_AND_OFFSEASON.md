@@ -283,7 +283,7 @@ který chce víc.
   `PLANNING.md`).
 - **Tělo jako cíl** jen při zapnutém sledování těla (`BODY_COMPOSITION.md`), nanejvýš 0,7 % hmotnosti
   týdně dolů, žádné rady k jídlu. Výchozí cíl je „neztloustnout přes pauzu“, ne hubnutí.
-  **Zrušeno rozhodnutím 19. 12. 2026 (C17, zrušit cíl hubnutí), kód to zatím má.** Důvody: rozpor s `NUTRITION.md` („neradí hubnout“) a s `BODY_COMPOSITION.md` 4, pravidlo 2; zdrojem 0,7 % týdně je studie elitních sportovců pod dohledem (Garthe 2011 [27]); riziko relativního nedostatku energie ve sportu (IOC RED-S). Do úpravy kódu (`BreakQuestionnaireView`) se tento bod ani rozhodnutí L8 neberou jako platné.
+  **Zrušeno rozhodnutím 19. 12. 2026 (C17, zrušit cíl hubnutí), v kódu odstraněno.** Dotazník cíl „Tělo“ už nenabízí; plán uložený dřív s cílem „body“ se načte jako „síla“ (`BreakPlanSetup.init(from:)`), jeho rozložení S + H je nejblíž. Důvody: rozpor s `NUTRITION.md` („neradí hubnout“) a s `BODY_COMPOSITION.md` 4, pravidlo 2; zdrojem 0,7 % týdně je studie elitních sportovců pod dohledem (Garthe 2011 [27]); riziko relativního nedostatku energie ve sportu (IOC RED-S). Tento bod ani rozhodnutí L8 neplatí.
 
 ### 2.5 Návrat do týmové přípravy
 
@@ -316,7 +316,7 @@ přeskočit; přeskočené otázky mají výchozí hodnotu.
 |---|---|---|---|---|
 | 1 | Kdy máš poslední zápas a kdy začíná týmová příprava? A kdy první mistrák? | data (z rozpisu, když jsou) | konec pauzy 5 týdnů před zápasem (dnešní pravidlo) | délka plánu, fáze |
 | 2 | Co chceš v pauze dělat? | **Odpočinout a udržet se** / **Zapracovat na sobě** | udržet | šablona |
-| 3 | Na čem chceš zapracovat? (jen u 2b) | jeden hlavní cíl: vytrvalost, rychlost a starty, síla, tělo (jen se sledováním těla); přidat: slabší noha a technika | – | výběr jednotek |
+| 3 | Na čem chceš zapracovat? (jen u 2b) | jeden hlavní cíl: vytrvalost, rychlost a starty, síla (cíl „tělo“ zrušen, C17); přidat: slabší noha a technika | – | výběr jednotek |
 | 4 | Kolikrát týdně můžeš? Které dny? | 2–5, dny volitelně | 3, dny bez výběru | počet jednotek, rozmístění |
 | 5 | Kolik minut na jednu jednotku? | 20 / 30 / 45 / 60+ | 30 | varianty jednotek |
 | 6 | Kde můžeš trénovat? | posilovna, hřiště nebo tráva, kopec nebo schody, bazén, kolo nebo rotoped, doma (guma, činky, podložka), míč a zeď, parťák | z `extraActivities` | filtr knihovny |
@@ -355,7 +355,7 @@ P = rychlost a starty, U = horní polovina a střed, B = míč a slabší noha, 
 | Vytrvalost | H, H + S | H, H, S | H, H, S, E | H, H, S, E, U |
 | Rychlost a starty | P + S, H | P, S, H | P, P + S, H, E | P, P + S, H, E, U |
 | Síla | S, S + H (kolo) | S, S, H (kolo) | S, S, H, U | S, S, H, U, E |
-| Tělo | S + H, S + H | S, H, S + E | S, S, H, E | S, S, H, E, E |
+| Tělo (zrušeno, C17; z kódu pryč) | S + H, S + H | S, H, S + E | S, S, H, E | S, S, H, E, E |
 | + slabší noha | B 2–3× týdně, ke kterémukoli dni, 15–20 min | | | |
 
 - Minimální dávka je ve všech řádcích: H ≥ 2 a S ≥ 1 týdně (2.3) [odvozeno].
@@ -482,7 +482,7 @@ Každá fáze aktualizuje `PLANNING.md` (sekce Implemented), `WEEK_PLANNING.md` 
 6. **Délka přípravy:** povolit až 10 týdnů (česká zima), když hráč zadá začátek týmové přípravy?
    Doporučuji ano; dnes je strop 6.
 7. **Jeden hlavní cíl, nebo dva?** Doporučuji jeden + slabší noha jako doplněk.
-8. **Tělo jako cíl:** jen se sledováním těla, strop 0,7 % týdně, bez rad k jídlu. Souhlas?
+8. **Tělo jako cíl:** zrušeno rozhodnutím C17 (19. 12. 2026).
 9. **Testy během pauzy:** nabízet, ne vyžadovat? Doporučuji nabízet.
 10. **Halový fotbal a futsal v zimě:** počítat jako zápas (těžký den)? Doporučuji ano.
 11. **Sdílení úrovně a tréninků týdně do komunity:** zatím ne (nic nového nemá odcházet bez rozhodnutí).
@@ -523,7 +523,7 @@ doporučené výchozí hodnoty, každé jedna konstanta nebo přepínač:
 | 5 | pauza „udržet“ = 2 H + 1 S; dnešní šablona přestávky změněna na totéž (S 1, K 2, H 0, M 1); „víc“ = 4–5 dní nebo „zapracovat na sobě“ | `TrainingPlan.swift`, `BreakPlan.swift` |
 | 6 | příprava po pauze až 10 týdnů, když hráč zadal první týmový trénink (`preseasonWeeksAfterBreak = 3...10`) | `TrainingPlan.swift` |
 | 7 | jeden hlavní cíl + slabší noha jako doplněk | `BreakPlan.swift` |
-| 8 | tělo jen se zapnutým měřením těla (dotazník ho jinak nenabídne), text 0,7 % týdně, žádné rady k jídlu | `BreakQuestionnaireView` |
+| 8 | zrušeno (C17): cíl „tělo“ a text 0,7 % týdně z dotazníku zmizely; starý uložený cíl se načte jako síla | `BreakFocus`, `BreakPlanSetup.init(from:)` |
 | 9 | testy se nabízejí („Bez testu“ jde vybrat), nejvýš jednou za 2 týdny | `BreakPlanner.tests` |
 | 10 | futsal, hokej, squash = těžký den, uberou H; lyže, běžky, jiné uberou E (odvozeno) | `BreakSport.isHard` |
 | 11 | úroveň, T ani ambice se nesdílí (`PlayerShareProfile` beze změny, test `theLevelIsNeverShared`) | `Community.swift` |

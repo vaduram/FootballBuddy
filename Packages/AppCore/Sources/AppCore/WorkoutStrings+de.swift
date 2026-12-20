@@ -202,8 +202,6 @@ extension WorkoutStrings {
         timingAfterTeam: "Nach dem Mannschaftstraining.",
         timingAfterTeamOrApart: "Nach dem Mannschaftstraining oder mit mindestens 3 Stunden Abstand (besser 6 Stunden).",
         timingAfterTeamWithoutSprints: "Nach dem Mannschaftstraining, und nur wenn es keine Sprints hatte.",
-        noteBreaststroke: "Deine Leiste ist als schmerzend markiert: lass den Brustbeinschlag weg.",
-        noteShortLever: "Dein Knie ist als schmerzend markiert: bleib beim kurzen Hebel (Knie auf der Bank).",
         noteConsiderBike: "Beinkraft in den letzten 24 Stunden: die Radversion schont die Beine. Fürs Fußballfitness ist Laufen besser, das Rad ist der Ersatz.",
         noteFirstSessions: "Neue Übung: die ersten zwei Einheiten bleiben auf Stufe 1.",
         noteKeepUpWeek: "Dein Plan hat diese Woche keine Intervalle oder Sprints, weil du mit deiner Liga mithalten willst. Diese Einheit kannst du trotzdem machen.",
