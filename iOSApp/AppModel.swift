@@ -310,13 +310,13 @@ final class AppModel {
             }
             fixtures = DemoData.fixtures(now: now)
             if screen == "bedtime" || screen == "sleepsettings" || screen == "matchmorning" {
-                // An away match tomorrow at 15:00 with the player leaving at 9:00, and an answer to the need question.
+                // An away match tomorrow at 10:30 with the player leaving at 7:30, and an answer to the need question.
                 let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))!
-                if let kickoff = Calendar.current.date(bySettingHour: 15, minute: 0, second: 0, of: tomorrow) {
+                if let kickoff = Calendar.current.date(bySettingHour: 10, minute: 30, second: 0, of: tomorrow) {
                     let away = Fixture(id: "demo-fixture-away-tomorrow", kickoff: kickoff, opponent: "FK Horní Lhota", isHome: false,
                                        competition: DemoData.competition, source: .calendarLink)
                     fixtures = (fixtures + [away]).sorted { $0.kickoff < $1.kickoff }
-                    if screen == "bedtime" { settings.sleepProfile.setDeparture(minutes: 9 * 60, fixture: away.id) }
+                    if screen == "bedtime" { settings.sleepProfile.setDeparture(minutes: 7 * 60 + 30, fixture: away.id) }
                 }
                 settings.sleepProfile.needAnswerHours = 9.5
                 if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }

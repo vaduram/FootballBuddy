@@ -78,7 +78,7 @@ struct SleepSettingsView: View {
 }
 
 /// The last nights, each with a label the player can put on it (night shift, unusual night). A labelled night is left out of the
-/// usual range and the regularity; it is never a verdict.
+/// usual range and the regularity; it is never a verdict. Rows of a List: outside one a menu picker hides the night it belongs to.
 struct MarkNightsList: View {
     @Environment(AppModel.self) private var model
     private static let shown = 10
@@ -86,36 +86,49 @@ struct MarkNightsList: View {
     var body: some View {
         let t = L10n.sleepProfile
         let nights = Array(model.sleepNights.filter(\.countsAsNight).sorted { $0.day > $1.day }.prefix(Self.shown))
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(nights, id: \.day) { (night: SleepNight) in
-                Picker(selection: Binding(
-                    get: { model.settings.sleepProfile.label(ofNight: night.day, calendar: .current) },
-                    set: { label in model.updateSleepProfile { $0.setLabel(label, ofNight: night.day, calendar: .current) } }
-                )) {
-                    Text(verbatim: t.labelNone).tag(NightLabel?.none)
-                    Text(verbatim: t.labelNightShift).tag(NightLabel?.some(.nightShift))
-                    Text(verbatim: t.labelUnusual).tag(NightLabel?.some(.unusual))
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: ScheduleFormat.dayMonth(Calendar.current.storedDay(night.day), language: .current))
-                            .font(.subheadline.weight(.semibold))
-                        Text(verbatim: L10n.strings(.current).hours(Int((night.hours * 60).rounded())))
-                            .font(.caption)
-                            .foregroundStyle(Theme.secondary)
-                    }
-                }
-                .pickerStyle(.menu)
-                .padding(.vertical, 6)
-                if night.day != nights.last?.day {
-                    Divider().overlay(Theme.divider)
+        ForEach(nights, id: \.day) { (night: SleepNight) in
+            Picker(selection: Binding(
+                get: { model.settings.sleepProfile.label(ofNight: night.day, calendar: .current) },
+                set: { label in model.updateSleepProfile { $0.setLabel(label, ofNight: night.day, calendar: .current) } }
+            )) {
+                Text(verbatim: t.labelNone).tag(NightLabel?.none)
+                Text(verbatim: t.labelNightShift).tag(NightLabel?.some(.nightShift))
+                Text(verbatim: t.labelUnusual).tag(NightLabel?.some(.unusual))
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: ScheduleFormat.dayMonth(Calendar.current.storedDay(night.day), language: .current))
+                        .font(.subheadline.weight(.semibold))
+                    Text(verbatim: L10n.strings(.current).hours(Int((night.hours * 60).rounded())))
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
                 }
             }
+            .pickerStyle(.menu)
         }
     }
 }
 
+/// The labels for the last nights on their own screen, opened from the Sleep sheet so that the sheet stays short.
+struct MarkNightsView: View {
+    var body: some View {
+        let t = L10n.sleepProfile
+        List {
+            Section {
+                MarkNightsList()
+            } footer: {
+                Text(verbatim: t.markNightNote)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .readableWidth()
+        .background(Theme.background)
+        .navigationTitle(Text(verbatim: t.markNightTitle))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 /// On the Sleep sheet: average fall-asleep and wake-up time after a week, the variation after about six weeks, and the
-/// labels for the last nights. Information only.
+/// way to the labels for the last nights. Information only.
 struct SleepRegularitySection: View {
     @Environment(AppModel.self) private var model
 
@@ -137,17 +150,22 @@ struct SleepRegularitySection: View {
             }
         }
         Divider().overlay(Theme.divider)
-        VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: t.markNightTitle.uppercased())
-                .font(.caption.weight(.bold))
-                .kerning(0.8)
-                .foregroundStyle(Theme.secondary)
-            MarkNightsList()
-            Text(verbatim: t.markNightNote)
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        NavigationLink {
+            MarkNightsView()
+        } label: {
+            HStack(spacing: 10) {
+                Text(verbatim: t.markNightTitle)
+                    .font(.subheadline.weight(.semibold))
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 }
 
