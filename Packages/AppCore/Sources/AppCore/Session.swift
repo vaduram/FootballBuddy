@@ -168,14 +168,19 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     }
 
     /// What the "Full recording for analysis" file holds: the record without the receiver data, without the match format,
-    /// type and enjoyment answer, without the AED answer and note of a pitch outline and without the watch's own stretches
-    /// of an edited recording, which stay on the device and in the player's own backup (packages B7a, B9 and D1: nothing
+    /// type and enjoyment answer, without the three counters and the two reflection answers (package D7a), without the AED answer
+    /// and note of a pitch outline and without the watch's own stretches of an edited recording, which stay on the device and in the player's own backup (packages B7a, B9 and D1: nothing
     /// new leaves the device without a decision). The shared file carries the edited stretches, what the player sees.
     public var forSharing: SessionRecord {
         var copy = withoutReceiverData
         copy.details.diary?.format = nil
         copy.details.diary?.type = nil
         copy.details.diary?.enjoyment = nil
+        copy.details.diary?.shotsOnTarget = nil
+        copy.details.diary?.saves = nil
+        copy.details.diary?.goalsConceded = nil
+        copy.details.diary?.wentWell = nil
+        copy.details.diary?.nextTime = nil
         copy.details.pitchOverride?.setAED(answer: nil, note: nil)
         copy.watchIntervals = nil
         return copy

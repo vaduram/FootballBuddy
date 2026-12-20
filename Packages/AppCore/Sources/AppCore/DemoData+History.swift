@@ -32,7 +32,8 @@ extension DemoData {
     /// weeks that is five wins, five losses and two draws, so the rating by result shows the wins and the losses and hides the draws.
     static let olderDiaryPlan: [Int: (opponent: String, goalsFor: Int, goalsAgainst: Int, diary: MatchDiary)] = [
         31: ("TJ Start Lhota", 0, 1, MatchDiary(minutesPlayed: 90, position: .midfielder, goals: 0, assists: 0, rating: 5, isHome: false, enjoyment: 2)),
-        38: ("FK Meteor Vranov", 3, 0, MatchDiary(minutesPlayed: 90, position: .midfielder, goals: 1, assists: 1, rating: 8, isHome: true, enjoyment: 5)),
+        38: ("FK Meteor Vranov", 3, 0, MatchDiary(minutesPlayed: 90, position: .midfielder, goals: 1, assists: 1, rating: 8, isHome: true, enjoyment: 5,
+                                           shotsOnTarget: 4)),
         45: ("SK Javorník B", 0, 2, MatchDiary(minutesPlayed: 75, position: .midfielder, goals: 0, assists: 0, rating: 5, isHome: false, enjoyment: 2)),
         52: ("FK Spartak Doubrava", 2, 1, MatchDiary(minutesPlayed: 90, position: .midfielder, goals: 0, assists: 1, rating: 7, isHome: true, enjoyment: 4)),
         59: ("TJ Družstevník Podhradí", 1, 3, MatchDiary(minutesPlayed: 90, position: .midfielder, goals: 0, assists: 0, rating: 5, isHome: false, enjoyment: 3)),
