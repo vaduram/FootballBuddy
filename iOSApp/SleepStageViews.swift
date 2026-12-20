@@ -5,12 +5,40 @@ import SwiftUI
 /// usual range and patterns from their own data. A row opens what the stage does and what helps.
 struct SleepStagesSection: View {
     let report: SleepStageReport
+    /// Collapsed by default: the stages are the least accurate part of the night, so total sleep stays on top and one tap opens
+    /// them (decision C10).
+    @State private var expanded: Bool
+
+    init(report: SleepStageReport, startExpanded: Bool = false) {
+        self.report = report
+        _expanded = State(initialValue: startExpanded)
+    }
 
     var body: some View {
         let t = L10n.sleepStages
+        let p = L10n.sleepProfile
         VStack(alignment: .leading, spacing: 14) {
-            Text("SLEEP STAGES").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
-            if let stages = report.lastNight {
+            Button {
+                withAnimation { expanded.toggle() }
+            } label: {
+                HStack {
+                    Text("SLEEP STAGES").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+                    Spacer()
+                    Text(verbatim: expanded ? p.stagesHide : p.stagesShow)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(Text(verbatim: expanded ? p.stagesHide : p.stagesShow))
+            if expanded, let stages = report.lastNight {
                 Text(t.intro)
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
@@ -40,12 +68,19 @@ struct SleepStagesSection: View {
                     Image(systemName: report.lastNight == nil ? "moon.zzz" : "hourglass").foregroundStyle(Theme.secondary)
                 }
             }
-            if let context = report.context {
+            if expanded, let newSeries = report.newSeries {
+                Label {
+                    Text(verbatim: newSeries).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "applewatch").foregroundStyle(Theme.secondary)
+                }
+            }
+            if expanded, let context = report.context {
                 Text(context)
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if !report.patterns.isEmpty {
+            if expanded, !report.patterns.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Stage patterns").font(.headline)
                     ForEach(report.patterns, id: \.text) { pattern in

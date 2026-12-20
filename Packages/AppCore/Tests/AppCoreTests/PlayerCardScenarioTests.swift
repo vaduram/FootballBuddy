@@ -83,7 +83,7 @@ struct PlayerCardScenarioTests {
     @Test func shrinkagePullsTowardsTheReferenceAndFadesWithMatches() throws {
         var values = SeededValues(seed: 51)
         for attribute in [CardAttribute.speed, .stamina, .fastRunning, .sprints] {
-            for position in [PlayingPosition?.none, .defender, .midfielder, .forward, .goalkeeper] {
+            for position in [PlayingPosition?.none, .defender, .midfielder, .forward] {
                 let reference = try #require(CardReferences.reference(attribute, position: position))
                 for _ in 0..<60 {
                     let value = reference.mean + values.double(-3...3) * reference.sd
@@ -99,9 +99,13 @@ struct PlayerCardScenarioTests {
                         #expect(isClose(z, (1 - b) * raw, tolerance: 1e-9))
                         #expect(abs(z) <= abs(raw) + 1e-12)
                         #expect(z * raw >= 0)
-                        let t = try #require(score.tScore), card = try #require(score.card)
-                        #expect(isClose(t, 50 + 10 * z))
-                        #expect(card == PlayerRatingCalculator.cardNumber(z))
+                        if attribute == .fastRunning || attribute == .sprints {
+                            #expect(score.tScore == nil && score.card == nil && score.rangeBand != nil)
+                        } else {
+                            let t = try #require(score.tScore), card = try #require(score.card)
+                            #expect(isClose(t, 50 + 10 * z))
+                            #expect(card == PlayerRatingCalculator.cardNumber(z))
+                        }
                         let band = try #require(score.band)
                         #expect(isClose(band, 10 * CardReferences.withinShare(attribute) * reference.mean / Double(n).squareRoot() / reference.sd,
                                         tolerance: 1e-9))
@@ -153,7 +157,7 @@ struct PlayerCardScenarioTests {
 
     // MARK: Overall
 
-    @Test func overallIsTheMeanOfTheScoredRunningAttributesOnly() throws {
+    @Test func overallIsTheMeanOfThreeDimensionsOnly() throws {
         var values = SeededValues(seed: 53)
         for _ in 0..<300 {
             let count = values.int(0...10)
@@ -166,20 +170,19 @@ struct PlayerCardScenarioTests {
             // Summed in dictionary order, so equal up to rounding.
             #expect(abs((rating.overallT ?? 0) - (other.overallT ?? 0)) < 1e-9)
             #expect(rating.matches == qualifying.count)
-            let scored = rating.scores.filter { $0.key.isPhysical && $0.value.z != nil }
+            let speed = rating.scores[.speed]?.z, stamina = rating.scores[.stamina]?.z
+            let fast = rating.scores[.fastRunning]?.rangeBand, sprint = rating.scores[.sprints]?.rangeBand
             guard let overall = rating.overall else {
-                #expect(position == .goalkeeper || scored.count < 3 || scored[.speed] == nil)
+                #expect(position == .goalkeeper || speed == nil || stamina == nil || fast == nil || sprint == nil)
                 continue
             }
             #expect(position != .goalkeeper)
-            #expect(scored[.speed] != nil)
-            let zs = scored.values.compactMap(\.z)
-            let meanZ = zs.reduce(0, +) / Double(zs.count)
+            let fastBand = try #require(fast), sprintBand = try #require(sprint)
+            let staminaZ = try #require(stamina), speedZ = try #require(speed)
+            let meanZ = (staminaZ + speedZ + (fastBand.standardScore + sprintBand.standardScore) / 2) / 3
             #expect(overall == PlayerRatingCalculator.cardNumber(meanZ))
             let overallT = try #require(rating.overallT)
             #expect(isClose(overallT, 50 + 10 * meanZ, tolerance: 1e-9))
-            let cards = scored.values.compactMap(\.card)
-            #expect(overall >= cards.min()! && overall <= cards.max()!)
             #expect(rating.scores[.bursts]?.z == nil)
         }
     }

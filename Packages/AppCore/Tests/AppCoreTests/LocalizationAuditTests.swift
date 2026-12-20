@@ -41,10 +41,13 @@ struct LocalizationAuditTests {
         Table(name: "BreakStrings", fields: { fields(of: BreakStrings.strings($0)) }, instance: { BreakStrings.strings($0) }),
         Table(name: "PlayerCardStrings", fields: { fields(of: PlayerCardStrings.strings($0)) },
               instance: { PlayerCardStrings.strings($0) }),
+        Table(name: "CardHonestStrings", fields: { fields(of: CardHonestStrings.strings($0)) },
+              instance: { CardHonestStrings.strings($0) }),
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
         Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
+        Table(name: "SleepProfileStrings", fields: { fields(of: L10n.sleepProfile($0)) }, instance: { L10n.sleepProfile($0) }),
         Table(name: "BodyStrings", fields: { fields(of: L10n.body($0)) }, instance: { L10n.body($0) }),
         Table(name: "NutritionStrings", fields: { fields(of: L10n.nutrition($0)) }, instance: { L10n.nutrition($0) }),
         Table(name: "WorkoutStrings", fields: { fields(of: L10n.workouts($0)) }, instance: { L10n.workouts($0) }),
@@ -195,6 +198,8 @@ extension LocalizationAuditTests {
         "GuidedStrings.effortValue", "InsightStrings.ciOK", "PainStrings.level", "ReadinessStrings.checkInLowestItem",
         "ScoreStrings.outOf100", "LevelStrings.demandIndex", "PlanningStrings.postTrainingThisWeek",
         "TechniqueStrings.lowFrameRate", "VideoTestStrings.lowFrameRate", "WorkoutStrings.maxHREstimated",
+        // The text names "11 a side", which the sweep reads as the count 1; the count itself is 3 to 6 matches.
+        "PlayerCardStrings.provisional",
     ]
 
     /// Plural-sensitive fields still not decided. Each one carries figures that are configuration constants or ranges; the
@@ -1351,6 +1356,22 @@ extension LocalizationAuditTests {
         ]
     }
 
+    static func fields(of s: CardHonestStrings) -> [String: [String]] {
+        [
+            "bandBelowShort": probe(s.bandBelowShort), "bandWithinShort": probe(s.bandWithinShort),
+            "bandAboveShort": probe(s.bandAboveShort),
+            "bandBelow": probe(s.bandBelow), "bandWithin": probe(s.bandWithin), "bandAbove": probe(s.bandAbove),
+            "rangeMetres": probe(s.rangeMetres),
+            "rangeKilometres": probe(s.rangeKilometres),
+            "spokenBanded": probe(s.spokenBanded),
+            "whyBands": probe(s.whyBands),
+            "funNote": probe(s.funNote),
+            "noComparableNote": probe(s.noComparableNote),
+            "developmentTitle": probe(s.developmentTitle),
+            "comparisonTitle": probe(s.comparisonTitle),
+        ]
+    }
+
     static func fields(of s: MetricStrings) -> [String: [String]] {
         [
             "modeStandard": probe(s.modeStandard),
@@ -1685,6 +1706,43 @@ extension LocalizationAuditTests {
             "targetEffort": probe(s.targetEffort),
             "save": probe(s.save),
             "logged": probe(s.logged),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: SleepProfileStrings) -> [String: [String]] {
+        [
+            "sleepSettingsTitle": probe(s.sleepSettingsTitle),
+            "needQuestion": probe(s.needQuestion),
+            "needQuestionNote": probe(s.needQuestionNote),
+            "needNotSure": probe(s.needNotSure),
+            "needAnswered": probe(s.needAnswered),
+            "needCheck": probe(s.needCheck),
+            "worksShifts": probe(s.worksShifts),
+            "worksShiftsNote": probe(s.worksShiftsNote),
+            "markNightTitle": probe(s.markNightTitle),
+            "markNightNote": probe(s.markNightNote),
+            "labelNightShift": probe(s.labelNightShift),
+            "labelUnusual": probe(s.labelUnusual),
+            "labelNone": probe(s.labelNone),
+            "markedNight": probe(s.markedNight),
+            "regularityTitle": probe(s.regularityTitle),
+            "regularityLearning": probe(s.regularityLearning),
+            "regularityAverages": probe(s.regularityAverages),
+            "regularityVariation": probe(s.regularityVariation),
+            "regularityVariationLater": probe(s.regularityVariationLater),
+            "regularityLeftOut": probe(s.regularityLeftOut),
+            "regularityNote": probe(s.regularityNote),
+            "regularityShiftNote": probe(s.regularityShiftNote),
+            "departureLabel": probe(s.departureLabel),
+            "departureNone": probe(s.departureNone),
+            "departureNote": probe(s.departureNote),
+            "planDeparture": probe(s.planDeparture),
+            "stagesNewAlgorithm": probe(s.stagesNewAlgorithm),
+            "stagesShow": probe(s.stagesShow),
+            "stagesHide": probe(s.stagesHide),
+            "matchDayOff": probe(s.matchDayOff),
         ]
     }
 }

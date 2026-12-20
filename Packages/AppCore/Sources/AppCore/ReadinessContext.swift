@@ -37,6 +37,14 @@ public struct ReadinessContext: Sendable {
     public let eveningMatchDays: Set<Date>
     /// Days whose check-in says "I feel ill".
     public let illDays: Set<Date>
+    /// Nights the player marked as night shift or unusual, as `calendar.storedDay` reads their day (SleepProfile.swift).
+    public internal(set) var unusualNights: Set<Date> = []
+    /// The player's answer to "how many hours of sleep do you need to feel rested?".
+    public internal(set) var sleepNeedAnswer: Double?
+    /// Departure of away matches, by fixture id, in minutes after midnight (decision P23).
+    public internal(set) var departureMinutes: [String: Int] = [:]
+    /// A match is today, played or not yet: the morning texts then never open with a verdict on the night (decision C10).
+    public internal(set) var matchToday = false
 
     public static let none = ReadinessContext(matchDays: [], eveningMatchDays: [], illDays: [])
 
@@ -46,12 +54,22 @@ public struct ReadinessContext: Sendable {
         self.illDays = illDays
     }
 
-    public init(matches: [PlayedMatch] = [], wellness: [WellnessEntry] = [], calendar: Calendar) {
+    public init(matches: [PlayedMatch] = [], wellness: [WellnessEntry] = [], calendar: Calendar,
+                sleepProfile: SleepProfile = SleepProfile(), matchToday: Bool = false) {
+        unusualNights = Set(sleepProfile.nights.map { calendar.storedDay($0.day) })
+        sleepNeedAnswer = sleepProfile.needAnswerHours
+        departureMinutes = sleepProfile.departureMinutes
+        self.matchToday = matchToday
         matchDays = Set(matches.map { calendar.startOfDay(for: $0.kickoff) })
         eveningMatchDays = Set(matches.filter {
             $0.hasKickoffTime && calendar.component(.hour, from: $0.kickoff) >= Self.eveningKickoffHour
         }.map { calendar.startOfDay(for: $0.kickoff) })
         illDays = Set(wellness.filter { $0.ill == true }.map { calendar.storedDay($0.day) })
+    }
+
+    /// The night that ended on `day` carries a label of the player's (night shift or unusual).
+    func isUnusualNight(_ day: Date, calendar: Calendar) -> Bool {
+        unusualNights.contains(calendar.storedDay(day))
     }
 
     func isIll(_ day: Date, calendar: Calendar) -> Bool {

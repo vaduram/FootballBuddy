@@ -11,9 +11,14 @@ public struct ReadinessInput: Sendable {
     public var morningHeartRate: [DailyValue]
     public var morningHRV: [DailyValue]
     public var matches: [PlayedMatch]
+    /// The player's own words about their sleep (SleepProfile.swift): the sleep need answer, the shift switch and the labelled nights.
+    public var sleepProfile: SleepProfile
+    /// A match is today, played or not (`ReadinessContext.matchToday`).
+    public var matchToday: Bool
 
     public init(now: Date, wellness: [WellnessEntry] = [], sleep: [SleepNight] = [], restingHeartRate: [DailyValue] = [],
-                morningHeartRate: [DailyValue] = [], morningHRV: [DailyValue] = [], matches: [PlayedMatch] = []) {
+                morningHeartRate: [DailyValue] = [], morningHRV: [DailyValue] = [], matches: [PlayedMatch] = [],
+                sleepProfile: SleepProfile = SleepProfile(), matchToday: Bool = false) {
         self.now = now
         self.wellness = wellness
         self.sleep = sleep.filter(\.isUsable)
@@ -21,10 +26,12 @@ public struct ReadinessInput: Sendable {
         self.morningHeartRate = morningHeartRate.filter(\.isUsable)
         self.morningHRV = morningHRV.filter(\.isUsable)
         self.matches = matches
+        self.sleepProfile = sleepProfile
+        self.matchToday = matchToday
     }
 
     public func context(calendar: Calendar) -> ReadinessContext {
-        ReadinessContext(matches: matches, wellness: wellness, calendar: calendar)
+        ReadinessContext(matches: matches, wellness: wellness, calendar: calendar, sleepProfile: sleepProfile, matchToday: matchToday)
     }
 
     /// Everything `ReadinessCalculator.evaluate`, `RecoveryTrends.all` and `ReadinessCalculator.levels` (from a given
@@ -38,6 +45,8 @@ public struct ReadinessInput: Sendable {
         var morningHeartRate: [DailyValue]
         var morningHRV: [DailyValue]
         var matches: [PlayedMatch]
+        var sleepProfile: SleepProfile
+        var matchToday: Bool
         var day: Date
         var hour: Int
         var calendar: Calendar
@@ -46,7 +55,8 @@ public struct ReadinessInput: Sendable {
 
     public func key(calendar: Calendar, language: AppLanguage = .current) -> Key {
         Key(wellness: wellness, sleep: sleep, restingHeartRate: restingHeartRate, morningHeartRate: morningHeartRate,
-            morningHRV: morningHRV, matches: matches, day: calendar.startOfDay(for: now),
+            morningHRV: morningHRV, matches: matches, sleepProfile: sleepProfile, matchToday: matchToday,
+            day: calendar.startOfDay(for: now),
             hour: calendar.component(.hour, from: now), calendar: calendar, language: language)
     }
 
@@ -55,6 +65,7 @@ public struct ReadinessInput: Sendable {
         var key = key(calendar: calendar, language: language)
         key.day = .distantPast
         key.hour = 0
+        key.matchToday = false
         return key
     }
 }
@@ -110,24 +121,30 @@ extension ReadinessCalculator {
         result.ill = entry?.ill == true
 
         var notes: [String] = []
+        // The notes that name the night, kept for the end: on a match day they come after the others (decision C10).
+        var sleepNotes: [String] = []
         if result.ill {
             result.level = .red
             notes.append(r.illRest)
         }
         let off = result.components.filter { $0.status == .deviation }
         if off.count >= 2, let cause = sharedCause(off, entry: entry, day: day, context: context, calendar: calendar) {
-            notes.append(r.sharedCause(r.joinAnd(off.map { r.signName($0.id) ?? $0.title }), r.causes[cause.rawValue] ?? ""))
+            let note = r.sharedCause(r.joinAnd(off.map { r.signName($0.id) ?? $0.title }), r.causes[cause.rawValue] ?? "")
+            if context.matchToday && off.contains(where: { $0.id == "sleep" }) { sleepNotes.append(note) } else { notes.append(note) }
         }
         for component in off {
             let days = deviationStreak(component.id, input: input, context: context, calendar: calendar)
-            if days >= persistentDays { notes.append(r.offForDays(r.signName(component.id) ?? component.title, days)) }
+            if days >= persistentDays {
+                let note = r.offForDays(r.signName(component.id) ?? component.title, days)
+                if context.matchToday && component.id == "sleep" { sleepNotes.append(note) } else { notes.append(note) }
+            }
         }
         if context.followsEveningMatch(day, calendar: calendar) {
             notes.append(drankLastEvening(input, on: day, calendar: calendar) ? r.eveningMatchWithAlcohol : r.eveningMatchExpected)
         }
         if result.provisional, result.level != .unknown { notes.append(r.provisional) }
         if result.level != .unknown { notes.append(r.basedOn(result.judged, result.components.count)) }
-        result.notes = notes
+        result.notes = notes + sleepNotes
         return result
     }
 

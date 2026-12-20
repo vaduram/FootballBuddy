@@ -79,12 +79,16 @@ public struct PersonalInsightInput: Sendable {
     /// The load card's trend (`ReadinessCalculator.loadTrend(loads:…)`), so the insight quotes the card's numbers; built from
     /// the sessions with the typical calibration when `nil`.
     public var load: LoadTrend?
+    /// The player's own words about their sleep and whether a match is today (`ReadinessInput`).
+    public var sleepProfile: SleepProfile
+    public var matchToday: Bool
 
     public init(today: Date, wellness: [WellnessEntry] = [], sleep: [SleepNight] = [], restingHeartRate: [DailyValue] = [],
                 morningHRV: [DailyValue] = [], sessions: [SessionSummary] = [], fixtures: [Fixture] = [],
                 warmUps: [Date] = [], warmUpReminder: Bool = false, advice: TrainingAdvice? = nil,
                 morningHeartRate: [DailyValue] = [],
-                memory: TrainingMemory? = nil, load: LoadTrend? = nil) {
+                memory: TrainingMemory? = nil, load: LoadTrend? = nil, sleepProfile: SleepProfile = SleepProfile(),
+                matchToday: Bool = false) {
         self.today = today
         self.wellness = wellness
         self.sleep = sleep.filter(\.isUsable)
@@ -98,6 +102,8 @@ public struct PersonalInsightInput: Sendable {
         self.advice = advice
         self.memory = memory
         self.load = load
+        self.sleepProfile = sleepProfile
+        self.matchToday = matchToday
     }
 }
 
@@ -153,7 +159,8 @@ struct Engine {
         readinessInput = ReadinessInput(
             now: input.today, wellness: input.wellness, sleep: input.sleep, restingHeartRate: input.restingHeartRate,
             morningHeartRate: input.morningHeartRate, morningHRV: input.morningHRV,
-            matches: PlayedMatch.from(sessions: input.sessions, fixtures: input.fixtures, now: input.today, calendar: calendar)
+            matches: PlayedMatch.from(sessions: input.sessions, fixtures: input.fixtures, now: input.today, calendar: calendar),
+            sleepProfile: input.sleepProfile, matchToday: input.matchToday
         )
         context = readinessInput.context(calendar: calendar)
     }
@@ -568,7 +575,10 @@ struct Engine {
 
     private func lastNights(_ count: Int) -> [SleepNight] {
         let start = dayOffset(-(count - 1), from: day)
-        return input.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= start && calendar.storedDay($0.day) <= input.today }
+        return input.sleep.filter {
+            $0.countsAsNight && Days.noon($0.day) >= start && calendar.storedDay($0.day) <= input.today
+                && !context.isUnusualNight($0.day, calendar: calendar)
+        }
     }
 
     /// The trend message that replaced the daily flag for habitual sleep under 7 hours.
@@ -634,7 +644,8 @@ struct Engine {
         var patterns: [InsightPattern] = []
         let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
         let matchSet = context.matchDays
-        let recent = input.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= lookback && calendar.storedDay($0.day) <= input.today && !context.isIll(Days.noon($0.day), calendar: calendar) }
+        let recent = input.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= lookback && calendar.storedDay($0.day) <= input.today
+            && !context.isIll(Days.noon($0.day), calendar: calendar) && !context.isUnusualNight($0.day, calendar: calendar) }
             .sorted { calendar.storedDay($0.day) < calendar.storedDay($1.day) }
         let before = recent.filter { matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
         let others = recent.filter { !matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
