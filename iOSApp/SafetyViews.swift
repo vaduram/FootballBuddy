@@ -172,14 +172,14 @@ struct IllnessReturnCard: View {
                 case .shortCheckDue:
                     heading(t.shortCheckTitle)
                     Text(verbatim: t.shortCheckBody).font(.subheadline)
-                    checks(t) { model.answerIllness { $0.answeringShortCheck($1, now: Date()) } }
+                    checks(t) { $0.answeringShortCheck($1, now: Date()) }
                 case .waitingForDayCheck:
                     heading(t.dayCheckTitle)
                     Text(verbatim: t.dayWaiting).font(.subheadline)
                 case .dayCheckDue:
                     heading(t.dayCheckTitle)
                     Text(verbatim: t.dayCheckBody).font(.subheadline)
-                    checks(t) { model.answerIllness { $0.answeringDayCheck($1, now: Date()) } }
+                    checks(t) { $0.answeringDayCheck($1, now: Date()) }
                 default:
                     EmptyView()
                 }
