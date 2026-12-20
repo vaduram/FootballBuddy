@@ -9,6 +9,11 @@ struct SettingsView: View {
     @State private var consentFiles: [URL] = []
     @State private var showsHalfByFormat = false
 
+    private var sleepNeedSummary: String {
+        guard let hours = model.settings.sleepProfile.needAnswerHours else { return L10n.sleepProfile.needNotSure }
+        return L10n.strings(.current).hours(Int(hours * 60))
+    }
+
     var body: some View {
         @Bindable var model = model
         NavigationStack(path: $model.settingsPath) {
@@ -146,8 +151,7 @@ struct SettingsView: View {
                             }
                         }
                         NavigationLink(value: Route.sleepSettings) {
-                            LabeledContent(L10n.sleepProfile.sleepSettingsTitle, value: model.settings.sleepProfile.needAnswerHours
-                                .map { L10n.strings.hours(Int($0 * 60)) } ?? L10n.sleepProfile.needNotSure)
+                            LabeledContent(L10n.sleepProfile.sleepSettingsTitle, value: sleepNeedSummary)
                         }
                         NavigationLink {
                             HealthSourcesView()

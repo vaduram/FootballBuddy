@@ -26,7 +26,7 @@ struct SleepNeedRow: View {
             )) {
                 Text(verbatim: t.needNotSure).tag(Double?.none)
                 ForEach(SleepProfile.answerChoices, id: \.self) { hours in
-                    Text(verbatim: L10n.strings.hours(Int(hours * 60))).tag(Double?.some(hours))
+                    Text(verbatim: L10n.strings(.current).hours(Int(hours * 60))).tag(Double?.some(hours))
                 }
             } label: {
                 Text(verbatim: t.needQuestion)
@@ -87,7 +87,7 @@ struct MarkNightsList: View {
         let t = L10n.sleepProfile
         let nights = Array(model.sleepNights.filter(\.countsAsNight).sorted { $0.day > $1.day }.prefix(Self.shown))
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(nights, id: \.day) { night in
+            ForEach(nights, id: \.day) { (night: SleepNight) in
                 Picker(selection: Binding(
                     get: { model.settings.sleepProfile.label(ofNight: night.day, calendar: .current) },
                     set: { label in model.updateSleepProfile { $0.setLabel(label, ofNight: night.day, calendar: .current) } }
@@ -99,7 +99,7 @@ struct MarkNightsList: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: ScheduleFormat.dayMonth(Calendar.current.storedDay(night.day), language: .current))
                             .font(.subheadline.weight(.semibold))
-                        Text(verbatim: L10n.strings.hours(Int((night.hours * 60).rounded())))
+                        Text(verbatim: L10n.strings(.current).hours(Int((night.hours * 60).rounded())))
                             .font(.caption)
                             .foregroundStyle(Theme.secondary)
                     }
