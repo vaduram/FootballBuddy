@@ -432,6 +432,19 @@ struct EveningPrivacyTests {
         #expect(snapshot.signs.first { $0.id == "restingHR" }?.status == .insufficientData)
     }
 
+    @Test func theWatchSettingsCarryNoSwitchAndNoMark() throws {
+        var settings = AppSettings()
+        settings.eveningMarks = true
+        settings.cycleMark = true
+        let watch = WatchSettings(settings: settings, maxHeartRate: 190, now: now, calendar: calendar)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+
+        let sent = text(try encoder.encode(watch))
+
+        for key in keys { #expect(!sent.contains(key), "\(key)") }
+    }
+
     @Test func thePatternListKeepsItsSize() {
         #expect(PatternTest.Pattern.allCases.count == 13)
     }
