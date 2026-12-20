@@ -554,7 +554,7 @@ A full Banister fit (k1, k2, τ1, τ2) is **not recommended**. It needs frequent
 | Available data | Session load | Intensity class | Mechanical | Notes shown |
 |---|---|---|---|---|
 | RPE + strap HR + GPS | sRPE | RPE, checked against HR | ME | full |
-| RPE + optical HR + GPS | sRPE | RPE (HR only if it passes the gate) | ME | "wrist heart rate, less exact at high intensity" |
+| RPE + optical HR + GPS | sRPE | RPE (HR only if it passes the gate) | ME | "wrist heart rate, less exact at high intensity"; since December 2026 the heart-rate load of a wrist recording is called "approximate" with a "Why?" (IMPLEMENTED_LOAD.md) |
 | HR + GPS, no RPE | k_p × TRIMP (estimated) | HR | ME | "estimated, rate for accuracy" |
 | GPS only | duration estimate | moderate | ME | "estimated from duration" |
 | RPE only (gym, indoor, no watch) | sRPE | RPE | dRPE legs or none | — |
