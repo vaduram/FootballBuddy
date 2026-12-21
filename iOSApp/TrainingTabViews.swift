@@ -132,8 +132,10 @@ private struct StartTrainingButton: View {
     }
 }
 
-enum StartChoice: Hashable {
+enum StartChoice: Hashable, Identifiable {
     case warmUp, running, gym, mobility, all
+
+    var id: Self { self }
 
     /// The four the sheet shows as tiles; "all" is the row under them.
     static let offered: [StartChoice] = [.warmUp, .running, .gym, .mobility]
@@ -174,15 +176,12 @@ struct StartTrainingSheet: View {
     let pick: (StartChoice) -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(shown, id: \.self) { tile($0) }
-                    }
+                    TileGrid(items: shown) { tile($0) }
                     Button {
                         choose(.all)
                     } label: {
@@ -209,10 +208,6 @@ struct StartTrainingSheet: View {
         StartChoice.offered.filter { $0 != .warmUp || (!model.painBlocksSuggestions && !model.readiness.ill) }
     }
 
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 1 : 2)
-    }
-
     private func choose(_ choice: StartChoice) {
         pick(choice)
         dismiss()
@@ -235,7 +230,7 @@ struct StartTrainingSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(choice.tint.opacity(0.4))

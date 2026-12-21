@@ -2541,7 +2541,7 @@ final class AppModel {
         case "celebration":
             celebration = achievementReport?.ladders.first { $0.kind == .checkIns && $0.isEarned }
                 .map { Celebration.level(LevelUnlock(kind: $0.kind, level: $0.level, date: Date())) }
-        case "settings": tab = .me
+        case "settings": tab = .me; settingsScrollTarget = "settingsTiles"
         case "speedzones": tab = .me; mePath = [.settings(.profile), .speedZones]
         case "heartrate": tab = .me; mePath = [.settings(.profile), .heartRate]
         case "pitches": tab = .me; mePath = [.settings(.club), .pitches]
