@@ -177,6 +177,7 @@ struct RouteView: View {
         case .about: AboutAppView()
         case .aboutReferee: RefereeNoticeScreen()
         case .settings(let group): SettingsGroupView(group: group)
+        case .readiness: ReadinessDetailView()
         case .addTraining: AddTrainingView()
         case .trainingGoals(let activity): TrainingGoalsView(activity: activity)
         case .trainingOptions(let goal): TrainingOptionsView(goal: goal)
