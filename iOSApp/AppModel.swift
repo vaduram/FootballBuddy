@@ -143,6 +143,8 @@ final class AppModel {
     var scrollToReadiness = false
     /// Demo screens fix the part of the day, so a screenshot does not depend on the runner's clock.
     var demoDayPart: DayPart?
+    /// Set by the `todayload` and `todaymatch` demo screens: Today scrolls to that card once.
+    var todayScrollTarget: String?
     /// U3: a widget tap scrolls Today back to its top; each tap counts one up (`TodayView` watches it).
     var todayTopRequests = 0
     /// Set by the `healthsave` and `notificationsoff` demo screens: Settings scrolls to that row once.
@@ -2468,7 +2470,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2577,6 +2579,10 @@ final class AppModel {
             mePath = [.settings(.reminders)]
             notificationsDenied = true
             settingsScrollTarget = "reminders"
+        case "todayload":
+            todayScrollTarget = "loadCard"
+        case "todaymatch":
+            todayScrollTarget = "nextMatchCard"
         case "widgettap", "widgettapgym":
             // U3: a page open on Today (a running gym session for the second), then a widget tap.
             if screen == "widgettapgym" {
