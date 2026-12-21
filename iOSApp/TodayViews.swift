@@ -71,6 +71,12 @@ struct TodayView: View {
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("readinessCard", anchor: .top)
                 }
+                .task {
+                    guard let target = model.todayScrollTarget else { return }
+                    model.todayScrollTarget = nil
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo(target, anchor: .top)
+                }
                 // U3: a widget tap shows Today from its top.
                 .onChange(of: model.todayTopRequests) {
                     withAnimation { proxy.scrollTo("todayTop", anchor: .top) }
@@ -137,8 +143,8 @@ struct TodayView: View {
         case .addTraining: AddTrainingCard()
         case .afterTraining: TodayAfterTrainingCard()
         case .weekReview: WeekReviewCard()
-        case .nextMatch: nextMatchCard
-        case .load: loadCard
+        case .nextMatch: nextMatchCard.id("nextMatchCard")
+        case .load: loadCard.id("loadCard")
         case .body: TodayBodyNote()
         case .bedtime:
             if let plan = model.bedtimePlan {
@@ -232,6 +238,7 @@ struct TodayView: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            LoadDayBars(days: ReadinessCalculator.dailyLoads(model.trainingMemory.loads, now: Date()))
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
             if trend.includesEstimate {
                 Text(verbatim: L10n.insights.ldIncludesEstimate).font(.footnote).foregroundStyle(Theme.secondary)
@@ -266,20 +273,23 @@ struct TodayView: View {
         Card {
             NavigationLink(value: Route.fixtures) {
                 VStack(alignment: .leading, spacing: 12) {
-                    TrailingRow {
-                        Text("Next match").font(.headline)
-                    } trailing: {
-                        Text(fixture.kickoff(in: .current).formatted(.relative(presentation: .named)))
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
-                            .accessibilityHidden(true)
+                    AdaptiveStack(verticalAlignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Next match").font(.headline)
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                                    .accessibilityHidden(true)
+                            }
+                            HStack(spacing: 8) {
+                                Text(fixture.opponent).font(.title3.bold()).lineLimit(2)
+                                SideBadge(isHome: fixture.isHome)
+                            }
+                            Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        MatchCountdownPitch(kickoff: fixture.kickoff(in: .current))
                     }
-                    HStack(spacing: 8) {
-                        Text(fixture.opponent).font(.title3.bold()).lineLimit(2)
-                        SideBadge(isHome: fixture.isHome)
-                    }
-                    Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
                     Text("The suggestion plans your week around your fixtures.").font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }

@@ -105,8 +105,14 @@ struct TargetLoadRow: View {
 
 struct BedtimeCard: View {
     let plan: BedtimePlan
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        let usual = SleepRegularityCalculator.report(nights: model.sleepNights, profile: model.settings.sleepProfile,
+                                                     today: Date(), calendar: .current).averageFallAsleep
+        let lastNight = model.sleepNights.last { night in
+            night.countsAsNight && night.endedAt.map { Calendar.current.isDateInToday($0) } == true
+        }?.startedAt
         NavigationLink(value: Route.bedtime) {
             Card {
                 HStack {
@@ -115,6 +121,9 @@ struct BedtimeCard: View {
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                 }
                 Text(plan.headline(calendar: .current)).font(.title2.bold()).monospacedDigit()
+                if usual != nil || lastNight != nil {
+                    NightTrack(bedtime: plan.bedtime, usualFallAsleep: usual, lastNight: lastNight)
+                }
                 ForEach(plan.lines(calendar: .current), id: \.self) { line in
                     Text(line).font(.footnote).foregroundStyle(Theme.secondary)
                 }
