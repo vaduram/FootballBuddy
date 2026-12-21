@@ -549,7 +549,7 @@ struct PlanLinkRow: View {
                 }
             } else {
                 LabeledContent {
-                    Text("Off")
+                    Text("Not set")
                 } label: {
                     Label("Training plan", systemImage: "chart.line.uptrend.xyaxis")
                 }
