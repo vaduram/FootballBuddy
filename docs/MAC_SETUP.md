@@ -95,3 +95,14 @@ Příkazy se spouštějí v Terminálu na Macu, pokud není napsáno jinak. Test
 - **Claude na Macu nemá paměť z Windows.** Pravidla spolupráce, která zatím zná jen Claude na Windows, je
   potřeba před přechodem přenést do `CLAUDE.md`.
 - Dál podle `docs/TESTFLIGHT.md`.
+
+## 6. Nová verze z GitHubu
+
+```sh
+bash ~/FootballBuddy/scripts/mac-update.sh
+```
+
+Skript stáhne novou verzi (`git pull`) a znovu vygeneruje `FootballBuddy.xcodeproj`. Bez toho Xcode nevidí
+nové soubory. Tým a přejmenované bundle id komplikace nastavené v Xcode si přečte ze starého projektu
+a uloží do `~/.footballbuddy-signing` (mimo repo), takže po generování zůstanou.
+Když XcodeGen na Macu chybí, stáhne verzi z CI do `~/xcodegen-dist`. Pak v Xcode jen Run.
