@@ -41,10 +41,23 @@ struct TodayLayoutTests {
 
     @Test func everyCardIsInEveryOrderOnce() {
         for part in DayPart.allCases {
-            let order = TodayLayout.order(part)
-            #expect(order.count == TodayCardID.allCases.count, "\(part)")
-            #expect(Set(order) == Set(TodayCardID.allCases), "\(part)")
+            for painLogged in [true, false] {
+                let order = TodayLayout.order(part, painLogged: painLogged)
+                #expect(order.count == TodayCardID.allCases.count, "\(part)")
+                #expect(Set(order) == Set(TodayCardID.allCases), "\(part)")
+            }
         }
+    }
+
+    @Test func anEmptyPainLogWaitsNextToTheBodyNote() {
+        for part in DayPart.allCases {
+            let order = TodayLayout.order(part, painLogged: false)
+            let pain = order.firstIndex(of: .pain) ?? 0
+            #expect(order[pain + 1] == .body, "\(part)")
+            #expect(Array(order.prefix(3)) == [.welcomeBack, .illnessStopped, .illnessReturn], "\(part)")
+        }
+        #expect(TodayLayout.order(.morning, painLogged: false)[3] == .checkIn)
+        #expect(TodayLayout.order(.evening, painLogged: false)[3] == .bedtime)
     }
 
     @Test func safetyFirstThenWhatTheHourIsAbout() {
