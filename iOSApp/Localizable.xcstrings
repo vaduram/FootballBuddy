@@ -9247,7 +9247,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tréninky"
+            "value": "Záznamy"
           }
         },
         "de": {
@@ -10814,40 +10814,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jutro rano trening? Zacznij od 20-minutowej rozgrzewki FIFA 11+."
-          }
-        }
-      }
-    },
-    "Trends": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trendy"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trends"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tendances"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tendencias"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trendy"
           }
         }
       }
@@ -20417,36 +20383,36 @@
         }
       }
     },
-    "You can change this or delete everything you shared at any time in the Community tab.": {
+    "You can change this or delete everything you shared at any time under Me, Community.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kdykoli to změníš nebo všechno sdílené smažeš v záložce Komunita."
+            "value": "Kdykoli to změníš nebo všechno sdílené smažeš v sekci Já, Komunita."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst das jederzeit im Tab Community ändern oder alles Geteilte löschen."
+            "value": "Du kannst das jederzeit unter Ich, Community ändern oder alles Geteilte löschen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu peux le modifier ou tout supprimer à tout moment dans l’onglet Communauté."
+            "value": "Tu peux le modifier ou tout supprimer à tout moment dans Moi, Communauté."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puedes cambiarlo o borrar todo lo compartido cuando quieras en la pestaña Comunidad."
+            "value": "Puedes cambiarlo o borrar todo lo compartido cuando quieras en Yo, Comunidad."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "W każdej chwili możesz to zmienić lub usunąć wszystko w karcie Społeczność."
+            "value": "W każdej chwili możesz to zmienić lub usunąć wszystko w sekcji Ja, Społeczność."
           }
         }
       }
@@ -24227,36 +24193,36 @@
         }
       }
     },
-    "Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Trends then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.": {
+    "Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Form then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tři nepovinné otázky: alkohol, kofein po 14:00 a stres mimo fotbal. V Trendech pak uvidíš, jak po nich vypadá tvůj spánek. Odpovědi zůstávají v tvém iPhonu a ve tvých zálohách a nikam se neposílají."
+            "value": "Tři nepovinné otázky: alkohol, kofein po 14:00 a stres mimo fotbal. Ve Formě pak uvidíš, jak po nich vypadá tvůj spánek. Odpovědi zůstávají v tvém iPhonu a ve tvých zálohách a nikam se neposílají."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drei optionale Fragen: Alkohol, Koffein nach 14 Uhr und Stress außerhalb des Fußballs. Unter Trends siehst du dann, wie dein Schlaf danach aussieht. Die Antworten bleiben auf deinem iPhone und in deinen eigenen Backups und werden nirgendwohin gesendet."
+            "value": "Drei optionale Fragen: Alkohol, Koffein nach 14 Uhr und Stress außerhalb des Fußballs. Unter Form siehst du dann, wie dein Schlaf danach aussieht. Die Antworten bleiben auf deinem iPhone und in deinen eigenen Backups und werden nirgendwohin gesendet."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trois questions facultatives : alcool, caféine après 14 h et stress hors football. Tendances montre ensuite à quoi ressemble ton sommeil après chacun. Les réponses restent sur ton iPhone et dans tes propres sauvegardes et ne sont envoyées nulle part."
+            "value": "Trois questions facultatives : alcool, caféine après 14 h et stress hors football. Forme montre ensuite à quoi ressemble ton sommeil après chacun. Les réponses restent sur ton iPhone et dans tes propres sauvegardes et ne sont envoyées nulle part."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tres preguntas opcionales: alcohol, cafeína después de las 14:00 y estrés fuera del fútbol. Tendencias muestra después cómo es tu sueño tras cada uno. Las respuestas se quedan en tu iPhone y en tus propias copias de seguridad y no se envían a ningún sitio."
+            "value": "Tres preguntas opcionales: alcohol, cafeína después de las 14:00 y estrés fuera del fútbol. Forma muestra después cómo es tu sueño tras cada uno. Las respuestas se quedan en tu iPhone y en tus propias copias de seguridad y no se envían a ningún sitio."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trzy opcjonalne pytania: alkohol, kofeina po 14:00 i stres poza piłką. W Trendach zobaczysz potem, jak wygląda twój sen po każdym z nich. Odpowiedzi zostają na twoim iPhonie i w twoich kopiach zapasowych i nigdzie nie są wysyłane."
+            "value": "Trzy opcjonalne pytania: alkohol, kofeina po 14:00 i stres poza piłką. W Formie zobaczysz potem, jak wygląda twój sen po każdym z nich. Odpowiedzi zostają na twoim iPhonie i w twoich kopiach zapasowych i nigdzie nie są wysyłane."
           }
         }
       }
@@ -25179,40 +25145,6 @@
         }
       }
     },
-    "Your card": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tvoje karta"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Karte"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta carte"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu tarjeta"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Twoja karta"
-          }
-        }
-      }
-    },
     "Tap the card to add your photo and name. The card stays on this iPhone; others see only what you share below.": {
       "localizations": {
         "cs": {
@@ -25243,40 +25175,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stuknij kartę, aby dodać zdjęcie i imię. Karta zostaje na tym iPhonie; inni widzą tylko to, co udostępniasz poniżej."
-          }
-        }
-      }
-    },
-    "Sharing and friends live in the Community tab.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sdílení a kamarádi jsou v záložce Komunita."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teilen und Freunde findest du im Tab Community."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le partage et les amis se trouvent dans l’onglet Communauté."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compartir y amigos están en la pestaña Comunidad."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Udostępnianie i znajomi są w karcie Społeczność."
           }
         }
       }
@@ -28349,6 +28247,516 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocena %lld na 10"
+          }
+        }
+      }
+    },
+    "Form": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forma"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Form"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forma"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forma"
+          }
+        }
+      }
+    },
+    "Me": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja"
+          }
+        }
+      }
+    },
+    "Tests": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tests"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tests"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruebas"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testy"
+          }
+        }
+      }
+    },
+    "Plan and library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plán a knihovna"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan und Bibliothek"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan et bibliothèque"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan y biblioteca"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan i biblioteka"
+          }
+        }
+      }
+    },
+    "All trainings": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny tréninky"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Trainings"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les entraînements"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los entrenamientos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie treningi"
+          }
+        }
+      }
+    },
+    "Start training": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začít trénink"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training starten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer un entraînement"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar a entrenar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpocznij trening"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Więcej"
+          }
+        }
+      }
+    },
+    "Match schedule": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpis zápasů"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielplan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendrier des matchs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendario de partidos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminarz meczów"
+          }
+        }
+      }
+    },
+    "Profile and zones": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil a zóny"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil und Zonen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil et zones"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil y zonas"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil i strefy"
+          }
+        }
+      }
+    },
+    "Club, fixtures and pitches": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klub, zápasy a hřiště"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verein, Spielplan und Plätze"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Club, calendrier et terrains"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Club, calendario y campos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klub, terminarz i boiska"
+          }
+        }
+      }
+    },
+    "Watch and match": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hodinky a zápas"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uhr und Spiel"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montre et match"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloj y partido"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zegarek i mecz"
+          }
+        }
+      }
+    },
+    "Reminders and check-in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připomínky a dotazník"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erinnerungen und Check-in"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rappels et check-in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordatorios y check-in"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypomnienia i ankieta"
+          }
+        }
+      }
+    },
+    "Body, nutrition and pain": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tělo, výživa a bolest"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körper, Ernährung und Schmerzen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corps, nutrition et douleur"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuerpo, nutrición y dolor"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciało, odżywianie i ból"
+          }
+        }
+      }
+    },
+    "Health and data": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdraví a data"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesundheit und Daten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Santé et données"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salud y datos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdrowie i dane"
+          }
+        }
+      }
+    },
+    "About the app": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O aplikaci"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über die App"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos de l’app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de la app"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O aplikacji"
           }
         }
       }

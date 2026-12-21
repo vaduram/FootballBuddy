@@ -78,9 +78,6 @@ struct TodayView: View {
                 .sheet(isPresented: $model.showHRV) {
                     HRVMeasurementView()
                 }
-                .sheet(isPresented: $model.showWarmUp) {
-                    WarmUpView()
-                }
                 .sheet(item: $model.shownExplanation) { explanation in
                     NavigationStack {
                         MetricInfoView(explanation: explanation)

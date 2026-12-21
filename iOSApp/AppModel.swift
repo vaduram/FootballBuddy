@@ -41,6 +41,8 @@ enum Route: Hashable {
     case sleepSettings
     case about
     case aboutReferee
+    /// One group of settings under Me (`SettingsGroup`).
+    case settings(SettingsGroup)
     case addTraining
     case trainingGoals(WorkoutActivity)
     case trainingOptions(WorkoutGoal)
@@ -75,7 +77,7 @@ extension Route {
 }
 
 enum AppTab: Hashable {
-    case today, sessions, trends, community, settings
+    case today, sessions, training, form, me
 }
 
 /// App state for the iPhone: settings, the session library and navigation.
@@ -154,9 +156,11 @@ final class AppModel {
     private(set) var shownDay = Calendar.current.startOfDay(for: Date())
     var todayPath: [Route] = []
     var sessionsPath: [Route] = []
-    var trendsPath: [Route] = []
-    var communityPath: [Route] = []
-    var settingsPath: [Route] = []
+    var trainingPath: [Route] = []
+    var formPath: [Route] = []
+    var mePath: [Route] = []
+    /// The Training tab's "Start training" choices (`StartTrainingSheet`).
+    var showTrainingStart = false
     var errorMessage: String?
     /// Scale readings from Health and restored backups; empty while body measurements are off.
     var bodyReadings: [BodyReading] = []
@@ -1050,8 +1054,8 @@ final class AppModel {
 
     func openAchievements() {
         celebration = nil
-        tab = .trends
-        trendsPath = [.achievements]
+        tab = .form
+        formPath = [.achievements]
     }
 
     // MARK: Fixtures
@@ -1555,9 +1559,9 @@ final class AppModel {
         }
         todayPath = trimmed(todayPath)
         sessionsPath = trimmed(sessionsPath)
-        trendsPath = trimmed(trendsPath)
-        communityPath = trimmed(communityPath)
-        settingsPath = trimmed(settingsPath)
+        trainingPath = trimmed(trainingPath)
+        formPath = trimmed(formPath)
+        mePath = trimmed(mePath)
     }
 
     /// "Delete all data": sessions, check-ins, the pain log, morning HRV, warm-ups, the activity log,
@@ -1629,7 +1633,7 @@ final class AppModel {
 
     private var isSheetShown: Bool {
         showCheckIn || showHRV || showWarmUp || showRecordingConsent || shownExplanation != nil || pendingRestore != nil
-            || editingPitch != nil || diaryEntry != nil || shareCard != nil || showCardEditor || painSheet != nil
+            || editingPitch != nil || diaryEntry != nil || shareCard != nil || showCardEditor || painSheet != nil || showTrainingStart
     }
 
     /// The details with what the recording and the fixture list know filled in; nothing is saved
@@ -2469,19 +2473,23 @@ final class AppModel {
         case "painresult", "painmild": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
         case "score", "affected": scrollToReadiness = true
-        case "community": tab = .community
-        case "league": tab = .community; communityPath = [.league]
-        case "levels": tab = .community; communityPath = [.levels]
-        case "friends": tab = .community; communityPath = [.friends]
-        case "playercard", "cardgk", "cardfun": tab = .community; showCardEditor = true
+        case "community": tab = .me; mePath = [.community]
+        case "league": tab = .me; mePath = [.community, .league]
+        case "levels": tab = .me; mePath = [.levels]
+        case "friends": tab = .me; mePath = [.community, .friends]
+        case "playercard", "cardgk", "cardfun": tab = .me; showCardEditor = true
+        case "me": tab = .me
+        case "training": tab = .training
+        case "trainingstart": tab = .training; showTrainingStart = true
         case "backup":
-            tab = .settings
+            tab = .me
+            mePath = [.settings(.data)]
             if let data = try? BackupFile.data(backupContents()) { prepareRestore(data) }
         case "checkin", "evening": showCheckIn = true
         case "warmup": showWarmUp = true
         case "hrv", "hrvauto": showHRV = true
-        case "consent": tab = .settings; showRecordingConsent = true
-        case "trends": tab = .trends
+        case "consent": tab = .me; mePath = [.settings(.data)]; showRecordingConsent = true
+        case "trends": tab = .form
         case "bedtime": todayPath = [.bedtime]
         case "addtraining": todayPath = [.addTraining]
         case "aftertraining": if let latest { todayPath = [.afterTraining(latest)] }
@@ -2490,7 +2498,8 @@ final class AppModel {
             if let latest { todayPath = [.afterTraining(latest)] }
         case "nutritionsettings":
             updateWithoutReindex { $0.nutrition.vegetarianExamples = true }
-            tab = .settings
+            tab = .me
+            mePath = [.settings(.body)]
             settingsScrollTarget = "vegetarian"
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "gym", "gymswap", "gymsession", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
@@ -2508,58 +2517,59 @@ final class AppModel {
         case "exercises": todayPath = [.addTraining, .exerciseTechnique]
         case "exercise": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.nordicCurl)]
         case "exercisestill": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.reverseLunge)]
-        case "habits": tab = .trends; trendsPath = [.habits]
-        case "records": tab = .trends; trendsPath = [.records]
-        case "recovery": tab = .trends; trendsPath = [.recovery]
+        case "habits": tab = .form; formPath = [.habits]
+        case "records": tab = .form; formPath = [.records]
+        case "recovery": tab = .form; formPath = [.recovery]
         case "recoveryday":
-            tab = .trends
+            tab = .form
             let checkIn = recoveryTrends.first { $0.id == "wellness" }
-            trendsPath = [.recovery, .recoveryDetail("wellness", selected: checkIn?.points.last { $0.status == .deviation }?.day)]
-        case "body": tab = .trends; trendsPath = [.body]
-        case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
+            formPath = [.recovery, .recoveryDetail("wellness", selected: checkIn?.points.last { $0.status == .deviation }?.day)]
+        case "body": tab = .form; formPath = [.body]
+        case "fitnesstest": tab = .training; trainingPath = [.fitnessTests]
         case "fitnessmax":
             if let test = summaries.first(where: { $0.fitnessTest?.kind == .ift3015 })?.id {
                 sessionsPath = [.summary(test)]
                 scrollToFitnessResult = true
             }
-        case "jumptest": tab = .trends; trendsPath = [.fitnessTests, .jumpTest]
-        case "sprinttest": tab = .trends; trendsPath = [.fitnessTests, .sprintTest]
-        case "achievements": tab = .trends; trendsPath = [.achievements]
-        case "achievementlevels": tab = .trends; trendsPath = [.achievements]; scrollToLevels = true
-        case "challengehistory": tab = .trends; trendsPath = [.achievements, .challengeHistory]
-        case "returnsbadge": tab = .trends; trendsPath = [.achievements]; scrollToBadge = AchievementKind.returns.rawValue
-        case "challengeswap": tab = .trends; trendsPath = [.achievements]
+        case "jumptest": tab = .training; trainingPath = [.jumpTest]
+        case "sprinttest": tab = .training; trainingPath = [.sprintTest]
+        case "achievements": tab = .form; formPath = [.achievements]
+        case "achievementlevels": tab = .form; formPath = [.achievements]; scrollToLevels = true
+        case "challengehistory": tab = .form; formPath = [.achievements, .challengeHistory]
+        case "returnsbadge": tab = .form; formPath = [.achievements]; scrollToBadge = AchievementKind.returns.rawValue
+        case "challengeswap": tab = .form; formPath = [.achievements]
         case "celebration":
             celebration = achievementReport?.ladders.first { $0.kind == .checkIns && $0.isEarned }
                 .map { Celebration.level(LevelUnlock(kind: $0.kind, level: $0.level, date: Date())) }
-        case "settings": tab = .settings
-        case "speedzones": tab = .settings; settingsPath = [.speedZones]
-        case "heartrate": tab = .settings; settingsPath = [.heartRate]
-        case "pitches": tab = .settings; settingsPath = [.pitches]
+        case "settings": tab = .me; settingsScrollTarget = "settingsTiles"
+        case "speedzones": tab = .me; mePath = [.settings(.profile), .speedZones]
+        case "heartrate": tab = .me; mePath = [.settings(.profile), .heartRate]
+        case "pitches": tab = .me; mePath = [.settings(.club), .pitches]
         case "pitchsetup":
-            tab = .settings
-            settingsPath = [.pitches]
+            tab = .me
+            mePath = [.settings(.club), .pitches]
             editingPitch = settings.pitches.first.map { .saved($0.id) } ?? .newPitch
         case "pitchedit":
             if let latest {
                 sessionsPath = [.summary(latest), .pitch(latest)]
                 editingPitch = .session(latest)
             }
-        case "fixtures": tab = .settings; settingsPath = [.fixtures]
-        case "club": tab = .settings; settingsPath = [.club]
+        case "fixtures": tab = .sessions; sessionsPath = [.fixtures]
+        case "club": tab = .me; mePath = [.settings(.club), .club]
         case "fixtureteams":
             // L22: a club calendar with three teams of the club, before the player chose one.
-            tab = .settings
-            settingsPath = [.fixtures]
+            tab = .me
+            mePath = [.settings(.club), .fixtures]
             fixtureTeams = [ClubTeam(name: "TJ Sokol Lipová", matches: 26), ClubTeam(name: "TJ Sokol Lipová B", matches: 24),
                             ClubTeam(name: "TJ Sokol Lipová U19", matches: 22)]
-        case "healthsave": tab = .settings; settingsScrollTarget = "data"
-        case "matchdaysettings": tab = .settings; settingsScrollTarget = "matchday"
-        case "watchsettings": tab = .settings; settingsScrollTarget = "waterlock"
-        case "about": tab = .settings; settingsPath = [.about]
-        case "aboutreferee", "aboutrefereekeeper": tab = .settings; settingsPath = [.about, .aboutReferee]
+        case "healthsave": tab = .me; mePath = [.settings(.data)]; settingsScrollTarget = "data"
+        case "matchdaysettings": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "matchday"
+        case "watchsettings": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "waterlock"
+        case "about": tab = .me; mePath = [.settings(.about), .about]
+        case "aboutreferee", "aboutrefereekeeper": tab = .me; mePath = [.settings(.about), .about, .aboutReferee]
         case "notificationsoff":
-            tab = .settings
+            tab = .me
+            mePath = [.settings(.reminders)]
             notificationsDenied = true
             settingsScrollTarget = "reminders"
         case "widgettap", "widgettapgym":
@@ -2575,20 +2585,20 @@ final class AppModel {
                 if let url = URL(string: "footballbuddy://today") { _ = self?.openDeepLink(url) }
             }
         case "calendarsuggest":
-            tab = .settings
-            settingsPath = [.club]
+            tab = .me
+            mePath = [.settings(.club), .club]
             calendarSuggestion = FixtureCalendarSuggestion(calendarID: "demo-calendar", calendarTitle: "Sokol Lipová – muži",
                                                            club: DemoData.club, matchCount: 14)
-        case "schedule": tab = .settings; settingsPath = [.schedule]
-        case "week": tab = .settings; settingsPath = [.week]
+        case "schedule": tab = .training; trainingPath = [.schedule]
+        case "week": tab = .training; trainingPath = [.week]
         case "guidedeffort":
-            tab = .settings
-            settingsPath = [.week]
+            tab = .training
+            trainingPath = [.week]
             guidedEffort = activityLog.last { $0.awaitsEffort }.map { GuidedEffortTarget(entry: $0) }
-        case "plans", "breakquiz", "breakplan": tab = .settings; settingsPath = [.plans]
-        case "healthsources": tab = .settings; settingsPath = [.healthSources]
+        case "plans", "breakquiz", "breakplan": tab = .training; trainingPath = [.plans]
+        case "healthsources": tab = .me; mePath = [.settings(.data), .healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
-        case "sleepsettings": tab = .settings; settingsPath = [.sleepSettings]
+        case "sleepsettings": tab = .me; mePath = [.settings(.data), .sleepSettings]
         case "matchmorning": scrollToReadiness = true
         case "sleepstages":
             shownExplanation = MetricGuide.sleep
@@ -2613,28 +2623,30 @@ final class AppModel {
         case "editrecording":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match), .editRecording(match)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
-        case "season", "seasonmirror", "seasongoal", "seasongoaledit", "seasoncounters": tab = .trends; trendsPath = [.season]
+        case "season", "seasonmirror", "seasongoal", "seasongoaledit", "seasoncounters": tab = .form; formPath = [.season]
         case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }
         case "summaryfun":
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
-        case "settingsfun": tab = .settings; settingsScrollTarget = "playforfun"
-        case "settingshalf": tab = .settings; settingsScrollTarget = "halfbyformat"
+        case "settingsfun": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "playforfun"
+        case "settingshalf": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "halfbyformat"
         case "watchtips":
             updateWithoutReindex { $0.halfTimeTips = true }
-            tab = .settings
+            tab = .me
+            mePath = [.settings(.watch)]
             settingsScrollTarget = "halftimetips"
-        case "weekreview": tab = .trends; trendsPath = [.weekReview]
+        case "weekreview": tab = .sessions; sessionsPath = [.weekReview]
         case "weekplan":
             updateWithoutReindex {
                 $0.whenWherePlan = WhenWherePlan(item: .copenhagen, weekday: 7, part: .morning, place: .home,
                                                  fallbackWeekday: 1, fallbackPart: .evening)
             }
-            tab = .trends
-            trendsPath = [.weekReview]
+            tab = .sessions
+            sessionsPath = [.weekReview]
             scrollToPlan = true
         case "remindercounts":
             seedDemoReminderCounts()
-            tab = .settings
+            tab = .me
+            mePath = [.settings(.reminders)]
             settingsScrollTarget = "remindercounts"
         case "matchdiarycounters", "matchdiarykeeper", "matchdiaryreflect":
             if let match = summaries.first(where: { $0.diary?.nextTime != nil })?.id {
@@ -2654,8 +2666,8 @@ final class AppModel {
                 shareCard = .session(match)
             }
         case "shareseason":
-            tab = .trends
-            trendsPath = [.season]
+            tab = .form
+            formPath = [.season]
             shareCard = .season(seasons[0])
         case "reindexing": isReindexing = true
         default: break
