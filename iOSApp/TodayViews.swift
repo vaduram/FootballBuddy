@@ -26,7 +26,7 @@ struct TodayView: View {
                             }
                         }
                         .id("todayTop")
-                        let order = TodayLayout.order(part)
+                        let order = TodayLayout.order(part, painLogged: !model.painAssessments.isEmpty || !model.stalePainEntries.isEmpty)
                         if sizeClass == .regular {
                             AdaptiveColumns {
                                 cards(order.filter(TodayLayout.isLeading))

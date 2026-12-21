@@ -37,9 +37,18 @@ public enum TodayCardID: String, Sendable, CaseIterable {
 }
 
 public enum TodayLayout {
-    /// The return after a break or an illness and the pain log come first at any hour; the rest by the part of the day.
-    /// Every card is in every order: a card the player does not see now is lower, never gone.
-    public static func order(_ part: DayPart) -> [TodayCardID] {
+    /// The return after a break or an illness and a logged pain come first at any hour; the rest by the part of the day.
+    /// With nothing in the pain log its card (the button to log one) goes down next to the body note. Every card is in
+    /// every order: a card the player does not need now is lower, never gone.
+    public static func order(_ part: DayPart, painLogged: Bool = true) -> [TodayCardID] {
+        let order = partOrder(part)
+        guard !painLogged, let body = order.firstIndex(of: .body) else { return order }
+        var moved = order.filter { $0 != .pain }
+        moved.insert(.pain, at: body - 1)
+        return moved
+    }
+
+    private static func partOrder(_ part: DayPart) -> [TodayCardID] {
         let first: [TodayCardID] = [.welcomeBack, .illnessStopped, .illnessReturn, .pain]
         switch part {
         case .morning:
