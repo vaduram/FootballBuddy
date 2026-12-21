@@ -17,6 +17,8 @@ enum Route: Hashable {
     case editRecording(UUID)
     case records
     case recovery
+    /// The full readiness card, from Today's glance.
+    case readiness
     case recoveryDetail(String, selected: Date? = nil)
     case body
     case fitnessTests
@@ -2475,7 +2477,7 @@ final class AppModel {
         case "painconsent": painSheet = .entry(nil)
         case "painresult", "painmild": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
-        case "score", "affected": scrollToReadiness = true
+        case "score", "affected": todayPath = [.readiness]
         case "community": tab = .me; mePath = [.community]
         case "league": tab = .me; mePath = [.community, .league]
         case "levels": tab = .me; mePath = [.levels]
@@ -2602,7 +2604,7 @@ final class AppModel {
         case "healthsources": tab = .me; mePath = [.settings(.data), .healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
         case "sleepsettings": tab = .me; mePath = [.settings(.data), .sleepSettings]
-        case "matchmorning": scrollToReadiness = true
+        case "matchmorning": todayPath = [.readiness]
         case "sleepstages":
             shownExplanation = MetricGuide.sleep
             scrollToSleepStages = true
