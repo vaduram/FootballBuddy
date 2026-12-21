@@ -134,33 +134,40 @@ private struct SleepStageLegend: View {
     }
 }
 
-/// The last nights as bars over the usual band; the latest bar in the sleep colour, the earlier ones muted.
+/// The last nights as bars with the usual band laid over them; the latest bar in the sleep colour, the earlier ones muted.
+/// The scale starts an hour and a half below the shortest night, so a short night stands out.
 private struct SleepNightsChart: View {
     let points: [RecoveryPoint]
 
     var body: some View {
         let band = points.last?.usual
-        let top = max(points.map(\.value).max() ?? 1, band?.upperBound ?? 0, 1) * 1.1
+        let values = points.map(\.value)
+        let bottom = max(0, min(values.min() ?? 0, band?.lowerBound ?? .infinity) - 1.5)
+        let top = max(values.max() ?? 1, band?.upperBound ?? 0) + 0.5
+        let range = max(top - bottom, 1)
         GeometryReader { geometry in
             let height = geometry.size.height
+            let y = { (value: Double) -> CGFloat in height * CGFloat((value - bottom) / range) }
             ZStack(alignment: .bottomLeading) {
-                if let band {
-                    Rectangle()
-                        .fill(Theme.accent.opacity(0.14))
-                        .frame(height: height * CGFloat((band.upperBound - band.lowerBound) / top))
-                        .offset(y: -height * CGFloat(band.lowerBound / top))
-                }
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(Array(points.enumerated()), id: \.offset) { index, point in
                         RoundedRectangle(cornerRadius: 3)
                             .fill(index == points.count - 1 ? Theme.sleepCore : Theme.sleepCore.opacity(0.4))
-                            .frame(height: max(2, height * CGFloat(point.value / top)))
+                            .frame(height: max(2, y(point.value)))
                     }
+                }
+                if let band {
+                    Rectangle()
+                        .fill(Theme.accent.opacity(0.16))
+                        .overlay(alignment: .top) { Rectangle().fill(Theme.accent.opacity(0.6)).frame(height: 1) }
+                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.accent.opacity(0.6)).frame(height: 1) }
+                        .frame(height: y(band.upperBound) - y(band.lowerBound))
+                        .offset(y: -y(band.lowerBound))
                 }
             }
             .frame(width: geometry.size.width, height: height, alignment: .bottomLeading)
         }
-        .frame(height: 48)
+        .frame(height: 56)
         .accessibilityHidden(true)
     }
 }
