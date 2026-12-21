@@ -204,6 +204,7 @@ jobs:
           ALL_IOS="$ALL_IOS fitnessmax"
           ALL_IOS="$ALL_IOS matchdaykeeper aboutrefereekeeper"
           ALL_IOS="$ALL_IOS training trainingstart me"
+          ALL_IOS="$ALL_IOS todayday todayevening"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

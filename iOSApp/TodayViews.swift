@@ -3,6 +3,10 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
+    /// When the order was last chosen: on opening the tab and on coming back to the app, not while the player reads.
+    @State private var orderedAt = Date()
 
     var body: some View {
         @Bindable var model = model
@@ -10,32 +14,27 @@ struct TodayView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text(model.shownDay.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.secondary)
-                            .id("todayTop")
-                        AdaptiveColumns {
-                            MatchDayAbove { adviceCard }
-                            WelcomeBackCard()
-                            TodayAfterTrainingCard()
-                            WeekReviewCard()
-                            TeamWeekCard()
-                            AddTrainingCard()
-                            PlanTodayCard()
-                            ScheduleSuggestionCard()
-                            readinessCard
-                                .id("readinessCard")
-                        } trailing: {
-                            checkInCard
-                            IllnessStoppedNote()
-                            IllnessReturnCard()
-                            PainTodayCard()
-                            loadCard
-                            nextMatchCard
-                            TodayBodyNote()
-                            if let plan = model.bedtimePlan {
-                                BedtimeCard(plan: plan)
+                        let part = model.dayPart(at: orderedAt)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 10) {
+                                dateLine
+                                DayPartChip(part: part)
                             }
+                            VStack(alignment: .leading, spacing: 6) {
+                                dateLine
+                                DayPartChip(part: part)
+                            }
+                        }
+                        .id("todayTop")
+                        let order = TodayLayout.order(part)
+                        if sizeClass == .regular {
+                            AdaptiveColumns {
+                                cards(order.filter(TodayLayout.isLeading))
+                            } trailing: {
+                                cards(order.filter { !TodayLayout.isLeading($0) })
+                            }
+                        } else {
+                            cards(order)
                         }
                         NavigationLink {
                             MetricGuideView()
@@ -62,6 +61,10 @@ struct TodayView: View {
                     await model.refreshFixtures(force: true)
                 }
                 .task { await model.refreshHealth() }
+                .onAppear { orderedAt = Date() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { orderedAt = Date() }
+                }
                 .task {
                     guard model.scrollToReadiness else { return }
                     model.scrollToReadiness = false
@@ -104,6 +107,42 @@ struct TodayView: View {
                 }
                 .animation(.spring(duration: 0.45), value: model.celebration?.id)
                 .sensoryFeedback(.success, trigger: model.celebration?.id) { _, new in new != nil }
+            }
+        }
+    }
+
+    private var dateLine: some View {
+        Text(model.shownDay.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondary)
+    }
+
+    private func cards(_ ids: [TodayCardID]) -> some View {
+        ForEach(ids, id: \.self) { card($0) }
+    }
+
+    @ViewBuilder
+    private func card(_ id: TodayCardID) -> some View {
+        switch id {
+        case .welcomeBack: WelcomeBackCard()
+        case .illnessStopped: IllnessStoppedNote()
+        case .illnessReturn: IllnessReturnCard()
+        case .pain: PainTodayCard()
+        case .checkIn: checkInCard
+        case .readiness: readinessCard.id("readinessCard")
+        case .advice: MatchDayAbove { adviceCard }
+        case .planToday: PlanTodayCard()
+        case .teamWeek: TeamWeekCard()
+        case .scheduleSuggestion: ScheduleSuggestionCard()
+        case .addTraining: AddTrainingCard()
+        case .afterTraining: TodayAfterTrainingCard()
+        case .weekReview: WeekReviewCard()
+        case .nextMatch: nextMatchCard
+        case .load: loadCard
+        case .body: TodayBodyNote()
+        case .bedtime:
+            if let plan = model.bedtimePlan {
+                BedtimeCard(plan: plan)
             }
         }
     }
@@ -371,6 +410,46 @@ struct TodayView: View {
         case .expected: Theme.secondary
         case .deviation: Theme.heartZones[3]
         case .insufficientData: Theme.secondary
+        }
+    }
+}
+
+/// The part of the day Today is ordered for, next to the date.
+struct DayPartChip: View {
+    let part: DayPart
+
+    var body: some View {
+        Label(part.title, systemImage: part.symbol)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(part.tint)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(part.tint.opacity(0.16), in: Capsule())
+    }
+}
+
+extension DayPart {
+    var title: String {
+        switch self {
+        case .morning: String(localized: "Morning")
+        case .day: String(localized: "During the day")
+        case .evening: String(localized: "Evening")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .morning: "sunrise.fill"
+        case .day: "sun.max.fill"
+        case .evening: "moon.stars.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .morning: Theme.heart
+        case .day: Theme.accent
+        case .evening: Theme.sleepCore
         }
     }
 }
