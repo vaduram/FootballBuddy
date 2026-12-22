@@ -102,6 +102,7 @@ struct RootView: View {
                     model.settleReminders()
                     model.rescheduleWarmUpReminders()
                     model.rescheduleWeeklyReview()
+                    model.rescheduleMissedDayReminders()
                     model.rescheduleCheckInReminder()
                     model.rescheduleWhenWherePlan()
                     model.refreshNotificationStatus()

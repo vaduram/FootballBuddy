@@ -305,7 +305,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = ["breakplan", "breakplangoals", "trainingbreak"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = screen == "breakmissed" ? AppModel.demoMissedPlan(now: now) : ["breakplan", "breakplangoals", "trainingbreak"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -976,6 +976,7 @@ final class AppModel {
     private func saveActivityLog() {
         activityLog = ActivityLogRetention.retained(activityLog, now: Date(), calendar: .current)
         refreshAchievements()
+        rescheduleMissedDayReminders()
         guard !demo else { return }
         state.saveActivityLog(activityLog)
     }
@@ -1117,6 +1118,7 @@ final class AppModel {
             // prompts follow it.
             rescheduleWeeklyReview()
             rescheduleWarmUpReminders()
+            rescheduleMissedDayReminders()
             receiver.watchSettings = currentWatchSettings(next)
             refreshAchievements()
         }
@@ -2632,7 +2634,7 @@ final class AppModel {
             tab = .training
             trainingPath = [.week]
             guidedEffort = activityLog.last { $0.awaitsEffort }.map { GuidedEffortTarget(entry: $0) }
-        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals": tab = .training; trainingPath = [.plans]
+        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals", "breakmissed": tab = .training; trainingPath = [.plans]
         case "healthsources": tab = .me; mePath = [.settings(.data), .healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
         case "sleepsettings": tab = .me; mePath = [.settings(.data), .sleepSettings]

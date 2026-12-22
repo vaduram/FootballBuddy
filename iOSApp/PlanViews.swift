@@ -15,7 +15,7 @@ extension AppModel {
         let snapshot = TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek,
                                                 readiness: readiness.level, loadWellAbove: loadTrend.isWellAbove,
                                                 log: activityLog, history: planHistory(plan), adjustment: trainingAdjustment,
-                                                ambition: settings.ambition)
+                                                ambition: settings.ambition, matchDays: phoneDay.scheduledMatchDays)
         planCache = (key, snapshot)
         return snapshot
     }
@@ -159,9 +159,10 @@ struct PlansView: View {
         }
         .task {
             // Demo screen `breakplangoals`: this week's goals and days in view.
-            guard model.demoScreen == "breakplangoals" else { return }
+            // Demo screen `breakmissed`: the missed day and the session that moved on.
+            guard model.demoScreen == "breakplangoals" || model.demoScreen == "breakmissed" else { return }
             try? await Task.sleep(for: .milliseconds(600))
-            proxy.scrollTo("breakGoals", anchor: .top)
+            proxy.scrollTo(model.demoScreen == "breakmissed" ? "breakDays" : "breakGoals", anchor: .top)
         }
         }
         .scrollContentBackground(.hidden)
