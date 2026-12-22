@@ -114,7 +114,7 @@ struct BedtimeCard: View {
             night.countsAsNight && night.endedAt.map { Calendar.current.isDateInToday($0) } == true
         }?.startedAt
         NavigationLink(value: Route.bedtime) {
-            TintedCard(fill: Theme.sleepTint, border: Theme.sleepTintBorder) {
+            TintedCard(fill: Theme.sleepTint, border: Theme.sleepTintBorder, spacing: 12) {
                 HStack {
                     SleepCardLabel(text: String(localized: "Tonight"))
                     Spacer()
