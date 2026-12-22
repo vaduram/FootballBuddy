@@ -111,7 +111,7 @@ final class GuidedWorkoutController {
     @ObservationIgnored var prepareStrap: (@MainActor () -> Void)?
     /// The max heart rate the phone sent, for plans from older phones that do not carry one.
     @ObservationIgnored var watchMaxHeartRate: (@MainActor () -> Double?)?
-    /// CI screenshots of the plan screen scroll to the pace and rest options.
+    /// CI screenshots of the plan screen scroll to the pace and rest options, those of the summary to its last numbers.
     @ObservationIgnored private(set) var demoShowsOptions = false
     /// A match or a fitness test is open: a launch from the phone must not start a second workout session.
     @ObservationIgnored var isOtherWorkoutOpen: (@MainActor () -> Bool)?
@@ -992,7 +992,8 @@ final class GuidedWorkoutController {
             heartRate = 148
             speedKmh = 9.2
             distanceText = RunDistanceFormat.text(meters: 7_860)
-        case "guidedsummary":
+        case "guidedsummary", "guidedsummarymore":
+            demoShowsOptions = name == "guidedsummarymore"
             let easy = make(.easyRun, level: 1, minutesAgo: 5)
             plan = easy
             result = GuidedResult(planID: easy.id, workout: .easyRun, end: Date(), minutes: 52, effort: 6,

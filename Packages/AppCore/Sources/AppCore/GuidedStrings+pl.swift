@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Bez celu",
-        paceHint: "Dla biegów w części głównej. Poza tym tempem pokazuje to ekran, a nadgarstek daje znać mniej więcej raz na minutę: brzęczenie znaczy zwolnij, podwójne stuknięcie znaczy przyspiesz. Im dalej od tempa, tym dłuższe i mocniejsze.",
+        paceHint: "Dla biegów w części głównej. Poza tempem pokazuje to ekran, a nadgarstek daje znać mniej więcej raz na minutę. Dalej od tempa = dłużej i mocniej.",
         paceTaps: "Stuknięcia tempa",
         paceStyleTaps: "Na nadgarstku: brzęczenie = zwolnij · podwójne stuknięcie = przyspiesz",
         paceStyleOff: "Tylko na ekranie",

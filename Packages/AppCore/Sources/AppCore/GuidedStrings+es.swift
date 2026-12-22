@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Ritmo",
         paceNone: "Sin objetivo",
-        paceHint: "Para las carreras de la parte principal. Fuera de este ritmo la pantalla lo muestra y la muñeca avisa más o menos una vez por minuto: un zumbido significa frena, dos toques significan acelera. Cuanto más te alejas, más largo y fuerte.",
+        paceHint: "Para las carreras de la parte principal. Fuera de ritmo, la pantalla lo muestra y la muñeca avisa más o menos una vez por minuto. Más lejos = más largo y fuerte.",
         paceTaps: "Toques de ritmo",
         paceStyleTaps: "En la muñeca: zumbido = frena · doble toque = acelera",
         paceStyleOff: "Solo en pantalla",

@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Kein Ziel",
-        paceHint: "Für die Läufe im Hauptteil. Außerhalb dieses Tempos zeigt es die Anzeige und das Handgelenk meldet sich etwa einmal pro Minute: Brummen heißt langsamer, Doppeltippen heißt schneller. Je weiter weg, desto länger und stärker.",
+        paceHint: "Für die Läufe im Hauptteil. Abseits des Tempos zeigt es die Anzeige, und das Handgelenk meldet sich etwa einmal pro Minute. Weiter weg = länger und stärker.",
         paceTaps: "Tempo-Tippen",
         paceStyleTaps: "Tippen am Handgelenk: Brummen = langsamer · Doppeltippen = schneller",
         paceStyleOff: "Nur Anzeige",

@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Bez cíle",
-        paceHint: "Pro běhy hlavní části. Mimo toto tempo to ukáže displej a zápěstí zabrní zhruba jednou za minutu: bzučení znamená zpomal, dvojitý ťuk zrychli. Čím dál od tempa, tím delší a silnější.",
+        paceHint: "Pro běhy hlavní části. Mimo tempo to ukáže displej a zhruba jednou za minutu zabrní zápěstí. Dál od tempa = delší a silnější.",
         paceTaps: "Upozornění na tempo",
         paceStyleTaps: "Ťuky na zápěstí: bzučení = zpomal · dvojitý ťuk = zrychli",
         paceStyleOff: "Jen na displeji",

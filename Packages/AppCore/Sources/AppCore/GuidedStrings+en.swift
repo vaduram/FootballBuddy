@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Pace",
         paceNone: "No target",
-        paceHint: "For the runs of the main set. Off this pace the screen shows it and the wrist taps about once a minute: a buzz means slow down, double taps mean speed up. The further off, the longer and stronger.",
+        paceHint: "For the runs of the main set. Off pace, the screen shows it and the wrist taps about once a minute. Further off = longer and stronger.",
         paceTaps: "Pace taps",
         paceStyleTaps: "Wrist taps: buzz = slow down · double tap = speed up",
         paceStyleOff: "Screen only",

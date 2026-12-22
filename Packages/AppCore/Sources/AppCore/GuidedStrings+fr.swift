@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Allure",
         paceNone: "Sans objectif",
-        paceHint: "Pour les courses de la partie principale. Hors de cette allure, l'écran l'indique et le poignet vibre environ une fois par minute : une vibration continue veut dire ralentis, deux tapotements veulent dire accélère. Plus tu t'écartes, plus c'est long et fort.",
+        paceHint: "Pour les courses de la partie principale. Hors allure, l'écran l'indique et le poignet vibre environ une fois par minute. Plus loin = plus long et plus fort.",
         paceTaps: "Tapotements d'allure",
         paceStyleTaps: "Au poignet : vibration continue = ralentis · double tapotement = accélère",
         paceStyleOff: "Écran seulement",

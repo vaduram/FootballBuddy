@@ -426,10 +426,11 @@ private struct GuidedTimedContent: View {
             } else {
                 GuidedHeartRow(bpm: guided.heartRate, target: nil, rising: false)
             }
+            // Above the pace: below it the distance fell under the fold on a 45 mm screen.
+            GuidedDistanceRow()
             if let pace = guided.paceTarget(for: block) {
                 GuidedPaceRow(speedKmh: guided.speedKmh, target: pace)
             }
-            GuidedDistanceRow()
             // The rows above already show the heart rate and pace targets.
             let shown = [step.heartRate.map { GuidedFormat.heartRate($0) }, step.paceKmh.map { GuidedFormat.pace($0) }]
             ForEach(GuidedFormat.intensity(step).filter { !shown.contains($0) }, id: \.self) { line in
@@ -793,6 +794,7 @@ struct GuidedSummaryView: View {
     var body: some View {
         let s = guided.strings
         let lowBattery = guided.savedOnLowBattery
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
@@ -807,6 +809,7 @@ struct GuidedSummaryView: View {
                 }
                 if let run = guided.runSummary {
                     GuidedRunNumbers(run: run, freeMeters: guided.freeMeters)
+                        .id(Self.numbersID)
                 }
                 if let result = guided.result {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -850,7 +853,13 @@ struct GuidedSummaryView: View {
                 .padding(.top, 4)
             }
         }
+        .onAppear {
+            if guided.demoShowsOptions { proxy.scrollTo(Self.numbersID, anchor: .bottom) }
+        }
+        }
     }
+
+    private static let numbersID = "numbers"
 }
 
 /// The numbers of a finished GPS run, as big numbers with an icon each: what the phone's run detail shows, for a look at the wrist.
