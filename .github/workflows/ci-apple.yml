@@ -208,6 +208,7 @@ jobs:
           ALL_IOS="$ALL_IOS todayday todayevening todayload todaymatch"
           ALL_IOS="$ALL_IOS gymrest gymdone"
           ALL_IOS="$ALL_IOS gymparts gympartsset"
+          ALL_IOS="$ALL_IOS breakgoals breakplangoals"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;
