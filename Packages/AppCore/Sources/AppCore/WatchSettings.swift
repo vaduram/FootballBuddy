@@ -43,10 +43,14 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     public var heartRateZoneMode: HeartRateZoneMode?
     public var restingHeartRate: Double?
     /// The standard fast-running and sprint entries while the player's own anchors are missing (`ReferenceValues`). Only the two
-    /// numbers go to the watch, never the choice itself, and only when they differ from the men's 19.8 and 25.2 km/h. Optional:
+    /// numbers go to the watch for zones and sprints (the choice itself only as `effortScale`'s weighting), and only when they differ from the men's 19.8 and 25.2 km/h. Optional:
     /// older phones do not send them and an older watch app ignores them (it then counts with the men's).
     public var standardHighSpeedKmh: Double?
     public var standardSprintKmh: Double?
+    /// What the watch needs for the effort its pickers open on (`EffortEstimate`): the resting heart rate and ratio of the
+    /// iPhone's load, and the women's TRIMP weighting when chosen (paired devices only). Optional: older phones do not send
+    /// it, and their watch takes the defaults.
+    public var effortScale: EffortScale?
 
     public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate
@@ -77,6 +81,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         restingHeartRate = try? c.decodeIfPresent(Double.self, forKey: .restingHeartRate)
         standardHighSpeedKmh = try? c.decodeIfPresent(Double.self, forKey: .standardHighSpeedKmh)
         standardSprintKmh = try? c.decodeIfPresent(Double.self, forKey: .standardSprintKmh)
+        effortScale = try? c.decodeIfPresent(EffortScale.self, forKey: .effortScale)
     }
 
     /// `analysis` is the context the phone gives a session that arrives now (`SessionLibrary.context`).

@@ -270,9 +270,12 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public var totalWork: Int
     /// The mobility or yoga set of the plan; `workout` is then `.mobility`.
     public var mobility: MobilitySetKey?
+    /// What the watch filled in from the data when the player skipped the question (`EffortEstimate`). Kept apart from
+    /// `effort`, so it is never taken for a rating. Absent from a recovered checkpoint: that attempt stays unrated.
+    public var estimatedEffort: Int?
 
     public init(planID: UUID, workout: WorkoutID, end: Date, minutes: Int, effort: Int?, completedWork: Int, totalWork: Int,
-                mobility: MobilitySetKey? = nil) {
+                mobility: MobilitySetKey? = nil, estimatedEffort: Int? = nil) {
         self.planID = planID
         self.workout = workout
         self.end = end
@@ -281,6 +284,7 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         self.completedWork = completedWork
         self.totalWork = totalWork
         self.mobility = mobility
+        self.estimatedEffort = estimatedEffort
     }
 
     /// The effort 1–10 to send. A mobility set's effort is fixed (2, breathing 1; MOBILITY.md decision 10), so a skipped
@@ -295,9 +299,12 @@ public struct GuidedResult: Codable, Sendable, Hashable {
 
     /// A mobility set is logged as mobility without a library workout, so it never counts as M1.
     public var logEntry: ActivityLogEntry {
-        ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
-                         minutes: minutes, effort: Self.effort(effort, mobility: mobility),
-                         partial: completedWork < totalWork ? true : nil, mobility: mobility)
+        let rating = Self.effort(effort, mobility: mobility)
+        let estimate = rating == nil ? estimatedEffort.map { EffortEstimate.clamped($0) } : nil
+        return ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
+                                minutes: minutes, effort: rating ?? estimate,
+                                partial: completedWork < totalWork ? true : nil, mobility: mobility,
+                                effortEstimated: estimate == nil ? nil : true)
     }
 
     /// The log with this result in it. A second delivery changes nothing, and neither does a result for a workout
@@ -307,9 +314,9 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         return entry.isAlreadyLogged(in: log, calendar: calendar) ? log : log + [entry]
     }
 
-    /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question, the
-    /// wrist going down on it, a dead battery or a crash leave a library workout unrated; a mobility set always
-    /// carries its fixed effort.
+    /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question or the
+    /// wrist going down on it saves the watch's estimate, flagged; a dead battery or a crash leave a library workout
+    /// unrated; a mobility set always carries its fixed effort.
     /// An unrated library workout can still be rated on the iPhone afterwards (`ActivityLogEntry.awaitsEffort`, H10).
     public var countsInLoad: Bool { !WorkoutLoad.sessionLoads([logEntry]).isEmpty }
 
@@ -361,12 +368,13 @@ extension ActivityLogEntry {
 
     /// "Done" on a library workout's page. The watch's result for it may have come in while the Done sheet was open:
     /// the day keeps that one entry, so the workout counts once, and takes the effort given here when the watch sent
-    /// none (a skipped question), so it counts at all.
+    /// no rating (a skipped question: none, or an estimate from the data).
     public func addingDone(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
         guard let index = log.firstIndex(where: { isSameDone(as: $0, calendar: calendar) }) else { return log + [self] }
-        guard log[index].effort == nil, let effort else { return log }
+        guard log[index].effort == nil || log[index].effortEstimated == true, let effort else { return log }
         var updated = log
         updated[index].effort = effort
+        updated[index].effortEstimated = effortEstimated
         return updated
     }
 
@@ -378,13 +386,18 @@ extension ActivityLogEntry {
         done && effort == nil && minutes != nil && workout != nil && gym == nil && mobility == nil
     }
 
+    /// The player can still rate it: no effort at all, or one filled in from the data (a skipped question on the watch,
+    /// guided workouts and gym sessions).
+    public var awaitsRating: Bool { awaitsEffort || (done && effortEstimated == true && minutes != nil) }
+
     /// The log with this entry rated: `effort` (0–10) and the `minutes` the player confirmed. Unchanged when the entry is no
-    /// longer in the log as it was (rated meanwhile with Done, undone) or does not await an effort.
+    /// longer in the log as it was (rated meanwhile with Done, undone) or does not await a rating.
     public func rated(effort: Int, minutes: Int, in log: [ActivityLogEntry]) -> [ActivityLogEntry] {
-        guard awaitsEffort, let index = log.firstIndex(of: self) else { return log }
+        guard awaitsRating, let index = log.firstIndex(of: self) else { return log }
         var updated = log
         updated[index].effort = min(10, max(0, effort))
         updated[index].minutes = max(1, minutes)
+        updated[index].effortEstimated = nil
         return updated
     }
 

@@ -539,7 +539,7 @@ struct LoadScenarioTests {
             let load = calibration.load(session)
             let lines = load.lines(calibration: calibration, language: .en)
             switch load.source {
-            case .rated:
+            case .rated, .estimatedEffort:
                 #expect(lines.first == "Load \(Int(load.load.rounded())): effort \(load.effort ?? -1) × \(Int(minutes.rounded())) min.")
             case .heartRate, .duration:
                 let rounded = Int((load.load / 10).rounded()) * 10

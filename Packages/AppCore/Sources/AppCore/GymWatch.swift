@@ -92,16 +92,20 @@ public struct GymWatchMessage: Codable, Sendable, Equatable {
     public var plan: GymWatchPlan?
     public var minutes: Int?
     public var effort: Int?
+    /// The watch's estimate when the player skipped the question (`EffortEstimate.gym`).
+    public var estimatedEffort: Int?
     public var ended: Date?
 
     public static let userInfoKey = "gymWatch"
 
-    public init(kind: Kind, id: UUID, plan: GymWatchPlan? = nil, minutes: Int? = nil, effort: Int? = nil, ended: Date? = nil) {
+    public init(kind: Kind, id: UUID, plan: GymWatchPlan? = nil, minutes: Int? = nil, effort: Int? = nil,
+                estimatedEffort: Int? = nil, ended: Date? = nil) {
         self.kind = kind
         self.id = id
         self.plan = plan
         self.minutes = minutes
         self.effort = effort
+        self.estimatedEffort = estimatedEffort
         self.ended = ended
     }
 
