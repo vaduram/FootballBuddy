@@ -473,16 +473,11 @@ public enum PitchFinder {
         }
     }
 
-    /// The smallest rectangle around four corners moved by hand ("square up" in the editor).
+    /// The least-squares rectangle through four corners moved by hand ("square up" in the editor), the same fit as a pitch
+    /// marked on the watch (`PitchFit`); corner i of the result is the counterpart of corner i. Only four corners: an
+    /// outline with more points (OpenStreetMap) still gets its smallest enclosing rectangle in `bestMatch`.
     public static func squaredCorners(_ corners: [GeoCoordinate]) -> [GeoCoordinate]? {
-        guard corners.count == 4 else { return nil }
-        let projection = LocalProjection(origin: corners[0])
-        let points = corners.map { point(projection.meters($0)) }
-        guard let rectangle = PitchGeometry.minimumAreaRectangle(points) else { return nil }
-        // Keep corner A where the player had it: rotate the rectangle's order to start nearest to it.
-        let start = rectangle.indices.min { hypot(rectangle[$0].x - points[0].x, rectangle[$0].y - points[0].y)
-            < hypot(rectangle[$1].x - points[0].x, rectangle[$1].y - points[0].y) } ?? 0
-        return (0..<4).map { rectangle[(start + $0) % 4] }.map { projection.coordinate(x: $0.x, y: $0.y) }
+        PitchFit.rectangle(through: corners)?.corners
     }
 
     private static func point(_ meters: (x: Double, y: Double)) -> PitchGeometry.Point {
