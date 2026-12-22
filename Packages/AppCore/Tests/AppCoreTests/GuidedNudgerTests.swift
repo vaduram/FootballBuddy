@@ -12,7 +12,7 @@ struct GuidedNudgerTests {
         for tick in 0...(seconds * 5) {
             let t = Double(tick) / 5
             if let tap = nudger.check(bpm(t), target: target, elapsedInBlock: t, blockSeconds: seconds, now: start + t) {
-                out.append((t, tap))
+                out.append((t, tap.status))
             }
         }
         return out
@@ -27,10 +27,10 @@ struct GuidedNudgerTests {
         // 4 × 4 at 171–181: from 120 bpm up into the band by 110 s, then on it.
         let rising = taps(240, target: 171...181) { t in min(176, 120 + t / 2) }
         #expect(rising.isEmpty)
-        // Below the band all through the first 2 min: nothing before the bout is judged (R3), then one tap.
+        // Below the band all through the first 2 min: nothing before the bout is judged (R3), then a tap every minute.
         let low = taps(240, target: 171...181) { _ in 160 }
-        #expect(low.map(\.time) == [120])
-        #expect(low.map(\.status) == [.below])
+        #expect(low.map(\.time) == [120, 180, 240])
+        #expect(low.map(\.status) == [.below, .below, .below])
         // Bouts under 3 min get colour only.
         #expect(taps(170, target: 171...181) { _ in 150 }.isEmpty)
         #expect(taps(15, target: 171...181) { _ in 150 }.isEmpty)
@@ -45,29 +45,29 @@ struct GuidedNudgerTests {
         #expect(spike.isEmpty)
     }
 
-    @Test func aLongRunOffTheBandTapsEveryThreeMinutesNotContinuously() {
+    @Test func aLongRunOffTheBandTapsEveryMinuteNotContinuously() {
         // R1 at 114–143 bpm, the player 12 bpm too high for the whole 30 min.
         let high = taps(1800, target: 114...143) { _ in 155 }
         let firstTap: Double? = 180
         #expect(high.first?.time == firstTap)
         #expect(high.allSatisfy { $0.status == .above })
         #expect(zip(high, high.dropFirst()).allSatisfy { $1.time - $0.time >= GuidedNudger.repeatSeconds })
-        #expect(high.count == 10)
+        #expect(high.count == 28)
         // Back on the band re-arms the tap; the next one still waits for the minimum gap.
         let back = taps(600, target: 114...143) { t in t >= 200 && t < 230 ? 130 : 155 }
-        #expect(back.map(\.time) == [180, 245, 425])
+        #expect(back.map(\.time) == [180, 245, 305, 365, 425, 485, 545])
         // Recovery jog with only an upper limit ("below 124"): never a tap for being lower.
         #expect(taps(1200, target: 0...124) { _ in 95 }.isEmpty)
     }
 
     @Test func aSwitchFromAboveToBelowKeepsAMinuteBetweenTaps() {
         let flip = taps(240, target: 171...181) { t in t < 130 ? 190 : 150 }
-        #expect(flip.map(\.status) == [.above, .below])
-        #expect(flip.map(\.time) == [120, 180])
+        #expect(flip.map(\.status) == [.above, .below, .below])
+        #expect(flip.map(\.time) == [120, 180, 240])
     }
 
     @Test func everyBoutIsJudgedOnItsOwn() {
-        // 4 × 4 with the heart rate low in every bout: one tap per bout, at the start of its last 2 min.
+        // 4 × 4 with the heart rate low in every bout: taps from the start of its last 2 min, every minute.
         var nudger = GuidedNudger()
         var times: [Double] = []
         for bout in 0..<4 {
@@ -75,7 +75,23 @@ struct GuidedNudgerTests {
             let start = Double(bout) * 420
             times += taps(240, target: 171...181, nudger: &nudger, start: start) { _ in 160 }.map { start + $0.time }
         }
-        #expect(times == [120, 540, 960, 1380])
+        #expect(times == [120, 180, 240, 540, 600, 660, 960, 1020, 1080, 1380, 1440, 1500])
+    }
+
+    /// 171–181: a heart rate 8 and 15 bpm beyond the edge gets level 2 and 3, and the tap says which way (D).
+    @Test func aTapSaysHowFarOffTheBandTheHeartRateIs() {
+        func tap(_ bpm: Double) -> HeartTap? {
+            var nudger = GuidedNudger()
+            _ = nudger.check(bpm, target: 171...181, elapsedInBlock: 130, blockSeconds: 240, now: 1000)
+            return nudger.check(bpm, target: 171...181, elapsedInBlock: 130, blockSeconds: 240, now: 1015)
+        }
+        #expect(tap(186) == HeartTap(status: .above, level: 1))
+        #expect(tap(189) == HeartTap(status: .above, level: 2))
+        #expect(tap(196) == HeartTap(status: .above, level: 3))
+        #expect(tap(150) == HeartTap(status: .below, level: 3))
+        #expect(tap(150)?.cue == .speedUp)
+        #expect(tap(196)?.cue == .slowDown)
+        #expect(HeartTap(status: .inRange, level: 1).cue == nil)
     }
 
     /// Random heart rates over many blocks: the rule's promises hold whatever the sensor does.

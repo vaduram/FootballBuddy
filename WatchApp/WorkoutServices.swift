@@ -12,6 +12,8 @@ import WatchKit
 final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
     let store = HKHealthStore()
     nonisolated(unsafe) var onHeartRate: ((Double, Date) -> Void)?
+    /// The steps counted since the workout began, from the live builder; only for workouts started with `collectsSteps`.
+    nonisolated(unsafe) var onSteps: ((Double) -> Void)?
     /// The session ended or failed without this class asking for it (another workout app took over, a system fault).
     var onSessionLost: (() -> Void)?
 
@@ -24,9 +26,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
 
     func requestAuthorization() async throws {
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
-        // Heart rate only (S14, 4 Dec 2026): the app never reads active energy. The workout still saves its calories: the live
-        // data source records them (Apple: reading such types is optional, "You may also want to read…"); check on a watch.
-        let read: Set<HKObjectType> = [HKQuantityType(.heartRate)]
+        // Heart rate (S14, 4 Dec 2026: the app never reads active energy; the workout still saves its calories, the live data
+        // source records them, check on a watch) and, since 22 Dec 2026, steps for the cadence in a guided run's summary.
+        let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.stepCount)]
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             store.requestAuthorization(toShare: share, read: read) { _, error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
@@ -55,7 +57,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
     }
 
     func start(at date: Date, activity: HKWorkoutActivityType = .soccer,
-               location: HKWorkoutSessionLocationType = .outdoor) async throws {
+               location: HKWorkoutSessionLocationType = .outdoor, collectsSteps: Bool = false) async throws {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = activity
         configuration.locationType = location
@@ -68,7 +70,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
             session = try HKWorkoutSession(healthStore: store, configuration: configuration)
         }
         let builder = session.associatedWorkoutBuilder()
-        builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
+        let dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
+        if collectsSteps { dataSource.enableCollection(for: HKQuantityType(.stepCount), predicate: nil) }
+        builder.dataSource = dataSource
         session.delegate = self
         builder.delegate = self
         self.session = session
@@ -183,6 +187,10 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
     nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
 
     nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
+        let stepType = HKQuantityType(.stepCount)
+        if collectedTypes.contains(stepType), let steps = workoutBuilder.statistics(for: stepType)?.sumQuantity() {
+            onSteps?(steps.doubleValue(for: .count()))
+        }
         let heartRateType = HKQuantityType(.heartRate)
         guard collectedTypes.contains(heartRateType),
               let statistics = workoutBuilder.statistics(for: heartRateType),

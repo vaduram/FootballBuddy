@@ -133,17 +133,22 @@ public enum GuidedHeartStatus: Sendable, Equatable {
     case noSignal, below, inRange, above
 }
 
-/// The system haptic for a heart rate off the band, by Apple's meaning of the two direction types: "Up" is an important
-/// value that rose above a threshold, "Down" one that fell below it (Apple HIG, Playing haptics; decision C22). So a heart
-/// rate below the band plays Down and one above it plays Up. The words on the screen ("speed up", "slow down") say what to do.
-public enum GuidedHaptic: Sendable, Equatable {
-    case up, down
+/// A heart-rate tap: which side of the band, and how far beyond its edge (`PaceHaptics.level(bpmBeyondBand:)`).
+public struct HeartTap: Sendable, Equatable {
+    public var status: GuidedHeartStatus
+    public var level: Int
 
-    public init?(_ status: GuidedHeartStatus) {
+    public init(status: GuidedHeartStatus, level: Int) {
+        self.status = status
+        self.level = level
+    }
+
+    /// A heart rate above the band says slow down, below it speed up: the same two taps as for a pace.
+    public var cue: PaceCue? {
         switch status {
-        case .above: self = .up
-        case .below: self = .down
-        case .inRange, .noSignal: return nil
+        case .above: .slowDown
+        case .below: .speedUp
+        case .inRange, .noSignal: nil
         }
     }
 }
@@ -203,14 +208,14 @@ public enum GuidedGuide {
 /// - no tap before the heart rate had time to rise (`GuidedGuide.settleSeconds`, from R3);
 /// - off the band means at least `marginBpm` past its edge, held for `holdSeconds`; back on it means inside the
 ///   band again (hysteresis), so a reading wobbling at the edge never taps;
-/// - two taps are at least `minimumGapSeconds` apart, and the same direction again needs `repeatSeconds`
-///   unless the heart rate came back onto the band in between.
-/// The tap's direction follows Apple's meaning of the types, not the advice: `GuidedHaptic`.
+/// - while off the band one tap every `repeatSeconds` (Martin, 22 Dec 2026), two taps at least `minimumGapSeconds` apart,
+///   and the same direction again needs `repeatSeconds` unless the heart rate came back onto the band in between.
+/// A tap says what to do (above the band: slow down, below: speed up) and how far off the runner is, the way a pace tap does.
 public struct GuidedNudger: Sendable {
     public static let marginBpm = 3.0
     public static let holdSeconds = 15.0
     public static let minimumGapSeconds = 60.0
-    public static let repeatSeconds = 180.0
+    public static let repeatSeconds = 60.0
 
     private var lastNudge = -Double.infinity
     /// The direction of the last tap until the heart rate is back on the band.
@@ -226,9 +231,9 @@ public struct GuidedNudger: Sendable {
         off = nil
     }
 
-    /// The direction to signal now, if any; called on every tick of a work block with a heart-rate target.
+    /// The tap to play now, if any; called on every tick of a work block with a heart-rate target.
     public mutating func check(_ bpm: Double?, target: ClosedRange<Int>?, elapsedInBlock: Double, blockSeconds: Int?,
-                               now: Double) -> GuidedHeartStatus? {
+                               now: Double) -> HeartTap? {
         guard let target, let bpm, let settle = GuidedGuide.settleSeconds(blockSeconds: blockSeconds) else {
             off = nil
             return nil
@@ -246,7 +251,8 @@ public struct GuidedNudger: Sendable {
               now - lastNudge >= (nudged == off.status ? Self.repeatSeconds : Self.minimumGapSeconds) else { return nil }
         lastNudge = now
         nudged = off.status
-        return off.status
+        let beyond = off.status == .above ? bpm - Double(target.upperBound) : Double(target.lowerBound) - bpm
+        return HeartTap(status: off.status, level: PaceHaptics.level(bpmBeyondBand: beyond))
     }
 }
 
