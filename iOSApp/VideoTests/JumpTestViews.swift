@@ -521,6 +521,7 @@ struct CameraTestsCard: View {
             Text(verbatim: s.cameraTests).font(.headline)
             NavigationLink(value: Route.jumpTest) {
                 CameraTestRow(symbol: "figure.jumprope", title: s.jumpTitle,
+                              spark: model.videoTests.jumps.sorted { $0.date < $1.date }.compactMap(\.bestHeightCm).suffix(8).map { $0 }, tint: Theme.accent,
                               detail: jump.flatMap { test in test.bestHeightCm.map { Fmt.day(test.date) + " · " + Fmt.number($0, digits: 1) + " cm" } }
                                   ?? s.jumpSubtitle)
             }
@@ -528,6 +529,8 @@ struct CameraTestsCard: View {
             Divider()
             NavigationLink(value: Route.sprintTest) {
                 CameraTestRow(symbol: "figure.run", title: s.sprintTitle,
+                              spark: model.videoTests.sprints.sorted { $0.date < $1.date }.compactMap { $0.result?.time30 }.suffix(8).map { -$0 }, // up = faster
+                              tint: Theme.seriesB,
                               detail: sprint.flatMap { test in
                                   test.result.map { result in
                                       Fmt.day(test.date) + " · " + (result.time30.map(secondsText) ?? "–") + " · "
@@ -543,17 +546,22 @@ struct CameraTestsCard: View {
 struct CameraTestRow: View {
     let symbol: String
     let title: String
+    var spark: [Double] = []
+    var tint: Color = Theme.accent
     let detail: String
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
+            Image(systemName: symbol).foregroundStyle(tint).frame(width: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).font(.subheadline.weight(.semibold))
                 Text(verbatim: detail).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Spacer()
+            if spark.count >= 2 {
+                Sparkline(values: spark, tint: tint).frame(width: 56, height: 28)
+            }
             Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }
         .padding(.vertical, 4)

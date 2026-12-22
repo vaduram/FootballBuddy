@@ -307,7 +307,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = screen == "breakplan" ? AppModel.demoBreakPlan(now: now) : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = ["breakplan", "breakplangoals", "trainingbreak"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -347,6 +347,11 @@ final class AppModel {
                 if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }
             }
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
+            // `trainingbreak`: the season is over, so no match is on the calendar.
+            if screen == "trainingbreak" {
+                fixtures = []
+                settings.nextMatchDate = nil
+            }
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
@@ -356,6 +361,8 @@ final class AppModel {
                 for var record in records {
                     // The match-day screens show the hours before today's match, so it is not recorded yet.
                     if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
+                    // `trainingbreak`: nothing recorded since the last match of the season, 24 days ago (`demoBreakSetup`).
+                    if screen == "trainingbreak", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
                     if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
@@ -2496,7 +2503,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2512,7 +2519,7 @@ final class AppModel {
         case "friends": tab = .me; mePath = [.community, .friends]
         case "playercard", "cardgk", "cardfun": tab = .me; showCardEditor = true
         case "me": tab = .me
-        case "training": tab = .training
+        case "training", "trainingbreak": tab = .training
         case "trainingstart": tab = .training; showTrainingStart = true
         case "backup":
             tab = .me
@@ -2535,7 +2542,8 @@ final class AppModel {
             mePath = [.settings(.body)]
             settingsScrollTarget = "vegetarian"
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
-        case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
+        case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory", "gymparts", "gympartsset":
+            openGymDemo(screen ?? "")
         case "illnessoffer":
             let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date()))!
             updateWithoutReindex { $0.illnessReturn = IllnessReturn(lastIllDay: yesterday, level: .wholeBody) }
@@ -2550,6 +2558,11 @@ final class AppModel {
         case "exercises": todayPath = [.addTraining, .exerciseTechnique]
         case "exercise": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.nordicCurl)]
         case "exercisestill": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.reverseLunge)]
+        case "exercisegym1": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.barbellBenchPress)]
+        case "exercisegym2": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.pullUp)]
+        case "exercisegym3": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.broadJump)]
+        case "exercisegym4": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.cableWoodchop)]
+        case "exercisegym5": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.suitcaseCarry)]
         case "habits": tab = .form; formPath = [.habits]
         case "records": tab = .form; formPath = [.records]
         case "recovery": tab = .form; formPath = [.recovery]
@@ -2632,7 +2645,7 @@ final class AppModel {
             tab = .training
             trainingPath = [.week]
             guidedEffort = activityLog.last { $0.awaitsEffort }.map { GuidedEffortTarget(entry: $0) }
-        case "plans", "breakquiz", "breakplan": tab = .training; trainingPath = [.plans]
+        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals": tab = .training; trainingPath = [.plans]
         case "healthsources": tab = .me; mePath = [.settings(.data), .healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
         case "sleepsettings": tab = .me; mePath = [.settings(.data), .sleepSettings]

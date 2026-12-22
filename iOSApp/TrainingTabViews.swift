@@ -15,7 +15,7 @@ struct TrainingTabView: View {
                     TrainingWeekCard()
                     StartTrainingButton()
                     SectionLabel(text: "Tests")
-                    TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle)
+                    TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle, spark: fitnessSeries, sparkTint: Theme.heart)
                     CameraTestsCard()
                     SectionLabel(text: "Plan and library")
                     TrendsLink(route: .addTraining, symbol: "square.grid.2x2", title: "All trainings",
@@ -52,6 +52,11 @@ struct TrainingTabView: View {
         }
     }
 
+    /// The 30-15 IFT speeds of the recorded tests, oldest first; other test kinds have no common number.
+    private var fitnessSeries: [Double] {
+        Array(model.summaries.compactMap { $0.fitnessTest?.viftKmh }.prefix(8).reversed())
+    }
+
     private var fitnessTestSubtitle: String {
         let s = L10n.fitness
         guard let latest = model.summaries.first(where: { $0.fitnessTest != nil }), let outcome = latest.fitnessTest else {
@@ -84,6 +89,7 @@ struct TrainingWeekCard: View {
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                         .accessibilityHidden(true)
                 }
+                WeekStrip(days: model.weekPlan)
                 Text(verbatim: WorkoutFormat.headline(planner, calendar: .current))
                     .font(.subheadline.weight(.semibold))
                 if let summary = WorkoutFormat.summary(planner) {
