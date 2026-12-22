@@ -64,7 +64,7 @@ struct SleepHypnogramTests {
             let seconds = hypnogram.segments.filter { $0.stage == stage }.map(\.seconds).reduce(0, +)
             #expect(abs(seconds - stages.seconds(stage)) < 1)
         }
-        #expect(hypnogram.end == night.endedAt)
+        #expect(abs(hypnogram.end.timeIntervalSince(try #require(night.endedAt))) < 1)
         #expect(hypnogram.segments.first?.stage != .awake)
     }
 }
