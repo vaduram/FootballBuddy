@@ -203,11 +203,13 @@ jobs:
           ALL_IOS="$ALL_IOS matchdiarycounters matchdiarykeeper matchdiaryreflect summarydiary seasoncounters"
           ALL_IOS="$ALL_IOS fitnessmax"
           ALL_IOS="$ALL_IOS matchdaykeeper aboutrefereekeeper"
-          ALL_IOS="$ALL_IOS training trainingstart me"
+          ALL_IOS="$ALL_IOS training trainingstart trainingbreak me"
           ALL_IOS="$ALL_IOS todayday todayevening todayload todaymatch"
           ALL_IOS="$ALL_IOS gymrest gymdone"
           ALL_IOS="$ALL_IOS gymparts gympartsset"
           ALL_IOS="$ALL_IOS breakgoals breakplangoals"
+          ALL_WATCH="$ALL_WATCH pitchstart pitchdone"
+          ALL_IOS="$ALL_IOS sessionsruns rundetail"
           ALL_IOS="$ALL_IOS valuessettings valueszones valuescard valuessummary"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;

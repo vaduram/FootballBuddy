@@ -22,43 +22,109 @@ public enum ExerciseAnimationCatalog {
         case .copenhagenPlank: copenhagenPlank()
         case .gluteBridge: gluteBridge()
         case .hipFlexorStretch: hipFlexorStretch()
+        case .gobletSquat: gobletSquat()
+        case .legPress: legPress()
+        case .wallSit: wallSit()
+        case .isoSquatPins: isoSquatPins()
+        case .legExtension: legExtension()
+        case .splitSquat: splitSquat()
+        case .splitSquatRearFoot: splitSquatRearFoot()
+        case .forwardLunge: forwardLunge()
+        case .stepUp: stepUp()
+        case .trapBarDeadlift: trapBarDeadlift()
+        case .singleLegDeadlift: singleLegDeadlift()
+        case .hipThrust: hipThrust()
+        case .kettlebellSwing: kettlebellSwing()
+        case .isoMidThighPull: isoMidThighPull()
+        case .lyingLegCurl: lyingLegCurl()
+        case .squatJump: squatJump()
+        case .countermovementJump: countermovementJump()
+        case .boxJump: boxJump()
+        case .trapBarJump: trapBarJump()
+        case .broadJump: broadJump()
+        case .splitSquatJump: splitSquatJump()
+        case .lateralBound: lateralBound()
+        case .singleLegHop: singleLegHop()
+        case .pogoHops: pogoHops()
+        case .standingCalfRaise: standingCalfRaise()
+        case .singleLegCalfRaise: singleLegCalfRaise()
+        case .sideLyingAdduction: sideLyingAdduction()
+        case .barbellBenchPress: barbellBenchPress()
+        case .dumbbellBenchPress: dumbbellBenchPress()
+        case .inclineDumbbellPress: inclineDumbbellPress()
+        case .chestFly: chestFly()
+        case .dips: dips()
+        case .plyoPushUp: plyoPushUp()
+        case .medBallChestPass: medBallChestPass()
+        case .overheadPress: overheadPress()
+        case .dumbbellShoulderPress: dumbbellShoulderPress()
+        case .pushPress: pushPress()
+        case .lateralRaise: lateralRaise()
+        case .facePull: facePull()
+        case .bandPullApart: bandPullApart()
+        case .pullUp: pullUp()
+        case .latPulldown: latPulldown()
+        case .barbellRow: barbellRow()
+        case .dumbbellRow: dumbbellRow()
+        case .seatedCableRow: seatedCableRow()
+        case .invertedRow: invertedRow()
+        case .frontPlank: frontPlank()
+        case .sidePlank: sidePlank()
+        case .hollowHold: hollowHold()
+        case .deadBug: deadBug()
+        case .birdDog: birdDog()
+        case .rollout: rollout()
+        case .pallofPress: pallofPress()
+        case .suitcaseCarry: suitcaseCarry()
+        case .cableWoodchop: cableWoodchop()
+        case .rotationalThrow: rotationalThrow()
+        case .medBallSlam: medBallSlam()
+        case .underhandChinUp: underhandChinUp()
+        case .closeGripPushUp: closeGripPushUp()
+        case .bicepsCurl: bicepsCurl()
+        case .hammerCurl: hammerCurl()
+        case .tricepsPushdown: tricepsPushdown()
+        case .overheadTricepsExtension: overheadTricepsExtension()
         }
     }
 
-    private typealias S = FigureSkeleton
+    typealias S = FigureSkeleton
 
-    private static func arms(_ side: BodySide) -> [FigureBone] {
+    static func arms(_ side: BodySide) -> [FigureBone] {
         [FigureBone(.shoulder(side), .elbow(side)), FigureBone(.elbow(side), .wrist(side))]
     }
 
-    private static let bothArms = Set(arms(.left) + arms(.right))
+    static let bothArms = Set(arms(.left) + arms(.right))
 
     // MARK: Back squat (high bar)
 
     /// NSCA checklist: bar at the base of the neck, heels down, knees over the feet, down until the
     /// thighs are parallel, hips and knees extend at the same rate. The trunk angle is solved so the bar
     /// stays over the middle of the foot; at parallel the shin and trunk lean about equally (~32°).
-    static func backSquat() -> ExerciseAnimation {
+    /// The back squat's pose at `depth` (0 standing, 1 thighs level), and where the bar sits.
+    static func backSquatPose(_ depth: Double) -> FigurePose {
         let ankle = FigurePoint(0, S.ankleHeight)
         let barX = 0.025
-        func pose(_ depth: Double) -> FigurePose {
-            var s = FigureSketch()
-            s[.rightAnkle] = ankle
-            s.foot(.right, turn: 0)
-            s.bone(.rightAnkle, .rightKnee, lerp(84, 58, depth), S.shank)
-            s.bone(.rightKnee, .rightHip, lerp(92, 180, depth), S.thigh)
-            let hip = s[.rightHip]
-            func bar(_ trunk: Double) -> FigurePoint { hip + u(trunk) * (S.spine + 0.01) + u(trunk + 90) * 0.02 }
-            let trunk = bisect(20, 110) { bar($0).x - barX }
-            s.sideTrunk(pelvis: hip, trunk, head: min(95, trunk + 12))
-            // Hands a little wider than the shoulders: from the side the arms fold under the bar.
-            let grip = bar(trunk)
-            s[.rightElbow] = s[.neck] - u(trunk) * 0.14 + u(trunk + 90) * 0.09
-            s[.rightWrist] = grip + (s[.rightElbow] - grip).unit * S.grip
-            s.sameArms(as: .right)
-            s.sameLegs(as: .right)
-            return s.pose
-        }
+        var s = FigureSketch()
+        s[.rightAnkle] = ankle
+        s.foot(.right, turn: 0)
+        s.bone(.rightAnkle, .rightKnee, lerp(84, 58, depth), S.shank)
+        s.bone(.rightKnee, .rightHip, lerp(92, 180, depth), S.thigh)
+        let hip = s[.rightHip]
+        func bar(_ trunk: Double) -> FigurePoint { hip + u(trunk) * (S.spine + 0.01) + u(trunk + 90) * 0.02 }
+        let trunk = bisect(20, 110) { bar($0).x - barX }
+        s.sideTrunk(pelvis: hip, trunk, head: min(95, trunk + 12))
+        // Hands a little wider than the shoulders: from the side the arms fold under the bar.
+        let grip = bar(trunk)
+        s[.rightElbow] = s[.neck] - u(trunk) * 0.14 + u(trunk + 90) * 0.09
+        s[.rightWrist] = grip + (s[.rightElbow] - grip).unit * S.grip
+        s.sameArms(as: .right)
+        s.sameLegs(as: .right)
+        return s.pose
+    }
+
+    static func backSquat() -> ExerciseAnimation {
+        let pose = backSquatPose
         return ExerciseAnimation(
             id: .backSquat, view: .side, nearSide: .right, perSide: false, root: .rightAnkle,
             keyframes: [0, 0.25, 0.5, 0.75, 1].map(pose),
@@ -140,10 +206,26 @@ public enum ExerciseAnimationCatalog {
     /// ACE: step back, lower the back knee towards the floor with the chest up, push through the front
     /// foot to stand. NSCA (lunge): lead knee over the lead foot, trailing knee 3–5 cm above the floor,
     /// weight between the ball of the back foot and the whole front foot, torso upright.
-    static func reverseLunge() -> ExerciseAnimation {
-        let front = FigurePoint(0, S.ankleHeight)
+    /// The split stance the lunges and split squats share: the front foot flat at the origin, the back foot on its ball.
+    struct LungeStance {
         enum Back { case beside, swing(ankle: FigurePoint, turn: Double), onToe(FigurePoint, turn: Double) }
-        func pose(hip: FigurePoint, back: Back) -> FigurePose {
+        let front = FigurePoint(0, S.ankleHeight)
+        let bottomHip = FigurePoint(-0.20, 0.28), backKneeY = 0.05, bottomTurn = -50.0, splitTurn = -30.0, splitHipX = -0.21
+        let backToe: FigurePoint
+        let splitHip: FigurePoint
+        let splitAnkle: FigurePoint
+
+        init() {
+            let ankleFromToe = FigurePoint.zero - FigureSketch.toeVector.rotated(by: radians(bottomTurn))
+            let backKneeX = bottomHip.x - (S.thigh * S.thigh - pow(bottomHip.y - backKneeY, 2)).squareRoot()
+            let backAnkleX = backKneeX - (S.shank * S.shank - pow(ankleFromToe.y - backKneeY, 2)).squareRoot()
+            backToe = FigurePoint(backAnkleX - ankleFromToe.x, 0)
+            splitAnkle = backToe - FigureSketch.toeVector.rotated(by: radians(splitTurn))
+            splitHip = FigurePoint(splitHipX, splitAnkle.y + (0.485 * 0.485 - pow(splitHipX - splitAnkle.x, 2)).squareRoot())
+        }
+
+        func pose(hip: FigurePoint, back: Back, front frontAnkle: FigurePoint? = nil) -> FigurePose {
+            let front = frontAnkle ?? self.front
             var s = FigureSketch()
             s[.rightAnkle] = front
             s.foot(.right, turn: 0)
@@ -165,24 +247,22 @@ public enum ExerciseAnimationCatalog {
             s.sameArms(as: .right)
             return s.pose
         }
-        // Bottom: front thigh level, back knee 0.05 above the floor (about 3–5 cm off the mat), back foot
-        // on its ball. The back toe found here stays put while the body goes down and up.
-        let bottomHip = FigurePoint(-0.20, 0.28), backKneeY = 0.05, bottomTurn = -50.0
-        let backKneeX = bottomHip.x - (S.thigh * S.thigh - pow(bottomHip.y - backKneeY, 2)).squareRoot()
-        let ankleFromToe = FigurePoint.zero - FigureSketch.toeVector.rotated(by: radians(bottomTurn))
-        let backAnkleX = backKneeX - (S.shank * S.shank - pow(ankleFromToe.y - backKneeY, 2)).squareRoot()
-        let backToe = FigurePoint(backAnkleX - ankleFromToe.x, 0)
-        // Landing: hips higher, back leg nearly straight.
-        let splitTurn = -30.0
-        let splitAnkle = backToe - FigureSketch.toeVector.rotated(by: radians(splitTurn))
-        let splitHipX = -0.21
-        let splitHip = FigurePoint(splitHipX, splitAnkle.y + (0.485 * 0.485 - pow(splitHipX - splitAnkle.x, 2)).squareRoot())
+
+        /// Split stance keyframes: top, halfway, bottom.
+        var splitKeyframes: [FigurePose] {
+            [pose(hip: splitHip, back: .onToe(backToe, turn: splitTurn)),
+             pose(hip: .lerp(splitHip, bottomHip, 0.5), back: .onToe(backToe, turn: (splitTurn + bottomTurn) / 2)),
+             pose(hip: bottomHip, back: .onToe(backToe, turn: bottomTurn))]
+        }
+    }
+
+    static func reverseLunge() -> ExerciseAnimation {
+        let stance = LungeStance()
+        let split = stance.splitKeyframes
         let keyframes = [
-            pose(hip: FigurePoint(-0.01, 0.52), back: .beside),
-            pose(hip: FigurePoint(-0.07, 0.50), back: .swing(ankle: FigurePoint(-0.26, 0.15), turn: -15)),
-            pose(hip: splitHip, back: .onToe(backToe, turn: splitTurn)),
-            pose(hip: .lerp(splitHip, bottomHip, 0.5), back: .onToe(backToe, turn: (splitTurn + bottomTurn) / 2)),
-            pose(hip: bottomHip, back: .onToe(backToe, turn: bottomTurn)),
+            stance.pose(hip: FigurePoint(-0.01, 0.52), back: .beside),
+            stance.pose(hip: FigurePoint(-0.07, 0.50), back: .swing(ankle: FigurePoint(-0.26, 0.15), turn: -15)),
+            split[0], split[1], split[2],
         ]
         return ExerciseAnimation(
             id: .reverseLunge, view: .side, nearSide: .right, perSide: true, root: .rightAnkle,
@@ -517,15 +597,15 @@ extension FigurePoint {
     var unit: FigurePoint { length > 1e-12 ? self * (1 / length) : FigurePoint(1, 0) }
 }
 
-private func radians(_ degrees: Double) -> Double { degrees * .pi / 180 }
+func radians(_ degrees: Double) -> Double { degrees * .pi / 180 }
 
 /// Unit vector at `degrees`.
-private func u(_ degrees: Double) -> FigurePoint { .polar(radians(degrees), 1) }
+func u(_ degrees: Double) -> FigurePoint { .polar(radians(degrees), 1) }
 
-private func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
+func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
 
 /// A root of `f` between `low` and `high` by bisection; without a sign change, the end nearer zero.
-private func bisect(_ low: Double, _ high: Double, _ f: (Double) -> Double) -> Double {
+func bisect(_ low: Double, _ high: Double, _ f: (Double) -> Double) -> Double {
     var low = low, high = high
     var fLow = f(low)
     let fHigh = f(high)

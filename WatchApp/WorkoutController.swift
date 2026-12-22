@@ -26,6 +26,8 @@ final class WorkoutController {
     var transferDone = false
     var marking: PitchMarking?
     var markedPitch: PitchCalibration?
+    /// Shown with the saved pitch: how far the corners were from the rectangle, and what the watch reported.
+    var markedResultLine: String?
     var strapStatus: StrapConnection.Status = .off
     var strapCandidates: [StrapConnection.Candidate] = []
     private(set) var recorder: SessionRecorder?
@@ -818,6 +820,7 @@ final class WorkoutController {
     func startMarking() {
         marking = PitchMarking()
         markedPitch = nil
+        markedResultLine = nil
         screen = .pitchMarking
         guard !demo else { return }
         locations.requestAuthorization()
@@ -830,6 +833,7 @@ final class WorkoutController {
         let day = Date().formatted(.dateTime.day().month(.abbreviated))
         let name = String(localized: "Pitch \(day)")
         markedPitch = marking.calibration(name: name)
+        markedResultLine = markedPitch == nil ? nil : marking.resultLine()
         if !demo {
             locations.stop()
             if let markedPitch {
@@ -847,6 +851,7 @@ final class WorkoutController {
         }
         marking = nil
         markedPitch = nil
+        markedResultLine = nil
         errorMessage = nil
         screen = .start
     }
@@ -963,6 +968,25 @@ final class WorkoutController {
                 marking.add(LocationSample(time: 0, coordinate: DemoData.pitch.corners[2], horizontalAccuracy: 5))
             }
             self.marking = marking
+            screen = .pitchMarking
+        case "pitchstart":
+            marking = PitchMarking()
+            screen = .pitchMarking
+        case "pitchdone":
+            let projection = LocalProjection(origin: DemoData.pitch.corners[0])
+            let offsets = [(1.5, -1.0), (-1.0, 1.5), (1.0, 1.0), (-1.5, -1.0)]
+            var marking = PitchMarking()
+            for (corner, offset) in zip(DemoData.pitch.corners, offsets) {
+                let point = projection.meters(corner)
+                let marked = projection.coordinate(x: point.x + offset.0, y: point.y + offset.1)
+                for _ in 0..<5 {
+                    marking.add(LocationSample(time: 0, coordinate: marked, horizontalAccuracy: 4))
+                }
+                marking.markCorner()
+            }
+            self.marking = marking
+            markedPitch = marking.calibration(name: DemoData.pitch.name)
+            markedResultLine = marking.resultLine()
             screen = .pitchMarking
         case "startmatch":
             // As from a phone in English: the tile words it in the watch's language.

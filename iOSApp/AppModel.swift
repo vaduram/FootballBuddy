@@ -192,6 +192,8 @@ final class AppModel {
     @ObservationIgnored let painStore: PainLogStore
     /// The gym diary (AppModel+Gym.swift): sets, weights and ratings, on this phone and in backups.
     var gymLog = GymLog()
+    /// Guided runs from the watch (AppModel+Runs.swift): numbers, reps and a thin route, on this phone and in backups.
+    var guidedRuns = GuidedRunLog()
     /// The gym builder's choice: body part, variant, compound or isolation, place.
     var gymRequest = GymSetRequest(part: .legs)
     /// The built set with the player's swaps; `nil` shows the generator's set for `gymRequest`.
@@ -305,7 +307,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = ["breakplan", "breakplangoals"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = ["breakplan", "breakplangoals", "trainingbreak"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -347,6 +349,11 @@ final class AppModel {
                 if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }
             }
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
+            // `trainingbreak`: the season is over, so no match is on the calendar.
+            if screen == "trainingbreak" {
+                fixtures = []
+                settings.nextMatchDate = nil
+            }
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
@@ -356,6 +363,8 @@ final class AppModel {
                 for var record in records {
                     // The match-day screens show the hours before today's match, so it is not recorded yet.
                     if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
+                    // `trainingbreak`: nothing recorded since the last match of the season, 24 days ago (`demoBreakSetup`).
+                    if screen == "trainingbreak", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
                     if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
@@ -404,6 +413,10 @@ final class AppModel {
                 }
                 if Self.videoDemoScreens.contains(screen ?? "") { videoTests = DemoData.videoTests(now: now) }
                 if Self.gymDemoScreens.contains(screen ?? "") { gymLog = DemoData.gymLog(now: now) }
+                if Self.runDemoScreens.contains(screen ?? "") {
+                    guidedRuns = DemoData.guidedRuns(now: now)
+                    gymLog = DemoData.gymLog(now: now)
+                }
                 wellness = DemoData.wellness(now: now).filter { !["checkin", "evening"].contains(screen) || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
                 if screen == "matchmorning", !sleepNights.isEmpty { sleepNights[0].asleepSeconds = 5.2 * 3600 }
@@ -438,6 +451,7 @@ final class AppModel {
             painLog = painStore.load()
             videoTests = stores.state.loadVideoTests()
             gymLog = stores.state.loadGymLog()
+            guidedRuns = stores.state.loadGuidedRuns()
             gymRequest.place = gymLog.place
             gymSession = stores.state.loadGymSession()
         }
@@ -455,6 +469,9 @@ final class AppModel {
         }
         receiver.onGuidedResult = { [weak self] result in
             Task { @MainActor in self?.logGuidedResult(result) }
+        }
+        receiver.onGuidedRun = { [weak self] data in
+            Task { @MainActor in self?.ingestGuidedRun(data) }
         }
         receiver.isInert = demo
         receiver.watchSettings = currentWatchSettings(settings)
@@ -1597,6 +1614,7 @@ final class AppModel {
         if !demo { Persistence.removeInactiveCopies(running: storeKind) }
         saveVideoTests(VideoTestLog())
         saveGymLog(GymLog())
+        saveGuidedRuns(GuidedRunLog())
         saveGymSession(nil)
         for id in storedSessionIDs() {
             try? library.delete(id)
@@ -1727,7 +1745,7 @@ final class AppModel {
     }
 
     var records: [PersonalRecord] {
-        Trends.records(summaries)
+        Trends.records(summaries, runs: guidedRuns.runs)
     }
 
     func weekly(weeks: Int, value: (SessionSummary) -> Double?) -> [WeekTotal] {
@@ -2126,6 +2144,7 @@ final class AppModel {
         contents.painLog = painLog
         contents.videoTests = videoTests
         contents.gymLog = gymLog
+        contents.guidedRuns = guidedRuns
         return contents
     }
 
@@ -2201,6 +2220,7 @@ final class AppModel {
             savePainLog(pain.log)
             saveVideoTests(VideoTestLog.merged(phone: videoTests, other: contents.videoTests))
             saveGymLog(GymLog.merged(phone: gymLog, other: contents.gymLog))
+            saveGuidedRuns(GuidedRunLog.merged(phone: guidedRuns, other: contents.guidedRuns))
             if run != nil {
                 startRestoreTask()
             } else {
@@ -2487,7 +2507,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2503,7 +2523,7 @@ final class AppModel {
         case "friends": tab = .me; mePath = [.community, .friends]
         case "playercard", "cardgk", "cardfun", "valuescard": tab = .me; showCardEditor = true
         case "me": tab = .me
-        case "training": tab = .training
+        case "training", "trainingbreak": tab = .training
         case "trainingstart": tab = .training; showTrainingStart = true
         case "backup":
             tab = .me
@@ -2542,6 +2562,11 @@ final class AppModel {
         case "exercises": todayPath = [.addTraining, .exerciseTechnique]
         case "exercise": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.nordicCurl)]
         case "exercisestill": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.reverseLunge)]
+        case "exercisegym1": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.barbellBenchPress)]
+        case "exercisegym2": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.pullUp)]
+        case "exercisegym3": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.broadJump)]
+        case "exercisegym4": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.cableWoodchop)]
+        case "exercisegym5": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.suitcaseCarry)]
         case "habits": tab = .form; formPath = [.habits]
         case "records": tab = .form; formPath = [.records]
         case "recovery": tab = .form; formPath = [.recovery]
@@ -2637,6 +2662,7 @@ final class AppModel {
             shownExplanation = MetricGuide.sleep
             scrollToSleepCharts = true
         case "summary", "summaryestimated", "summarysmall": if let latest { sessionsPath = [.summary(latest)] }
+        case "rundetail": if let run = guidedRuns.runs.last(where: { $0.workout == .fourByFour }) { sessionsPath = [.summary(run.id)] }
         case "valuessummary":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match)] }
         case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }
@@ -2722,6 +2748,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onSessionData: ((Data, String?) -> Void)?
     var onPitch: ((PitchCalibration) -> Void)?
     var onGuidedResult: ((GuidedResult) -> Void)?
+    var onGuidedRun: ((Data) -> Void)?
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         guard !isInert else { return }
@@ -2839,6 +2866,10 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         guard !isInert, let data = try? Data(contentsOf: file.fileURL) else { return }
         if file.metadata?["type"] as? String == RepRecordingBatch.transferType {
             RepRecordingFolder.save(data)
+            return
+        }
+        if file.metadata?["type"] as? String == GuidedRunRecording.transferType {
+            onGuidedRun?(data)
             return
         }
         onSessionData?(data, file.metadata?["id"] as? String)
