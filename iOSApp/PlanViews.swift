@@ -15,7 +15,7 @@ extension AppModel {
         let snapshot = TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek,
                                                 readiness: readiness.level, loadWellAbove: loadTrend.isWellAbove,
                                                 log: activityLog, history: planHistory(plan), adjustment: trainingAdjustment,
-                                                ambition: settings.ambition, matchDays: phoneDay.scheduledMatchDays)
+                                                ambition: settings.ambition, matchDays: demoScreen == "breakmissed" ? [] : phoneDay.scheduledMatchDays)
         planCache = (key, snapshot)
         return snapshot
     }
