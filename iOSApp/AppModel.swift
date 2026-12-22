@@ -346,7 +346,10 @@ final class AppModel {
             }
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
             // `trainingbreak`: the season is over, so no match is on the calendar.
-            if screen == "trainingbreak" { fixtures = [] }
+            if screen == "trainingbreak" {
+                fixtures = []
+                settings.nextMatchDate = nil
+            }
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
