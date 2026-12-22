@@ -22,7 +22,7 @@ public enum BreakFocus: String, Codable, Sendable, CaseIterable, Identifiable {
 
     /// The order the goals come in: the aerobic and strength base first, speed last, nearest the team's start
     /// (Issurin 2010: accumulation, then transmutation, then realization).
-    var sequence: Int {
+    public var sequence: Int {
         switch self {
         case .endurance: 0
         case .strength: 1

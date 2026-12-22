@@ -122,6 +122,7 @@ struct PlansView: View {
     var body: some View {
         let snapshot = model.planSnapshot
         let suggestion = model.planSuggestion
+        ScrollViewReader { proxy in
         List {
             if let suggestion {
                 PlanSuggestionSection(suggestion: suggestion, planBreak: { planningBreak = true })
@@ -155,6 +156,13 @@ struct PlansView: View {
             } footer: {
                 Text("Plans only change the extra activities you picked; team training and matches stay as they are. Start or stop any time.")
             }
+        }
+        .task {
+            // Demo screen `breakplangoals`: this week's goals and days in view.
+            guard model.demoScreen == "breakplangoals" else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            proxy.scrollTo("breakGoals", anchor: .top)
+        }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)

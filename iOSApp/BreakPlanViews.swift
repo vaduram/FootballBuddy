@@ -169,8 +169,8 @@ struct BreakQuestionnaireView: View {
     private func focus(_ s: BreakStrings) -> some View {
         let chosen = Set(setup.focus.map { [$0] + setup.moreFocus } ?? [.endurance])
         Section {
-            // One goal or more: each row toggles, the last one stays.
-            ForEach(BreakFocus.allCases) { focus in
+            // One goal or more, listed in the order the plan trains them; each row toggles, the last one stays.
+            ForEach(BreakFocus.allCases.sorted { $0.sequence < $1.sequence }) { focus in
                 Button {
                     if setup.focus == nil { setup.focus = .endurance }
                     setup.toggleFocus(focus)
@@ -539,6 +539,7 @@ struct BreakPlanSections: View {
             Section {
                 if setup.effectiveFocuses.count > 1, let week = timeline.first(where: { $0.index == snapshot.weekIndex }) {
                     BreakGoalChips(focuses: BreakPlanner.weekFocuses(week.phase, setup: setup))
+                        .id("breakGoals")
                 }
                 BreakDayRows(days: layout, minutes: { snapshot.target.minutes($0) }, links: true)
             } header: {
