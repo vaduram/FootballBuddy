@@ -506,5 +506,11 @@ private let czechExercise: @Sendable (Exercise) -> String = { exercise in
     case .lateralRaise: "Upažování s jednoručkami"
     case .facePull: "Přitahování lana k obličeji (face pull)"
     case .bandPullApart: "Roztahování gumy před hrudníkem"
+    case .underhandChinUp: "Shyby podhmatem"
+    case .closeGripPushUp: "Kliky s úzkým postavením rukou"
+    case .bicepsCurl: "Bicepsový zdvih s jednoručkami"
+    case .hammerCurl: "Kladivový zdvih (hammer curl)"
+    case .tricepsPushdown: "Stahování kladky na triceps (kladka nebo guma)"
+    case .overheadTricepsExtension: "Tricepsové tlaky za hlavou s jednoručkou"
     }
 }

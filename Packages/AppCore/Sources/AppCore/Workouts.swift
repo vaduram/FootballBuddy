@@ -129,6 +129,7 @@ public enum Exercise: String, Codable, Sendable, CaseIterable {
     case barbellBenchPress, dumbbellBenchPress, inclineDumbbellPress, pushUp, plyoPushUp, medBallChestPass, pushUpHold
     case chestFly, dips, pullUp, latPulldown, chinUpHold, barbellRow, dumbbellRow, seatedCableRow, invertedRow
     case dumbbellShoulderPress, pushPress, lateralRaise, facePull, bandPullApart
+    case underhandChinUp, closeGripPushUp, bicepsCurl, hammerCurl, tricepsPushdown, overheadTricepsExtension
 
     public func title(in language: AppLanguage = .current) -> String {
         L10n.workouts(language).exercise(self)

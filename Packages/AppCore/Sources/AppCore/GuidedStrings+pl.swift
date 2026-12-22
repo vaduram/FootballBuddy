@@ -199,5 +199,11 @@ private let polishShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .lateralRaise: "Unoszenie bokiem"
     case .facePull: "Face pull"
     case .bandPullApart: "Rozciąganie gumy"
+    case .underhandChinUp: "Podciąganie podchwyt"
+    case .closeGripPushUp: "Wąskie pompki"
+    case .bicepsCurl: "Uginanie ramion"
+    case .hammerCurl: "Młotki"
+    case .tricepsPushdown: "Triceps na wyciągu"
+    case .overheadTricepsExtension: "Triceps nad głową"
     }
 }
