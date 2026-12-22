@@ -484,6 +484,38 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         }
     }
 
+    // MARK: Guided runs (the phone's Sessions list)
+
+    private var runOutbox: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("RunOutbox", isDirectory: true)
+    }
+
+    /// One compressed file per run, queued like a session; deleted when the transfer finished, sent again after a failure.
+    func sendGuidedRun(_ recording: GuidedRunRecording) {
+        do {
+            try FileManager.default.createDirectory(at: runOutbox, withIntermediateDirectories: true)
+            let url = runOutbox.appendingPathComponent(recording.fileName)
+            try TransferCompression.compress(recording.encoded()).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            transferRunFile(url)
+        } catch {
+            // The run is logged on the phone from its result; only the look-back is lost.
+        }
+    }
+
+    private func transferRunFile(_ url: URL) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferFile(url, metadata: ["type": GuidedRunRecording.transferType, "id": url.lastPathComponent])
+    }
+
+    private func resendRunFiles() {
+        guard let files = try? FileManager.default.contentsOfDirectory(at: runOutbox, includingPropertiesForKeys: nil) else { return }
+        let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
+        for file in files where !inFlight.contains(file.lastPathComponent) {
+            transferRunFile(file)
+        }
+    }
+
     private func transferRepFile(_ url: URL) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         WCSession.default.transferFile(url, metadata: ["type": RepRecordingBatch.transferType, "id": url.lastPathComponent])
@@ -535,6 +567,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         storeReadiness(context)
         resendPending()
         resendRepFiles()
+        resendRunFiles()
         DispatchQueue.main.async { self.sendPendingGuidedResults() }
     }
 
@@ -545,6 +578,10 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        if fileTransfer.file.metadata?["type"] as? String == GuidedRunRecording.transferType {
+            if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
+            return
+        }
         // Rep recordings need no confirmation from the app: delivered is done.
         if fileTransfer.file.metadata?["type"] as? String == RepRecordingBatch.transferType {
             if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
