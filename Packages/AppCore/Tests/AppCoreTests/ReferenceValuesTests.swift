@@ -226,9 +226,16 @@ struct ReferenceValuesTests {
         #expect(men.allSatisfy { SeasonCalculator.ownHighSpeed($0) == SeasonCalculator.highSpeed($0) })
     }
 
+    @Test func aSummaryWhoseOwnBandsDoNotMatchTheChoiceIsRecomputed() {
+        let men = summaries(AppSettings())
+        let women = summaries(women())
+        #expect(men.allSatisfy { $0.ownBandsDiffer(from: .women) && !$0.ownBandsDiffer(from: .men) })
+        #expect(women.allSatisfy { $0.ownBandsDiffer(from: .men) && !$0.ownBandsDiffer(from: .women) })
+    }
+
     @Test func theTextsNameTheEntriesInUseInEverySixLanguages() {
         for language in AppLanguage.allCases {
-            let zones = MetricStrings.strings(language)
+            let zones = MetricStrings.metrics(language)
             let footer = zones.standardComparisonText(for: .women, language: language)
             #expect(footer != zones.standardComparison, "\(language)")
             #expect(footer.contains("19") && footer.contains("23") && footer.contains(Format.number(19.8, digits: 1, language: language)), "\(language)")

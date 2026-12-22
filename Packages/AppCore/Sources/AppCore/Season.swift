@@ -40,7 +40,7 @@ public struct Per90: Hashable, Sendable {
     public var kilometres: Double
     /// Metres at or above the standard fast-running entry (19.8 km/h; 19.0 with women's values).
     public var highSpeedMeters: Double
-    /// Sprints at or above 25.2 km/h held for 2 s.
+    /// Sprints at or above the standard sprint entry (25.2 km/h; 23.0 with women's values) held for 2 s.
     public var sprints: Double
     /// `nil` when none of the sessions has accelerations (older recordings).
     public var accelerations: Double?

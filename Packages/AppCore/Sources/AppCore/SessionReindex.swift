@@ -6,6 +6,12 @@ extension SessionSummary {
     public var isOutdated: Bool {
         (analysisVersion ?? 0) < Self.currentAnalysisVersion || needsHeartRateProfile || pitchLink == nil
     }
+
+    /// The women's own bands are stored only with women's values: a summary saved with that choice before they existed
+    /// lacks them, and one a stopped recompute left behind after a switch to men's values still has them.
+    func ownBandsDiffer(from values: ReferenceValues) -> Bool {
+        (womenStandardHighSpeedMeters != nil) != (values == .women)
+    }
 }
 
 /// Which summaries a reindex recomputes.
