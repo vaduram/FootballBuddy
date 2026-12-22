@@ -167,7 +167,7 @@ public struct SessionAnalysis: Sendable {
             .filter { $0.band.id == ZoneBand.highSpeedID || $0.band.id == ZoneBand.sprintID }
             .reduce(0) { $0 + $1.meters }
 
-        let standard = thresholds.isStandard && settings.sprintMinDuration == Self.standardSprintMinDuration
+        let standard = thresholds.isMenStandard && settings.sprintMinDuration == Self.standardSprintMinDuration
             ? report.movement
             : MovementAnalyzer.summarize(MovementAnalyzer.segments(record.locations, within: record.intervals, filter: filter),
                                          zones: .footballSpeedKmh,

@@ -60,6 +60,21 @@ struct EnjoymentCard: View {
     }
 }
 
+/// What replaces a comparison with a published reference: the context line, the reason a match has none, or with
+/// women's values the one sentence that no reference exists (`LiteratureBenchmarks.matchNote`).
+struct BenchmarkNoteCard: View {
+    let note: LiteratureBenchmarks.Note
+
+    var body: some View {
+        switch note {
+        case .context(let line):
+            LiteratureContextCard(line: line)
+        case .formatNote(let line), .noReference(let line):
+            FormatReferenceNoteCard(line: line)
+        }
+    }
+}
+
 /// The reason a match has no comparison with a published reference.
 struct FormatReferenceNoteCard: View {
     let line: String

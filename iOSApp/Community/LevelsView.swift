@@ -12,7 +12,9 @@ struct LevelsView: View {
 
     var body: some View {
         let community = model.community
-        let report = community.levels(summaries: model.summaries, settings: model.settings)
+        let values = model.settings.referenceValues
+        let levels = community.levels(summaries: model.summaries, settings: model.settings)
+        let report = values.comparesWithMenReferences ? levels : levels.withoutMenReferences()
         let row = report.levels(metric)
         List {
             Section {
@@ -67,26 +69,32 @@ struct LevelsView: View {
                         Text(strings.inAppFooter(LeagueLevels.minimumPlayers, report.minimumMinutes))
                     }
                 }
-                Section {
-                    if metric == .sprints {
-                        Text(strings.sprintsNoStudies).foregroundStyle(Theme.secondary)
-                    }
-                    ForEach(StudyLevel.allCases.filter { StudyLevels.value($0, metric) != nil }, id: \.self) { level in
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(strings.levelName(level)).font(.subheadline.weight(.semibold))
-                                Text(strings.levelSample(level)).font(.caption).foregroundStyle(Theme.secondary)
-                            }
-                            Spacer()
-                            Text(StudyLevels.value(level, metric).map { metric.formattedStudy($0) } ?? "–")
-                                .font(.subheadline)
-                                .monospacedDigit()
+                if values.comparesWithMenReferences {
+                    Section {
+                        if metric == .sprints {
+                            Text(strings.sprintsNoStudies).foregroundStyle(Theme.secondary)
                         }
+                        ForEach(StudyLevel.allCases.filter { StudyLevels.value($0, metric) != nil }, id: \.self) { level in
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(strings.levelName(level)).font(.subheadline.weight(.semibold))
+                                    Text(strings.levelSample(level)).font(.caption).foregroundStyle(Theme.secondary)
+                                }
+                                Spacer()
+                                Text(StudyLevels.value(level, metric).map { metric.formattedStudy($0) } ?? "–")
+                                    .font(.subheadline)
+                                    .monospacedDigit()
+                            }
+                        }
+                    } header: {
+                        Text(strings.studiesHeader)
+                    } footer: {
+                        Text(strings.studiesFooter)
                     }
-                } header: {
-                    Text(strings.studiesHeader)
-                } footer: {
-                    Text(strings.studiesFooter)
+                } else {
+                    Section {
+                        Text(ValuesStrings.current.noReference).foregroundStyle(Theme.secondary)
+                    }
                 }
             }
         }
