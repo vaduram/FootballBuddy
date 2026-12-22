@@ -11,7 +11,7 @@ extension DemoData {
         var targetHeartRate: ClosedRange<Int>?
     }
 
-    /// Three guided runs for the demo screens: a 4 × 4 min VO2max session, an easy run and a 15/15 set. The track is a loop
+    /// Three guided runs for the demo screens and one run from Apple's Workout app: a 4 × 4 min VO2max session, an easy run and a 15/15 set. The track is a loop
     /// through a park; the heart rate follows the speed with a lag, so the reps look like real ones (the last 4 × 4 rep is
     /// a little slower and misses its band).
     public static func guidedRuns(now: Date, calendar: Calendar = .current) -> GuidedRunLog {
@@ -44,7 +44,17 @@ extension DemoData {
             recording(demoID(2), .easyRun, start: day(6, hour: 7), legs: easy, effort: 3),
             recording(demoID(3), .fifteenFifteen, start: day(11, hour: 18), legs: fifteen, effort: 7),
         ]
-        return GuidedRunLog(runs: recordings.map { GuidedRunBuilder.build($0, heartZones: zones) })
+        var runs = recordings.map { GuidedRunBuilder.build($0, heartZones: zones) }
+
+        let outside = [RunLeg(seconds: 300, kmh: 5), RunLeg(seconds: 1500, kmh: 11.2), RunLeg(seconds: 60, kmh: 16.5),
+                       RunLeg(seconds: 240, kmh: 11.5), RunLeg(seconds: 90, kmh: 21), RunLeg(seconds: 240, kmh: 9.5)]
+        let health = recording(demoID(4), .easyRun, start: day(4, hour: 18), legs: outside, effort: 0)
+        runs.append(GuidedRunBuilder.build(
+            HealthRunInput(id: health.id, start: health.start, seconds: health.seconds, meters: nil, sourceName: "Workout",
+                           locations: health.locations, heartRates: health.heartRates),
+            heartZones: zones))
+        runs.sort { $0.start < $1.start }
+        return GuidedRunLog(runs: runs)
     }
 
     static func recording(_ id: UUID, _ workout: WorkoutID, start: Date, legs: [RunLeg], effort: Int) -> GuidedRunRecording {

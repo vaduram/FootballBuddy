@@ -4,8 +4,10 @@ public struct WeekTotal: Sendable, Hashable {
     public var start: Date
     public var training: Double
     public var match: Double
+    /// Runs: the guided ones and those from Apple Health (docs/RUN_LOG.md).
+    public var run: Double = 0
 
-    public var total: Double { training + match }
+    public var total: Double { training + match + run }
 }
 
 public struct PersonalRecord: Sendable, Hashable, Identifiable {
@@ -72,6 +74,8 @@ public enum Trends {
         weeks: Int,
         now: Date,
         calendar: Calendar = Trends.weekCalendar(),
+        runs: [GuidedRunRecord] = [],
+        runValue: (GuidedRunRecord) -> Double? = { _ in nil },
         value: (SessionSummary) -> Double?
     ) -> [WeekTotal] {
         guard weeks > 0, let current = calendar.dateInterval(of: .weekOfYear, for: now) else { return [] }
@@ -85,6 +89,9 @@ public enum Trends {
                 case .training: total.training += v
                 case .match: total.match += v
                 }
+            }
+            for run in runs where run.start >= start && run.start < end {
+                if let v = runValue(run) { total.run += v }
             }
             return total
         }
