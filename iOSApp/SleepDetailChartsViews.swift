@@ -225,7 +225,7 @@ private struct SleepSeriesCard: View {
         switch series.kind {
         case .heartRateVariability, .restingHeartRate, .oxygenSaturation: Fmt.number(value, digits: series.kind == .oxygenSaturation ? 1 : 0)
         case .respiratoryRate: Fmt.number(value, digits: 1)
-        case .wristTemperature: String(format: "%+.1f", value)
+        case .wristTemperature: value.formatted(.number.precision(.fractionLength(1)).grouping(.never).sign(strategy: .always()))
         }
     }
 
