@@ -34,9 +34,9 @@ enum GymAnimationTexts {
         .step: GymText("Step", "Krok", "Schritt", "Pas", "Paso", "Krok"),
     ]
 
-    static let cues: [ExerciseCue: GymText] = merged([squatCues, hingeCues, jumpCues, pushCues, pullCues, coreCues])
+    static let cues: [ExerciseCue: GymText] = merged([squatCues, hingeCues, jumpCues, pushCues, pullCues, coreCues, armCues])
 
-    static let shows: [ExerciseAnimationID: GymText] = merged([squatShows, hingeShows, jumpShows, pushShows, pullShows, coreShows])
+    static let shows: [ExerciseAnimationID: GymText] = merged([squatShows, hingeShows, jumpShows, pushShows, pullShows, coreShows, armShows])
 
     static func merged<K: Hashable>(_ tables: [[K: GymText]]) -> [K: GymText] {
         var all: [K: GymText] = [:]

@@ -16,11 +16,17 @@ extension ExerciseAnimationCatalog {
     // MARK: Pull-up
 
     static func pullUp() -> ExerciseAnimation {
+        hangingPull(.pullUp, tuck: 1, pull: .pullUpPull, lower: .pullUpLower,
+                    sources: "ACE pull-up article (hang with the arms straight, pull until the chin is over the bar, lower with control; search summary, full text not read)")
+    }
+
+    /// Pull-up and chin-up share the poses; the grip changes only in the cues and the description.
+    static func hangingPull(_ id: ExerciseAnimationID, tuck: Double, pull: ExerciseCue, lower: ExerciseCue, sources: String) -> ExerciseAnimation {
         let bar = FigurePoint(0, 1.165)
         func pose(neck: FigurePoint, trunk: Double, flare: Double) -> FigurePose {
             var s = FigureSketch()
             s.sideTrunk(pelvis: neck - u(trunk) * S.spine, trunk, head: trunk + 3)
-            s.hands(bar, upper: lerp(S.upperArm, 0.14, flare))
+            s.hands(bar, upper: lerp(S.upperArm, 0.14, flare * tuck))
             s.place(.right, .ankle(s[.pelvis] + FigurePoint(-0.12, -0.38)), turn: -60)
             s.leg(.right)
             s.sameLegs(as: .right)
@@ -28,10 +34,9 @@ extension ExerciseAnimationCatalog {
         }
         let keyframes = [pose(neck: FigurePoint(0, bar.y - 0.328), trunk: 90, flare: 0), pose(neck: FigurePoint(-0.01, 0.98), trunk: 92, flare: 0.5),
                          pose(neck: FigurePoint(-0.02, 1.12), trunk: 95, flare: 1)]
-        return gym(.pullUp, root: .rightWrist, keyframes: keyframes, phases: pullPhases(.pullUpPull, .pullUpLower, focus: .neck),
+        return gym(id, root: .rightWrist, keyframes: keyframes, phases: pullPhases(pull, lower, focus: .neck),
                    equipment: [EquipmentItem(.mat, .fixed(origin: FigurePoint(-0.20, bar.y - 0.01), size: FigurePoint(0.40, 0.02)))],
-                   outOfPlane: bothArms, keyPose: 2,
-                   sources: "ACE pull-up article (hang with the arms straight, pull until the chin is over the bar, lower with control; search summary, full text not read)")
+                   outOfPlane: bothArms, keyPose: 2, sources: sources)
     }
 
     // MARK: Lat pulldown

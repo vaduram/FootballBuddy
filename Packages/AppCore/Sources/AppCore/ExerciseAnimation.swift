@@ -290,6 +290,9 @@ public enum ExerciseCue: String, Codable, Sendable, CaseIterable {
     case plankLine, plankHold, sidePlankLift, sidePlankHold, hollowLift, hollowHold, deadBugReach, deadBugReturn, birdReach, birdReturn
     case rolloutOut, rolloutBack, pallofPush, pallofReturn, carryTall, carryBrace, chopDrive, chopReturn, throwLoad, throwDrive
     case slamDrive, slamReset
+    // Gym: arms
+    case chinUpPull, chinUpLower, closeGripLower, closeGripPress, curlUp, curlLower, hammerUp, hammerLower
+    case pushdownDown, pushdownUp, ohExtDown, ohExtUp
 }
 
 public struct AnimationPhase: Sendable, Hashable {
@@ -329,6 +332,7 @@ public enum ExerciseAnimationID: String, Codable, Sendable, CaseIterable, Identi
     case pullUp, latPulldown, barbellRow, dumbbellRow, seatedCableRow, invertedRow
     case frontPlank, sidePlank, hollowHold, deadBug, birdDog, rollout, pallofPress, suitcaseCarry, cableWoodchop
     case rotationalThrow, medBallSlam
+    case underhandChinUp, closeGripPushUp, bicepsCurl, hammerCurl, tricepsPushdown, overheadTricepsExtension
 
     public var id: String { rawValue }
 

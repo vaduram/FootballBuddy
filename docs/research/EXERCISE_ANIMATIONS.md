@@ -198,6 +198,17 @@ general coaching wording; sources below were read only as search summaries.
 | Rotational throw | Front view, load one hip, turn and throw across the body (ball stays in the hands) | design choice |
 | Medicine ball slam | Ball overhead, thrown down in front of the feet with hips and trunk, picked up again | design choice |
 
+### Arms
+
+| Exercise | Key positions drawn (and tested) | Source |
+|---|---|---|
+| Underhand chin-up | The pull-up poses with the elbows tucked a little more; the underhand grip is not visible from the side (stated in the cue) | ACE pull-up and chin-up articles (search summary) |
+| Close-grip push-up | Push-up with the hands under the chest and the elbows kept along the ribs (in the drawing plane) | ACE push-up; elbow path is a design choice |
+| Biceps curl | Upper arms still at the sides, forearms from hanging to about 75° above level; the palm turn is not drawn | design choice |
+| Hammer curl | Front view, elbows at the sides, forearms curl towards the viewer (shortened); neutral grip not drawn | design choice |
+| Triceps pushdown | Cable from above, elbows at the sides, forearms from level to straight down | design choice |
+| Overhead triceps extension | One dumbbell in both hands, upper arms pointing up and still, forearms from behind the head to straight overhead | design choice |
+
 ## Sources
 
 1. Winter DA. *Biomechanics and Motor Control of Human Movement*, 4th ed. Wiley, 2009, Fig. 4.1 (after Drillis R,

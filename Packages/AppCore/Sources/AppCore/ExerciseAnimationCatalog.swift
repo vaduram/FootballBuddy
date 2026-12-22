@@ -79,6 +79,12 @@ public enum ExerciseAnimationCatalog {
         case .cableWoodchop: cableWoodchop()
         case .rotationalThrow: rotationalThrow()
         case .medBallSlam: medBallSlam()
+        case .underhandChinUp: underhandChinUp()
+        case .closeGripPushUp: closeGripPushUp()
+        case .bicepsCurl: bicepsCurl()
+        case .hammerCurl: hammerCurl()
+        case .tricepsPushdown: tricepsPushdown()
+        case .overheadTricepsExtension: overheadTricepsExtension()
         }
     }
 
