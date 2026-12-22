@@ -59,15 +59,28 @@ final class RepCountingController {
         stopUpdates()
         turnedOff = false
         guard RepCountingCatalog.counts(step, in: plan), let profile = RepCountingCatalog.profile(for: step.exercise) else { return }
-        guard trust.allows(step.exercise, profile: profile) else {
+        startCounting(step.exercise, profile: profile, target: RepCountingCatalog.target(step), bothSides: step.side != nil)
+    }
+
+    /// A gym set began: counted only when `GymWatchRules` says so (the caller passes its profile).
+    func beginGymSet(_ item: GymExerciseLog, profile: RepProfile) {
+        acceptPending()
+        stopUpdates()
+        turnedOff = false
+        startCounting(item.exercise, profile: profile, target: GymWatchRules.countTarget(item.prescription),
+                      bothSides: item.prescription.perSide)
+    }
+
+    private func startCounting(_ exercise: Exercise, profile: RepProfile, target: Int?, bothSides: Bool) {
+        guard trust.allows(exercise, profile: profile) else {
             turnedOff = true
             return
         }
         guard motion.isDeviceMotionAvailable else { return }
-        exercise = step.exercise
+        self.exercise = exercise
         self.profile = profile
-        target = RepCountingCatalog.target(step)
-        bothSides = step.side != nil
+        self.target = target
+        self.bothSides = bothSides
         count = 0
         isCounting = true
         box.reset(RepCounter(profile: profile), keepSamples: Self.isRecordingOn)
@@ -91,9 +104,13 @@ final class RepCountingController {
         box.setPaused(paused)
     }
 
+    /// Called on the main actor with every new count (the gym session buzzes at its target).
+    @ObservationIgnored var onCount: (@MainActor (Int) -> Void)?
+
     private func countChanged(_ value: Int) {
         guard isCounting else { return }
         count = value
+        onCount?(value)
     }
 
     /// The set's block ended: Done asks for the count; a skip or the end of the workout drops it.
@@ -154,6 +171,15 @@ final class RepCountingController {
         sync.sendRepRecordings(batch)
     }
 
+    /// A gym session ended: the recordings of its sets go to the phone in one file, as for a guided workout.
+    func finishGymWorkout(id: UUID, sync: PhoneSync) {
+        endSet(completed: false)
+        acceptPending()
+        defer { recorded = [] }
+        guard !recorded.isEmpty else { return }
+        sync.sendRepRecordings(RepRecordingBatch(planID: id, workout: "gym", created: Date(), sets: recorded))
+    }
+
     /// Discarded: nothing is kept.
     func cancelWorkout() {
         stopUpdates()
@@ -176,6 +202,20 @@ final class RepCountingController {
         target = RepCountingCatalog.target(step)
         bothSides = step.side != nil
         isCounting = true
+    }
+
+    func showGymDemo(count: Int, _ item: GymExerciseLog) {
+        self.count = count
+        target = GymWatchRules.countTarget(item.prescription)
+        bothSides = item.prescription.perSide
+        isCounting = true
+    }
+
+    func showGymDemoPending(counted: Int, _ item: GymExerciseLog) {
+        guard let profile = GymWatchRules.countProfile(item) else { return }
+        pending = Pending(exercise: item.exercise, profile: profile, counted: counted, target: GymWatchRules.countTarget(item.prescription),
+                          bothSides: item.prescription.perSide)
+        value = counted
     }
 
     func showDemoConfirmation(counted: Int, value: Int, step: GuidedStep) {

@@ -29,3 +29,14 @@ extension WorkoutActivity {
         return configuration
     }
 }
+
+/// The HealthKit workout of a gym session on the watch. Apple's type for lifting weights; the guided library workouts keep
+/// functional strength training, so the watch can tell a gym launch from the phone from a guided one by the type.
+enum GymHealthConfiguration {
+    static var configuration: HKWorkoutConfiguration {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .traditionalStrengthTraining
+        configuration.locationType = .indoor
+        return configuration
+    }
+}
