@@ -32,7 +32,8 @@ struct RunRow: View {
     var isSelected = false
 
     var body: some View {
-        SessionRowCard(date: run.start, name: run.title, line: line, spokenLine: spokenLine, isSelected: isSelected)
+        SessionRowCard(date: run.start, name: run.title, line: line, spokenLine: spokenLine, isSelected: isSelected,
+                       symbol: ("figure.run", Theme.heart))
     }
 
     private var line: String {
@@ -61,7 +62,7 @@ struct GymSessionRow: View {
         let line = session.minutes.map { String(localized: "\($0) min") } ?? session.date.formatted(date: .abbreviated, time: .omitted)
         SessionRowCard(date: session.date, name: name, line: line,
                        spokenLine: session.date.formatted(.dateTime.weekday(.wide).day().month(.wide)) + ", " + line,
-                       isSelected: isSelected)
+                       isSelected: isSelected, symbol: ("dumbbell.fill", Theme.seriesB))
     }
 }
 

@@ -494,6 +494,8 @@ struct SessionRowCard: View {
     let line: String
     let spokenLine: String
     var isSelected = false
+    /// A run or gym row's small mark beside the name, in its colour.
+    var symbol: (name: String, tint: Color)?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -505,6 +507,7 @@ struct SessionRowCard: View {
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                     Text(name).font(.headline)
                     if isMatch { KindChip(kind: .match) }
+                    kindMark
                     if let score { Text(verbatim: score).font(.headline).monospacedDigit() }
                     Text(line).font(.footnote).foregroundStyle(Theme.secondary)
                 }
@@ -521,6 +524,7 @@ struct SessionRowCard: View {
                     HStack(spacing: 8) {
                         Text(name).font(.headline)
                         if isMatch { KindChip(kind: .match) }
+                        kindMark
                     }
                     Text(line).font(.footnote).foregroundStyle(Theme.secondary)
                 }
@@ -541,6 +545,12 @@ struct SessionRowCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: isMatch ? "\(name), \(SessionKind.match.title)" : name))
         .accessibilityValue(Text(verbatim: spokenLine))
+    }
+
+    @ViewBuilder private var kindMark: some View {
+        if let symbol {
+            Image(systemName: symbol.name).font(.footnote.weight(.semibold)).foregroundStyle(symbol.tint).accessibilityHidden(true)
+        }
     }
 }
 
