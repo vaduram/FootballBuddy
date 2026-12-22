@@ -14,8 +14,17 @@ and its values can count towards personal records. Everything below is a design 
   average speed, top speed, fastest 1 km, average and maximum heart rate, seconds per heart-rate zone (the player's own zones as they are at
   the time), the reps, a route thinned to at most 400 points and a heart-rate line of one value per 10 s. It lives in `GuidedRunLog`: the app state
   store, the backup (section 32), "Delete all data", the restore merge. Nothing leaves the device.
-- It is its own record, not a `SessionRecord`: a run never enters the football analysis (sprints, pitch lookup, match trends, speed zones, the
-  steady-run heart-rate trend), and the activity log entry of the result stays the only source of its load.
+- It is its own record, not a `SessionRecord`: a run never enters the football analysis (sprints, pitch lookup, match trends, the personal speed
+  zones, the steady-run heart-rate trend), and the activity log entry of the result stays the only source of its load.
+- Speed zones (22 Dec 2026, Martin's answer: runs count like matches): `GuidedRunBuilder` also measures the track against the player's football
+  speed zones as they are when the run is built (`AppSettings.speedZones`, the same `MovementAnalyzer.summarize` as a match) and keeps seconds
+  and metres per zone in `GuidedRunRecord.speedZones` (bounds included, titles by position). The run detail lists them like a session's.
+  A run kept before this has none (the raw fixes are not kept, so it cannot be rebuilt); a run without a track has none. The weekly
+  distance chart ("Distance per week", Sessions) has a third series, Run, beside Training and Match (it appears once a shown week has a run);
+  the weekly load charts are unchanged because a run's load is already in the activity log. Community weekly totals are unchanged: they leave
+  the device and are not part of this decision.
+- Kept as is: runs do not move the personal sprint speed (`PersonalSpeeds`, the zone scale itself), do not change badges, and are not
+  counted as football sessions.
 
 ## Numbers
 
@@ -38,8 +47,45 @@ and its values can count towards personal records. Everything below is a design 
   session card (`SessionRowCard`). With All, the types are mixed newest first (`SessionListing`). A gym row opens the existing gym summary.
 - A run opens `RunDetailView` through `Route.summary(id)` (`RouteView` checks whether the id belongs to a run), so the Personal records screen
   needs no change to open it.
-- Mobility sessions and gym sets done on the watch are not recorded with data, so they have no chip. Rows from Apple's Workout app (runs not
-  started in this app) are an option for later (HealthKit `HKWorkout` plus route and heart rate); not built.
+- Other (22 Dec 2026, Martin: "why does Sessions not list runs and the other exercises?"): one more chip, shown only when there is such an
+  entry. It lists every done entry of the activity log (`ActivityLogEntry`) that has no row of its own: a library workout logged by Done or
+  by a watch result without a track (4x4, intervals, core, bike, swim, ...), a mobility or yoga set, swimming, cycling. One row each
+  (`SessionListing.otherActivities`): an icon of the activity family (`WorkoutActivity.symbol`), the title (workout, mobility set or kind),
+  minutes, effort and load (effort x minutes). Not listed again: a gym set (the gym diary has its row; entries with a `gym` tag are left out)
+  and a workout that a run record of the same day already shows. A row opens the workout's page (`Route.workout`) or the mobility set's page;
+  an entry that has neither (swimming or cycling logged as a kind only) is a row without a link. No new detail screen, and the entry's
+  date, minutes and effort are not repeated on top of the workout's page (not done: the page is the library's, not the log's). The row's id is
+  made from the entry's fields, since the log has no id.
+- Mobility sessions and gym sets done on the watch are not recorded with data, so they have no chip of their own beyond this.
+
+## Runs from Apple Health (22 Dec 2026, Martin's answer: yes)
+
+- Running workouts (`HKWorkoutActivityType.running` only, not walking) that another app saved to Health (Apple's Workout app, Strava, Garmin
+  Connect, ...) are read on the phone (`HealthRunReader`) and kept as `GuidedRunRecord`s with `healthSource` set (the source's app name), no plan,
+  no reps, no effort. The record's id is the workout's `HKWorkout` uuid, so a workout is never kept twice. Numbers come from the same
+  `GuidedRunBuilder` as a watch run: route (fixes of the `HKWorkoutRoute`), heart rate (every source in the workout's interval), distance, pace,
+  top speed, fastest 1 km, heart-rate zones, speed zones. Without a route: the workout's own distance and the average speed over its duration;
+  top speed, fastest km, speed zones and route stay empty.
+- Which workouts (`HealthRunPlanner.toRead`, design choices): the last 90 days, every time Health is refreshed (app start and return from the
+  background; the list is cheap, only workouts not yet kept are read in full, so a run that reaches Health late is still found); at least 60 s long;
+  not the same run as one already in the log (overlap over 60 s with any run in the log; this also keeps this app's own watch workouts out,
+  since the watch saves every guided run to Health and the record is the richer one); this app's own workouts without a record (an older
+  version, or a recording that never arrived) are read like any other, titled from the activity log's running workout of that day if one
+  exists (`HealthRunPlanner.workout`, then also with its effort and load), else plainly "Run"; a record that arrives after its Health
+  workout was read replaces it (`GuidedRunLog.add`); a recorded run the player deletes leaves its time span in `ignoredSpans` (the last 200),
+  so its Health workout does not come back as a new run; of two Health workouts that overlap over 60 s
+  (the same run recorded twice, e.g. by two apps) the earlier start is kept; not one the player deleted (`GuidedRunLog.ignoredHealthWorkouts`,
+  only the uuid).
+- Storage is the guided runs' own: app state store, backup section 32 (the ignored list included, merged on restore), "Delete all data" (which
+  also forgets the ignored lists, so the next read brings the Health runs of the last 90 days back).
+- Where: Sessions (All, Run), the run detail (source in small type, no reps, no effort), Personal records (longest run, fastest 1 km, top speed),
+  the weekly distance chart. Not in the load: a Health run has no effort rating and is not added to the activity log or the weekly load; that would
+  be a product decision (effort for a run nobody rated). Not read: the watch's own football workouts (D9a is separate).
+- Access: the read request gained the workout route, heart rate and walking/running distance; players who granted Health access earlier get the
+  system sheet once (flag `healthRunAccessAsked`) at the next Health refresh. Health does not say whether reading was refused: a refusal looks
+  like no workouts and nothing is shown or asked again. Nothing leaves the phone (docs/PRIVACY.md).
+- Unverified without a device: the route and heart-rate queries, the source bundle id of workouts written by Apple's Workout app, and whether
+  Health returns the distance statistic for runs without a route.
 
 ## Records (`Trends.records(_:runs:)`)
 
