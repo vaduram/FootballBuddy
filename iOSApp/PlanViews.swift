@@ -163,10 +163,10 @@ struct PlansView: View {
             PlanStartSheet(kind: kind, suggested: suggestion?.plan.kind == kind ? suggestion?.plan : nil)
         }
         .sheet(isPresented: $planningBreak) {
-            BreakQuestionnaireView(setup: model.breakSetupDraft())
+            BreakQuestionnaireView(setup: model.breakSetupDraft(), startsAtGoals: model.demoScreen == "breakgoals")
         }
         .onAppear {
-            if model.demoScreen == "breakquiz" { planningBreak = true }
+            if model.demoScreen == "breakquiz" || model.demoScreen == "breakgoals" { planningBreak = true }
         }
         .confirmationDialog("Stop the plan?", isPresented: $confirmStop, titleVisibility: .visible) {
             Button("Stop plan", role: .destructive) { model.stopPlan() }

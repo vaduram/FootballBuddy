@@ -11,6 +11,14 @@ extension AppModel {
     func breakSetupDraft() -> BreakPlanSetup {
         let now = Date()
         if demoScreen == "breakquiz" { return AppModel.demoBreakSetup(now: now) }
+        if demoScreen == "breakgoals" {
+            // The goal step with every goal picked, one after another.
+            var setup = AppModel.demoBreakSetup(now: now)
+            setup.focus = .endurance
+            setup.moreFocus = [.strength, .speed]
+            setup.mix = .blocks
+            return setup
+        }
         let recorded = summaries.filter { $0.kind == .match }.map(\.startDate)
         let played = fixtures.map { $0.kickoff(in: .current) }.filter { $0 < now }
         return BreakPlanner.draft(current: settings.trainingPlan, today: now, lastMatch: (recorded + played).filter { $0 < now }.max(),
@@ -23,8 +31,12 @@ extension AppModel {
     }
 
     /// The demo screens' break: a regional player three weeks after the last match, working on speed.
-    static func demoBreakPlan(now: Date) -> TrainingPlan {
-        let setup = demoBreakSetup(now: now)
+    static func demoBreakPlan(now: Date, allGoals: Bool = false) -> TrainingPlan {
+        var setup = demoBreakSetup(now: now)
+        if allGoals {
+            setup.focus = .endurance
+            setup.moreFocus = [.strength, .speed]
+        }
         return BreakPlanner.plan(setup, today: setup.lastMatch ?? now)
     }
 
@@ -56,8 +68,9 @@ struct BreakQuestionnaireView: View {
         case dates, goal, focus, days, minutes, places, sport, away, test, preview
     }
 
-    init(setup: BreakPlanSetup) {
+    init(setup: BreakPlanSetup, startsAtGoals: Bool = false) {
         _setup = State(initialValue: setup)
+        _step = State(initialValue: startsAtGoals ? 2 : 0)
     }
 
     private var questions: [Question] {
@@ -154,23 +167,49 @@ struct BreakQuestionnaireView: View {
 
     @ViewBuilder
     private func focus(_ s: BreakStrings) -> some View {
+        let chosen = Set(setup.focus.map { [$0] + setup.moreFocus } ?? [.endurance])
         Section {
-            Picker(s.focusQuestion, selection: Binding(
-                get: { setup.focus ?? .endurance },
-                set: { setup.focus = $0 }
-            )) {
-                ForEach(BreakFocus.allCases) { focus in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(s.focusTitle(focus))
-                        Text(s.focusDetail(focus)).font(.footnote).foregroundStyle(Theme.secondary)
+            // One goal or more: each row toggles, the last one stays.
+            ForEach(BreakFocus.allCases) { focus in
+                Button {
+                    if setup.focus == nil { setup.focus = .endurance }
+                    setup.toggleFocus(focus)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: chosen.contains(focus) ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(chosen.contains(focus) ? Theme.accent : Theme.secondary)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(s.focusTitle(focus)).foregroundStyle(Theme.text)
+                            Text(s.focusDetail(focus)).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
                     }
-                    .tag(focus)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen.contains(focus) ? .isSelected : [])
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
         } header: {
             Text(s.focusQuestion)
+        } footer: {
+            Text(s.focusHint)
+        }
+        if chosen.count > 1 {
+            Section {
+                Picker(s.mixQuestion, selection: $setup.mix) {
+                    ForEach(BreakMix.allCases) { mix in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(s.mixTitle(mix))
+                            Text(s.mixDetail(mix)).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                        .tag(mix)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text(s.mixQuestion)
+            }
         }
         Section {
             Toggle(isOn: $setup.weakerFoot) {
@@ -447,6 +486,44 @@ struct BreakDayRows: View {
     }
 }
 
+/// The goals of a week with several goals, as coloured chips.
+struct BreakGoalChips: View {
+    let focuses: [BreakFocus]
+
+    var body: some View {
+        let s = BreakStrings.current
+        HStack(spacing: 8) {
+            ForEach(focuses) { focus in
+                Label(s.focusTitle(focus), systemImage: focus.symbol)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(focus.color)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(focus.color.opacity(0.15), in: Capsule())
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension BreakFocus {
+    var symbol: String {
+        switch self {
+        case .endurance: "figure.run"
+        case .strength: "dumbbell.fill"
+        case .speed: "bolt.fill"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .endurance: Theme.heart
+        case .strength: Theme.seriesB
+        case .speed: Theme.accent
+        }
+    }
+}
+
 /// The running break on the plan screen: this week's days, the end and the tests still to come, and a way back to the
 /// answers. The weeks themselves are the plan screen's week list (their focus is the phase).
 struct BreakPlanSections: View {
@@ -460,6 +537,9 @@ struct BreakPlanSections: View {
         let tests = timeline.filter { $0.test != nil && $0.index >= snapshot.weekIndex }
         if snapshot.isRunning, let layout = snapshot.target.layout {
             Section {
+                if setup.effectiveFocuses.count > 1, let week = timeline.first(where: { $0.index == snapshot.weekIndex }) {
+                    BreakGoalChips(focuses: BreakPlanner.weekFocuses(week.phase, setup: setup))
+                }
                 BreakDayRows(days: layout, minutes: { snapshot.target.minutes($0) }, links: true)
             } header: {
                 Text(s.thisWeekHeader)
