@@ -62,7 +62,7 @@ extension ActivitySuggester {
             var heldForRecoveryWeek = false
             var heldForPain: BodyRegion?
             for session in planned {
-                guard let id = session.workout else { continue }
+                guard let id = session.workout, session.isOpenPlan else { continue }
                 let workout = id.workout
                 let kind = workout.logKind
                 guard !logged.contains(where: { $0.kind == kind && !$0.isAbortedAttempt }) else { continue }

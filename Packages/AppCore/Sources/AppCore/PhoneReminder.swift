@@ -14,6 +14,9 @@ public enum PhoneReminder: Equatable, Sendable {
     case weeklyReview
     /// The one weekly reminder of the "when and where" plan (P52); opens Your week, where the plan is.
     case plan
+    /// The strict nudges of the break plan: an evening one when a planned session is open, a morning one after a missed day;
+    /// opens the plan.
+    case missedDay
     /// "How hard was it?" for this session; opens its details, where the effort is rated.
     case effort(UUID)
     /// "How hard was it?" for a guided workout the watch logged without an effort (H10); opens its rating sheet.
@@ -26,6 +29,7 @@ public enum PhoneReminder: Equatable, Sendable {
     public static let bedtimePrefix = "bedtime-"
     public static let weeklyReviewPrefix = "weekly-review-"
     public static let planPrefix = "plan-"
+    public static let missedDayPrefix = "missed-day-"
     public static let effortPrefix = "effort-"
     /// Starts with `effortPrefix`, so `effortChange` keeps one effort reminder across sessions and guided workouts.
     public static let guidedEffortPrefix = "effort-guided-"
@@ -34,10 +38,18 @@ public enum PhoneReminder: Equatable, Sendable {
     /// for `UNNotificationRequest` by an Apple engineer (developer forums thread 811171, January 2026).
     public static let systemLimit = 64
 
+    /// The most missed-day nudges waiting at once (`MissedDayReminder`): about six days of an evening and a morning one.
+    public static let missedDayLimit = 12
+
     /// A one-off reminder at `date`: the same kind and minute give the same identifier, so a rebuild replaces the request
     /// instead of adding a second one.
     public static func identifier(_ prefix: String, at date: Date) -> String {
         prefix + String(Int(date.timeIntervalSince1970))
+    }
+
+    /// `kind` ("evening" or "morning") and the minute: a rebuild replaces the request.
+    public static func missedDayIdentifier(_ kind: String, at date: Date) -> String {
+        missedDayPrefix + kind + "-" + String(Int(date.timeIntervalSince1970))
     }
 
     public static func effortIdentifier(_ session: UUID) -> String {
@@ -65,6 +77,8 @@ public enum PhoneReminder: Equatable, Sendable {
             self = .bedtime
         } else if identifier.dropping(Self.weeklyReviewPrefix).flatMap({ Int($0) }) != nil {
             self = .weeklyReview
+        } else if identifier.hasPrefix(Self.missedDayPrefix) {
+            self = .missedDay
         } else if identifier.dropping(Self.planPrefix).flatMap({ Int($0) }) != nil {
             self = .plan
         } else {

@@ -368,6 +368,13 @@ struct SettingsGroupView: View {
                 }
             ))
             WeeklyReviewReminderRows()
+            Toggle(MissedDayStrings.current.settingTitle, isOn: Binding(
+                get: { model.settings.missedDayReminder },
+                set: { value in
+                    model.updateWithoutReindex { $0.missedDayReminder = value }
+                    model.rescheduleMissedDayReminders()
+                }
+            ))
             ReminderCountsRows()
         } header: {
             Text("Reminders")
@@ -381,6 +388,9 @@ struct SettingsGroupView: View {
                 }
                 if model.settings.weeklyReviewReminder {
                     Text(verbatim: L10n.weekReview.reminderFooter)
+                }
+                if model.settings.missedDayReminder {
+                    Text(verbatim: MissedDayStrings.current.settingFooter)
                 }
             }
         }
@@ -473,7 +483,7 @@ struct SettingsGroupView: View {
     /// A reminder switch is on (U2): the check-in, FIFA 11+, bedtime or the Sunday review.
     private var remindersOn: Bool {
         let s = model.settings
-        return s.checkInReminderHour != nil || s.warmUpReminder || s.bedtimeReminder || s.weeklyReviewReminder
+        return s.checkInReminderHour != nil || s.warmUpReminder || s.bedtimeReminder || s.weeklyReviewReminder || s.missedDayReminder
     }
 }
 

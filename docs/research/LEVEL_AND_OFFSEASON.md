@@ -43,7 +43,7 @@ jsem skutečně četl (plný text, abstrakt, nebo jen úryvek z vyhledávání).
    slabší noha zlepšila obě nohy za 8 týdnů [28]. Doporučení: jeden hlavní cíl, zbytek udržovat. Jistota střední.
 9. **Dotazník má 8 otázek** (cíl, dny, minuty, místa a vybavení, jiné sporty, termíny, dovolená, test).
    Plán z nich sestaví stávající engine: odpočinek → bloky 3 + 1 lehčí týden → 2 týdny „most do přípravy“.
-   Vynechané jednotky se nedohánějí, slabý týden se opakuje (brána z PLANNING.md R8).
+   Vynechaná jednotka se od 22. 12. 2026 hned přesune na nejbližší vhodný den téhož týdne (část „Zameškané dny“), slabý týden se opakuje (brána z PLANNING.md R8).
 10. **Postup:** F1 úroveň a tréninky týdně, F2 dotazník a plán „udržet“, F3 cíle „zapracovat na sobě“,
     F4 reference podle úrovně a učení z vynechaných jednotek. Otevřená rozhodnutí jsou v části 4.5.
 
@@ -392,7 +392,7 @@ Testy nejvýš jednou za 14 dní (stejně jako trend testů) [odvozeno].
 
 | Situace | Co plán udělá |
 |---|---|
-| Vynechaná jednotka | nedohání se. Nanejvýš 1 jednotka se přesune na volný den téhož týdne, když to rozmístění dovolí |
+| Vynechaná jednotka | hned se přesune na nejbližší den od dneška, který pravidla dovolí; není-li místo, vypadne nejméně důležitá jednotka týdne (22. 12. 2026, část „Zameškané dny“) |
 | Týden pod 70 % | týden se opakuje |
 | 2 týdny po sobě pod 50 % | nabídka: méně dnů, kratší jednotky, nebo cíl „udržet“ |
 | ≥ 10 dní nic | blok začne o stupeň níž; příprava pak začne na 0,5 × B (stávající pravidlo R10) |
@@ -539,7 +539,7 @@ https://www.mdpi.com/2227-9032/10/4/594).
 **Co je v kódu (F2):** dotazník (otázky 1–8 a test) v Plány → Přestávka, náhled fází a prvního týdne; fáze 3.2
 (`BreakPlanner.phases`), týden podle tabulky 3.2 s kartami knihovny podle míst a minut, rozmístění bez 3 těžkých dnů po
 sobě a se silou ≥ 2 dny od sebe, brána R8 (≥ 70 %, ≤ 1 červené ráno) jen pro týdny bloku a mostu, lehčí týden vždy
-lehčí, nic se nedohání, 2 týdny pod 50 % → nabídka změnit odpovědi, most k 0,4–0,5 a 0,5–0,6 × B, testy po odpočinku,
+lehčí, (stav 1. 12.: nic se nedohání), 2 týdny pod 50 % → nabídka změnit odpovědi, most k 0,4–0,5 a 0,5–0,6 × B, testy po odpočinku,
 v lehčím týdnu a v prvním týdnu mostu, od týdne prvního týmového tréninku návrh přípravy. Týdenní plán ukazuje jednotky
 pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží i kartu knihovny.
 
@@ -581,7 +581,7 @@ pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží
 - **X6 (plavecké intervaly)** jsou v knihovně těžká jednotka, proto jsou v H, ne v E.
 - **Slabší noha** nemá `ActivityKind.ballWork`: je jen na obrazovce plánu, nepočítá se do brány ani týdenního plánu
   (nový druh aktivity by zasáhl watch a widgety).
-- **Nepřeneseno:** přesun 1 vynechané jednotky v týdnu (kód nepřesouvá nic), „≥ 10 dní nic → blok o stupeň níž“
+- **Nepřeneseno:** přesun 1 vynechané jednotky v týdnu (stav 1. 12.; od 22. 12. přesun je, část „Zameškané dny“), „≥ 10 dní nic → blok o stupeň níž“
   (kód jen opakuje týden), zastavení při nemoci (platí stávající pravidla), učení T ze záznamů (1.5 #3), řádek „ve tvé
   soutěži“ na kartě a růst objemu pro „připravit se výš“ (F4).
 
@@ -603,6 +603,44 @@ pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží
 - Testy: test v prvním týdnu bridge podle posledního cíle v pořadí (rychlost/síla → kamera, jen vytrvalost → IFT).
   Těžké kardio na kole jen když síla vede týden bez vytrvalosti.
 - Rozvrhy pro víc cílů a hranice „2 týdny na úsek“ jsou návrh aplikace, žádná studie je netestovala (D).
+
+### Zameškané dny (22. 12. 2026, Martinův požadavek)
+
+Martin chtěl, aby aplikace byla přísnější: když hráč den nesplní, plán se hned upraví a notifikace mu řekne, že má dnes jít
+trénovat. Nahrazuje větu „nic se nedohání“ z 3.2. Kód: `BreakMissed.swift`, texty `MissedDayStrings.swift`, testy
+`BreakMissedTests`. Platí jen pro plán pauzy, který jediný má plánované dny. Příprava a návrat mají počty za týden bez dní,
+takže tam nelze nic zameškat. Všechny hodnoty níže jsou návrh aplikace (D), žádná studie je netestovala.
+
+- **Zameškané:** den plánu s jednotkou z knihovny, který skončil, a není zapsáno nic, co ji splnilo (hotový záznam téhož
+  dne s toutéž kartou nebo stejným druhem práce, `ActivityLogEntry.counts(as:)` nebo `kind`). Záznam splní jen jednu
+  jednotku. Jednotka dodělaná později v témže týdnu (přebývající záznam na pozdější den) se počítá jako splněná. Částečně
+  splněný vedený trénink se počítá jako splněný, jako v týdenních počtech plánu; přerušený a neohodnocený pokus z hodinek
+  (`ActivityLogEntry.isAbortedAttempt`, pád nebo restart) splněný není (rozhodnutí 22. 12. 2026). Jednotka bez karty (míčová práce slabší
+  nohou) se nikdy nepočítá jako zameškaná. Dny před dnem, kdy byl plán vytvořen (`TrainingPlan.created`), a týdny
+  odpočinku a pryč se nikdy nepočítají. Uložený plán bez `created` se v prvním týdnu neposuzuje.
+- **Přesun:** zameškaná jednotka zůstane na svém dni, označená, a kopie se přesune na nejbližší den od dneška do neděle téhož
+  týdne (dnes první), který projde pravidly: zápas v kalendáři drží své dny (`ActivitySuggester.nearMatch`, tedy stejná
+  pravidla jako týdenní plán), žádná těžká jednotka (H, S, P nebo karta s těžkou třídou) na dni ani vedle dne s jinou těžkou
+  jednotkou (včetně zapsaných), nejvýš 2 jednotky za den. Ostatní jednotky týdne zůstávají na svých dnech. Přes týden se
+  nepřesouvá.
+- **Bez místa:** vypadne jednotka týdne s nejnižším pořadím, ale jen taková, po jejímž odebrání se zameškané místo najde. Pořadí
+  (vyšší zůstává): hlavní cíl pauzy (vytrvalost → H, síla → S, rychlost → P, bez cíle H), ostatní těžké, lehký běh, horní
+  tělo a střed těla, mobilita, míčová práce. Při shodě vypadne jednotka později v týdnu. Nepomůže-li nic, vypadne sama
+  zameškaná jednotka. Pořadí vychází z toho, že rozvrh (`BreakPlanner.layout`) vypisuje hlavní jednotku cíle první.
+- **Plán:** přesun je v rozvržení týdne, které čte týdenní plán, rada dne i obrazovka plánu (`PlanWeekTarget.layout`,
+  `BreakSession.missed`, `movedFrom`, `dropped`). Zameškaný den je označen křížkem a barvou, přesunutá jednotka „Původně: út“.
+  Zameškaná a vypadlá jednotka nemá na svém dni odkaz na kartu, takže z ní nejde spustit.
+- **Notifikace** (jen místní, nic neopouští telefon; přepínač „Zameškané tréninky“ v Nastavení, výchozí zapnuto): ve dni s
+  jednotkou ve 18:00, pokud ještě není zapsaná; následující ráno v 8:00, pokud zameškaná, s tím, co dnes plán chce („Včerejší
+  trénink chybí“). Ranní text se počítá, jako by dny před ním byly splněné podle plánu a ten den ne (`adapt` na záznam
+  s těmito jednotkami), takže nic v něm není odhad o dřívějších dnech. Zameškaná neděle se do dalšího týdne nepřenáší, ranní
+  připomínka po ní se neplánuje. Plánuje se dopředu a po každé změně záznamu, plánu, zápasů nebo při otevření aplikace se
+  vše přestaví, takže zapsání jednotky zruší její čekající připomínky. Nejvýš 12 čekajících (`PhoneReminder.missedDayLimit`);
+  bez povolení chodí tiše (provisional), stejně jako týdenní přehled.
+- **Tón:** přísný, trochu drzý, nikdy urážlivý, nic o těle ani vzhledu, žádná lékařská tvrzení ani slova o zranění. Bez
+  rodově příznakových tvarů o hráči (česky a polsky „Včerejší trénink chybí“, ne „vynechal jsi“; francouzsky „tu“). Test
+  `theTextsNeverUseAGenderedPastTenseAboutThePlayer` hlídá seznam tvarů, není to důkaz.
+- **Nepřeneseno:** přesun přes hranici týdne a posun ostatních jednotek, aby se uvolnil den (jen odebrání nejnižší).
 
 ## Co není ověřené
 

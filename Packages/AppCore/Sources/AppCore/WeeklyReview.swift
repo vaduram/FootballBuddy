@@ -22,11 +22,13 @@ public struct WeeklyReviewInput: Sendable {
     public var plan: TrainingPlan?
     /// Shapes the in-season plan's extras as on the plan screen (`AppSettings.ambition`).
     public var ambition: LevelAmbition
+    /// Guided and Apple Health runs; only their distance enters the week's totals.
+    public var runs: [GuidedRunRecord]
 
     public init(now: Date, sessions: [SessionSummary], extras: [ActivityLogEntry] = [], calibration: LoadCalibration = LoadCalibration(),
                 readiness: ReadinessInput? = nil, fixtures: [Fixture] = [], manualNextMatch: Date? = nil,
                 schedule: WeeklySchedule = WeeklySchedule(sessions: []), warmUps: [Date] = [], plan: TrainingPlan? = nil,
-                ambition: LevelAmbition = .improve) {
+                ambition: LevelAmbition = .improve, runs: [GuidedRunRecord] = []) {
         self.now = now
         self.sessions = sessions
         self.extras = extras
@@ -38,6 +40,7 @@ public struct WeeklyReviewInput: Sendable {
         self.warmUps = warmUps
         self.plan = plan
         self.ambition = ambition
+        self.runs = runs
     }
 }
 
@@ -46,7 +49,9 @@ public struct WeeklyReview: Sendable {
         public var matches = 0
         public var trainings = 0
         public var minutes = 0.0
+        /// Matches and trainings.
         public var meters = 0.0
+        public var runMeters = 0.0
         public var sprints = 0
         /// m/s, the 2-s value records and the season use.
         public var topSpeed: Double?
@@ -186,7 +191,7 @@ public struct WeeklyReview: Sendable {
 
         var review = WeeklyReview(
             week: week, load: load, hardDays: ledger.lastSevenDays, usualHardDays: ledger.usualPerWeek, fatigue: fatigue,
-            sessions: inWeek, totals: totals(inWeek),
+            sessions: inWeek, totals: totals(inWeek, runs: input.runs.filter { $0.start >= week.start && $0.start < week.end }),
             extrasDone: input.extras.filter { $0.done && $0.day(in: calendar) >= week.start && $0.day(in: calendar) < week.end }.count,
             readinessDays: readinessDays(levels, week: week),
             sleep: sleep(readinessInput, week: week, calendar: calendar),
@@ -226,8 +231,9 @@ public struct WeeklyReview: Sendable {
         }
     }
 
-    static func totals(_ sessions: [SessionSummary]) -> Totals {
+    static func totals(_ sessions: [SessionSummary], runs: [GuidedRunRecord] = []) -> Totals {
         var totals = Totals()
+        totals.runMeters = runs.reduce(0) { $0 + ($1.meters ?? 0) }
         for session in sessions {
             if session.kind == .match { totals.matches += 1 } else { totals.trainings += 1 }
             totals.minutes += session.activeSeconds / 60

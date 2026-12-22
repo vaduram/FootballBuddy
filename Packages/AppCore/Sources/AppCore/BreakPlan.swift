@@ -252,6 +252,15 @@ public struct BreakSession: Sendable, Hashable {
     public var workout: WorkoutID?
     /// Before the week's minutes scale.
     public var minutes: Int
+    /// The day is over and nothing matching was logged (`BreakMissed`); the session was moved on or dropped.
+    public var missed = false
+    /// A missed session moved here from this `Calendar` weekday.
+    public var movedFrom: Int?
+    /// Left out of the week: no room that the rules allow was left for it.
+    public var dropped = false
+
+    /// Still to do: not left out of the week and not a missed one that moved on.
+    public var isOpenPlan: Bool { !dropped && !missed }
 }
 
 public struct BreakDay: Sendable, Hashable {
@@ -324,7 +333,9 @@ public enum BreakPlanner {
         let afterSeason = setup.lastMatch.flatMap { calendar.date(byAdding: .day, value: 7, to: TrainingPlanner.weekStart($0, calendar)) }
         let start = max(thisWeek, afterSeason ?? thisWeek)
         let weeks = end(setup, calendar: calendar).map { max(1, TrainingPlanner.weeksBetween(start, TrainingPlanner.weekStart($0, calendar), calendar)) }
-        return TrainingPlan(kind: .seasonBreak, start: noon(start, calendar), weeks: weeks, breakSetup: setup)
+        var plan = TrainingPlan(kind: .seasonBreak, start: noon(start, calendar), weeks: weeks, breakSetup: setup)
+        plan.created = noon(today, calendar)
+        return plan
     }
 
     /// The next fixture as the new season's first match: only when it is still to come and clearly after a break, at least
@@ -820,7 +831,8 @@ extension TrainingPlanner {
     /// an offer of a lighter plan after two weeks in a row under half done (§3.2).
     static func breakSnapshot(_ plan: TrainingPlan, setup: BreakPlanSetup, today: Date, readiness: ReadinessLevel,
                               loadWellAbove: Bool, log: [ActivityLogEntry], calendar: Calendar, language: AppLanguage,
-                              history: PlanHistory?, adjustment: TrainingAdjustment?, teamPerWeek: Int) -> PlanSnapshot {
+                              history: PlanHistory?, adjustment: TrainingAdjustment?, teamPerWeek: Int,
+                              matchDays: [Date] = []) -> PlanSnapshot {
         let start = plan.startWeek(calendar)
         let offset = weeksBetween(start, weekStart(today, calendar), calendar)
         // Planned before the season's last match: the break has not begun, so this week stays the team's.
@@ -902,6 +914,13 @@ extension TrainingPlanner {
         let (eased, ease) = finished || startsLater ? (base, nil) : Self.ease(base, adjustment: adjustment, focus: week.focus)
         var target = eased
         if !finished && !startsLater {
+            // A session whose day is over with nothing logged moves on (BreakMissed); the days stay marked.
+            if let layout = target.layout, ![.rest, .away].contains(phases[index].phase) {
+                target.layout = BreakMissed.adapt(layout, weekStart: weekDate(index), today: today,
+                                                  eligibleFrom: BreakMissed.eligibleFrom(plan, weekIndex: index), log: log,
+                                                  matchDays: matchDays, focus: BreakPlanner.weekFocuses(phases[index], setup: setup).first,
+                                                  calendar: calendar)
+            }
             // The week plan's seven days can reach into next week: they follow that week's days, or the team's
             // week once the break is over.
             target.layoutWeek = weekDate(index)
@@ -1012,7 +1031,7 @@ extension PlanSnapshot {
         if week.focus == .recharge { return .restWeek }
         guard let layout = target.layout else { return nil }
         let weekday = calendar.component(.weekday, from: today)
-        let slots = (layout.first { $0.weekday == weekday }?.sessions ?? []).filter { $0.workout != nil }.map(\.slot)
+        let slots = (layout.first { $0.weekday == weekday }?.sessions ?? []).filter { $0.workout != nil && $0.isOpenPlan }.map(\.slot)
         if slots.contains(where: \.isHard) { return .demanding }
         return slots.isEmpty ? .free : .other
     }

@@ -208,9 +208,9 @@ jobs:
           ALL_IOS="$ALL_IOS todayday todayevening todayload todaymatch"
           ALL_IOS="$ALL_IOS gymrest gymdone"
           ALL_IOS="$ALL_IOS gymparts gympartsset"
-          ALL_IOS="$ALL_IOS breakgoals breakplangoals"
+          ALL_IOS="$ALL_IOS breakgoals breakplangoals breakmissed"
           ALL_WATCH="$ALL_WATCH pitchstart pitchdone"
-          ALL_IOS="$ALL_IOS sessionsruns rundetail"
+          ALL_IOS="$ALL_IOS sessionsruns rundetail rundetailhealth"
           ALL_IOS="$ALL_IOS todaytraining todayloadrate workoutretry todaydone planstart"
           ALL_IOS="$ALL_IOS valuessettings valueszones valuescard valuessummary"
           case "$SCREENS" in

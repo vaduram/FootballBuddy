@@ -194,6 +194,7 @@ final class AppModel {
     var gymLog = GymLog()
     /// Guided runs from the watch (AppModel+Runs.swift): numbers, reps and a thin route, on this phone and in backups.
     var guidedRuns = GuidedRunLog()
+    @ObservationIgnored var readingHealthRuns = false
     /// The gym builder's choice: body part, variant, compound or isolation, place.
     var gymRequest = GymSetRequest(part: .legs)
     /// The built set with the player's swaps; `nil` shows the generator's set for `gymRequest`.
@@ -313,7 +314,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = ["breakplan", "breakplangoals", "planstart", "trainingbreak", "todaytraining"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = screen == "breakmissed" ? AppModel.demoMissedPlan(now: now) : ["breakplan", "breakplangoals", "planstart", "trainingbreak", "todaytraining"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -443,6 +444,15 @@ final class AppModel {
                 if Self.runDemoScreens.contains(screen ?? "") {
                     guidedRuns = DemoData.guidedRuns(now: now)
                     gymLog = DemoData.gymLog(now: now)
+                    let startOfToday = Calendar.current.startOfDay(for: now)
+                    func logged(_ days: Int, hour: Int, _ entry: (Date) -> ActivityLogEntry) -> ActivityLogEntry {
+                        entry(Calendar.current.date(byAdding: .day, value: -days, to: startOfToday)?.addingTimeInterval(Double(hour) * 3600) ?? now)
+                    }
+                    activityLog += [
+                        logged(1, hour: 19) { ActivityLogEntry(day: $0, kind: WorkoutID.coreCircuit.workout.logKind, done: true, workout: .coreCircuit, minutes: 25, effort: 5) },
+                        logged(3, hour: 8) { ActivityLogEntry(day: $0, kind: .mobility, done: true, minutes: 15, mobility: MobilitySetKey(.hips, .short)) },
+                        logged(5, hour: 18) { ActivityLogEntry(day: $0, kind: WorkoutID.easySwim.workout.logKind, done: true, workout: .easySwim, minutes: 40, effort: 4) },
+                    ]
                     if ["todayloadrate", "todaydone"].contains(screen ?? ""),
                        var run = guidedRuns.runs.first(where: { $0.workout == .easyRun }) {
                         run.id = UUID()
@@ -559,6 +569,7 @@ final class AppModel {
         applyHealthSources()
         _ = fillBirthYearFromHealth()
         await refreshBody()
+        await refreshHealthRuns()
     }
 
     /// Takes the birth year from the Health app when the player hasn't entered one; returns it
@@ -1038,6 +1049,7 @@ final class AppModel {
     private func saveActivityLog() {
         activityLog = ActivityLogRetention.retained(activityLog, now: Date(), calendar: .current)
         refreshAchievements()
+        rescheduleMissedDayReminders()
         guard !demo else { return }
         state.saveActivityLog(activityLog)
     }
@@ -1179,6 +1191,7 @@ final class AppModel {
             // prompts follow it.
             rescheduleWeeklyReview()
             rescheduleWarmUpReminders()
+            rescheduleMissedDayReminders()
             receiver.watchSettings = currentWatchSettings(next)
             refreshAchievements()
         }
@@ -1801,6 +1814,11 @@ final class AppModel {
         Trends.weekly(summaries, weeks: weeks, now: Date(), value: value)
     }
 
+    /// Kilometres per week: training, matches and runs (guided and from Apple Health) as their own series.
+    func weeklyDistance(weeks: Int) -> [WeekTotal] {
+        Trends.weekly(summaries, weeks: weeks, now: Date(), runs: guidedRuns.runs, runValue: { ($0.meters ?? 0) / 1000 }) { $0.meters / 1000 }
+    }
+
     /// Robust top speed (MSS) and aerobic speed (MAS) the personal zones come from.
     var personalSpeeds: PersonalSpeeds {
         PersonalSpeeds(summaries: summaries, now: Date(), guidedSprints: videoTests.guidedSprintSpeeds)
@@ -2146,11 +2164,13 @@ final class AppModel {
             HKCharacteristicType(.dateOfBirth),
         ]
         read.formUnion(HealthReader.sleepMeasurementTypes.map { HKQuantityType($0.identifier) as HKObjectType })
+        read.formUnion(HealthRunReader.readTypes)
         read.formUnion(BodyHealthReader.readTypes(BodyComposition.readMetrics(settings, now: Date(), calendar: .current)))
         let store = HKHealthStore()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             store.requestAuthorization(toShare: nil, read: read) { _, _ in continuation.resume() }
         }
+        UserDefaults.standard.set(true, forKey: Self.healthRunAccessAskedKey)
     }
 
     // MARK: Backup
@@ -2702,7 +2722,7 @@ final class AppModel {
             tab = .training
             trainingPath = [.week]
             guidedEffort = activityLog.last { $0.awaitsEffort }.map { GuidedEffortTarget(entry: $0) }
-        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals", "planstart": tab = .training; trainingPath = [.plans]
+        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals", "breakmissed", "planstart": tab = .training; trainingPath = [.plans]
         case "healthsources": tab = .me; mePath = [.settings(.data), .healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
         case "sleepsettings": tab = .me; mePath = [.settings(.data), .sleepSettings]
@@ -2715,6 +2735,7 @@ final class AppModel {
             scrollToSleepCharts = true
         case "summary", "summaryestimated", "summarysmall": if let latest { sessionsPath = [.summary(latest)] }
         case "rundetail": if let run = guidedRuns.runs.last(where: { $0.workout == .fourByFour }) { sessionsPath = [.summary(run.id)] }
+        case "rundetailhealth": if let run = guidedRuns.runs.last(where: \.isFromHealth) { sessionsPath = [.summary(run.id)] }
         case "valuessummary":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match)] }
         case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }

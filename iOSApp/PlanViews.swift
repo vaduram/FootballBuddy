@@ -15,7 +15,7 @@ extension AppModel {
         let snapshot = TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek,
                                                 readiness: readiness.level, loadWellAbove: loadTrend.isWellAbove,
                                                 log: activityLog, history: planHistory(plan), adjustment: trainingAdjustment,
-                                                ambition: settings.ambition)
+                                                ambition: settings.ambition, matchDays: demoScreen == "breakmissed" ? [] : phoneDay.scheduledMatchDays)
         planCache = (key, snapshot)
         return snapshot
     }
@@ -158,10 +158,12 @@ struct PlansView: View {
             }
         }
         .task {
-            // Demo screens `breakplangoals` (this week's goals and days) and `planstart` (the rows with Start) in view.
+            // Demo screens: `breakplangoals` (this week's goals and days), `breakmissed` (the missed day and the session that
+            // moved on) and `planstart` (the rows with Start).
             let target: (id: String, anchor: UnitPoint)
             switch model.demoScreen {
             case "breakplangoals": target = ("breakGoals", .top)
+            case "breakmissed": target = ("breakDays", .top)
             case "planstart": target = ("thisWeekEnd", .bottom)
             default: return
             }

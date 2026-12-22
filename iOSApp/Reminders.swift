@@ -257,6 +257,34 @@ enum Reminders {
         }
         await record(.plan, scheduled)
     }
+
+    /// The break plan's strict nudges (`BreakMissed.reminders`): an evening one on a planned day with the session open, a morning one
+    /// after a missed day. They are rebuilt whenever the log, the plan or the fixtures change, so logging a session removes its
+    /// pending ones. Like the weekly review, they arrive quietly (provisional) until notifications are allowed.
+    @MainActor static func scheduleMissedDay(_ items: [MissedDayReminder]) {
+        enqueue(PhoneReminder.missedDayPrefix) { await Reminders.addMissedDay(items) }
+    }
+
+    private static func addMissedDay(_ items: [MissedDayReminder]) async {
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.missedDayPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        guard !items.isEmpty else { return }
+        let status = await center.notificationSettings().authorizationStatus
+        guard status != .denied else { return }
+        if status == .notDetermined {
+            let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .provisional])) ?? false
+            guard granted else { return }
+        }
+        for item in items.prefix(PhoneReminder.missedDayLimit) {
+            let content = UNMutableNotificationContent()
+            content.title = item.title
+            content.body = item.body
+            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: item.date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: item.identifier, content: content, trigger: trigger))
+        }
+    }
 }
 
 /// Opens the screen a tapped reminder belongs to. Set as the delegate at launch, so a tap that started
@@ -354,6 +382,25 @@ extension AppModel {
         }
     }
 
+    /// The break plan's missed-day nudges for the coming days, from the plan's own weeks (`BreakMissed.reminders`).
+    func rescheduleMissedDayReminders() {
+        guard !demo else { return }
+        guard settings.missedDayReminder, let plan = settings.trainingPlan, let setup = plan.breakSetup, let snapshot = planSnapshot,
+              snapshot.isRunning else {
+            Reminders.scheduleMissedDay([])
+            return
+        }
+        let calendar = Trends.weekCalendar()
+        let weeks = BreakPlanner.timeline(plan, setup: setup, count: snapshot.weekIndex + 3, calendar: calendar)
+            .filter { (snapshot.weekIndex...(snapshot.weekIndex + 1)).contains($0.index) && ![.rest, .away].contains($0.phase.phase) }
+        let items = BreakMissed.reminders(weeks: weeks.map { (start: $0.start, days: $0.days, scale: $0.scale) }, now: Date(),
+                                          eligibleFrom: BreakMissed.eligibleFrom(plan, weekIndex: snapshot.weekIndex),
+                                          log: activityLog, matchDays: phoneDay.scheduledMatchDays,
+                                          focus: weeks.first.flatMap { BreakPlanner.weekFocuses($0.phase, setup: setup).first },
+                                          calendar: calendar, language: .current)
+        Reminders.scheduleMissedDay(items)
+    }
+
     /// `ask` when the player turns the reminder on or picks its hour. The top-up each time the app opens puts it back after
     /// notifications were allowed later in iOS Settings, after the phone was restored and in a newly chosen app language.
     func rescheduleCheckInReminder(ask: Bool = false) {
@@ -389,6 +436,9 @@ extension AppModel {
         case .weeklyReview, .plan:
             tab = .today
             todayPath = [.weekReview]
+        case .missedDay:
+            tab = .training
+            trainingPath = [.plans]
         case .effort(let id):
             tab = .sessions
             // A session deleted since leaves the player on the list.

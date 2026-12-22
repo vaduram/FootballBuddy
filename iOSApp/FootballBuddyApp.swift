@@ -102,6 +102,7 @@ struct RootView: View {
                     model.settleReminders()
                     model.rescheduleWarmUpReminders()
                     model.rescheduleWeeklyReview()
+                    model.rescheduleMissedDayReminders()
                     model.rescheduleCheckInReminder()
                     model.rescheduleWhenWherePlan()
                     model.refreshNotificationStatus()
@@ -272,6 +273,7 @@ struct SessionsView: View {
 
     private var runs: [GuidedRunRecord] { model.guidedRuns.runs }
     private var gymSessions: [GymSessionLog] { model.gymLog.sessions }
+    private var others: [OtherActivity] { SessionListing.otherActivities(log: model.activityLog, runs: runs) }
 
     /// The detail column shows what was pushed after the selected summary (or the fixtures or the weekly review).
     private var detailPath: Binding<[Route]> {
@@ -283,7 +285,7 @@ struct SessionsView: View {
 
     private func sessionsContent(selectable: Bool) -> some View {
         Group {
-            if model.summaries.isEmpty && runs.isEmpty && gymSessions.isEmpty {
+            if model.summaries.isEmpty && runs.isEmpty && gymSessions.isEmpty && others.isEmpty {
                 VStack(spacing: 12) {
                     EmptySessionsView()
                     moreRows(selectable: selectable)
@@ -312,14 +314,15 @@ struct SessionsView: View {
     }
 
     private func list(selectable: Bool) -> some View {
-        let shown = SessionListing.items(summaries: model.summaries, runs: runs, gym: gymSessions, filter: filter)
+        let otherRows = others
+        let shown = SessionListing.items(summaries: model.summaries, runs: runs, gym: gymSessions, other: otherRows, filter: filter)
         return ScrollView {
             VStack(spacing: 12) {
                 if model.isReindexing {
                     ReindexingLine()
                 }
                 // At accessibility sizes the chips keep whole words and scroll sideways.
-                if typeSize.isAccessibilitySize || SessionListing.filters(runs: runs, gym: gymSessions).count > 3 {
+                if typeSize.isAccessibilitySize || SessionListing.filters(runs: runs, gym: gymSessions, other: otherRows).count > 3 {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) { filterChips }
                     }
@@ -329,11 +332,10 @@ struct SessionsView: View {
                         Spacer()
                     }
                 }
-                WeeklyDistanceCard(weeks: model.weekly(weeks: 8) { $0.meters / 1000 })
+                WeeklyDistanceCard(weeks: model.weeklyDistance(weeks: 8))
                 SectionLabel(text: "Recent")
                 ForEach(shown) { item in
-                    let route = item.route
-                    if selectable {
+                    if let route = item.route, selectable {
                         Button {
                             model.sessionsPath = [route]
                         } label: {
@@ -341,11 +343,13 @@ struct SessionsView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(model.sessionsPath.first == route ? .isSelected : [])
-                    } else {
+                    } else if let route = item.route {
                         NavigationLink(value: route) {
                             itemRow(item)
                         }
                         .buttonStyle(.plain)
+                    } else {
+                        itemRow(item)
                     }
                 }
                 SectionLabel(text: "More")
@@ -390,7 +394,7 @@ extension SessionsView {
 
     @ViewBuilder
     private var filterChips: some View {
-        ForEach(SessionListing.filters(runs: runs, gym: gymSessions), id: \.self) { option in
+        ForEach(SessionListing.filters(runs: runs, gym: gymSessions, other: others), id: \.self) { option in
             FilterChip(title: option.chipTitle, selected: filter == option) { filter = option }
         }
     }
@@ -401,6 +405,7 @@ extension SessionsView {
         case .summary(let summary): SessionRow(summary: summary, isSelected: isSelected)
         case .run(let run): RunRow(run: run, isSelected: isSelected)
         case .gym(let session): GymSessionRow(session: session, isSelected: isSelected)
+        case .other(let activity): OtherActivityRow(activity: activity, isSelected: isSelected)
         }
     }
 }

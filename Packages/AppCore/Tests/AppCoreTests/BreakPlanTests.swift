@@ -373,7 +373,7 @@ struct BreakPlanTests {
         let good = snapshot(plan, today: day(1), log: [done(-6, .intervals), done(-4, .intervals), done(-2, .gymStrength)])
         #expect(!good.isRepeating && good.target.minutesScale == 0.9)
         #expect(good.notes.contains { $0.contains("moves on") })
-        #expect(good.target.layout?.flatMap(\.sessions).count == 3)
+        #expect(good.target.layout?.flatMap(\.sessions).filter { $0.movedFrom == nil }.count == 3)
 
         // Without history the weeks follow the calendar.
         let calendarOnly = snapshot(plan, today: day(1), log: [], history: nil)
