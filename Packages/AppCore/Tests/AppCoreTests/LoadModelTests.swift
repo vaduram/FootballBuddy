@@ -125,12 +125,12 @@ struct LoadChannelTests {
     @Test func thePersonalRatioNeedsThreeRatedSessionsWithHeartRate() {
         let hr: [(minutes: Double, bpm: Double)] = [(60, 150)]
         let two = [summary(-3, effort: 5, minutes: 60, heartRate: hr), summary(-5, effort: 5, minutes: 60, heartRate: hr)]
-        let early = LoadCalibration.learn(sessions: two, restingHeartRates: [], maxHeartRate: 190, now: now, calendar: calendar)
+        let early = LoadCalibration.learn(sessions: two, restingHeartRates: [], maxHeartRate: 190, weighting: .men, now: now, calendar: calendar)
         #expect(early.ratio == LoadCalibration.defaultRatio)
         #expect(early.restingIsDefault)
 
         let three = two + [summary(-7, effort: 5, minutes: 60, heartRate: hr)]
-        let learned = LoadCalibration.learn(sessions: three, restingHeartRates: [], maxHeartRate: 190, now: now, calendar: calendar)
+        let learned = LoadCalibration.learn(sessions: three, restingHeartRates: [], maxHeartRate: 190, weighting: .men, now: now, calendar: calendar)
         #expect(learned.ratioSessions == 3)
         let trimp = BanisterTRIMP.perMinute(reserve: 90.0 / 130) * 60
         #expect(abs(learned.ratio - 300 / trimp) < 0.05)

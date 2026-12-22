@@ -89,27 +89,46 @@ extension MetricStrings {
         if thresholds.highSpeedSource == .aerobicSpeed, let vift = speeds.viftKmh {
             lines.append(highSpeedFromTest(Self.kmh(thresholds.highSpeedKmh, language), Self.kmh(vift, language), testDate ?? "–"))
         } else if speeds.viftStale {
-            lines.append(highSpeedStaleTest(testDate ?? "–"))
+            lines.append(standardEntries(highSpeedStaleTest(testDate ?? "–"), thresholds, language))
         } else {
-            lines.append(highSpeedNoTest)
+            lines.append(standardEntries(highSpeedNoTest, thresholds, language))
         }
         if thresholds.sprintSource == .sprintSpeed, let mss = speeds.calibratedMSSKmh {
             let sprint = Self.kmh(thresholds.sprintKmh, language), top = Self.kmh(mss, language)
-            switch SpeedThresholds.sprintEntry(mssKmh: mss, highSpeedKmh: thresholds.highSpeedKmh).rule {
+            switch SpeedThresholds.sprintEntry(mssKmh: mss, highSpeedKmh: thresholds.sprintEntryReferenceKmh).rule {
             case .shareOfTopSpeed: lines.append(sprintFromTopSpeed(sprint, top))
             case .reserveShare: lines.append(sprintFromReserve(sprint, top))
             case .gapAboveHighSpeed(let gap): lines.append(sprintAboveFastRunning(sprint, top, Self.kmh(gap, language)))
             }
         } else {
-            lines.append(sprintLearning(speeds.mssSessions, PersonalSpeeds.mssMinimumSessions))
+            lines.append(standardEntries(sprintLearning(speeds.mssSessions, PersonalSpeeds.mssMinimumSessions), thresholds, language))
         }
         return lines
+    }
+
+    /// The explanation under "Standard": for the men's entries the table's own text, for another set (`ReferenceValues`) the text
+    /// that names the entries in use and where they come from.
+    public func standardExplanationText(for thresholds: SpeedThresholds, language: AppLanguage = .current) -> String {
+        guard !thresholds.isMenStandard else { return standardExplanation }
+        return ValuesStrings.strings(language).standardZonesWomen(Self.wholeOrTenth(thresholds.highSpeedKmh, language),
+                                                                   Self.wholeOrTenth(thresholds.sprintKmh, language))
+    }
+
+    /// The tables print the men's standard entries (19.8 and 25.2 km/h); a text that names one prints the entry in use instead.
+    private func standardEntries(_ text: String, _ thresholds: SpeedThresholds, _ language: AppLanguage) -> String {
+        func replace(_ text: String, men: Double, inUse: Double) -> String {
+            guard inUse != men else { return text }
+            let shown = Self.wholeOrTenth(inUse, language)
+            return text.replacingOccurrences(of: Format.number(men, digits: 1, language: language), with: shown)
+        }
+        let high = replace(text, men: SpeedThresholds.standardHighSpeedKmh, inUse: thresholds.highSpeedKmh)
+        return replace(high, men: SpeedThresholds.standardSprintKmh, inUse: thresholds.sprintKmh)
     }
 
     /// One line for a session: which entries its fast running and sprints used.
     public func thresholdsLine(_ thresholds: SpeedThresholds, language: AppLanguage = .current) -> String {
         thresholds.isStandard
-            ? thresholdsStandard
+            ? standardEntries(thresholdsStandard, thresholds, language)
             : thresholdsPersonal(Self.kmh(thresholds.highSpeedKmh, language), Self.kmh(thresholds.sprintKmh, language))
     }
 

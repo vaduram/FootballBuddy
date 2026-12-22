@@ -114,6 +114,41 @@ public enum LiteratureBenchmarks {
                                            Int(range.low), Int(range.high))
     }
 
+    /// What the card under a match or a season shows in place of a comparison.
+    public enum Note: Hashable, Sendable {
+        /// The player's m/min against the published range, with its source.
+        case context(String)
+        /// Why this match has no comparison (not 11 a side, veterans).
+        case formatNote(String)
+        /// With women's values: no reference from women's amateur football yet (`ValuesStrings.noReference`).
+        case noReference(String)
+    }
+
+    /// The note of a match summary, or `nil` when there is nothing to say. Women's values leave the comparison and its notes
+    /// out and say once that no reference exists, for every match the card would otherwise have looked at.
+    public static func matchNote(position: PlayingPosition?, summary: SessionSummary, values: ReferenceValues,
+                                 language: AppLanguage = .current) -> Note? {
+        guard values.comparesWithMenReferences else {
+            guard summary.kind == .match, SeasonCalculator.exclusion(summary) == nil else { return nil }
+            return .noReference(ValuesStrings.strings(language).noReference)
+        }
+        if let line = matchContext(position: position, summary: summary, language: language) { return .context(line) }
+        return referenceNote(summary: summary, language: language).map { .formatNote($0) }
+    }
+
+    /// The notes of the season screen: the context line and the note of other formats, or with women's values the one sentence
+    /// when the season has a match that would have been compared.
+    public static func seasonNotes(position: PlayingPosition?, matches: [SessionSummary], values: ReferenceValues,
+                                   language: AppLanguage = .current) -> [Note] {
+        guard values.comparesWithMenReferences else {
+            return SeasonCalculator.qualifyingMatches(matches).isEmpty ? [] : [.noReference(ValuesStrings.strings(language).noReference)]
+        }
+        var cards: [Note] = []
+        if let line = seasonContext(position: position, matches: matches, language: language) { cards.append(.context(line)) }
+        if let note = seasonReferenceNote(matches: matches, language: language) { cards.append(.formatNote(note)) }
+        return cards
+    }
+
     public static func sourceLine(language: AppLanguage = .current) -> String {
         L10n.fitness(language).benchmarkSource(miguel2022.citation, miguel2022.sample)
     }
