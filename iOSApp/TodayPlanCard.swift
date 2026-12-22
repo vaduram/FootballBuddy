@@ -2,8 +2,8 @@ import AppCore
 import SwiftUI
 
 /// Today's plan: the day's training type, the last seven days of load, and the steps of the day in order: the morning
-/// check-in, the warm-up, what is still planned (each opens where it starts), then what is done (each opens its detail). Once the day holds finished
-/// work, the title says so and only the warm-up and a short mobility set stay offered (PLANNING.md L21).
+/// check-in, the warm-up, what is still planned (each opens where it starts), then what is done (each opens its detail).
+/// Once the day holds finished work and the week plan has nothing left for it, the title says so (PLANNING.md L21).
 struct TodayPlanCard: View {
     @Environment(AppModel.self) private var model
 
@@ -12,7 +12,9 @@ struct TodayPlanCard: View {
         let closing = model.closingToday
         let done = model.todayDone
         let today = model.weekPlan.first
-        let planned = closing.isEmpty ? TodayTraining.planned(today?.suggestions ?? [], done: done) : []
+        // The week plan already drops what a finished session rules out; a break plan's second unit of the day stays (L21).
+        let planned = TodayTraining.planned(today?.suggestions ?? [], done: done)
+        let finished = !closing.isEmpty && planned.isEmpty
         let session = today?.teamSessions.first
         let rest = done.filter { item in !closing.contains { $0.id == item.id } }
         Card {
@@ -24,9 +26,9 @@ struct TodayPlanCard: View {
                         MetricInfoButton(explanation: MetricGuide.dayAdvice(limits: model.trainingMemory.limits))
                             .padding(.vertical, -12)
                     }
-                    Text(closing.isEmpty ? advice.type.title : String(localized: "Done for today")).font(.title.bold())
-                    Text(closing.isEmpty ? (advice.reasons.first ?? advice.type.detail)
-                         : String(localized: "Another extra waits for tomorrow. A short mobility set is still fine."))
+                    Text(finished ? String(localized: "Done for today") : advice.type.title).font(.title.bold())
+                    Text(finished ? String(localized: "Another extra waits for tomorrow. A short mobility set is still fine.")
+                         : (advice.reasons.first ?? advice.type.detail))
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
                 }
