@@ -52,7 +52,7 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSHealthShareUsageDescription: Football Buddy reads your workouts, resting heart rate, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones. If you turn on body measurements, it also reads body mass from your scale and, with a separate switch, body fat and lean body mass. It also reads heart rate variability, breathing rate, wrist temperature and blood oxygen during sleep, only to draw charts on the Sleep screen.
+        NSHealthShareUsageDescription: Football Buddy reads your workouts, resting heart rate, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones. If you turn on body measurements, it also reads body mass from your scale and, with a separate switch, body fat and lean body mass. It also reads heart rate variability, breathing rate, wrist temperature and blood oxygen during sleep, only to draw charts on the Sleep screen. It also reads the route and heart rate of running workouts that other apps saved to Health, to list them with your runs; they stay on this iPhone.
         NSHealthUpdateUsageDescription: Football Buddy adds your effort rating for each session to its workout in Health.
         NSBluetoothAlwaysUsageDescription: Football Buddy connects to your chest strap to measure morning HRV.
         NSCalendarsFullAccessUsageDescription: Football Buddy looks through your calendars for the one with your team's matches and plans training around them. Nothing leaves your iPhone.

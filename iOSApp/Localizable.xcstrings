@@ -28965,6 +28965,40 @@
         }
       }
     },
+    "Other": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatní"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inne"
+          }
+        }
+      }
+    },
     "Gym": {
       "localizations": {
         "cs": {
@@ -29339,6 +29373,74 @@
         }
       }
     },
+    "It leaves this list and is not read again. The workout stays in Apple Health.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmizí z tohoto seznamu a znovu se nenačte. Trénink zůstane v Apple Zdraví."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er verschwindet aus dieser Liste und wird nicht erneut gelesen. Das Training bleibt in Apple Health."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle disparaît de cette liste et ne sera pas relue. L’entraînement reste dans l’app Santé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desaparece de esta lista y no se vuelve a leer. El entrenamiento sigue en la app Salud."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zniknie z tej listy i nie zostanie wczytany ponownie. Trening zostanie w aplikacji Zdrowie."
+          }
+        }
+      }
+    },
+    "A run from Apple Health has no effort rating and is not part of your training load.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Běh z Apple Zdraví nemá hodnocení úsilí a nezapočítává se do tvé tréninkové zátěže."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Lauf aus Apple Health hat keine Anstrengungsbewertung und zählt nicht zu deiner Trainingsbelastung."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une course venant de l’app Santé n’a pas de note d’effort et ne compte pas dans ta charge d’entraînement."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una carrera de la app Salud no tiene valoración de esfuerzo y no cuenta en tu carga de entrenamiento."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bieg z aplikacji Zdrowie nie ma oceny wysiłku i nie wlicza się do twojego obciążenia treningowego."
+          }
+        }
+      }
+    },
     "Run not found": {
       "localizations": {
         "cs": {
@@ -29403,6 +29505,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wysiłek %lld · obciążenie %lld"
+          }
+        }
+      }
+    },
+    "Effort %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úsilí %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anstrengung %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esfuerzo %lld"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysiłek %lld"
           }
         }
       }

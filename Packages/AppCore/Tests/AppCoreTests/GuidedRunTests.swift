@@ -153,7 +153,7 @@ struct GuidedRunTests {
 
     @Test func theDemoRunsLookLikeRuns() {
         let runs = DemoData.guidedRuns(now: now, calendar: calendar).runs
-        #expect(runs.count == 3)
+        #expect(runs.count == 4 && runs.filter(\.isFromHealth).count == 1)
         let vo2 = runs.first { $0.workout == .fourByFour }
         #expect(vo2?.reps.count == 4)
         #expect(vo2?.reps.map(\.targetMet) == [true, true, true, false])
@@ -179,7 +179,7 @@ struct GuidedRunTests {
         let all = SessionListing.items(summaries: [], runs: runs, gym: gym, filter: .all)
         #expect(all.count == runs.count + gym.count)
         #expect(zip(all, all.dropFirst()).allSatisfy { $0.date >= $1.date })
-        #expect(SessionListing.items(summaries: [], runs: runs, gym: gym, filter: .run).count == 3)
+        #expect(SessionListing.items(summaries: [], runs: runs, gym: gym, filter: .run).count == 4)
         #expect(SessionListing.items(summaries: [], runs: runs, gym: gym, filter: .gym).count == gym.count)
         #expect(SessionListing.items(summaries: [], runs: runs, gym: gym, filter: .match).isEmpty)
     }
@@ -194,7 +194,7 @@ struct GuidedRunTests {
         #expect(fastest?.unit == "km/h" && (fastest?.value ?? 0) > 15)
         #expect(fastest?.detail.hasSuffix(" /km") == true)
         let top = records.first { $0.id == "topSpeed" }
-        #expect(top?.sessionID == runs.first { $0.workout == .fifteenFifteen }?.id)
+        #expect(top?.sessionID == runs.first(where: \.isFromHealth)?.id)
         #expect(!records.contains { $0.id == "distance" })
         #expect(Trends.records([], calendar: calendar).isEmpty)
     }
