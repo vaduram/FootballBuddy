@@ -80,8 +80,15 @@ extension AppModel {
         saveGymLog(log)
     }
 
+    /// The set starts here and on the watch: the one sent ahead keeps its id, so a start on the watch and one here are one session.
     func startGymSession() {
-        saveGymSession(GymSessionState(plan: gymPlan, started: Date()))
+        let plan = gymPlan
+        let id = gymAheadSent.flatMap { $0.plan == plan && !gymLog.sessions.contains { session in session.id == $0.id } ? $0.id : nil }
+        gymAheadSent = nil
+        saveGymSession(GymSessionState(plan: plan, started: Date(), id: id ?? UUID()))
+        gymWatchLinked = false
+        gymWatchOutcome = nil
+        startGymOnWatch()
     }
 
     func logGymSet(_ set: GymSetLog, at index: Int) {
@@ -90,12 +97,14 @@ extension AppModel {
         set.time = set.time ?? Date()
         running.log(set, at: index)
         saveGymSession(running)
+        sendGymLive()
     }
 
     func undoGymSet(at index: Int) {
         guard var running = gymSession else { return }
         running.removeLastSet(at: index)
         saveGymSession(running)
+        sendGymLive()
     }
 
     /// The finished set goes to the diary and to the activity log, where it counts for load, fatigue and the caps.
@@ -105,17 +114,112 @@ extension AppModel {
         guard let running = gymSession else { return nil }
         saveGymSession(nil)
         let session = running.finished(minutes: minutes, effort: effort, at: Date())
-        guard !session.exercises.isEmpty else { return nil }
-        var log = gymLog
-        log.add(session)
-        saveGymLog(log)
-        logActivity(GymRules.logEntry(session, plan: running.plan))
+        guard !session.exercises.isEmpty else {
+            if gymWatchLinked { _ = receiver.send(GymWatchMessage(kind: .closed, id: running.id)) }
+            gymWatchLinked = false
+            return nil
+        }
+        if gymWatchLinked {
+            _ = receiver.send(GymWatchMessage(kind: .finished, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date()),
+                                              minutes: minutes, effort: effort, ended: session.date))
+        }
+        gymWatchLinked = false
+        keepGymSession(session, plan: running.plan)
         gymDraft = nil
         return session.id
     }
 
+    /// A finished session goes into the diary and the activity log once, whichever device finished it.
+    private func keepGymSession(_ session: GymSessionLog, plan: GymSetPlan) {
+        guard !gymLog.sessions.contains(where: { $0.id == session.id }) else { return }
+        var log = gymLog
+        log.add(session)
+        saveGymLog(log)
+        logActivity(GymRules.logEntry(session, plan: plan))
+    }
+
     func discardGymSession() {
+        if gymWatchLinked, let running = gymSession {
+            _ = receiver.send(GymWatchMessage(kind: .closed, id: running.id))
+        }
+        gymWatchLinked = false
         saveGymSession(nil)
+    }
+
+    // MARK: The watch
+
+    /// "Start on watch" for the set just started: the session goes to the watch, then the watch app is woken to show it.
+    /// Without a watch (not paired, no app) nothing happens and the phone session goes on alone.
+    func startGymOnWatch() {
+        guard let running = gymSession else { return }
+        if demo {
+            gymWatchOutcome = demoScreen == nil ? nil : .opened
+            return
+        }
+        guard receiver.isPaired else {
+            gymWatchOutcome = nil
+            return
+        }
+        guard receiver.send(GymWatchMessage(kind: .live, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date()))) else {
+            gymWatchOutcome = nil
+            return
+        }
+        gymWatchLinked = true
+        Task { @MainActor [weak self] in
+            let outcome = await WatchAppLauncher.open(GymHealthConfiguration.configuration)
+            self?.gymWatchOutcome = outcome
+        }
+    }
+
+    /// The session on screen, after a set was logged or taken back, to the watch.
+    private func sendGymLive() {
+        guard gymWatchLinked, !demo, let running = gymSession else { return }
+        _ = receiver.send(GymWatchMessage(kind: .live, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date())))
+    }
+
+    /// Today's set for the watch, sent ahead so the player can start it there without the phone. Only when it changed.
+    func sendGymAhead() {
+        guard !demo, gymSession == nil, receiver.isWatchAppInstalled else { return }
+        let plan = gymPlan
+        guard !plan.isEmpty, gymAheadSent?.plan != plan else { return }
+        let state = GymSessionState(plan: plan, started: Date())
+        guard receiver.send(GymWatchMessage(kind: .ahead, id: state.id, plan: GymWatchPlan(state, log: gymLog, sent: Date()))) else { return }
+        gymAheadSent = state
+    }
+
+    /// What the watch sent: a set it logged, the end of a session it ran alone, or its leaving.
+    func receiveGym(_ message: GymWatchMessage) {
+        switch message.kind {
+        case .ahead:
+            break
+        case .live:
+            guard let remote = message.plan?.state else { return }
+            if let running = gymSession {
+                guard running.id == remote.id else { return }
+                gymWatchLinked = true
+                let merged = GymSessionState.merged(local: running, remote: remote)
+                if merged != running { saveGymSession(merged) }
+            } else if !gymLog.sessions.contains(where: { $0.id == remote.id }) {
+                // Started on the watch alone: it shows here too, and finishes from either side.
+                gymWatchLinked = true
+                saveGymSession(remote)
+            }
+        case .finished:
+            guard let remote = message.plan?.state, !gymLog.sessions.contains(where: { $0.id == remote.id }) else { return }
+            let state = gymSession.map { $0.id == remote.id ? GymSessionState.merged(local: $0, remote: remote) : remote } ?? remote
+            let session = state.finished(minutes: message.minutes ?? state.minutesSoFar(now: message.ended ?? Date()), effort: message.effort,
+                                         at: message.ended ?? Date())
+            guard !session.exercises.isEmpty else { return }
+            if gymSession?.id == state.id {
+                saveGymSession(nil)
+                gymWatchLinked = false
+                gymDraft = nil
+            }
+            keepGymSession(session, plan: state.plan)
+        case .closed:
+            if gymSession?.id == message.id { gymWatchLinked = false }
+            if gymAheadSent?.id == message.id { gymAheadSent = nil }
+        }
     }
 
     // MARK: Demo screens
@@ -132,6 +236,7 @@ extension AppModel {
                 self?.gymSwapping = target
             }
         case "gymsession":
+            gymWatchOutcome = .opened
             var running = GymSessionState(plan: gymPlan, started: Date().addingTimeInterval(-22 * 60))
             for rating in [SetRating.right, .easy] {
                 guard let suggestion = running.suggestion(0, log: gymLog) else { break }

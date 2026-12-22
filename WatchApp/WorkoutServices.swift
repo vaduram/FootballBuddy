@@ -519,8 +519,36 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         }
     }
 
+    private static let pendingGymKey = "pendingGymMessages"
+
+    /// A gym message for the phone (a set logged, the end of the session), queued like a guided result; before the activation
+    /// it waits in UserDefaults.
+    func sendGym(_ message: GymWatchMessage) {
+        guard WCSession.isSupported(), let info = try? message.userInfo() else { return }
+        guard WCSession.default.activationState == .activated else {
+            guard let data = info[GymWatchMessage.userInfoKey] as? Data else { return }
+            let pending = UserDefaults.standard.array(forKey: Self.pendingGymKey) as? [Data] ?? []
+            UserDefaults.standard.set(pending + [data], forKey: Self.pendingGymKey)
+            return
+        }
+        WCSession.default.transferUserInfo(info)
+    }
+
+    private func sendPendingGym() {
+        guard let pending = UserDefaults.standard.array(forKey: Self.pendingGymKey) as? [Data], !pending.isEmpty,
+              WCSession.default.activationState == .activated else { return }
+        UserDefaults.standard.removeObject(forKey: Self.pendingGymKey)
+        for data in pending {
+            WCSession.default.transferUserInfo([GymWatchMessage.userInfoKey: data])
+        }
+    }
+
     /// A plan from "Start on watch" on the phone; one this app cannot read asks to update it (H17).
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        if let message = GymWatchMessage(userInfo: userInfo) {
+            GymWatchInbox.receive(message)
+            return
+        }
         switch GuidedPlanDelivery(userInfo: userInfo) {
         case .plan(let plan)?: GuidedPlanStore.receive(plan)
         case .unreadable?: GuidedPlanStore.receiveUnreadable()
@@ -535,7 +563,10 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         storeReadiness(context)
         resendPending()
         resendRepFiles()
-        DispatchQueue.main.async { self.sendPendingGuidedResults() }
+        DispatchQueue.main.async {
+            self.sendPendingGuidedResults()
+            self.sendPendingGym()
+        }
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
