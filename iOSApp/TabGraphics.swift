@@ -192,8 +192,16 @@ struct RecoveryTrendsLink: View {
 struct RecordsTilesLink: View {
     let records: [PersonalRecord]
 
-    private static let tints: [Color] = [Theme.accent, Theme.heart, Theme.seriesB]
-    private static let symbols = ["bolt.fill", "figure.run", "trophy.fill"]
+    private static func mark(_ id: String) -> (symbol: String, tint: Color) {
+        switch id {
+        case "topSpeed": ("bolt.fill", Theme.accent)
+        case "distance": ("point.topleft.down.to.point.bottomright.curvepath", Theme.seriesA)
+        case "sprints", "longestSprint": ("hare.fill", Theme.heart)
+        case "highSpeed": ("flame.fill", Theme.heart)
+        case "weeklyLoad": ("chart.bar.fill", Theme.seriesB)
+        default: ("trophy.fill", Theme.accent)
+        }
+    }
 
     var body: some View {
         NavigationLink(value: Route.records) {
@@ -204,10 +212,11 @@ struct RecordsTilesLink: View {
                     Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                 }
                 AdaptiveStack(horizontalAlignment: .leading, verticalAlignment: .top, spacing: 8) {
-                    ForEach(Array(records.prefix(3).enumerated()), id: \.offset) { index, record in
-                        let tint = Self.tints[index % Self.tints.count]
+                    ForEach(records.prefix(3)) { record in
+                        let mark = Self.mark(record.id)
+                        let tint = mark.tint
                         VStack(spacing: 6) {
-                            Image(systemName: Self.symbols[index % Self.symbols.count])
+                            Image(systemName: mark.symbol)
                                 .font(.footnote.weight(.semibold)).foregroundStyle(tint)
                                 .frame(width: 32, height: 32).background(tint.opacity(0.2), in: Circle())
                                 .accessibilityHidden(true)

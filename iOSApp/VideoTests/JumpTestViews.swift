@@ -529,7 +529,7 @@ struct CameraTestsCard: View {
             Divider()
             NavigationLink(value: Route.sprintTest) {
                 CameraTestRow(symbol: "figure.run", title: s.sprintTitle,
-                              spark: model.videoTests.sprints.sorted { $0.date < $1.date }.compactMap { $0.result?.time30 }.suffix(8).map { $0 },
+                              spark: model.videoTests.sprints.sorted { $0.date < $1.date }.compactMap { $0.result?.time30 }.suffix(8).map { -$0 }, // up = faster
                               tint: Theme.seriesB,
                               detail: sprint.flatMap { test in
                                   test.result.map { result in
