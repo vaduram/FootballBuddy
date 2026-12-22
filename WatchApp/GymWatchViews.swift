@@ -131,7 +131,7 @@ struct GymStepView: View {
 }
 
 /// "× 4", "30 s" or "20 m": what the set asks for.
-private func target(_ item: GymExerciseLog, suggestion: GymSuggestion?) -> String? {
+private func targetText(_ item: GymExerciseLog, suggestion: GymSuggestion?) -> String? {
     let p = item.prescription
     if let reps = suggestion?.reps ?? p.reps { return "× \(reps)" + (p.perSide ? " · " + L10n.workouts.perSide : "") }
     if let seconds = suggestion?.seconds ?? p.seconds { return "\(seconds) s" }
@@ -146,7 +146,7 @@ private struct GymReadyView: View {
     var body: some View {
         let g = gym.strings
         VStack(alignment: .leading, spacing: 5) {
-            if let text = target(item, suggestion: gym.suggestion) {
+            if let text = targetText(item, suggestion: gym.suggestion) {
                 Text(verbatim: text).font(.title3.weight(.semibold)).monospacedDigit()
             }
             if item.prescription.usesLoad, let steps = gym.steps, gym.load != nil {
@@ -250,7 +250,7 @@ private struct GymWorkingView: View {
                     Text(verbatim: s.bothSides).font(.caption2).foregroundStyle(Theme.secondary)
                 }
             } else {
-                if let text = target(item, suggestion: gym.suggestion) {
+                if let text = targetText(item, suggestion: gym.suggestion) {
                     Text(verbatim: text).font(.system(size: 36, weight: .bold, design: .rounded)).monospacedDigit()
                 }
                 if counter.turnedOff {
@@ -386,7 +386,7 @@ struct GymRestView: View {
                     Text(verbatim: g.nextUp).font(.caption2.weight(.semibold)).foregroundStyle(Theme.secondary)
                     Text(verbatim: L10n.guided.shortExercise(next.exercise)).font(.footnote.weight(.semibold)).lineLimit(2)
                     Text(verbatim: g.setOf(next.sets.count + 1, next.prescription.sets)
-                         + (target(next, suggestion: plan.suggestion(plan.state.current)).map { " · " + $0 } ?? ""))
+                         + (targetText(next, suggestion: plan.suggestion(plan.state.current)).map { " · " + $0 } ?? ""))
                         .font(.caption2)
                         .foregroundStyle(Theme.accent)
                         .lineLimit(2)

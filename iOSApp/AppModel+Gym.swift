@@ -83,7 +83,8 @@ extension AppModel {
     /// The set starts here and on the watch: the one sent ahead keeps its id, so a start on the watch and one here are one session.
     func startGymSession() {
         let plan = gymPlan
-        let id = gymAheadSent.flatMap { $0.plan == plan && !gymLog.sessions.contains { session in session.id == $0.id } ? $0.id : nil }
+        var id: UUID?
+        if let ahead = gymAheadSent, ahead.plan == plan, !gymLog.sessions.contains(where: { $0.id == ahead.id }) { id = ahead.id }
         gymAheadSent = nil
         saveGymSession(GymSessionState(plan: plan, started: Date(), id: id ?? UUID()))
         gymWatchLinked = false
@@ -153,7 +154,7 @@ extension AppModel {
     func startGymOnWatch() {
         guard let running = gymSession else { return }
         if demo {
-            gymWatchOutcome = demoScreen == nil ? nil : .opened
+            if demoScreen != nil { gymWatchOutcome = .opened }
             return
         }
         guard receiver.isPaired else {

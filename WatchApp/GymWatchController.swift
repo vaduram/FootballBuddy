@@ -89,7 +89,7 @@ final class GymWatchController {
     var isActive: Bool { screen != .closed }
     /// A start from Siri, a control or a prompt must not record over this session; the result screen does not count.
     var blocksStart: Bool { screen != .closed && screen != .finished }
-    var isOtherWorkoutOpen: (@MainActor () -> Bool)?
+    @ObservationIgnored var isOtherWorkoutOpen: (@MainActor () -> Bool)?
 
     private static let activeKey = "gymWatchActive"
     static var isRunning: Bool { UserDefaults.standard.bool(forKey: activeKey) }
@@ -460,12 +460,14 @@ final class GymWatchController {
     // MARK: Demo screens for the simulator and CI screenshots
 
     private func setUpDemo(screen name: String?) {
-        var set = GymGenerator.generate(GymSetRequest(part: .shoulders, variant: .strength, mechanics: .mix, place: .gym), disliked: [], recent: [:])
+        var planned = GymGenerator.generate(GymSetRequest(part: .shoulders, variant: .strength, mechanics: .mix, place: .gym), disliked: [], recent: [:])
         // A counted exercise first, so the demo shows the live count: the watch counts the overhead press (beta).
-        if let first = set.exercises.first?.exercise, first != .overheadPress {
-            set = GymGenerator.swap(set, replacing: first, with: .overheadPress, progress: [:])
+        if let at = planned.exercises.firstIndex(where: { $0.exercise == .overheadPress }) {
+            planned.exercises.swapAt(0, at)
+        } else if let first = planned.exercises.first?.exercise {
+            planned = GymGenerator.swap(planned, replacing: first, with: .overheadPress, progress: [:])
         }
-        let state = GymSessionState(plan: set, started: Date().addingTimeInterval(-14 * 60))
+        let state = GymSessionState(plan: planned, started: Date().addingTimeInterval(-14 * 60))
         var watch = GymWatchPlan(state, log: GymLog(), sent: Date())
         let item = watch.state.logs[0]
         switch name {
