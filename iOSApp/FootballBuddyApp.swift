@@ -319,7 +319,7 @@ struct SessionsView: View {
                     ReindexingLine()
                 }
                 // At accessibility sizes the chips keep whole words and scroll sideways.
-                if typeSize.isAccessibilitySize {
+                if typeSize.isAccessibilitySize || SessionListing.filters(runs: runs, gym: gymSessions).count > 3 {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) { filterChips }
                     }
