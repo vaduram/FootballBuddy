@@ -200,6 +200,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var welcomeBackClosed: Int?
     /// The player's own line for each half-season (SeasonGoal.swift). Stays on the device and in the player's own backup.
     public var seasonGoals: [SeasonGoal] = []
+    /// "Values from" in Settings (package D12b): which published values the app starts from, see `ReferenceValues`. `nil` = not
+    /// chosen = men's values, as before the choice existed. Stays on the iPhone and in the player's own backup; use
+    /// `referenceValues` and `setReferenceValues(_:)`.
+    public var valuesFrom: ReferenceValues?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -295,6 +299,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
             let text = SeasonGoals.clipped(goal.text)
             return text.isEmpty ? nil : SeasonGoal(half: goal.half, text: text)
         }
+        valuesFrom = decoder.tolerant(ReferenceValues.self, c, .valuesFrom)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

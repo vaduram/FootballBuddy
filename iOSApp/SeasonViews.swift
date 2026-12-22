@@ -80,11 +80,9 @@ struct SeasonView: View {
                     } trailing: {
                         bestMatches(summary)
                         let seasonMatches = model.summaries.filter { season.contains($0.startDate) }
-                        if let line = LiteratureBenchmarks.seasonContext(position: model.settings.position, matches: seasonMatches) {
-                            LiteratureContextCard(line: line)
-                        }
-                        if let note = LiteratureBenchmarks.seasonReferenceNote(matches: seasonMatches) {
-                            FormatReferenceNoteCard(line: note)
+                        ForEach(LiteratureBenchmarks.seasonNotes(position: model.settings.position, matches: seasonMatches,
+                                                                 values: model.settings.referenceValues), id: \.self) { note in
+                            BenchmarkNoteCard(note: note)
                         }
                         if !model.settings.playForFun, let mirror = RatingByResult.mirror(seasonMatches) {
                             RatingByResultCard(mirror: mirror)

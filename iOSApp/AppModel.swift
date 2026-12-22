@@ -192,6 +192,8 @@ final class AppModel {
     @ObservationIgnored let painStore: PainLogStore
     /// The gym diary (AppModel+Gym.swift): sets, weights and ratings, on this phone and in backups.
     var gymLog = GymLog()
+    /// Guided runs from the watch (AppModel+Runs.swift): numbers, reps and a thin route, on this phone and in backups.
+    var guidedRuns = GuidedRunLog()
     /// The gym builder's choice: body part, variant, compound or isolation, place.
     var gymRequest = GymSetRequest(part: .legs)
     /// The built set with the player's swaps; `nil` shows the generator's set for `gymRequest`.
@@ -313,6 +315,8 @@ final class AppModel {
             if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
             settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun", "cardfun"].contains(screen)
+            // The `values...` screens run with "Values from: Women's football" chosen.
+            if ["valuessettings", "valueszones", "valuescard", "valuessummary"].contains(screen) { settings.setReferenceValues(.women) }
             if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
@@ -409,6 +413,10 @@ final class AppModel {
                 }
                 if Self.videoDemoScreens.contains(screen ?? "") { videoTests = DemoData.videoTests(now: now) }
                 if Self.gymDemoScreens.contains(screen ?? "") { gymLog = DemoData.gymLog(now: now) }
+                if Self.runDemoScreens.contains(screen ?? "") {
+                    guidedRuns = DemoData.guidedRuns(now: now)
+                    gymLog = DemoData.gymLog(now: now)
+                }
                 wellness = DemoData.wellness(now: now).filter { !["checkin", "evening"].contains(screen) || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
                 if screen == "matchmorning", !sleepNights.isEmpty { sleepNights[0].asleepSeconds = 5.2 * 3600 }
@@ -443,6 +451,7 @@ final class AppModel {
             painLog = painStore.load()
             videoTests = stores.state.loadVideoTests()
             gymLog = stores.state.loadGymLog()
+            guidedRuns = stores.state.loadGuidedRuns()
             gymRequest.place = gymLog.place
             gymSession = stores.state.loadGymSession()
         }
@@ -460,6 +469,9 @@ final class AppModel {
         }
         receiver.onGuidedResult = { [weak self] result in
             Task { @MainActor in self?.logGuidedResult(result) }
+        }
+        receiver.onGuidedRun = { [weak self] data in
+            Task { @MainActor in self?.ingestGuidedRun(data) }
         }
         receiver.isInert = demo
         receiver.watchSettings = currentWatchSettings(settings)
@@ -748,12 +760,13 @@ final class AppModel {
         hasher.combine(restingHeartRate)
         hasher.combine(currentMaxHeartRate)
         hasher.combine(settings.position)
+        hasher.combine(settings.loadWeighting)
         hasher.combine(calendar.component(.hour, from: now))
         hasher.combine(calendar.startOfDay(for: now))
         let key = hasher.finalize()
         if let loadCache, loadCache.key == key { return (loadCache.calibration, loadCache.memory) }
         let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
-                                                maxHeartRate: currentMaxHeartRate, position: settings.position,
+                                                maxHeartRate: currentMaxHeartRate, weighting: settings.loadWeighting, position: settings.position,
                                                 wellness: wellness, fixtures: fixtures, now: now, calendar: calendar)
         let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar,
                                           extras: WorkoutLoad.sessionLoads(activityLog))
@@ -1603,6 +1616,7 @@ final class AppModel {
         if !demo { Persistence.removeInactiveCopies(running: storeKind) }
         saveVideoTests(VideoTestLog())
         saveGymLog(GymLog())
+        saveGuidedRuns(GuidedRunLog())
         saveGymSession(nil)
         for id in storedSessionIDs() {
             try? library.delete(id)
@@ -1638,6 +1652,7 @@ final class AppModel {
         clearNutritionMass()
         clearMatchDayWords()
         clearSeasonGoals()
+        updateWithoutReindex { $0.clearReferenceValues() }
         state.deleteUnreadableCopies()
         setPlayerPhoto(nil)
         celebration = nil
@@ -1705,7 +1720,7 @@ final class AppModel {
         return PlayerCardData(
             summary: seasonSummary(shown),
             rating: PlayerRatingCalculator.rating(summaries: summaries, season: shown, position: settings.position, now: now,
-                                                  compare: !settings.playForFun),
+                                                  compare: !settings.playForFun, values: settings.referenceValues),
             position: settings.position,
             comparing: !settings.playForFun,
             club: settings.club,
@@ -1732,7 +1747,7 @@ final class AppModel {
     }
 
     var records: [PersonalRecord] {
-        Trends.records(summaries)
+        Trends.records(summaries, runs: guidedRuns.runs)
     }
 
     func weekly(weeks: Int, value: (SessionSummary) -> Double?) -> [WeekTotal] {
@@ -2131,6 +2146,7 @@ final class AppModel {
         contents.painLog = painLog
         contents.videoTests = videoTests
         contents.gymLog = gymLog
+        contents.guidedRuns = guidedRuns
         return contents
     }
 
@@ -2206,6 +2222,7 @@ final class AppModel {
             savePainLog(pain.log)
             saveVideoTests(VideoTestLog.merged(phone: videoTests, other: contents.videoTests))
             saveGymLog(GymLog.merged(phone: gymLog, other: contents.gymLog))
+            saveGuidedRuns(GuidedRunLog.merged(phone: guidedRuns, other: contents.guidedRuns))
             if run != nil {
                 startRestoreTask()
             } else {
@@ -2506,7 +2523,7 @@ final class AppModel {
         case "league": tab = .me; mePath = [.community, .league]
         case "levels": tab = .me; mePath = [.levels]
         case "friends": tab = .me; mePath = [.community, .friends]
-        case "playercard", "cardgk", "cardfun": tab = .me; showCardEditor = true
+        case "playercard", "cardgk", "cardfun", "valuescard": tab = .me; showCardEditor = true
         case "me": tab = .me
         case "training", "trainingbreak": tab = .training
         case "trainingstart": tab = .training; showTrainingStart = true
@@ -2577,7 +2594,8 @@ final class AppModel {
             celebration = achievementReport?.ladders.first { $0.kind == .checkIns && $0.isEarned }
                 .map { Celebration.level(LevelUnlock(kind: $0.kind, level: $0.level, date: Date())) }
         case "settings": tab = .me; settingsScrollTarget = "settingsTiles"
-        case "speedzones": tab = .me; mePath = [.settings(.profile), .speedZones]
+        case "valuessettings": tab = .me; mePath = [.settings(.profile)]
+        case "speedzones", "valueszones": tab = .me; mePath = [.settings(.profile), .speedZones]
         case "heartrate": tab = .me; mePath = [.settings(.profile), .heartRate]
         case "pitches": tab = .me; mePath = [.settings(.club), .pitches]
         case "pitchsetup":
@@ -2646,6 +2664,9 @@ final class AppModel {
             shownExplanation = MetricGuide.sleep
             scrollToSleepCharts = true
         case "summary", "summaryestimated", "summarysmall": if let latest { sessionsPath = [.summary(latest)] }
+        case "rundetail": if let run = guidedRuns.runs.last(where: { $0.workout == .fourByFour }) { sessionsPath = [.summary(run.id)] }
+        case "valuessummary":
+            if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match)] }
         case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }
         case "summarycharts", "summarygaps", "summarymeasured":
             if let latest {
@@ -2729,6 +2750,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onSessionData: ((Data, String?) -> Void)?
     var onPitch: ((PitchCalibration) -> Void)?
     var onGuidedResult: ((GuidedResult) -> Void)?
+    var onGuidedRun: ((Data) -> Void)?
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         guard !isInert else { return }
@@ -2846,6 +2868,10 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         guard !isInert, let data = try? Data(contentsOf: file.fileURL) else { return }
         if file.metadata?["type"] as? String == RepRecordingBatch.transferType {
             RepRecordingFolder.save(data)
+            return
+        }
+        if file.metadata?["type"] as? String == GuidedRunRecording.transferType {
+            onGuidedRun?(data)
             return
         }
         onSessionData?(data, file.metadata?["id"] as? String)

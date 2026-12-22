@@ -200,7 +200,7 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 
 **Today [Code]**
 
-- `ZoneScale.footballSpeedKmh`: walk < 7.2, jog 7.2–14.4, run 14.4–19.8, HSR 19.8–25.2, sprint ≥ 25.2 km/h.
+- `ZoneScale.footballSpeedKmh`: walk < 7.2, jog 7.2–14.4, run 14.4–19.8, HSR 19.8–25.2, sprint ≥ 25.2 km/h. With "Values from: Women's football" the standard entries are 19.0 and 23.0 km/h instead (section 11).
 - Personal mode: 0 / 0.24 / 0.47 / 0.65 / 0.85 × personal top speed. The personal top speed is the all-time max of 2-s sustained speed. The code comment says the shares are "not an established standard".
 
 **Weaknesses**
@@ -917,3 +917,32 @@ Nothing computed changes: no load, rating, player card value, reference comparis
 An older app reading a newer backup ignores the new keys and keeps the rest of the diary (the keyed decoder skips unknown keys). Saving that diary again in the older app writes it without them.
 
 Not done: a header counter (P29), counts of passes, duels or tackles, per-90 values of counters, any use on the player card, the watch (the watch has no mark buttons; nothing reads `record.marks`), a reflection question in the weekly review.
+
+## 11. Implemented: "Values from: men's football / women's football" (package D12b, December 2026)
+
+Branch `feature/womens-values`. Decision P5 ("sex in the profile: yes"; the research itself advised "rather not": small benefit, one more personal field). The app asks which published values to start from, not who the player is: one picker in Settings under "You" (`AppSettings.valuesFrom`, `ReferenceValues`), nothing in the onboarding. Absent = men's values = how the app always worked, so no stored number changes for a player who never touches it (the analysis version stays 17; changing the choice recomputes every summary like a change of the maximum heart rate does, `AppSettings.changesAnalysis`).
+
+**The standard speed entries.** The sources say (Gualtieri et al. 2023, systematic review of professional adult football, Front Sports Act Living 5:1116293, doi 10.3389/fspor.2023.1116293, https://pmc.ncbi.nlm.nih.gov/articles/PMC9968809/; read in full on 20 Dec 2026):
+
+- Discussion, "Defining 'absolute' thresholds": HSR "are usually set between 12.2 km·h−1 and 15.6 km·h−1 for females", "with the most common HSR entry velocity being 12.5 km·h−1 and 19.8 km·h−1 for female and male, respectively"; sprint "commonly set between 17.8 km·h−1 and 22.5 km·h−1 (22.5 km·h−1 was the most common) for females" and "(25.2 km·h−1 was the most common) for males".
+- Introduction: the governing bodies' thresholds "are 19 km·h−1 and 23 km·h−1 and 20 km·h−1 and 25 km·h−1 for HSR and sprinting in women and men, respectively". Practical applications: use "the velocity thresholds (HSR and sprint) adopted by FIFA and UEFA such as 19 km·h−1 and 23 km·h−1 for female" and "20 km·h−1 and 25 km·h−1 for male".
+- There is no agreed standard (section 0). The abstract carries no number. A later correction (PMC10662963) only fixes an author's affiliation.
+
+With the women's choice the standard entries are the FIFA and UEFA pair for women, **19.0 km/h** (fast running) and **23.0 km/h** (sprints). The pair is a design choice that rests on the review's practical-applications sentence; it comes from professional football and says nothing about what suits an amateur player. The review's most common women's entries (12.5 and 22.5 km/h) are not used; the pair the governing bodies use was chosen (product decision, open to change). Bradley and Vescovi 2015 is not used (the abstract has no number; the values quoted from it elsewhere are second hand).
+
+| Part | Where | What it does |
+|---|---|---|
+| The one source | `AppSettings.speedThresholds`, `SpeedThresholds.standard(for:)` | Without anchors 19.8 / 25.2 (men) or 19.0 / 23.0 (women). A personal entry (from the player's aerobic speed or top speed) wins exactly as before and does not depend on the choice: the sprint entry from the top speed is worked out against the men's 19.8 km/h when no aerobic speed sets the fast-running entry (`sprintEntryReferenceKmh`), so a player's personal sprint entry is the same under both choices. The sprint entry stays above the fast-running entry in every case. |
+| Zones, analysis, watch | `ZoneScale.speed`, `SessionAnalysis`, `WatchSettings` | Follow from the function above. The watch gets two optional numbers (`standardHighSpeedKmh`, `standardSprintKmh`), only when they differ from the men's, never the choice itself; a watch app that does not know them counts with the men's. |
+| Texts | `MetricStrings.standardExplanationText`, `thresholdsLine`, `personalZoneLines`, `ValuesStrings` | Every text that names a standard entry prints the one in use. |
+| What does not move | `SessionAnalysis.standardHighSpeedMeters`, `standardSprintMeters`, `standardSprints` | These always count at the men's 19.8 / 25.2 km/h: the season's per-90 numbers, the card, the load model's match reference and the community's numbers read them, and the community keeps one fixed band for everyone. Their texts (per-90 note, card explanations, "Comparisons ... always use the standard zones (19.8 / 25.2 km/h)") stay true. |
+
+**Heart-rate load.** With the women's choice the Banister weighting is `TRIMPWeighting.women` everywhere a session's TRIMP is worked out (IMPLEMENTED_LOAD.md). Note 02, row 41: the women's weight is 5 to 19 % higher and most of the difference disappears in the per-player calibration (the note's own calculation).
+
+**Comparisons with references from men's football.** With the women's choice the player's own number stays and the comparison is not shown; once per screen one sentence says there is no reference from women's amateur football yet and the app shows the player's own numbers (`ValuesStrings.noReference`; no reference exists, notes 11 and 30). Hidden: the player card's bands, T-scores and overall number (`PlayerRatingCalculator.rating(values:)`, `PlayerRating.Comparison.noWomensReference`, built on the goalkeeper and "I play for fun" precedent; the card then counts all qualifying matches), the metres-per-minute context line of a match summary and of the season, the notes why a match is not compared, and on the Levels screen the "From studies" table and the gap lines that rest on it. Kept: comparisons with the player's own history, the gaps between competitions in the app (the players' own shared weeks), and the community's numbers.
+
+**Not changed.** The load model's calibration (`MatchReference`, `LoadCalibration.defaultRatio`, `TargetLoad`, the weekly plan) reads men's references until the player's own matches replace them; the community's position adjustment (`ComparisonMetric.studyMean`) reads the card's men's means. Neither is part of this package.
+
+**Privacy.** The choice stays on the iPhone and in the player's own backup; it is not in the community profile, a shared recording, GPX, CSV or the session summary, and not on the watch as a field. "Delete all data" removes it (`docs/PRIVACY.md`).
+
+**Body mass sentence.** When body measurements and the cycle mark (package D2) are both on, the morning note's explanation gains "Body mass also changes over the menstrual cycle, by about 0.3 kg on average" (Wagner 2026, doi 10.1123/ijsnem.2026-0015; Stein-Brüggemann 2025, doi 10.1002/ejsc.12283; abstracts only, report line 1001: about 0.5 %, under the 1 % of the morning note). No phase, no prediction, no advice, nothing read from Health. The profile choice is not the trigger.

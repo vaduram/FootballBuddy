@@ -50,6 +50,7 @@ struct LocalizationAuditTests {
               instance: { PlayerCardStrings.strings($0) }),
         Table(name: "CardHonestStrings", fields: { fields(of: CardHonestStrings.strings($0)) },
               instance: { CardHonestStrings.strings($0) }),
+        Table(name: "ValuesStrings", fields: { fields(of: ValuesStrings.strings($0)) }, instance: { ValuesStrings.strings($0) }),
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
@@ -932,6 +933,8 @@ extension LocalizationAuditTests {
         [
             "pitchAt": probe(s.pitchAt),
             "numbered": probe(s.numbered),
+            "markingHint": probe(s.markingHint),
+            "markingResult": probe(s.markingResult),
         ]
     }
 
@@ -1388,6 +1391,13 @@ extension LocalizationAuditTests {
             "noComparableNote": probe(s.noComparableNote),
             "developmentTitle": probe(s.developmentTitle),
             "comparisonTitle": probe(s.comparisonTitle),
+        ]
+    }
+
+    static func fields(of s: ValuesStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title), "men": probe(s.men), "women": probe(s.women), "footer": probe(s.footer),
+            "noReference": probe(s.noReference), "standardZonesWomen": probe(s.standardZonesWomen), "cycleMass": probe(s.cycleMass),
         ]
     }
 

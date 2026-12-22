@@ -142,6 +142,11 @@ final class GuidedWorkoutController {
     @ObservationIgnored private var pausedTotal = 0.0
     @ObservationIgnored private var pausedAt: Date?
     @ObservationIgnored private var locations: [LocationSample] = []
+    /// What a run sends to the phone afterwards (`GuidedRunRecording`): every fix and heart rate of the workout and how its blocks ran.
+    @ObservationIgnored private var runLocations: [LocationSample] = []
+    @ObservationIgnored private var runHeartRates: [HeartRateSample] = []
+    @ObservationIgnored private var runBlocks: [GuidedBlockMark] = []
+    @ObservationIgnored private var runID = UUID()
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var nudger = GuidedNudger()
     @ObservationIgnored private var paceNudger = PaceNudger()
@@ -400,6 +405,10 @@ final class GuidedWorkoutController {
         pausedTotal = 0
         pausedAt = nil
         locations = []
+        runLocations = []
+        runHeartRates = []
+        runBlocks = []
+        runID = UUID()
         heartRate = nil
         speedKmh = nil
         speed = nil
@@ -531,8 +540,18 @@ final class GuidedWorkoutController {
            let meters = GuidedGuide.meters(locations, from: blockWallStart, to: wall) {
             lastRepMeters = Int(meters.rounded())
         }
+        markBlock(previous, until: wall)
         blockWallStart = wall
         saveCheckpoint(at: Date())
+    }
+
+    /// Keeps how a run's block went, for the phone's rep table. The first block starts after the countdown.
+    private func markBlock(_ index: Int, until end: Double) {
+        guard plan?.usesGPS == true, let plan, index < run.blocks.count else { return }
+        let block = run.blocks[index]
+        let start = index == 0 ? max(blockWallStart, GuidedRun.countdownSeconds) : blockWallStart
+        guard end > start, block.step < plan.steps.count else { return }
+        runBlocks.append(GuidedBlockMark(block: block, step: plan.steps[block.step], pace: paceTarget(for: block), start: start, end: end))
     }
 
     /// A counted strength set starts the counter; leaving it with Done asks for the count, a skip drops it.
@@ -644,6 +663,7 @@ final class GuidedWorkoutController {
         isPaused = false
         let end = Date()
         let recorded = demo ? now : recordedTime(at: end)
+        if !demo, !run.isFinished { markBlock(run.index, until: recordedTime(at: end)) }
         heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
         let finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end,
                                     minutes: GuidedResult.minutes(activeSeconds: max(0, recorded)), effort: nil,
@@ -686,11 +706,24 @@ final class GuidedWorkoutController {
         guard !demo else { return }
         do {
             try sync.sendGuidedResult(finished)
+            sendRunRecording(finished)
             clearCheckpoint()
             UserDefaults.standard.set(false, forKey: Self.activeKey)
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// A guided run goes to the phone with its samples, for the Sessions list (docs/RUN_LOG.md); other workouts have no track.
+    private func sendRunRecording(_ finished: GuidedResult) {
+        guard let plan, plan.usesGPS, !runLocations.isEmpty || !runHeartRates.isEmpty else { return }
+        sync.sendGuidedRun(GuidedRunRecording(
+            id: runID, planID: plan.id, workout: plan.workout, start: sessionStart,
+            seconds: max(0, finished.end.timeIntervalSince(sessionStart)), effort: finished.effort,
+            locations: runLocations, heartRates: runHeartRates, blocks: runBlocks))
+        runLocations = []
+        runHeartRates = []
+        runBlocks = []
     }
 
     // MARK: Battery and interruptions
@@ -745,6 +778,7 @@ final class GuidedWorkoutController {
         watchSamples += 1
         heartRate = bpm
         heartRateAt = date
+        recordHeartRate(bpm, at: date)
     }
 
     /// From the match controller's strap connection (the one remembered strap).
@@ -754,19 +788,27 @@ final class GuidedWorkoutController {
         strapSamples += 1
         heartRate = bpm
         heartRateAt = date
+        recordHeartRate(bpm, at: date)
+    }
+
+    private func recordHeartRate(_ bpm: Double, at date: Date) {
+        guard plan?.usesGPS == true, date >= sessionStart else { return }
+        runHeartRates.append(HeartRateSample(time: date.timeIntervalSince(sessionStart), bpm: bpm))
     }
 
     private func addLocations(_ fixes: [CLLocation]) {
         guard screen == .running, plan?.usesGPS == true else { return }
         // Location Services can hand over a cached fix from before the start.
         for fix in fixes where fix.horizontalAccuracy >= 0 && fix.timestamp >= sessionStart {
-            locations.append(LocationSample(
+            let sample = LocationSample(
                 time: fix.timestamp.timeIntervalSince(sessionStart),
                 coordinate: GeoCoordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
                 horizontalAccuracy: fix.horizontalAccuracy,
                 receiverSpeed: fix.speed, receiverSpeedAccuracy: fix.speedAccuracy,
                 receiverCourse: fix.course, receiverCourseAccuracy: fix.courseAccuracy
-            ))
+            )
+            locations.append(sample)
+            runLocations.append(LocationSample(time: sample.time, coordinate: sample.coordinate, horizontalAccuracy: sample.horizontalAccuracy))
         }
         // Speed and the last run's distance need only the last minutes.
         if let last = locations.last?.time, locations.count > 600 {

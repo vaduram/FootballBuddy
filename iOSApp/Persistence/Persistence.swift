@@ -236,6 +236,7 @@ enum FallbackStorage {
         )
         contents.videoTests = written?.loadVideoTests() ?? VideoTestLog()
         contents.gymLog = written?.loadGymLog() ?? GymLog()
+        contents.guidedRuns = written?.loadGuidedRuns() ?? GuidedRunLog()
         let current = state.loadSettings()
         let existing = try Set(sessions.summaries().map(\.id))
         let result = BackupMerge.merge(
@@ -262,6 +263,7 @@ enum FallbackStorage {
             state.saveDismissedHalfTimeSplits(result.dismissedHalfTimeSplits)
             state.saveVideoTests(VideoTestLog.merged(phone: state.loadVideoTests(), other: contents.videoTests))
             state.saveGymLog(GymLog.merged(phone: state.loadGymLog(), other: contents.gymLog))
+            state.saveGuidedRuns(GuidedRunLog.merged(phone: state.loadGuidedRuns(), other: contents.guidedRuns))
             if state.loadGymSession() == nil, let session = written?.loadGymSession() { state.saveGymSession(session) }
             try context.save()
         } catch {

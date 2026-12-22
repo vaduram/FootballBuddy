@@ -103,8 +103,8 @@ public struct HeartRateProfile: Codable, Sendable, Hashable {
     }
 }
 
-/// Banister's exponential weighting (LOAD.md 2.1 [SS R5]); women's coefficients are kept for when the
-/// profile asks for it. The app has no such setting yet, so the men's weighting is used.
+/// Banister's exponential weighting (LOAD.md 2.1 [SS R5]). The player's "Values from" choice picks the set
+/// (`ReferenceValues.weighting`); without a choice it is the men's.
 public enum TRIMPWeighting: String, Sendable, Hashable {
     case men, women
 
@@ -320,10 +320,11 @@ public struct LoadCalibration: Sendable, Hashable {
     }
 
     /// Learns every personal value the history allows; the residual-fatigue fit runs on the check-ins.
+    /// `weighting` is the player's choice (`AppSettings.loadWeighting`); it has no default, so a call cannot leave it out.
     public static func learn(sessions: [SessionSummary], restingHeartRates: [DailyValue], maxHeartRate: Double,
-                             position: PlayingPosition? = nil, wellness: [WellnessEntry] = [],
+                             weighting: TRIMPWeighting, position: PlayingPosition? = nil, wellness: [WellnessEntry] = [],
                              fixtures: [Fixture] = [], now: Date, calendar: Calendar) -> LoadCalibration {
-        var calibration = LoadCalibration(maxHeartRate: maxHeartRate)
+        var calibration = LoadCalibration(maxHeartRate: maxHeartRate, weighting: weighting)
         if let resting = restingHeartRate(restingHeartRates, now: now) {
             calibration.restingHeartRate = resting
             calibration.restingIsDefault = false
