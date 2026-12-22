@@ -94,6 +94,8 @@ final class AppModel {
     /// Raw Health samples from every writer; the settings decide which one each night or day uses.
     @ObservationIgnored private var healthSleepSamples: [HealthSleepSample] = []
     @ObservationIgnored private var healthRestingSamples: [HealthValueSample] = []
+    /// What the watch measured during sleep; charts on the Sleep sheet only, no score uses it.
+    private(set) var sleepMeasurements: [SleepMetric: [HealthValueSample]] = [:]
     private(set) var morningHRV: [DailyValue] = []
     /// Mean heart rate of the morning HRV recordings: the strap user's resting heart rate.
     private(set) var morningHeartRate: [DailyValue] = []
@@ -136,6 +138,8 @@ final class AppModel {
     var scrollToPlan = false
     /// Set by the `sleepstages` demo screen: the Sleep sheet scrolls down to the stages once.
     var scrollToSleepStages = false
+    /// Set by the `sleepcharts` demo screen: the Sleep sheet scrolls down to the night charts once.
+    var scrollToSleepCharts = false
     /// Set by the `summarycharts` demo screen: the session screen scrolls down to its heart-rate chart once.
     var scrollToHeartRate = false
     var scrollToFitnessResult = false
@@ -402,6 +406,7 @@ final class AppModel {
                 sleepNights = DemoData.sleepNights(now: now)
                 if screen == "matchmorning", !sleepNights.isEmpty { sleepNights[0].asleepSeconds = 5.2 * 3600 }
                 restingHeartRate = DemoData.restingHeartRate(now: now)
+                sleepMeasurements = DemoData.sleepMeasurements(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
                 morningHRV = DemoData.morningHRV(now: now)
                 morningHeartRate = DemoData.morningHeartRate(now: now)
@@ -495,6 +500,7 @@ final class AppModel {
         // Every day of the four-week Recovery charts with the whole sleep need behind it (decision R13).
         healthSleepSamples = await HealthReader.sleepSamples(days: RecoveryTrends.healthSleepDays)
         healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
+        sleepMeasurements = await HealthReader.sleepMeasurementSamples(days: SleepDetailChartBuilder.historyDays + 2)
         applyHealthSources()
         _ = fillBirthYearFromHealth()
         await refreshBody()
@@ -999,6 +1005,12 @@ final class AppModel {
                                          warmUpReminder: settings.warmUpReminder, morningHeartRate: morningHeartRate,
                                          sleepProfile: settings.sleepProfile, matchToday: matchToday)
         return PersonalInsights.rowHint(component: id, input, calendar: .current)
+    }
+
+    /// The last 14 nights as charts for the Sleep sheet.
+    var sleepDetailCharts: SleepDetailCharts {
+        SleepDetailChartBuilder.build(today: Date(), nights: sleepNights, restingHeartRate: restingHeartRate, samples: sleepMeasurements,
+                                      usualHours: recoverySeries("sleep")?.points.last?.usual, calendar: .current)
     }
 
     /// Last night's sleep stages against the player's usual range, for the Sleep sheet.
@@ -2062,6 +2074,7 @@ final class AppModel {
             HKCategoryType(.sleepAnalysis),
             HKCharacteristicType(.dateOfBirth),
         ]
+        read.formUnion(HealthReader.sleepMeasurementTypes.map { HKQuantityType($0.identifier) as HKObjectType })
         read.formUnion(BodyHealthReader.readTypes(BodyComposition.readMetrics(settings, now: Date(), calendar: .current)))
         let store = HKHealthStore()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -2470,7 +2483,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2509,7 +2522,8 @@ final class AppModel {
             mePath = [.settings(.body)]
             settingsScrollTarget = "vegetarian"
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
-        case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
+        case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory", "gymparts", "gympartsset":
+            openGymDemo(screen ?? "")
         case "illnessoffer":
             let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date()))!
             updateWithoutReindex { $0.illnessReturn = IllnessReturn(lastIllDay: yesterday, level: .wholeBody) }
@@ -2614,6 +2628,9 @@ final class AppModel {
         case "sleepstages":
             shownExplanation = MetricGuide.sleep
             scrollToSleepStages = true
+        case "sleepcharts":
+            shownExplanation = MetricGuide.sleep
+            scrollToSleepCharts = true
         case "summary", "summaryestimated", "summarysmall": if let latest { sessionsPath = [.summary(latest)] }
         case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }
         case "summarycharts", "summarygaps", "summarymeasured":
