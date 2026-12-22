@@ -2509,7 +2509,7 @@ final class AppModel {
             mePath = [.settings(.body)]
             settingsScrollTarget = "vegetarian"
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
-        case "gym", "gymswap", "gymsession", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
+        case "gym", "gymswap", "gymsession", "gymsummary", "gymhistory", "gymparts", "gympartsset": openGymDemo(screen ?? "")
         case "illnessoffer":
             let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date()))!
             updateWithoutReindex { $0.illnessReturn = IllnessReturn(lastIllDay: yesterday, level: .wholeBody) }

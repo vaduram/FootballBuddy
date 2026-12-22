@@ -20,6 +20,7 @@ extension GymStrings {
             case .chest: "Pectoraux"
             case .back: "Dos"
             case .shoulders: "Épaules"
+            case .arms: "Bras"
             case .fullBody: "Corps entier"
             }
         },
@@ -57,6 +58,13 @@ extension GymStrings {
             }
         },
         homeNote: "À la maison, une chaise, une marche et un canapé pour bloquer tes pieds suffisent.",
+        partsHint: "Choisis-en une ou plusieurs.",
+        timeTitle: "Combien de temps as-tu ?",
+        noTimeLimit: "Sans limite",
+        minutesChoice: { "\($0) min" },
+        combinedNote: { "En \($0) min : des exercices polyarticulaires qui couvrent toutes les parties choisies." },
+        separateNote: "Chaque partie a ses propres exercices.",
+        alsoWorks: { "Sollicite aussi : \($0)" },
         exercisesTitle: "Ta séance",
         setClass: { kind in
             switch kind {

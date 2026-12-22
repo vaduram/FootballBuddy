@@ -5,22 +5,75 @@ import Foundation
 // small, heavier before lighter (ACSM 2009 [G22]); the slot lists themselves are the research's design (D). In a strength
 // block the leg strength set gets a jump in front of them (`jumpFirst`).
 // Pain never filters or orders anything here: a sore area blocks the whole set in GymRules (GYM.md §6.3).
+// Several parts with the time the player has (22 Dec 2026): each part gets its own exercises while the time allows two
+// for each; with less time the set is the compound lifts that cover every chosen part (Iversen 2021: multi-joint
+// exercises first, about 4 weekly sets per muscle are enough to keep gaining), and the time left goes to the parts' own.
 
 public struct GymSetRequest: Codable, Sendable, Hashable {
     public var part: GymPart
+    /// Further parts in the same set, in the order picked; empty for one part.
+    public var moreParts: [GymPart]
     public var variant: GymVariant
     public var mechanics: GymMechanicsChoice
     public var place: GymPlace
+    /// The minutes the player has; `nil` builds every part's full set.
+    public var minutes: Int?
 
-    public init(part: GymPart, variant: GymVariant = .strength, mechanics: GymMechanicsChoice = .mix, place: GymPlace = .gym) {
+    public init(part: GymPart, variant: GymVariant = .strength, mechanics: GymMechanicsChoice = .mix, place: GymPlace = .gym,
+                moreParts: [GymPart] = [], minutes: Int? = nil) {
         self.part = part
+        self.moreParts = moreParts
         self.variant = variant
         self.mechanics = mechanics
         self.place = place
+        self.minutes = minutes
+    }
+
+    private enum CodingKeys: String, CodingKey { case part, moreParts, variant, mechanics, place, minutes }
+
+    /// Diaries from before 22 Dec 2026 carry one part and no time.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        part = try c.decode(GymPart.self, forKey: .part)
+        moreParts = try c.decodeIfPresent([GymPart].self, forKey: .moreParts) ?? []
+        variant = try c.decode(GymVariant.self, forKey: .variant)
+        mechanics = try c.decode(GymMechanicsChoice.self, forKey: .mechanics)
+        place = try c.decode(GymPlace.self, forKey: .place)
+        minutes = try c.decodeIfPresent(Int.self, forKey: .minutes)
+    }
+
+    /// Every chosen part, the first one first, each once.
+    public var parts: [GymPart] {
+        var seen: Set<GymPart> = []
+        return ([part] + moreParts).filter { seen.insert($0).inserted }
     }
 
     /// Core exercises are all compound: the choice changes nothing there.
-    public var usesMechanics: Bool { part != .core }
+    public var usesMechanics: Bool { parts.contains { $0 != .core } }
+
+    /// The time question's answers.
+    public static let minuteChoices = [20, 30, 45, 60, 90]
+
+    /// A tap on a part chip: adds the part or takes it away, keeping one. Full body stands alone.
+    public mutating func toggle(_ tapped: GymPart) {
+        let current = parts
+        if tapped == .fullBody || current == [.fullBody] {
+            part = tapped
+            moreParts = []
+        } else if current.contains(tapped) {
+            let rest = current.filter { $0 != tapped }
+            guard let first = rest.first else { return }
+            part = first
+            moreParts = Array(rest.dropFirst())
+        } else {
+            moreParts = Array(current.dropFirst()) + [tapped]
+        }
+    }
+
+    /// "Legs + Core + Arms".
+    public func partsTitle(in language: AppLanguage = .current) -> String {
+        parts.map { $0.title(in: language) }.joined(separator: " + ")
+    }
 }
 
 public struct GymPlannedExercise: Codable, Sendable, Hashable, Identifiable {
@@ -45,17 +98,38 @@ public struct GymPlannedExercise: Codable, Sendable, Hashable, Identifiable {
 public struct GymSetPlan: Codable, Sendable, Hashable {
     public var request: GymSetRequest
     public var exercises: [GymPlannedExercise]
+    /// Several parts in too little time for each to get its own: compound lifts that cover them all.
+    public var combined: Bool
 
-    public init(request: GymSetRequest, exercises: [GymPlannedExercise]) {
+    public init(request: GymSetRequest, exercises: [GymPlannedExercise], combined: Bool = false) {
         self.request = request
         self.exercises = exercises
+        self.combined = combined
+    }
+
+    private enum CodingKeys: String, CodingKey { case request, exercises, combined }
+
+    /// Sets stored before 22 Dec 2026 have no `combined`.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        request = try c.decode(GymSetRequest.self, forKey: .request)
+        exercises = try c.decode([GymPlannedExercise].self, forKey: .exercises)
+        combined = try c.decodeIfPresent(Bool.self, forKey: .combined) ?? false
     }
 
     public var isEmpty: Bool { exercises.isEmpty }
 
     /// The same plan with only these exercises, in their order.
     public func keeping(_ kept: Set<Exercise>) -> GymSetPlan {
-        GymSetPlan(request: request, exercises: exercises.filter { kept.contains($0.exercise) })
+        GymSetPlan(request: request, exercises: exercises.filter { kept.contains($0.exercise) }, combined: combined)
+    }
+
+    /// Parts the set works beyond the chosen ones, in the part order: the note under the set.
+    public var alsoWorks: [GymPart] {
+        let chosen = Set(request.parts)
+        guard !chosen.contains(.fullBody) else { return [] }
+        let worked = exercises.compactMap(\.info).reduce(into: Set<GymPart>()) { $0.formUnion($1.works) }
+        return GymPart.allCases.filter { $0 != .fullBody && worked.contains($0) && !chosen.contains($0) }
     }
 }
 
@@ -98,6 +172,138 @@ public enum GymGenerator {
     /// so the load engine can build on them; `progress` gives the Nordic and Copenhagen card doses.
     public static func generate(_ request: GymSetRequest, disliked: Set<Exercise> = [], recent: [Exercise: Date] = [:],
                                 progress: [WorkoutID: WorkoutProgress] = [:], jumpFirst: Bool = false) -> GymSetPlan {
+        guard request.parts.count > 1 else {
+            return fitted(single(request, disliked: disliked, recent: recent, progress: progress, jumpFirst: jumpFirst))
+        }
+        // A set for several parts has no leading jump: the parts share the fresh start.
+        let lists = partLists(request, disliked: disliked, recent: recent, progress: progress)
+        let separate = roundRobin(request, lists)
+        let lifting = request.variant == .strength || request.variant == .hypertrophy
+        let inSet = Set(separate.exercises.map(\.exercise))
+        let short = lists.contains { list in list.filter { inSet.contains($0.exercise) }.count < min(2, list.count) }
+        guard request.minutes != nil, lifting, request.mechanics != .isolation, short else { return separate }
+        return combinedSet(request, lists: lists, disliked: disliked, progress: progress)
+    }
+
+    /// The variants several parts share: the ones every part can fill; the first part's when they share none.
+    public static func variants(for parts: [GymPart], place: GymPlace = .gym) -> [GymVariant] {
+        guard let first = parts.first else { return [] }
+        let own = variants(for: first, place: place)
+        let shared = own.filter { variant in parts.dropFirst().allSatisfy { variants(for: $0, place: place).contains(variant) } }
+        return shared.isEmpty ? own : shared
+    }
+
+    /// One part's set, trimmed to the time from the end; the main lift stays, and so does at least one exercise.
+    static func fitted(_ plan: GymSetPlan) -> GymSetPlan {
+        guard let minutes = plan.request.minutes else { return plan }
+        var copy = plan
+        while GymRules.estimatedMinutes(copy) > minutes, copy.exercises.count > 1,
+              let last = copy.exercises.lastIndex(where: { $0.prescription.role != .primary }) {
+            copy.exercises.remove(at: last)
+        }
+        return copy
+    }
+
+    /// Each chosen part's own set, without repeats; only the first part keeps a main lift, so the rests stay short.
+    /// Slots of later parts are moved past the first part's (100 per part), so a swap does not take them for its main slot.
+    static func partLists(_ request: GymSetRequest, disliked: Set<Exercise>, recent: [Exercise: Date],
+                          progress: [WorkoutID: WorkoutProgress]) -> [[GymPlannedExercise]] {
+        var taken: Set<Exercise> = []
+        return request.parts.enumerated().map { number, part in
+            let offered = variants(for: part, place: request.place)
+            let variant = offered.contains(request.variant) ? request.variant : offered.first ?? .strength
+            let own = GymSetRequest(part: part, variant: variant, mechanics: request.mechanics, place: request.place)
+            let items = single(own, disliked: disliked.union(taken), recent: recent, progress: progress,
+                               jumpFirst: false).exercises.map { item -> GymPlannedExercise in
+                guard number > 0 else { return item }
+                var moved = item
+                if item.slot >= 0 { moved.slot = number * 100 + item.slot }
+                if item.prescription.role == .primary, let info = item.info {
+                    moved.prescription = GymPrescription.make(info, variant: item.variant, isPrimary: false, place: request.place,
+                                                              progress: progress)
+                }
+                return moved
+            }
+            taken.formUnion(items.map(\.exercise))
+            return items
+        }
+    }
+
+    /// Each part's exercises in turn (first of each, then second of each…) while the time allows, at least one per part;
+    /// in the set they stay grouped by part.
+    static func roundRobin(_ request: GymSetRequest, _ lists: [[GymPlannedExercise]]) -> GymSetPlan {
+        func plan(_ counts: [Int]) -> GymSetPlan {
+            GymSetPlan(request: request, exercises: capJumpContacts(zip(lists, counts).flatMap { Array($0.prefix($1)) }))
+        }
+        guard let minutes = request.minutes else { return plan(lists.map(\.count)) }
+        var counts = lists.map { min(1, $0.count) }
+        var open = Set(lists.indices)
+        while !open.isEmpty {
+            for index in lists.indices where open.contains(index) {
+                guard counts[index] < lists[index].count else { open.remove(index); continue }
+                var next = counts
+                next[index] += 1
+                if GymRules.estimatedMinutes(plan(next)) <= minutes { counts = next } else { open.remove(index) }
+            }
+        }
+        return plan(counts)
+    }
+
+    /// Too little time for each part: compound lifts picked to cover every chosen part (own parts count double, the ones
+    /// they also work once; ties go to the parts' own order), then the parts' own exercises in turn while the time allows.
+    static func combinedSet(_ request: GymSetRequest, lists: [[GymPlannedExercise]], disliked: Set<Exercise>,
+                            progress: [WorkoutID: WorkoutProgress]) -> GymSetPlan {
+        let fromLists = lists.flatMap { $0 }.compactMap(\.info).filter { $0.mechanics == .compound && $0.pattern != .jump }
+        let others = GymCatalog.all.filter { info in
+            info.mechanics == .compound && info.pattern != .jump && info.supports(request.variant) && info.variants.contains(.strength)
+                && info.available(at: request.place) && !disliked.contains(info.exercise)
+                && !fromLists.contains { $0.exercise == info.exercise }
+        }
+        var pool = fromLists + others
+        var uncovered = Set(request.parts)
+        var picked: [GymExerciseInfo] = []
+        while !uncovered.isEmpty {
+            let best = pool.map { info in (info, 2 * Set(info.parts).intersection(uncovered).count + info.alsoWorks.intersection(uncovered).count) }
+                .filter { $0.1 > 0 }
+                .max { $0.1 < $1.1 }?.0
+            guard let best else { break }
+            picked.append(best)
+            uncovered.subtract(best.works)
+            pool.removeAll { $0.family == best.family }
+        }
+        var chosen = picked.enumerated().map { number, info in
+            GymPlannedExercise(exercise: info.exercise, slot: 1000 + number, variant: request.variant,
+                               prescription: GymPrescription.make(info, variant: request.variant, isPrimary: number == 0, place: request.place,
+                                                                 progress: progress))
+        }
+        // A part no compound lift reaches gets its own first exercise.
+        for (index, part) in request.parts.enumerated() where uncovered.contains(part) {
+            if let first = lists[index].first, !chosen.contains(where: { $0.exercise == first.exercise }) { chosen.append(first) }
+        }
+        let families = Set(chosen.compactMap { $0.info?.family })
+        let queues = lists.map { list in list.filter { item in !families.contains(item.info?.family ?? "") && item.info?.pattern != .jump } }
+        var plan = GymSetPlan(request: request, exercises: chosen, combined: true)
+        guard let minutes = request.minutes else { return plan }
+        for round in 0..<(queues.map(\.count).max() ?? 0) {
+            for queue in queues where round < queue.count {
+                var item = queue[round]
+                guard !plan.exercises.contains(where: { $0.exercise == item.exercise || $0.info?.family == item.info?.family }) else { continue }
+                if item.prescription.role == .primary, let info = item.info {
+                    item.prescription = GymPrescription.make(info, variant: item.variant, isPrimary: false, place: request.place,
+                                                             progress: progress)
+                }
+                var next = plan
+                next.exercises.append(item)
+                if GymRules.estimatedMinutes(next) <= minutes { plan = next }
+            }
+        }
+        plan.exercises = capJumpContacts(plan.exercises)
+        return plan
+    }
+
+    /// One part's set: its slots in order, each taking the first fitting exercise.
+    static func single(_ request: GymSetRequest, disliked: Set<Exercise>, recent: [Exercise: Date],
+                       progress: [WorkoutID: WorkoutProgress], jumpFirst: Bool) -> GymSetPlan {
         var chosen: [GymPlannedExercise] = []
         var usedPrimary = false
         for (index, slot) in slots(request).enumerated() {
@@ -277,6 +483,16 @@ public enum GymGenerator {
                     GymSlot([.shoulderIsolation], lifting, [.lateralRaise]),
                     GymSlot([.shoulderIsolation], lifting, [.facePull, .bandPullApart]),
                     GymSlot([.horizontalPull], lifting, [.seatedCableRow, .dumbbellRow, .invertedRow], part: .back)]
+        case (.arms, .power):
+            return []
+        case (.arms, .isometric):
+            return [GymSlot([.verticalPull], .isometric, [.chinUpHold], part: .back),
+                    GymSlot([.horizontalPush], .isometric, [.pushUpHold], part: .chest)]
+        case (.arms, _):
+            return [GymSlot([.verticalPull], lifting, [.underhandChinUp], primary: true, mechanics: .compound),
+                    GymSlot([.horizontalPush], lifting, [.closeGripPushUp], mechanics: .compound),
+                    GymSlot([.elbow], lifting, [.bicepsCurl, .hammerCurl]),
+                    GymSlot([.elbow], lifting, [.tricepsPushdown, .overheadTricepsExtension])]
         case (.fullBody, .power):
             return [GymSlot([.jump], .power, [.countermovementJump, .squatJump, .boxJump]),
                     GymSlot([.hinge], .power, [.kettlebellSwing]),
@@ -316,6 +532,10 @@ public enum GymGenerator {
             return [GymSlot([.horizontalPush], lifting, [.pushUp], mechanics: .compound)]
         case (.back, .strength, .compound), (.back, .hypertrophy, .compound):
             return [GymSlot([.verticalPull], lifting, [.latPulldown, .pullUp])]
+        case (.arms, .strength, .compound), (.arms, .hypertrophy, .compound):
+            return [GymSlot([.verticalPush], lifting, [.dips], part: .chest)]
+        case (.arms, .strength, .isolation), (.arms, .hypertrophy, .isolation):
+            return [GymSlot([.elbow], lifting, [.hammerCurl, .overheadTricepsExtension])]
         case (.back, .strength, .isolation), (.back, .hypertrophy, .isolation),
              (.shoulders, .strength, .isolation), (.shoulders, .hypertrophy, .isolation):
             return [GymSlot([.shoulderIsolation], lifting, [.bandPullApart, .facePull, .lateralRaise])]

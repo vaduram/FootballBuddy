@@ -38,6 +38,15 @@ public struct GymStrings: Sendable {
     public let placeTitle: String
     public let place: @Sendable (GymPlace) -> String
     public let homeNote: String
+    /// Several parts and the time (22 Dec 2026): the hint under the parts, the time question, the line saying how the
+    /// set covers the parts, and the parts the set also works (a list of part names).
+    public let partsHint: String
+    public let timeTitle: String
+    public let noTimeLimit: String
+    public let minutesChoice: @Sendable (Int) -> String
+    public let combinedNote: @Sendable (Int) -> String
+    public let separateNote: String
+    public let alsoWorks: @Sendable (String) -> String
     public let exercisesTitle: String
     public let setClass: @Sendable (GymSetClass.Kind) -> String
     /// Days needed before a match, days after one.

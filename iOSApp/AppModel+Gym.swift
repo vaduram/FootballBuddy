@@ -4,7 +4,7 @@ import Foundation
 /// The gym section (docs/research/GYM.md, docs/research/algorithms/GYM_IMPLEMENTED.md): the builder's set, the set
 /// in progress and the diary. The rules, the generator and the load engine live in AppCore.
 extension AppModel {
-    static let gymDemoScreens: Set<String> = ["gym", "gymswap", "gymsession", "gymsummary", "gymhistory"]
+    static let gymDemoScreens: Set<String> = ["gym", "gymswap", "gymsession", "gymsummary", "gymhistory", "gymparts", "gympartsset"]
 
     func saveGymLog(_ log: GymLog) {
         gymLog = log
@@ -38,7 +38,7 @@ extension AppModel {
 
     func setGymRequest(_ request: GymSetRequest) {
         var request = request
-        let variants = GymGenerator.variants(for: request.part, place: request.place)
+        let variants = GymGenerator.variants(for: request.parts, place: request.place)
         if !variants.contains(request.variant), let first = variants.first { request.variant = first }
         gymRequest = request
         gymDraft = nil
@@ -145,6 +145,10 @@ extension AppModel {
             }
             gymSession = running
             todayPath.append(.gymSession)
+        case "gymparts", "gympartsset":
+            // Legs, core and arms in 45 minutes: compound lifts cover the three.
+            gymRequest = GymSetRequest(part: .legs, place: gymLog.place, moreParts: [.core, .arms], minutes: 45)
+            gymDraft = nil
         case "gymsummary":
             if let last = gymLog.sessions.last { todayPath.append(.gymSummary(last.id)) }
         case "gymhistory":

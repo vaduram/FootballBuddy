@@ -26,6 +26,24 @@ public enum GymFormat {
     }
 
     /// Tempo, effort and rest: "Lower in about 2 s, push up fast · 1–2 reps in reserve · Rest 3 min".
+    /// The line under a set for several parts: how it covers them (only with a time chosen).
+    public static func cover(_ plan: GymSetPlan, language: AppLanguage = .current) -> String? {
+        let g = L10n.gym(language)
+        guard plan.request.parts.count > 1, let minutes = plan.request.minutes else { return nil }
+        return plan.combined ? g.combinedNote(minutes) : g.separateNote
+    }
+
+    /// "Also works: back, shoulders"; German keeps its capitals. `nil` when the set works only the chosen parts.
+    public static func alsoWorks(_ plan: GymSetPlan, language: AppLanguage = .current) -> String? {
+        let parts = plan.alsoWorks
+        guard !parts.isEmpty else { return nil }
+        let names = parts.map { part in
+            let title = part.title(in: language)
+            return language == .de ? title : title.lowercased()
+        }
+        return L10n.gym(language).alsoWorks(names.joined(separator: ", "))
+    }
+
     public static func how(_ prescription: GymPrescription, language: AppLanguage = .current) -> String {
         let g = L10n.gym(language), w = L10n.workouts(language)
         var parts = [g.tempo(prescription.tempo)]

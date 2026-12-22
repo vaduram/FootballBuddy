@@ -14,6 +14,7 @@ extension GymPart {
         case .chest: "figure.arms.open"
         case .back: "figure.rower"
         case .shoulders: "figure.boxing"
+        case .arms: "figure.strengthtraining.functional"
         case .fullBody: "figure.mixed.cardio"
         }
     }
@@ -76,17 +77,27 @@ struct GymBuilderView: View {
         let request = model.gymRequest
         let plan = model.gymPlan
         let verdict = model.gymVerdict
-        List {
-            partSection(request)
-            choiceSection(request)
-            Section {
-                GymVerdictLines(verdict: verdict, nextDay: verdict.availability.isAllowed ? nil : model.gymNextDay,
-                                minutes: GymRules.estimatedMinutes(plan), contacts: GymGenerator.jumpContacts(plan))
-            } header: {
-                Text(verbatim: L10n.workouts.todaySection)
+        ScrollViewReader { proxy in
+            List {
+                partSection(request)
+                timeSection(request)
+                choiceSection(request)
+                Section {
+                    GymVerdictLines(verdict: verdict, nextDay: verdict.availability.isAllowed ? nil : model.gymNextDay,
+                                    minutes: GymRules.estimatedMinutes(plan), contacts: GymGenerator.jumpContacts(plan))
+                } header: {
+                    Text(verbatim: L10n.workouts.todaySection)
+                }
+                .id("gymToday")
+                exercisesSection(plan)
+                startSection(plan, verdict: verdict)
             }
-            exercisesSection(plan)
-            startSection(plan, verdict: verdict)
+            .task {
+                // Demo screen `gympartsset`: the set and its notes in view.
+                guard model.demoScreen == "gympartsset" else { return }
+                try? await Task.sleep(for: .milliseconds(600))
+                proxy.scrollTo("gymToday", anchor: .top)
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -107,14 +118,34 @@ struct GymBuilderView: View {
         Section {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 220 : 100), spacing: 8)], spacing: 8) {
                 ForEach(GymPart.allCases) { part in
-                    GymPartChip(part: part, selected: part == request.part) {
-                        choose { $0.part = part }
+                    GymPartChip(part: part, selected: request.parts.contains(part)) {
+                        choose { $0.toggle(part) }
                     }
                 }
             }
             .padding(.vertical, 4)
         } header: {
             Text(verbatim: L10n.gym.partTitle)
+        } footer: {
+            Text(verbatim: L10n.gym.partsHint)
+        }
+    }
+
+    /// "How much time do you have?": no limit, or 20 to 90 minutes; the set fits the time.
+    private func timeSection(_ request: GymSetRequest) -> some View {
+        let g = L10n.gym
+        let choices: [Int?] = [nil] + GymSetRequest.minuteChoices.map(Optional.some)
+        return Section {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 160 : 76), spacing: 8)], spacing: 8) {
+                ForEach(choices, id: \.self) { minutes in
+                    GymTimeChip(title: minutes.map(g.minutesChoice) ?? g.noTimeLimit, selected: request.minutes == minutes) {
+                        choose { $0.minutes = minutes }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text(verbatim: g.timeTitle)
         }
     }
 
@@ -122,7 +153,7 @@ struct GymBuilderView: View {
         let g = L10n.gym
         return Section {
             Picker(g.variantTitle, selection: Binding(get: { request.variant }, set: { variant in choose { $0.variant = variant } })) {
-                ForEach(GymGenerator.variants(for: request.part, place: request.place)) { variant in
+                ForEach(GymGenerator.variants(for: request.parts, place: request.place)) { variant in
                     Text(verbatim: variant.title()).tag(variant)
                 }
             }
@@ -173,8 +204,10 @@ struct GymBuilderView: View {
         } header: {
             Text(verbatim: g.exercisesTitle)
         } footer: {
-            if plan.exercises.contains(where: { $0.info?.tool == .dumbbell }) {
-                Text(verbatim: g.perHand)
+            let lines = [GymFormat.cover(plan), GymFormat.alsoWorks(plan),
+                         plan.exercises.contains(where: { $0.info?.tool == .dumbbell }) ? g.perHand : nil].compactMap { $0 }
+            if !lines.isEmpty {
+                Text(verbatim: lines.joined(separator: "\n"))
             }
         }
     }
@@ -192,6 +225,27 @@ struct GymBuilderView: View {
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
         }
+    }
+}
+
+/// A time chip in the builder.
+struct GymTimeChip: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(selected ? Theme.onAccent : Theme.text)
+                .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -803,7 +857,7 @@ struct GymSummaryContent: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let session {
                     Card {
-                        Text(verbatim: session.request.part.title() + " · " + session.request.variant.title()).font(.title3.bold())
+                        Text(verbatim: session.request.partsTitle() + " · " + session.request.variant.title()).font(.title3.bold())
                         Text(verbatim: session.date.formatted(date: .abbreviated, time: .shortened)
                              + (session.minutes.map { " · " + L10n.workouts.duration("\($0)") } ?? "")
                              + (session.effort.map { " · " + L10n.workouts.effortLabel + " \($0)" } ?? ""))
@@ -882,7 +936,7 @@ struct GymHistoryView: View {
                     ForEach(log.sessions.reversed()) { session in
                         NavigationLink(value: Route.gymSummary(session.id)) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: session.request.part.title() + " · " + session.request.variant.title())
+                                Text(verbatim: session.request.partsTitle() + " · " + session.request.variant.title())
                                     .font(.subheadline.weight(.semibold))
                                 Text(verbatim: session.date.formatted(date: .abbreviated, time: .omitted))
                                     .font(.caption)

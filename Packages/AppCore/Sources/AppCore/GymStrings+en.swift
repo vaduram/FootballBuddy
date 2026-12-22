@@ -18,6 +18,7 @@ extension GymStrings {
             case .chest: "Chest"
             case .back: "Back"
             case .shoulders: "Shoulders"
+            case .arms: "Arms"
             case .fullBody: "Full body"
             }
         },
@@ -55,6 +56,13 @@ extension GymStrings {
             }
         },
         homeNote: "At home, a chair, a step and a sofa to hook your feet under will do.",
+        partsHint: "Pick one or more.",
+        timeTitle: "How much time do you have?",
+        noTimeLimit: "No limit",
+        minutesChoice: { "\($0) min" },
+        combinedNote: { "In \($0) min: compound exercises that cover every part you picked." },
+        separateNote: "Each part gets its own exercises.",
+        alsoWorks: { "Also works: \($0)" },
         exercisesTitle: "Your session",
         setClass: { kind in
             switch kind {
