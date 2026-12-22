@@ -51,9 +51,9 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Bez celu",
-        paceHint: "Dla biegów w części głównej: ekran pokazuje, gdy odejdziesz od tempa. Stuknięcia są opcjonalne, poniżej.",
+        paceHint: "Dla biegów w części głównej. Poza tempem pokazuje to ekran, a nadgarstek daje znać mniej więcej raz na minutę. Dalej od tempa = dłużej i mocniej.",
         paceTaps: "Stuknięcia tempa",
-        paceStyleRhythm: "Stuknięcia przyspieszają: szybciej · zwalniają: wolniej",
+        paceStyleTaps: "Na nadgarstku: brzęczenie = zwolnij · podwójne stuknięcie = przyspiesz",
         paceStyleOff: "Tylko na ekranie",
         restByHeartRate: "Następne powtórzenie według tętna",
         restRule: { "Następne powtórzenie przy \($0) lub mniej, w granicach przerwy. Sprinty nigdy nie mają krótszej przerwy niż w planie." },
@@ -71,7 +71,15 @@ extension GuidedStrings {
         blocksDone: { "Zrobione: \($0) z \($1)" },
         countsInLoad: "Na iPhonie liczy się do obciążenia i zmęczenia jak każdy dodatkowy trening.",
         notInLoad: "Bez oceny wysiłku nie liczy się jeszcze do obciążenia i zmęczenia. Oceń go na iPhonie.",
-        waitsForPhone: "Trafi na iPhone'a, gdy będzie w pobliżu."
+        waitsForPhone: "Trafi na iPhone'a, gdy będzie w pobliżu.",
+
+        planDone: "Plan wykonany",
+        freeRunHint: "Biegnij dalej, jak długo chcesz. Nadal się liczy.",
+        summaryAverage: "śr.",
+        summaryMaximum: "maks.",
+        summaryFastestKm: "Najszybszy km",
+        summaryOnTarget: { "\($0)/\($1) w celu" },
+        summaryFreePart: { "Wolny bieg: \($0)" }
     )
 }
 

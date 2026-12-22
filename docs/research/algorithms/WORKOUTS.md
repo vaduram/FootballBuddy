@@ -843,7 +843,7 @@ The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differ
 
 ### 5.2 Heart-rate taps on the watch
 
-During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist only by this rule (`GuidedNudger`). The tap follows Apple's meaning of the two direction types, Up = an important value rose above a threshold, Down = fell below it ([Apple HIG, Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)): a heart rate above the band plays Up, one below it plays Down (`GuidedHaptic`, decision C22, Dec 2026). Before that change the watch played them the other way round (Up for below, "speed up"). The words on the screen ("Faster", "Slower") are always there; the haptic is not the only message. Untested on a wrist: whether players read Down as "speed up" or as "you fell below". A block with pace taps (§5.4) gets those instead:
+During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist only by this rule (`GuidedNudger`). The tap says what to do, with the same two patterns as a pace tap (§5.4, replacing decision C22 on Martin's request of 22 Dec 2026): a heart rate above the band plays the buzz (slow down), one below it the double taps (speed up); the level (1–3) is how far beyond the band's edge the reading is: 8 bpm → 2, 15 bpm → 3 (D). The words on the screen ("Faster", "Slower") are always there; the haptic is not the only message. A block with pace taps (§5.4) gets those instead; the pace taps’ "screen only" switch does not silence the heart-rate taps:
 
 | Rule | Value | Why |
 |---|---|---|
@@ -851,9 +851,9 @@ During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-mi
 | Off the band | ≥ 3 bpm past its edge, held 15 s | A wrist reading scatters several bpm around a chest strap or ECG: the 95 % limits of agreement are roughly ±6 to ±9 bpm depending on conditions (Lambe 2026, meta-analysis of 82 studies; secondary summaries quote different pooled values, not checked against the full text). One reading past the edge says little. 3 bpm and 15 s are D |
 | Back on the band (hysteresis) | inside the band again | A reading wobbling within 3 bpm of the edge never taps (D) |
 | Minimum gap between taps | 60 s | D |
-| The same direction again | 180 s, unless the heart rate came back onto the band in between | D: a 45-min easy run 12 bpm too high taps every 3 min, not every tick |
+| The same direction again | 60 s, unless the heart rate came back onto the band in between | D, Martin's request of 22 Dec 2026 ("once a minute or two"; before: 180 s): a 45-min easy run 12 bpm too high taps every minute, not every tick |
 
-Rests (the 4×4 jog at about 70 %) show their band without taps. Result: at most one tap per 4-min bout of R3; a sweep of random heart rates in the tests never breaks the rule.
+Rests (the 4×4 jog at about 70 %) show their band without taps. Result: from the start of its last 2 min, one tap a minute in a 4-min bout of R3 while the heart rate stays off the band; a sweep of random heart rates in the tests never breaks the rule.
 
 ### 5.3 "Start on watch" opens the watch app
 
@@ -877,31 +877,35 @@ To check on a real watch: the app comes to the front without a tap; the first la
 |---|---|---|
 | Speed | median of the straight-line speeds between fixes 3 s apart over the last 15 s; none when those chords cover less than 60 % of the window (tunnel, trees, a drop-out) or the watch rates the fixes worse than 20 m | D. A median, so one jumping fix changes nothing. Chords, not 1-s steps: fix jitter adds sideways length to every short step, which would read a steady runner too fast; a 3-s chord on a 400-m track's bend is 0.2 % shorter than the arc |
 | On pace | the target ± 5 %, at least ± 0.5 km/h | About a watch's distance error over a whole run (Gilgen-Ammann 2020); the same band colours the screen |
-| Off pace (hysteresis) | 0.5 km/h past the band, held 30 s; back on pace = inside the band again | D, tuned on synthetic tracks (below) |
-| No tap | in the first 30 s of a block (getting up to speed, then one full window) and its last 10 s (the block's own haptic comes); without a speed; below 4 km/h (a stop at a crossing is a choice). A pause ends the excursion: after it a new one needs its full 30-s hold, longer than the speed window, so the walk of the pause and getting going again never tap; a block without any GPS speed for 60 s (from its start or its last speed: treadmill, hall, long drop-out) taps by heart rate instead until a speed comes back (`PaceFallback`, decision H8) | D |
-| Minimum gap / the same direction again | 30 s / 60 s, unless the pace came back onto the band in between | D: pace answers within seconds, unlike heart rate |
+| Off pace (hysteresis) | 0.5 km/h past the band, held 20 s (30 s before 22 Dec 2026); back on pace = inside the band again | D, tuned on synthetic tracks (below) |
+| No tap | in the first 30 s of a block (getting up to speed, then one full window) and its last 10 s (the block's own haptic comes); without a speed; below 4 km/h (a stop at a crossing is a choice). A pause ends the excursion: after it a new one needs its full 20-s hold, longer than the 15-s speed window, so the walk of the pause and getting going again never tap; a block without any GPS speed for 60 s (from its start or its last speed: treadmill, hall, long drop-out) taps by heart rate instead until a speed comes back (`PaceFallback`, decision H8) | D |
+| Minimum gap / the same direction again | 30 s / 60 s, unless the pace came back onto the band in between | D: one tap a minute while off pace (Martin, 22 Dec 2026: "once a minute or two") |
+| Level of a tap | km/h beyond the band's edge: ≥ 2.0 → 3, ≥ 1.0 → 2, else 1 | D |
 
-At 9 km/h this means a tap below 8.0 or above 10.0 km/h held for 30 s. In the tests, a synthetic track (laps of a 400-m track, fixes with a slow 2.5-m drift and 0.5 m of jitter; an assumption for open sky, not a measured Apple Watch figure) read a steady 9 km/h runner with an RMS error of 0.47 km/h. A 15-s hold with a 0.3 km/h margin gave 11 false taps in 6 hours of steady running; a 30-s hold with a 0.5 km/h margin gave none, and about one in 6 hours with heavier noise (3.5-m drift, 1-m jitter). A 30-s window instead of 15 s lowered the RMS error only to 0.34 km/h: the slow drift dominates. A runner 15 % off pace is tapped the right way; after a slowdown of 16 % the first tap comes 30–120 s later. Speed traces with drop-outs, a 60-s tunnel, stops and random values never break the rule.
+At 9 km/h this means a tap below 8.0 or above 10.0 km/h held for 20 s. The figures below were measured with the earlier 30-s hold; a rerun of the synthetic track with the 20-s hold (22 Dec 2026, 12 half hours) found 5 first taps in 6 h of steady running with the same noise (0 with 30 s) and 41 with the heavy noise (11 with 30 s); a margin of 0.7 km/h would give 3 and 32. The 20 s is Martin's request; the cost is a false tap now and then (D, to judge on a wrist). In the tests, a synthetic track (laps of a 400-m track, fixes with a slow 2.5-m drift and 0.5 m of jitter; an assumption for open sky, not a measured Apple Watch figure) read a steady 9 km/h runner with an RMS error of 0.47 km/h. A 15-s hold with a 0.3 km/h margin gave 11 false taps in 6 hours of steady running; a 30-s hold with a 0.5 km/h margin gave none, and about one in 6 hours with heavier noise (3.5-m drift, 1-m jitter). A 30-s window instead of 15 s lowered the RMS error only to 0.34 km/h: the slow drift dominates. A runner 15 % off pace is tapped the right way; after a slowdown of 16 % the first tap comes 30–120 s later. Speed traces with drop-outs, a 60-s tunnel, stops and random values never break the rule.
 
 **One kind of tap per block.** A work block with pace taps does not also get heart-rate taps (§5.2); the heart rate keeps its colour. Pace taps "Off" gives the heart-rate taps back.
 
-**How the taps feel** (decision H2, 4 Dec 2026; the plan screen toggles Rhythm and Screen only, tapping it plays the rhythm: faster, then slower). Since decision C22 (Dec 2026) the default is **Screen only**: the rhythm is an option, off until the player turns it on, because nobody has tested it on a running wrist (below). `GuidedOptions` stores the choice under its own key, so a watch that kept the old default does not get the rhythm switched on:
+**How the taps feel** (Martin's request of 22 Dec 2026, replacing decisions H2 and C22 for runs). On his first guided run he could not tell a faster tap from a slower one ("it buzzed once or twice, but I could not tell what it meant"), so the taps now say what to do, and how much:
 
-| Style | Faster | Slower | Notes |
-|---|---|---|---|
-| **Rhythm** (option, off by default) | five clicks coming closer: gaps 0.55, 0.45, 0.37, 0.30 s | five clicks drifting apart: 0.30, 0.37, 0.45, 0.55 s | Martin's design: the rhythm itself speeds up or slows down; 1.67 s in all (`PaceHaptics`) |
-| **Screen only** (default) | — | — | colour on the screen, heart-rate taps as before (§5.2) |
+| Cue | Pattern | Level 3 (far off) | Level 2 | Level 1 (just outside the band) |
+|---|---|---|---|---|
+| **Too fast: slow down** | a continuous buzz, one strong tap (`.start`) every 0.2 s | 3 s, strong | 2 s, strong | 1 s of clicks (`.click`), light |
+| **Too slow: speed up** | double taps ("ta-tam"), 0.18 s apart, a pair every 0.7 s | 3 pairs, strong | 2 pairs, strong | 1 pair of clicks, light |
+| Inside the band | nothing | | | |
 
-Dec 2026 (research note 22): for the click type Apple warns that overuse reduces its value and that overlapping clicks confuse; a rhythm of five clicks is exactly that case, so it should be tested on a wrist before it is the default ([Apple HIG, Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)). It stays as an option; its gaps and clicks are unchanged.
+While off the band the cue repeats every 60 s; the first comes once the excursion has held 20 s (pace) or 15 s (heart rate). Inside a block's first 30 s (pace) and its last 10 s there is none; a new block or a pause starts a new excursion. The taps are **on by default**; the plan screen's button switches between "taps" and "screen only" (turning taps on plays slow down, then speed up). `GuidedOptions` stores the choice under the key "h3" (the key "h2" held the old default, off, on most watches). All of the numbers (patterns, levels, hold, cadence) are design choices (D) to tune on a wrist; the patterns are `PaceHaptics`, the levels `PaceHaptics.level`.
 
-The 1×/2× taps of #311 are gone; a watch that had them set gets the default, Screen only. The gaps, the click as the tap and the 0.3 s shortest gap are design choices (D): 0.3 s is three times the 100 ms Apple waits before a haptic that cuts a running one, and the click is the shortest system haptic by its purpose (inferred; Apple publishes no durations). To measure on a Series 4+ watch: whether five clicks 0.3 s apart arrive as five, whether a click is felt while running (fallback: the firm `.start` tap and longer gaps, one constant each), and how long the wrist heart rate pauses per rhythm. A rhythm (1.67 s) is over long before another pace tap (≥ 30 s) or a block's own haptic (never in its last 10 s) can come.
+Untested on a wrist: whether 0.2 s taps run together into a buzz (Apple: a haptic that cuts a running one waits 100 ms, so they should), whether the single-pair light tap is felt while running, and whether Martin tells the two patterns apart. Also: "when you engage the haptic engine, HealthKit stops gathering heart rate data until after the haptic engine finishes" ([Apple, `WKInterfaceDevice.play`](https://developer.apple.com/documentation/watchkit/wkinterfacedevice/play(_:))): a 3-s buzz costs up to 3 s of wrist heart rate once a minute.
+
+The watch's own setting Sounds & Haptics → Haptics → Prominent "adds an additional haptic tap that pre-announces some of your other haptic alerts" ([Apple Support](https://support.apple.com/en-la/HT204793), checked 22 Dec 2026). Apple does not say it makes an app's haptics stronger, so the app does not rely on it; whether it changes the app's patterns is unverified.
 
 What Apple's documentation allows:
-- watchOS has no custom haptic patterns: Core Haptics lists iOS, iPadOS, Mac Catalyst, tvOS and visionOS, not watchOS (Apple's documentation lists Core Haptics for iOS 13, iPadOS 13, Mac Catalyst 13, tvOS 14 and visionOS 1, checked 4 Dec 2026). The app can only play the system haptics of `WKHapticType` (notification, directionUp, directionDown, success, failure, retry, start, stop, click, three navigation ones, two underwater ones), so the rhythm is a sequence of system haptics the app times itself.
-- `WKInterfaceDevice.play(_:)`: "Do not call this method multiple times in quick succession. If the haptic engine is already engaged … the system stops the current feedback and imposes a minimum delay of 100 milliseconds". Every gap above is at least 0.3 s, and a new haptic (a block change) cancels the rest of a sequence.
+- watchOS has no custom haptic patterns: Core Haptics lists iOS, iPadOS, Mac Catalyst, tvOS and visionOS, not watchOS (Apple's documentation lists Core Haptics for iOS 13, iPadOS 13, Mac Catalyst 13, tvOS 14 and visionOS 1, checked 4 Dec 2026). The app can only play the system haptics of `WKHapticType` (notification, directionUp, directionDown, success, failure, retry, start, stop, click, three navigation ones, two underwater ones), so a pattern is a sequence of system haptics the app times itself.
+- `WKInterfaceDevice.play(_:)`: "Do not call this method multiple times in quick succession. If the haptic engine is already engaged … the system stops the current feedback and imposes a minimum delay of 100 milliseconds". The phase haptics (§5.7) keep their gaps at 0.6 s; the buzz is deliberately 0.2 s (it should feel continuous), and a new haptic (a block change) cancels the rest of a sequence.
 - Haptics play in the background only "with an active workout session"; a guided workout always has one.
-- "When you engage the haptic engine, HealthKit stops gathering heart rate data until after the haptic engine finishes." Each tap costs a moment of wrist heart rate (a chest strap is not affected); a rhythm costs about 2 s.
-- Apple's guidelines: Up and Down mean "an important value increased above / decreased below a significant threshold", use haptics consistently, don't overuse them, let people turn them off.
+- "When you engage the haptic engine, HealthKit stops gathering heart rate data until after the haptic engine finishes." Each tap costs a moment of wrist heart rate (a chest strap is not affected); a buzz costs up to 3 s.
+- Apple's guidelines: Up and Down mean "an important value increased above / decreased below a significant threshold", use haptics consistently, don't overuse them, let people turn them off. The app no longer uses Up for "too high" (the pace and heart-rate taps are the buzz and the double taps, above).
 
 ### 5.5 Rest until the heart rate is down
 
@@ -936,6 +940,16 @@ During a guided strength set of a counted exercise the watch shows a live rep co
 
 ---
 
+### 5.7 Distance, phase haptics, open end and summary of a GPS run (22 Dec 2026)
+
+Martin's first guided run (22 Dec 2026) asked for these; every number is a design choice (D) unless a source is named.
+
+- **Distance** on every running screen of a GPS plan: the track's metres so far, "2,34 km". Added up fix by fix (`RunDistanceTracker`) with the same filter as the whole-track number (`MovementAnalyzer.segments`: accuracy over 20 m, a fix that jumps out and back, a gap over 10 s splits the track); the newest fix counts one fix (about 1 s) later because the spike test needs its successor.
+- **Phase haptics** (`GuidedHaptics`): work starts: 3 notification pulses 0.6 s apart; rest starts: 2 notification pulses, then "down"; the plan is done: success, then 2 notification pulses; the last 3 ticks before work are the strong `.start`, not the click. Mobility sets keep one soft haptic per phase. The gaps stay above the 0.3 s Apple's guidance leaves a haptic to finish.
+- **Open end.** When the last block (cool-down included) of a GPS plan ends the workout does not finish: it plays the finish haptic and goes on recording (Health session, GPS, heart rate, steps) with the screen "Plan done", the time since, the distance, the heart rate and the current speed, and Pause and End. End leads to the usual effort question and the summary; the result's minutes include the free part. Plans without GPS (mobility, strength) finish as before. Combining workouts is not part of this.
+- **Summary** after End and the effort question, from the same recording and `GuidedRunBuilder` as the phone's run detail: distance, time, average pace and speed, average and maximum heart rate, average cadence, the fastest kilometre (from 1 km), work blocks on target ("3/4", judged the way the run detail judges them) and the distance of the free part.
+- **Cadence** is HealthKit's step count during the workout divided by the track's seconds (the run's seconds without a track): steps per minute, so a stop with GPS running lowers it. The watch asks to read step count; the count goes into the run recording (`steps`, optional: older recordings decode) the watch sends to the iPhone, nowhere else.
+
 ## 6. Wording rules for the app
 
 - **Injury claims:**
@@ -963,7 +977,7 @@ During a guided strength set of a counted exercise the watch shows a live rep co
 - **Taylor 2015 / Bishop 2011** do not prescribe a single protocol; the R8 set structure is typical practice (D), except Dupont's 12–15 × 40 m / 30 s variant [pro].
 - **Gist 2014:** I read the abstract only. The "4–6 × 30 s with ~4 min rest" protocol detail is typical SIT practice, not verified in the paper.
 - **Core:** no RCT of core training on football injury or match performance in adult amateurs was found.
-- **Pace taps and heart-rate rests (§5.4–5.5) are untested on a wrist:** whether the speeding-up and slowing-down rhythms can be told apart while running; whether watchOS plays five clicks 0.3 s apart without merging or dropping them; how noisy the watch's GPS speed really is over 15 s (the tuning used a synthetic noise model); how long a haptic pauses the wrist heart rate; whether `CLLocation.speed` (not used) would be steadier than speed from positions.
+- **Pace taps and heart-rate rests (§5.4–5.5) are untested on a wrist:** whether the buzz (slow down) and the double taps (speed up) can be told apart while running; whether watchOS plays taps 0.2 s apart as one buzz; how noisy the watch's GPS speed really is over 15 s (the tuning used a synthetic noise model); how long a haptic pauses the wrist heart rate; whether `CLLocation.speed` (not used) would be steadier than speed from positions.
 - **PO decisions:**
   - (1) the optional MD-2 speed primer (R7-lite);
   - (2) whether to add a region-specific pain log (the app has only the soreness item today);

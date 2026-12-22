@@ -51,9 +51,9 @@ extension GuidedStrings {
 
         paceSection: "Allure",
         paceNone: "Sans objectif",
-        paceHint: "Pour les courses de la partie principale : l'écran montre quand tu t'écartes de l'allure. Les tapotements sont facultatifs, ci-dessous.",
+        paceHint: "Pour les courses de la partie principale. Hors allure, l'écran l'indique et le poignet vibre environ une fois par minute. Plus loin = plus long et plus fort.",
         paceTaps: "Tapotements d'allure",
-        paceStyleRhythm: "Tapotements qui accélèrent : plus vite · qui ralentissent : plus lent",
+        paceStyleTaps: "Au poignet : vibration continue = ralentis · double tapotement = accélère",
         paceStyleOff: "Écran seulement",
         restByHeartRate: "Répétition suivante selon la FC",
         restRule: { "Répétition suivante à \($0) ou moins, dans les limites de la récup. Les sprints ne récupèrent jamais moins que prévu." },
@@ -71,7 +71,15 @@ extension GuidedStrings {
         blocksDone: { "Fait : \($0) sur \($1)" },
         countsInLoad: "Sur l'iPhone, elle compte dans la charge et la fatigue comme toute séance en plus.",
         notInLoad: "Sans note d'effort, elle ne compte pas encore dans la charge et la fatigue. Note-la sur ton iPhone.",
-        waitsForPhone: "Elle part vers l'iPhone dès qu'il est à proximité."
+        waitsForPhone: "Elle part vers l'iPhone dès qu'il est à proximité.",
+
+        planDone: "Plan terminé",
+        freeRunHint: "Continue aussi longtemps que tu veux. Ça compte toujours.",
+        summaryAverage: "moy.",
+        summaryMaximum: "max",
+        summaryFastestKm: "Km le plus rapide",
+        summaryOnTarget: { "\($0)/\($1) dans la cible" },
+        summaryFreePart: { "Course libre : \($0)" }
     )
 }
 

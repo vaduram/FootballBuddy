@@ -51,9 +51,9 @@ extension GuidedStrings {
 
         paceSection: "Ritmo",
         paceNone: "Sin objetivo",
-        paceHint: "Para las carreras de la parte principal: la pantalla muestra cuándo te alejas de este ritmo. Los toques son opcionales, abajo.",
+        paceHint: "Para las carreras de la parte principal. Fuera de ritmo, la pantalla lo muestra y la muñeca avisa más o menos una vez por minuto. Más lejos = más largo y fuerte.",
         paceTaps: "Toques de ritmo",
-        paceStyleRhythm: "Toques que aceleran: más rápido · que frenan: más lento",
+        paceStyleTaps: "En la muñeca: zumbido = frena · doble toque = acelera",
         paceStyleOff: "Solo en pantalla",
         restByHeartRate: "Siguiente repetición según el pulso",
         restRule: { "Siguiente repetición con \($0) o menos, dentro de los límites del descanso. Los sprints nunca descansan menos de lo previsto." },
@@ -71,7 +71,15 @@ extension GuidedStrings {
         blocksDone: { "Hecho: \($0) de \($1)" },
         countsInLoad: "En el iPhone cuenta en la carga y la fatiga como cualquier extra.",
         notInLoad: "Sin valorar el esfuerzo, aún no cuenta en la carga ni la fatiga. Valóralo en tu iPhone.",
-        waitsForPhone: "Pasa al iPhone cuando esté cerca."
+        waitsForPhone: "Pasa al iPhone cuando esté cerca.",
+
+        planDone: "Plan completado",
+        freeRunHint: "Sigue el tiempo que quieras. Sigue contando.",
+        summaryAverage: "prom.",
+        summaryMaximum: "máx.",
+        summaryFastestKm: "Km más rápido",
+        summaryOnTarget: { "\($0)/\($1) en objetivo" },
+        summaryFreePart: { "Carrera libre: \($0)" }
     )
 }
 

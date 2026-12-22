@@ -1904,7 +1904,7 @@ extension LocalizationAuditTests {
             "paceNone": probe(s.paceNone),
             "paceHint": probe(s.paceHint),
             "paceTaps": probe(s.paceTaps),
-            "paceStyleRhythm": probe(s.paceStyleRhythm),
+            "paceStyleTaps": probe(s.paceStyleTaps),
             "paceStyleOff": probe(s.paceStyleOff),
             "restByHeartRate": probe(s.restByHeartRate),
             "restRule": probe(s.restRule),
@@ -1921,6 +1921,13 @@ extension LocalizationAuditTests {
             "countsInLoad": probe(s.countsInLoad),
             "notInLoad": probe(s.notInLoad),
             "waitsForPhone": probe(s.waitsForPhone),
+            "planDone": probe(s.planDone),
+            "freeRunHint": probe(s.freeRunHint),
+            "summaryAverage": probe(s.summaryAverage),
+            "summaryMaximum": probe(s.summaryMaximum),
+            "summaryFastestKm": probe(s.summaryFastestKm),
+            "summaryOnTarget": probe(s.summaryOnTarget),
+            "summaryFreePart": probe(s.summaryFreePart),
         ]
     }
 }
