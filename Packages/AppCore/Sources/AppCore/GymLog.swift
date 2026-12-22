@@ -218,6 +218,8 @@ public struct GymSessionState: Codable, Sendable, Hashable {
     public mutating func removeLastSet(at index: Int) {
         guard logs.indices.contains(index), !logs[index].sets.isEmpty else { return }
         logs[index].sets.removeLast()
+        // Taking a set back returns to its exercise, even after the session moved on.
+        current = index
     }
 
     /// When the last set was logged: the session's end, even when Finish comes hours later.

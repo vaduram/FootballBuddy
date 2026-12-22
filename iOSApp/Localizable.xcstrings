@@ -29511,6 +29511,380 @@
     },
     "min/km": {
       "shouldTranslate": false
+    },
+    "LAST 14 NIGHTS": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "POSLEDNÍCH 14 NOCÍ"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LETZTE 14 NÄCHTE"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14 DERNIÈRES NUITS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ÚLTIMAS 14 NOCHES"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OSTATNIE 14 NOCY"
+          }
+        }
+      }
+    },
+    "Time asleep": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doba spánku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlafdauer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps de sommeil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo dormido"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czas snu"
+          }
+        }
+      }
+    },
+    "HRV during sleep": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV ve spánku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV im Schlaf"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV pendant le sommeil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV durante el sueño"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV podczas snu"
+          }
+        }
+      }
+    },
+    "Breathing during sleep": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dech ve spánku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atmung im Schlaf"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respiration pendant le sommeil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respiración durante el sueño"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oddech podczas snu"
+          }
+        }
+      }
+    },
+    "Wrist temperature": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teplota na zápěstí"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handgelenktemperatur"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Température du poignet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura de la muñeca"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura nadgarstka"
+          }
+        }
+      }
+    },
+    "Blood oxygen": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okysličení krve"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blutsauerstoff"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxygène dans le sang"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxígeno en sangre"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tlen we krwi"
+          }
+        }
+      }
+    },
+    "Difference from your usual": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozdíl od tvého normálu"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abweichung von deinem Normalwert"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écart par rapport à ton habituel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diferencia con tu normal"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Różnica względem twojej normy"
+          }
+        }
+      }
+    },
+    "breaths/min": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dechů/min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atemzüge/min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "resp./min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "resp./min"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oddechów/min"
+          }
+        }
+      }
+    },
+    "Measured by your watch or another device, not a medical measurement. The shaded band is your usual range from your own nights.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měří hodinky nebo jiné zařízení, nejde o lékařské měření. Stínované pásmo je tvůj obvyklý rozsah z tvých vlastních nocí."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemessen von deiner Uhr oder einem anderen Gerät, keine medizinische Messung. Das schattierte Band ist dein üblicher Bereich aus deinen eigenen Nächten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesuré par ta montre ou un autre appareil, pas une mesure médicale. La bande ombrée est ta plage habituelle, calculée sur tes propres nuits."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo mide tu reloj u otro dispositivo; no es una medición médica. La banda sombreada es tu rango habitual, calculado con tus propias noches."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mierzy to zegarek lub inne urządzenie, to nie jest pomiar medyczny. Zacieniowany pas to twój zwykły zakres z twoich własnych nocy."
+          }
+        }
+      }
+    },
+    "Your watch measures HRV at random moments, so one night is noisy and reads lower than a chest strap. Look at the trend, not one night.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hodinky měří HRV v náhodných chvílích, takže jedna noc je hodně zašuměná a hodnoty vycházejí nižší než z hrudního pásu. Sleduj trend, ne jednu noc."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Uhr misst HRV zu zufälligen Zeitpunkten, daher schwankt eine einzelne Nacht stark und die Werte liegen niedriger als mit einem Brustgurt. Achte auf den Trend, nicht auf eine Nacht."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta montre mesure la HRV à des moments aléatoires : une seule nuit est donc bruitée et les valeurs sont plus basses qu'avec une ceinture thoracique. Regarde la tendance, pas une nuit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu reloj mide la HRV en momentos aleatorios, así que una sola noche es ruidosa y los valores salen más bajos que con una banda pectoral. Mira la tendencia, no una noche."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zegarek mierzy HRV w przypadkowych chwilach, więc pojedyncza noc jest bardzo zaszumiona, a wartości wychodzą niższe niż z pasa piersiowego. Patrz na trend, nie na jedną noc."
+          }
+        }
+      }
+    },
+    "HRV, breathing, wrist temperature and blood oxygen during sleep are read from Apple Health only for the charts on the Sleep sheet. They do not change readiness.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV, dech, teplota na zápěstí a okysličení krve ve spánku se čtou ze Zdraví jen do grafů na obrazovce Spánek. Na připravenost nemají vliv."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV, Atmung, Handgelenktemperatur und Blutsauerstoff im Schlaf werden nur für die Diagramme im Schlaf-Blatt aus Apple Health gelesen. Auf die Bereitschaft haben sie keinen Einfluss."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La HRV, la respiration, la température du poignet et l'oxygène dans le sang pendant le sommeil sont lus dans Santé uniquement pour les graphiques de la fiche Sommeil. Ils ne changent pas la forme du jour."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La HRV, la respiración, la temperatura de la muñeca y el oxígeno en sangre durante el sueño se leen de Salud solo para los gráficos de la hoja Sueño. No cambian la preparación."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV, oddech, temperatura nadgarstka i tlen we krwi podczas snu są czytane z Apple Zdrowie tylko do wykresów na ekranie Sen. Nie wpływają na gotowość."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
