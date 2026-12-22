@@ -175,6 +175,10 @@ public struct FigurePose: Sendable, Hashable {
 
 public enum EquipmentKind: String, Codable, Sendable, CaseIterable {
     case barbell, dumbbell, bench, band, box, mat
+    /// A kettlebell or a weight held at the chest, a medicine ball, an ab wheel: drawn as a disc.
+    case weight, ball
+    /// A cable from a pulley to the hand or the joint it pulls.
+    case cable
 }
 
 public enum EquipmentPlacement: Sendable, Hashable {
@@ -184,25 +188,32 @@ public enum EquipmentPlacement: Sendable, Hashable {
     case grip(BodySide)
     /// A strap or band from a fixed anchor to a joint.
     case tether(anchor: FigurePoint, joint: BodyJoint)
+    /// A block that moves with a joint (a machine's foot plate): its centre is the joint plus `offset`.
+    case follow(joint: BodyJoint, offset: FigurePoint, size: FigurePoint)
 }
 
 public struct EquipmentItem: Sendable, Hashable {
     public var kind: EquipmentKind
     public var placement: EquipmentPlacement
+    /// For a disc: its radius in body heights.
+    public var radius: Double
 
-    public init(_ kind: EquipmentKind, _ placement: EquipmentPlacement) {
+    public init(_ kind: EquipmentKind, _ placement: EquipmentPlacement, radius: Double = 0.05) {
         self.kind = kind
         self.placement = placement
+        self.radius = radius
     }
 
     func mirrored() -> EquipmentItem {
         switch placement {
         case let .fixed(origin, size):
-            EquipmentItem(kind, .fixed(origin: FigurePoint(-origin.x - size.x, origin.y), size: size))
+            EquipmentItem(kind, .fixed(origin: FigurePoint(-origin.x - size.x, origin.y), size: size), radius: radius)
         case let .grip(side):
-            EquipmentItem(kind, .grip(side.other))
+            EquipmentItem(kind, .grip(side.other), radius: radius)
         case let .tether(anchor, joint):
-            EquipmentItem(kind, .tether(anchor: FigurePoint(-anchor.x, anchor.y), joint: joint.mirrored))
+            EquipmentItem(kind, .tether(anchor: FigurePoint(-anchor.x, anchor.y), joint: joint.mirrored), radius: radius)
+        case let .follow(joint, offset, size):
+            EquipmentItem(kind, .follow(joint: joint.mirrored, offset: FigurePoint(-offset.x, offset.y), size: size), radius: radius)
         }
     }
 }
@@ -228,6 +239,7 @@ public struct PlacedEquipment: Sendable, Hashable {
 
 public enum MovementPhase: String, Codable, Sendable, CaseIterable {
     case lower, rise, hold, pause, stepBack, stepIn, catchFall, pushBack, shift, release
+    case stepForward, press, pull, jump, flight, land, swing, step
 }
 
 public enum PhaseEasing: String, Sendable {
@@ -254,6 +266,23 @@ public enum ExerciseCue: String, Codable, Sendable, CaseIterable {
     case copenhagenLift, copenhagenHold, copenhagenLower
     case bridgeUp, bridgeHold, bridgeDown
     case stretchSetup, stretchShift, stretchHold
+    // Gym: squats and single-leg work
+    case gobletBottom, legPressLower, legPressPush, wallSitLower, wallSitHold, isoSquatSetup, isoPush, isoRelease
+    case legExtLower, legExtRise, legExtTop, lungeStepForward, lungePushBack, splitRearFootSetup
+    case stepUpSetup, stepUpRise, stepUpLower
+    // Gym: hinge and leg curl
+    case deadliftLower, deadliftBottom, deadliftRise, sldlDown, sldlBottom, sldlUp
+    case hipThrustSetup, hipThrustRise, hipThrustTop, hipThrustLower, kbHike, kbSnap, kbTop
+    case isoPullSetup, isoPull, legCurlPull, legCurlTop, legCurlLower
+    // Gym: jumps, calves, adduction
+    case squatJumpSetup, jumpDrive, jumpLand, cmjDip, trapJumpDip, pogoPush, pogoLand, pogoStiff
+    case broadDip, broadDrive, broadLand, hopDip, hopDrive, hopLand, boxDip, boxDrive, boxLand, boxStepDown
+    case splitJumpSetup, splitJumpDrive, splitJumpLand, boundDrive, boundLand
+    case calfUp, calfTop, calfLower, adductionLift, adductionTop, adductionLower
+    // Gym: pushes and shoulders
+    case benchLower, benchPress, dbBenchLower, dbBenchPress, inclineLower, inclinePress, flyLower, flyRise, dipLower, dipPress
+    case plyoDown, plyoPush, passPush, passCatch, ohpPress, ohpLower, dbPressPress, dbPressLower, ppDip, ppDrive
+    case lateralUp, lateralLower, facePullPull, facePullReturn, bandPull, bandReturn
 }
 
 public struct AnimationPhase: Sendable, Hashable {
@@ -283,21 +312,33 @@ public struct AnimationPhase: Sendable, Hashable {
 
 public enum ExerciseAnimationID: String, Codable, Sendable, CaseIterable, Identifiable {
     case backSquat, romanianDeadlift, reverseLunge, pushUp, nordicCurl, copenhagenPlank, gluteBridge, hipFlexorStretch
+    // The gym catalogue (GymCatalog): the raw value is the `Exercise` the drawing is named after.
+    case gobletSquat, legPress, wallSit, isoSquatPins, legExtension, splitSquat, splitSquatRearFoot, forwardLunge, stepUp
+    case trapBarDeadlift, singleLegDeadlift, hipThrust, kettlebellSwing, isoMidThighPull, lyingLegCurl
+    case squatJump, countermovementJump, boxJump, trapBarJump, broadJump, splitSquatJump, lateralBound, singleLegHop, pogoHops
+    case standingCalfRaise, singleLegCalfRaise, sideLyingAdduction
+    // PENDING
+    case barbellBenchPress, dumbbellBenchPress, inclineDumbbellPress, chestFly, dips, plyoPushUp, medBallChestPass
+    case overheadPress, dumbbellShoulderPress, pushPress, lateralRaise, facePull, bandPullApart
+    // case pullUp, latPulldown, barbellRow, dumbbellRow, seatedCableRow, invertedRow
+    // case frontPlank, sidePlank, hollowHold, deadBug, birdDog, rollout, pallofPress, suitcaseCarry, cableWoodchop
+    // case rotationalThrow, medBallSlam
 
     public var id: String { rawValue }
 
-    /// The drawing for an exercise of the workout library, when there is one.
+    /// The drawing for an exercise of the workout library or the gym catalogue, when there is one.
     public init?(exercise: Exercise) {
         switch exercise {
-        case .squat, .backSquat: self = .backSquat
-        case .romanianDeadlift: self = .romanianDeadlift
-        case .reverseLunge: self = .reverseLunge
-        case .pushUp: self = .pushUp
+        case .squat: self = .backSquat
         case .nordic: self = .nordicCurl
-        case .copenhagenShort: self = .copenhagenPlank
-        case .gluteBridge: self = .gluteBridge
+        case .copenhagenShort, .copenhagenHold: self = .copenhagenPlank
         case .hipStretches: self = .hipFlexorStretch
-        default: return nil
+        case .splitSquatHold: self = .splitSquat
+        case .calfRaiseHold: self = .standingCalfRaise
+        // PENDING-MAP
+        default:
+            guard let id = ExerciseAnimationID(rawValue: exercise.rawValue) else { return nil }
+            self = id
         }
     }
 
@@ -422,10 +463,17 @@ public struct ExerciseAnimation: Sendable, Identifiable {
                 let elbow = pose[.elbow(side)], wrist = pose[.wrist(side)]
                 let direction = (wrist - elbow).length > 1e-6 ? (wrist - elbow).angle : -Double.pi / 2
                 let center = wrist + FigurePoint.polar(direction, FigureSkeleton.grip)
-                let size = item.kind == .barbell ? FigurePoint(PlacedEquipment.plateRadius, 0) : FigurePoint(PlacedEquipment.dumbbellLength, 0)
+                let size: FigurePoint
+                switch item.kind {
+                case .barbell: size = FigurePoint(PlacedEquipment.plateRadius, 0)
+                case .weight, .ball: size = FigurePoint(item.radius, 0)
+                default: size = FigurePoint(PlacedEquipment.dumbbellLength, 0)
+                }
                 return PlacedEquipment(kind: item.kind, center: center, size: size, start: nil, direction: direction, side: side)
             case let .tether(anchor, joint):
                 return PlacedEquipment(kind: item.kind, center: pose[joint], size: .zero, start: anchor, direction: 0, side: joint.side)
+            case let .follow(joint, offset, size):
+                return PlacedEquipment(kind: item.kind, center: pose[joint] + offset, size: size, start: nil, direction: 0, side: nil)
             }
         }
     }
@@ -443,7 +491,8 @@ public struct ExerciseAnimation: Sendable, Identifiable {
                 switch item.kind {
                 case .barbell: include(item.center, item.size.x)
                 case .dumbbell: include(item.center, item.size.x / 2)
-                case .band: include(item.center); if let start = item.start { include(start) }
+                case .weight, .ball: include(item.center, item.size.x)
+                case .band, .cable: include(item.center); if let start = item.start { include(start) }
                 case .bench, .box, .mat: include(item.center - item.size * 0.5); include(item.center + item.size * 0.5)
                 }
             }

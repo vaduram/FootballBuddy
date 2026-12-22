@@ -96,6 +96,81 @@ trap-bar deadlift") → back squat to parallel; `nordic` → Nordic; `copenhagen
 Not drawn yet: RDL, reverse lunge and push-up have no library step of their own (`singleLegDeadlift`,
 `splitSquat` and `benchPress` differ).
 
+## Gym drawings (G3)
+
+Every `GymCatalog` row has a drawing (`ExerciseAnimationID(exercise:)`). The raw value of a gym drawing is the `Exercise` it
+is named after, and its title is that exercise's title. Holds reuse the dynamic drawing (they stop at the same top or bottom
+position): Copenhagen hold = Copenhagen plank, split squat hold = split squat, push-up hold = push-up, chin-up hold = pull-up,
+Pallof hold = Pallof press, calf raise hold = standing calf raise.
+**Verified:** the same pose tests as above for every drawing and both sides; drawings of the poses reviewed on Windows.
+**Not verified:** how they look and play on a real iPhone; any pose against a real athlete or video.
+
+Additions to the model: equipment `weight` (kettlebell, a weight held at the chest) and `ball` (medicine ball, ab wheel) drawn
+as discs, `cable` (a tether like the band), a block that follows a joint (`follow`); phases step forward, press, pull, jump,
+in the air, land, swing, step. Cues and descriptions of the gym drawings are in `ExerciseAnimationGym*.swift` (six languages).
+Poses are built by two-bone IK on Winter's segment lengths from where the pelvis, feet and hands are, so no bone stretches.
+
+Unless a source is named, the position is a **design choice** (a standard textbook position, nothing measured) and the cue is
+general coaching wording; sources below were read only as search summaries.
+
+### Squats and single-leg work
+
+| Exercise | Key positions drawn (and tested) | Source |
+|---|---|---|
+| Goblet squat | Weight at the chest, elbows in; heels down; thighs level at the bottom, trunk more upright than the back squat (70°) | ACE goblet squat (search summary) |
+| Leg press | Seated at 45°, feet on the platform; knees about 90° at the bottom, nearly straight (not locked) at the top | design choice |
+| Wall sit | Back flat on the wall, thighs level, shins vertical; hold shown 4 s (cue says 15–45 s, the catalogue's hold) | design choice |
+| Isometric squat against pins | Back squat pose at 0.55 depth, bar on pins, 4 s push (catalogue: 3–5 s) | design choice |
+| Leg extension | Seated, thigh level; shin from hanging (90°) to nearly straight | design choice |
+| Split squat | The reverse lunge's split stance with both feet planted: front thigh level, back knee 3–7 cm up | NSCA lunge checklist; ACE |
+| Split squat, rear foot up | Back foot on a 0.25 H bench on the ball of the foot; front shin vertical and thigh level at the bottom | design choice |
+| Forward lunge | Step forward into the same split stance as above; bottom as the reverse lunge | NSCA forward lunge checklist |
+| Step-up | Working foot flat on a 0.18 H box, knee about 105° at the start; stand tall, other knee forward; lower the free foot | design choice |
+
+### Hinge, leg curl and isometric pull
+
+| Exercise | Key positions drawn (and tested) | Source |
+|---|---|---|
+| Trap-bar deadlift | Bar at the sides at mid-shin height, hips higher than the knees, trunk about 45°; stand tall | NSCA TSAC module, deadlift (search summary) |
+| Single-leg deadlift | Standing leg slightly bent, trunk and free leg in one line, hands hanging under the shoulders | design choice |
+| Hip thrust | Upper back on a 0.25 H bench, shins vertical at the top, trunk and thighs in one line | ACE hip thrust article (search summary) |
+| Kettlebell swing | Hike back between the legs, hips snap forward, bell to chest height with straight arms | design choice |
+| Isometric mid-thigh pull | Bar at mid-thigh, knees about 135°, hips about 145°, trunk leaning slightly forward; pull 4 s | Comfort 2019 (search summary; the paper also gives 120–135° elsewhere) |
+| Lying leg curl | Face down, heels towards the buttocks (shin about 90°), then back to straight | design choice |
+
+### Jumps, calves and adduction
+
+| Exercise | Key positions drawn (and tested) | Source |
+|---|---|---|
+| Squat jump | Start in a squat (knees about 90°), roll onto the toes, take off, land on the whole foot | design choice |
+| Countermovement jump | Quick dip with the arms back, then jump with the arms driving up | design choice |
+| Trap-bar jump | As the countermovement jump with the bar hanging in the hands | design choice |
+| Box jump | Dip, take off, land softly on the box with the hips back, stand tall, step down | design choice |
+| Broad jump | Arms back, jump forward and up, stick the landing; the figure slides back to the line | design choice |
+| Split squat jump | Split stance, jump, land in the opposite split | design choice |
+| Lateral bound | Front view, push off one leg sideways, land on the other, hold | design choice |
+| Single-leg hop | Hop forward off one leg and stick it; other side offered | design choice |
+| Pogo hops | Stiff, quick hops from the ankles, knees almost straight | design choice |
+| Standing / single-leg calf raise | Heels up to the toes of the forefoot, pause, lower slowly | design choice |
+| Side-lying adduction | Front view lying on the side, top leg resting, lower leg lifted to the top | design choice |
+
+### Pushes and shoulders
+
+| Exercise | Key positions drawn (and tested) | Source |
+|---|---|---|
+| Barbell bench press | Head, upper back and hips on the bench, feet flat; bar to the chest, press straight up | NSCA TSAC module (search summary) |
+| Dumbbell bench press | As above, dumbbells beside the chest | NSCA TSAC module (search summary) |
+| Incline dumbbell press | Bench at 45°, dumbbells to the upper chest | design choice |
+| Chest fly | Arms in a wide arc, elbows slightly bent | design choice |
+| Dips | Straight arms on parallel bars, lower until the upper arms are about level, slight forward lean | ACE dips (search summary) |
+| Plyometric push-up | Push-up with a flight phase, hands off the floor | design choice |
+| Medicine ball chest pass | Ball at the chest, pushed out with both arms and a small step | design choice |
+| Overhead press / push press | Bar from the collarbones to straight arms overhead; the push press adds a knee dip and leg drive | NSCA TSAC module, PTQ (search summary) |
+| Dumbbell shoulder press | Dumbbells from shoulder height to straight arms | design choice |
+| Lateral raise | Front view, arms out to shoulder height, elbows slightly bent | ACE lateral raise (search summary) |
+| Face pull | Cable at face height, pull to the face with high elbows | design choice |
+| Band pull-apart | Front view, band at shoulder height pulled apart with nearly straight arms | design choice |
+
 ## Sources
 
 1. Winter DA. *Biomechanics and Motor Control of Human Movement*, 4th ed. Wiley, 2009, Fig. 4.1 (after Drillis R,
@@ -122,3 +197,9 @@ Not drawn yet: RDL, reverse lunge and push-up have no library step of their own 
 9. Harøy J, et al. 2019 (WORKOUTS.md reference 35): the Copenhagen programme behind S5.
 10. NASM. Lower crossed syndrome (half-kneeling hip flexor stretch with a posterior pelvic tuck and a glute squeeze):
     https://www.nasm.org/resource-center/blog/recovery/lower-crossed-syndrome — search summary.
+11. ACE Exercise Library and articles (goblet squat, front plank, bird dog, lateral raise, side plank; pull-up, dumbbell row,
+    hip thrust, dips, dead bug, step-up): https://www.acefitness.org/resources/everyone/exercise-library/ — search summaries only.
+12. NSCA *TSAC Report* / *Personal Training Quarterly* technique articles (bench press, overhead press, barbell row,
+    deadlift, lat pulldown) — search summaries only.
+13. Comfort P, et al. Standardization and methodological considerations for the isometric mid-thigh pull. *Strength Cond J*
+    2019;41(2):57–79 — search summary only; knee and hip angles quoted from it were not checked against the full text.

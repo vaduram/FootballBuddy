@@ -137,8 +137,8 @@ struct ExerciseAnimationTests {
             for phase in animation.phases {
                 if let cue = phase.cue { used.insert(cue) }
             }
-            let lowering = animation.phases.first { $0.kind == .lower || $0.kind == .shift }
-            #expect(lowering?.cue != nil, "\(animation.id) needs a cue for the main movement")
+            let moving = animation.phases.first { $0.isMovement }
+            #expect(moving?.cue != nil, "\(animation.id) needs a cue for the first movement")
             #expect(!animation.sources.isEmpty)
             #expect(animation.keyframes.indices.contains(animation.keyPose))
         }
@@ -217,7 +217,6 @@ struct ExerciseAnimationTests {
         #expect(ExerciseAnimationID(exercise: .gluteBridge) == .gluteBridge)
         #expect(ExerciseAnimationID(exercise: .hipStretches) == .hipFlexorStretch)
         #expect(ExerciseAnimationID(exercise: .copenhagenLong) == nil)
-        #expect(ExerciseAnimationID(exercise: .singleLegDeadlift) == nil)
         // The gym session's technique row.
         #expect(ExerciseAnimationID(exercise: .backSquat) == .backSquat)
         #expect(ExerciseAnimationID(exercise: .romanianDeadlift) == .romanianDeadlift)
