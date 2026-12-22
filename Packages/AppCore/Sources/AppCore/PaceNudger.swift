@@ -8,20 +8,31 @@ public enum PaceCue: String, Sendable, Equatable {
     case speedUp, slowDown
 }
 
-/// How the wrist says "faster" or "slower" (decision H2, 4 Dec 2026: rhythms instead of 1×/2× taps). watchOS has no custom
-/// haptic patterns (Core Haptics is not on the watch), so a rhythm is a sequence of system haptics the app plays itself.
-/// Off by default (decision C22): Apple warns that overused and overlapping clicks lose their use, and nobody has tested
-/// whether five clicks can be told apart on a running wrist. The player can turn the rhythm on on the plan screen.
+/// A pace tap: which way, and how far off the band the runner is (1 just outside, 3 far), which sets how long and how
+/// strong the tap is (`PaceHaptics`).
+public struct PaceTap: Sendable, Equatable {
+    public var cue: PaceCue
+    public var level: Int
+
+    public init(cue: PaceCue, level: Int) {
+        self.cue = cue
+        self.level = level
+    }
+}
+
+/// How the wrist says "faster" or "slower" (Martin's request of 22 Dec 2026, replacing decisions H2 and C22 for runs).
+/// On by default: the watch saved "off" under the old key, so the key changed (`GuidedOptions`).
 public enum PaceHapticStyle: String, Codable, Sendable, CaseIterable {
-    /// Taps that come faster and faster: speed up. Taps that come slower and slower: slow down.
-    case rhythm
-    /// Colour on the screen only: the default.
+    /// Buzz = slow down, double taps = speed up (`PaceHaptics`).
+    case taps
+    /// Colour on the screen only.
     case off
 }
 
-/// The watch plays `strong` as a single firm tap and `light` as a click (`WKHapticType.start` and `.click`).
+/// The watch plays `strong` as a single firm tap (`WKHapticType.start`), `light` as a click (`.click`); the others are the
+/// system's own types, used by the phase haptics (`GuidedHaptics`).
 public enum HapticAtom: String, Sendable, Equatable {
-    case strong, light
+    case strong, light, stop, notification, directionDown, success
 }
 
 public struct HapticStep: Sendable, Equatable {
@@ -35,36 +46,54 @@ public struct HapticStep: Sendable, Equatable {
     }
 }
 
-/// The pace rhythms (decision H2, 4 Dec 2026). Every number is a design choice (D) to measure on a Series 4+ watch
-/// (ROADMAP.md device checklist): about 1.7 s in all (Martin: 1–2 s), each gap about 0.82 × the one before, the shortest
-/// 0.3 s, three times the 100 ms Apple waits before a haptic that cuts a running one (`WKInterfaceDevice.play` docs).
+/// The pace taps. watchOS has no Core Haptics, so a pattern is a sequence of system haptics the app plays itself. Every
+/// number is a design choice (D) to tune on a wrist:
+/// - too fast, slow down: a continuous buzz, one `.start` every 0.2 s (Apple: a haptic that cuts a running one waits 100 ms,
+///   so the buzz runs together). It gets shorter and lighter as the runner nears the band: 3 s, 2 s strong, 1 s of clicks;
+/// - too slow, speed up: double taps ("ta-tam"), 0.18 s apart, a pair every 0.7 s: 3, 2 or 1 pairs, the last one light.
 public enum PaceHaptics {
-    /// Seconds between the taps of "speed up", longest first: the taps come closer and closer. "Slow down" plays the same
-    /// gaps the other way round.
-    public static let speedUpGaps: [Double] = [0.55, 0.45, 0.37, 0.30]
-    /// Every tap of a rhythm: the click, the shortest system haptic (inferred from its purpose; Apple gives no durations),
-    /// so 0.3 s gaps do not cut each other. If it is too weak to feel while running, `.strong` (`.start`) is the fallback.
-    public static let atom: HapticAtom = .light
+    public static let buzzGap = 0.2
+    public static let pairGap = 0.18
+    public static let pairSpacing = 0.7
+    public static let levels = 1...3
 
-    /// First to last tap of either rhythm.
-    public static var duration: Double { speedUpGaps.reduce(0, +) }
+    public static func clamped(_ level: Int) -> Int { min(levels.upperBound, max(levels.lowerBound, level)) }
 
-    /// Seconds of every tap after the first one, starting at 0.
-    public static func offsets(_ cue: PaceCue) -> [Double] {
-        let gaps = cue == .speedUp ? speedUpGaps : Array(speedUpGaps.reversed())
-        var offsets = [0.0]
-        for gap in gaps {
-            offsets.append((offsets.last ?? 0) + gap)
+    /// Strong for the far levels, the click for the nearest.
+    public static func atom(level: Int) -> HapticAtom { clamped(level) == 1 ? .light : .strong }
+
+    /// Seconds of the buzz of "slow down": 1, 2 or 3.
+    public static func buzzSeconds(level: Int) -> Double { Double(clamped(level)) }
+
+    /// Number of double taps of "speed up": 1, 2 or 3.
+    public static func pairs(level: Int) -> Int { clamped(level) }
+
+    public static func pattern(_ cue: PaceCue, level: Int) -> [HapticStep] {
+        let atom = atom(level: level)
+        switch cue {
+        case .slowDown:
+            let count = Int((buzzSeconds(level: level) / buzzGap).rounded()) + 1
+            return (0..<count).map { HapticStep(offset: Double($0) * buzzGap, atom: atom) }
+        case .speedUp:
+            return (0..<pairs(level: level)).flatMap { pair in
+                let start = Double(pair) * pairSpacing
+                return [HapticStep(offset: start, atom: atom), HapticStep(offset: start + pairGap, atom: atom)]
+            }
         }
-        return offsets
     }
 
-    public static func pattern(_ cue: PaceCue, style: PaceHapticStyle) -> [HapticStep] {
-        switch style {
-        case .off: return []
-        case .rhythm: return offsets(cue).map { HapticStep(offset: $0, atom: atom) }
-        }
+    public static func pattern(_ cue: PaceCue, level: Int, style: PaceHapticStyle) -> [HapticStep] {
+        style == .off ? [] : pattern(cue, level: level)
     }
+
+    /// First to last tap.
+    public static func duration(_ cue: PaceCue, level: Int) -> Double { pattern(cue, level: level).last?.offset ?? 0 }
+
+    /// How far beyond the band edge a speed is: 2 km/h or more is level 3, 1 km/h level 2, else 1 (D).
+    public static func level(kmhBeyondBand beyond: Double) -> Int { beyond >= 2.0 ? 3 : beyond >= 1.0 ? 2 : 1 }
+
+    /// The same for a heart rate beyond the target band: 15 bpm or more is level 3, 8 bpm level 2, else 1 (D).
+    public static func level(bpmBeyondBand beyond: Double) -> Int { beyond >= 15 ? 3 : beyond >= 8 ? 2 : 1 }
 }
 
 extension PaceGuide {
@@ -149,15 +178,16 @@ public struct PaceFallback: Sendable {
 ///   `quietEndSeconds` (the block's own haptic is about to come);
 /// - off pace means the smoothed speed `marginKmh` past the band (`GuidedGuide.paceBand`), held for `holdSeconds`;
 ///   back on pace means inside the band (hysteresis);
-/// - two taps at least `minimumGapSeconds` apart, the same direction again only after `repeatSeconds` unless the
-///   pace came back onto the band in between;
+/// - while off pace one tap every `repeatSeconds` (Martin, 22 Dec 2026: "once a minute or two"), the first after the excursion
+///   has held `holdSeconds`; two taps at least `minimumGapSeconds` apart, the same direction again only after `repeatSeconds`
+///   unless the pace came back onto the band in between; each tap says how far off the band the runner is (`PaceHaptics.level`);
 /// - no GPS speed, or slower than `stoppedKmh` (a stop at a crossing), ends the excursion: no tap; so does a pause.
 public struct PaceNudger: Sendable {
     public static let minimumBlockSeconds = 60
     public static let settleSeconds = 30.0
     public static let quietEndSeconds = 10.0
     public static let marginKmh = 0.5
-    public static let holdSeconds = 30.0
+    public static let holdSeconds = 20.0
     public static let minimumGapSeconds = 30.0
     public static let repeatSeconds = 60.0
     public static let stoppedKmh = 4.0
@@ -188,7 +218,7 @@ public struct PaceNudger: Sendable {
 
     /// The tap to play now, if any; called on every tick of a work block with a pace target.
     public mutating func check(_ speedKmh: Double?, target: ClosedRange<Double>?, elapsedInBlock: Double, blockSeconds: Int?,
-                               now: Double) -> PaceCue? {
+                               now: Double) -> PaceTap? {
         guard let target, let blockSeconds, Self.guides(blockSeconds: blockSeconds),
               let speedKmh, speedKmh >= Self.stoppedKmh else {
             off = nil
@@ -210,6 +240,7 @@ public struct PaceNudger: Sendable {
               now - lastCue >= (cued == off.cue ? Self.repeatSeconds : Self.minimumGapSeconds) else { return nil }
         lastCue = now
         cued = off.cue
-        return off.cue
+        let beyond = off.cue == .speedUp ? band.lowerBound - speedKmh : speedKmh - band.upperBound
+        return PaceTap(cue: off.cue, level: PaceHaptics.level(kmhBeyondBand: beyond))
     }
 }

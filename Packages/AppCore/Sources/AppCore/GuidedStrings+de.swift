@@ -50,9 +50,9 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Kein Ziel",
-        paceHint: "Für die Läufe im Hauptteil: Die Anzeige zeigt, wenn du vom Tempo abweichst. Tippen ist optional, unten.",
+        paceHint: "Für die Läufe im Hauptteil. Außerhalb dieses Tempos zeigt es die Anzeige und das Handgelenk meldet sich etwa einmal pro Minute: Brummen heißt langsamer, Doppeltippen heißt schneller. Je weiter weg, desto länger und stärker.",
         paceTaps: "Tempo-Tippen",
-        paceStyleRhythm: "Tippen wird schneller: schneller · langsamer: langsamer",
+        paceStyleTaps: "Tippen am Handgelenk: Brummen = langsamer · Doppeltippen = schneller",
         paceStyleOff: "Nur Anzeige",
         restByHeartRate: "Nächster Durchgang nach Puls",
         restRule: { "Nächster Durchgang bei \($0) oder weniger, in den Grenzen der Pause. Sprints pausieren nie kürzer als geplant." },
@@ -70,7 +70,15 @@ extension GuidedStrings {
         blocksDone: { "Geschafft: \($0) von \($1)" },
         countsInLoad: "Auf dem iPhone zählt sie wie jede Zusatzeinheit zu Belastung und Ermüdung.",
         notInLoad: "Ohne Anstrengungsbewertung zählt sie noch nicht zu Belastung und Ermüdung. Bewerte sie auf dem iPhone.",
-        waitsForPhone: "Sie geht ans iPhone, sobald es in der Nähe ist."
+        waitsForPhone: "Sie geht ans iPhone, sobald es in der Nähe ist.",
+
+        planDone: "Plan geschafft",
+        freeRunHint: "Lauf weiter, so lange du willst. Es zählt weiter.",
+        summaryAverage: "Ø",
+        summaryMaximum: "max",
+        summaryFastestKm: "Schnellster km",
+        summaryOnTarget: { "\($0)/\($1) im Ziel" },
+        summaryFreePart: { "Freier Lauf: \($0)" }
     )
 }
 

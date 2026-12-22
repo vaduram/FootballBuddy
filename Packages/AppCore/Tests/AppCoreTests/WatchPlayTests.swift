@@ -2,50 +2,45 @@
 import Foundation
 import Testing
 
-/// The watch during play (package B8, decision C22): haptic direction, tempo clicks off by default, live sprints, the referee
+/// The watch during play (package B8, decision C22, taps on by default since 22 Dec 2026): live sprints, the referee
 /// notice, Water Lock and the wording of the notices.
 struct WatchPlayTests {
-    @Test func aHeartRateBelowTheBandPlaysDownAndAboveItPlaysUp() {
-        #expect(GuidedHaptic(.below) == .down)
-        #expect(GuidedHaptic(.above) == .up)
-        #expect(GuidedHaptic(.inRange) == nil)
-        #expect(GuidedHaptic(.noSignal) == nil)
-    }
-
-    @Test func theNudgerStillSaysWhichSideAndTheHapticFollowsAppleNotTheAdvice() {
+    @Test func aHeartRateBelowTheBandSaysSpeedUpAndAboveItSlowDown() {
         var nudger = GuidedNudger()
-        var low: GuidedHeartStatus?
+        var low: HeartTap?
         for tick in 0...1_000 where low == nil {
             let t = Double(tick) / 5
             low = nudger.check(150, target: 171...181, elapsedInBlock: 200 + t, blockSeconds: 240, now: t)
         }
-        #expect(low == .below)
-        #expect(low.flatMap(GuidedHaptic.init) == .down)
+        #expect(low?.status == .below)
+        #expect(low?.cue == .speedUp)
         var other = GuidedNudger()
-        var high: GuidedHeartStatus?
+        var high: HeartTap?
         for tick in 0...1_000 where high == nil {
             let t = Double(tick) / 5
             high = other.check(195, target: 171...181, elapsedInBlock: 200 + t, blockSeconds: 240, now: t)
         }
-        #expect(high == .above)
-        #expect(high.flatMap(GuidedHaptic.init) == .up)
+        #expect(high?.status == .above)
+        #expect(high?.cue == .slowDown)
     }
 
-    @Test func theClickRhythmIsOffUntilThePlayerTurnsItOn() {
-        #expect(GuidedOptions().paceHaptics == .off)
-        #expect(PaceHaptics.pattern(.speedUp, style: GuidedOptions().paceHaptics).isEmpty)
+    @Test func paceTapsAreOnUntilThePlayerTurnsThemOff() {
+        #expect(GuidedOptions().paceHaptics == .taps)
         var options = GuidedOptions()
-        options.paceHaptics = .rhythm
+        options.paceHaptics = .off
         let back = GuidedOptions.decode(options.encoded())
-        #expect(back.paceHaptics == .rhythm)
+        #expect(back.paceHaptics == .off)
     }
 
-    @Test func optionsStoredBeforeTheChangeLoadAndTheOldDefaultDoesNotSwitchTheRhythmOn() {
-        let old = GuidedOptions.decode(Data(#"{"p":{"easyRun":9},"h":"rhythm","r":true,"t":115}"#.utf8))
-        #expect(old.paceHaptics == .off)
+    @Test func optionsStoredBeforeTheChangeLoadAndTheOldDefaultDoesNotSwitchTheTapsOff() {
+        // "h2" held the old default, off, on most watches: not read any more, so the taps are on.
+        let old = GuidedOptions.decode(Data(#"{"p":{"easyRun":9},"h":"rhythm","h2":"off","r":true,"t":115}"#.utf8))
+        #expect(old.paceHaptics == .taps)
         #expect(old.pace(for: .easyRun) == 9)
         #expect(old.restByHeartRate)
         #expect(old.restTargetBpm == 115)
+        let chosen = GuidedOptions.decode(Data(#"{"h3":"off"}"#.utf8))
+        #expect(chosen.paceHaptics == .off)
     }
 
     @Test func liveSprintsShowInTrainingOnly() {

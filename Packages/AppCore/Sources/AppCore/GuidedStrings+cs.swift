@@ -50,9 +50,9 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Bez cíle",
-        paceHint: "Pro běhy hlavní části: displej ukáže, když se od tempa vzdálíš. Ťuky jsou volitelné, níže.",
+        paceHint: "Pro běhy hlavní části. Mimo toto tempo to ukáže displej a zápěstí zabrní zhruba jednou za minutu: bzučení znamená zpomal, dvojitý ťuk zrychli. Čím dál od tempa, tím delší a silnější.",
         paceTaps: "Upozornění na tempo",
-        paceStyleRhythm: "Ťuky zrychlují: rychleji · zpomalují: pomaleji",
+        paceStyleTaps: "Ťuky na zápěstí: bzučení = zpomal · dvojitý ťuk = zrychli",
         paceStyleOff: "Jen na displeji",
         restByHeartRate: "Další úsek podle tepu",
         restRule: { "Další úsek při tepu \($0) a méně, v mezích pauzy. Sprinty nikdy neodpočívají kratší dobu, než je v plánu." },
@@ -70,7 +70,15 @@ extension GuidedStrings {
         blocksDone: { "Splněno: \($0) z \($1)" },
         countsInLoad: "V iPhonu se započítá do zátěže a únavy jako každý trénink navíc.",
         notInLoad: "Bez hodnocení námahy se do zátěže a únavy zatím nezapočítá. Ohodnoť ho v iPhonu.",
-        waitsForPhone: "Do iPhonu se pošle, až bude poblíž."
+        waitsForPhone: "Do iPhonu se pošle, až bude poblíž.",
+
+        planDone: "Plán hotov",
+        freeRunHint: "Běž dál, jak dlouho chceš. Stále se to počítá.",
+        summaryAverage: "prům.",
+        summaryMaximum: "max",
+        summaryFastestKm: "Nejrychlejší km",
+        summaryOnTarget: { "\($0)/\($1) v cíli" },
+        summaryFreePart: { "Volný běh: \($0)" }
     )
 }
 

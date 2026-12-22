@@ -27,7 +27,7 @@ struct PaceNudgerThresholdTests {
     func cue(_ speed: Double, held: Double = 30, elapsed: Double = 100, block: Int = 600) -> PaceCue? {
         var nudger = PaceNudger()
         _ = nudger.check(speed, target: target, elapsedInBlock: elapsed, blockSeconds: block, now: 1000)
-        return nudger.check(speed, target: target, elapsedInBlock: elapsed, blockSeconds: block, now: 1000 + held)
+        return nudger.check(speed, target: target, elapsedInBlock: elapsed, blockSeconds: block, now: 1000 + held)?.cue
     }
 
     @Test func offPaceMeansMoreThanHalfAKmhPastTheBand() {
@@ -45,10 +45,10 @@ struct PaceNudgerThresholdTests {
         #expect(cue(4.01) == .speedUp)
     }
 
-    @Test func theExcursionIsHeldForThirtySeconds() {
-        #expect(cue(7, held: 29.9) == nil)
-        #expect(cue(7, held: 30) == .speedUp)
-        #expect(cue(7, held: 30.1) == .speedUp)
+    @Test func theExcursionIsHeldForTwentySeconds() {
+        #expect(cue(7, held: 19.9) == nil)
+        #expect(cue(7, held: 20) == .speedUp)
+        #expect(cue(7, held: 20.1) == .speedUp)
     }
 
     @Test func noTapBeforeThirtySecondsIntoTheBlockOrInItsLastTenSeconds() {
@@ -61,12 +61,12 @@ struct PaceNudgerThresholdTests {
     @Test func theSameDirectionAgainNeedsSixtySeconds() {
         var nudger = PaceNudger()
         func check(_ now: Double) -> PaceCue? {
-            nudger.check(7, target: target, elapsedInBlock: 100, blockSeconds: 600, now: now)
+            nudger.check(7, target: target, elapsedInBlock: 100, blockSeconds: 600, now: now)?.cue
         }
         _ = check(1000)
-        #expect(check(1030) == .speedUp)
-        #expect(check(1089.9) == nil)
-        #expect(check(1090) == .speedUp)
+        #expect(check(1020) == .speedUp)
+        #expect(check(1079.9) == nil)
+        #expect(check(1080) == .speedUp)
     }
 
     @Test func onlyBlocksOfAMinuteOrMoreGetTaps() {
@@ -99,7 +99,7 @@ struct GuidedNudgerThresholdTests {
     func tap(_ bpm: Double, held: Double = 15, elapsed: Double = 130) -> GuidedHeartStatus? {
         var nudger = GuidedNudger()
         _ = nudger.check(bpm, target: target, elapsedInBlock: elapsed, blockSeconds: 240, now: 1000)
-        return nudger.check(bpm, target: target, elapsedInBlock: elapsed, blockSeconds: 240, now: 1000 + held)
+        return nudger.check(bpm, target: target, elapsedInBlock: elapsed, blockSeconds: 240, now: 1000 + held)?.status
     }
 
     @Test func offTheBandMeansMoreThanThreeBpmPastIt() {
@@ -121,15 +121,15 @@ struct GuidedNudgerThresholdTests {
         #expect(tap(190, elapsed: 120) == .above)
     }
 
-    @Test func theSameDirectionAgainNeedsThreeMinutes() {
+    @Test func theSameDirectionAgainNeedsOneMinute() {
         var nudger = GuidedNudger()
         func check(_ now: Double) -> GuidedHeartStatus? {
-            nudger.check(190, target: target, elapsedInBlock: 130, blockSeconds: 240, now: now)
+            nudger.check(190, target: target, elapsedInBlock: 130, blockSeconds: 240, now: now)?.status
         }
         _ = check(1000)
         #expect(check(1015) == .above)
-        #expect(check(1194.9) == nil)
-        #expect(check(1195) == .above)
+        #expect(check(1074.9) == nil)
+        #expect(check(1075) == .above)
     }
 }
 

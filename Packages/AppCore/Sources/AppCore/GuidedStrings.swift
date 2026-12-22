@@ -87,7 +87,8 @@ public struct GuidedStrings: Sendable {
     public let paceNone: String
     public let paceHint: String
     public let paceTaps: String
-    public let paceStyleRhythm: String
+    /// The plan screen's button while pace taps are on: what the two taps mean.
+    public let paceStyleTaps: String
     public let paceStyleOff: String
     public let restByHeartRate: String
     /// The heart rate the next rep starts at: "125 bpm".
@@ -114,4 +115,17 @@ public struct GuidedStrings: Sendable {
     /// Instead of `countsInLoad` for a result without an effort (`GuidedResult.countsInLoad`); the iPhone asks for it (H10).
     public let notInLoad: String
     public let waitsForPhone: String
+
+    // Live: after the plan of a run, and the run summary
+    /// Shown when a GPS run's last block ended and the run goes on until End.
+    public let planDone: String
+    public let freeRunHint: String
+    /// Short labels next to a heart rate: "152 avg", "181 max".
+    public let summaryAverage: String
+    public let summaryMaximum: String
+    public let summaryFastestKm: String
+    /// Work blocks that kept their target: "3/4 on target".
+    public let summaryOnTarget: @Sendable (Int, Int) -> String
+    /// The distance run after the plan ended: "Free run: 1,20 km".
+    public let summaryFreePart: @Sendable (String) -> String
 }
