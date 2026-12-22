@@ -74,14 +74,21 @@ public enum SessionListing {
     }
 
     /// The activity log's done entries that have no row of their own: not a gym set (the gym diary lists it), not a workout a guided
-    /// run record of the same day already shows. Everything else (a library workout logged by Done, a watch result without a track,
+    /// run record of the same day already shows, not a running entry that a Health run without a workout of that day stands for. Everything else (a library workout logged by Done, a watch result without a track,
     /// a mobility set, swimming, cycling) is one row. Newest first.
     public static func otherActivities(log: [ActivityLogEntry], runs: [GuidedRunRecord], calendar: Calendar = .current) -> [OtherActivity] {
         var seen: [String: Int] = [:]
         var result: [OtherActivity] = []
+        var unclaimed = runs.filter { $0.isFromHealth && $0.workout == nil }
         for entry in log where entry.done && entry.gym == nil {
             if let workout = entry.workout,
                runs.contains(where: { $0.workout == workout && calendar.isDate($0.start, inSameDayAs: entry.day) }) { continue }
+            let activity = OtherActivity(id: UUID(), entry: entry)
+            if activity.family == .running,
+               let index = unclaimed.firstIndex(where: { calendar.isDate($0.start, inSameDayAs: entry.day) }) {
+                unclaimed.remove(at: index)
+                continue
+            }
             let key = [String(entry.day.timeIntervalSince1970), entry.kind.rawValue, entry.workout?.rawValue ?? "",
                        entry.mobility.map { "\($0.set)-\($0.length)" } ?? "", String(entry.minutes ?? -1),
                        String(entry.effort ?? -1)].joined(separator: "|")

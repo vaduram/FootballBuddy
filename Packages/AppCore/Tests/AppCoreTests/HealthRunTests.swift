@@ -182,6 +182,22 @@ struct HealthRunTests {
         #expect(SessionListing.items(summaries: [], runs: [], gym: [], other: rows, filter: .run).isEmpty)
     }
 
+    @Test func aRunLoggedByDoneAndImportedFromHealthIsListedOnce() {
+        let health = GuidedRunBuilder.build(HealthRunInput(id: UUID(), start: now, seconds: 1800, meters: 5000, sourceName: "Strava",
+                                                           locations: [], heartRates: []), heartZones: heartZones)
+        let entry = ActivityLogEntry(day: now, kind: .easyRun, done: true, minutes: 30)
+        #expect(SessionListing.otherActivities(log: [entry], runs: [health], calendar: calendar).isEmpty)
+        // One run stands for one entry.
+        #expect(SessionListing.otherActivities(log: [entry, entry], runs: [health], calendar: calendar).count == 1)
+    }
+
+    @Test func theWeeklyReviewCountsRunningDistance() {
+        let run = GuidedRunBuilder.build(HealthRunInput(id: UUID(), start: now, seconds: 1800, meters: 5000, sourceName: "Strava",
+                                                        locations: [], heartRates: []), heartZones: heartZones)
+        let totals = WeeklyReview.totals([], runs: [run])
+        #expect(totals.runMeters == 5000 && totals.meters == 0 && totals.sessions == 0)
+    }
+
     @Test func twoIdenticalEntriesGetTwoRows() {
         let entry = ActivityLogEntry(day: now, kind: .swimming, done: true, minutes: 30)
         let rows = SessionListing.otherActivities(log: [entry, entry], runs: [], calendar: calendar)

@@ -33,12 +33,14 @@ extension AppModel {
     }
 
     /// Runs other apps saved to Apple Health, last 90 days: new ones are read (route, heart rate) and kept; the ones kept or deleted
-    /// before are skipped. Asks for the extra read access once, for players who gave their Health access before it was needed.
+    /// before are skipped. Asks for the extra read access once, only for players who gave Health access before it was needed.
     func refreshHealthRuns() async {
         guard !demo, settings.onboardingDone, !readingHealthRuns else { return }
         readingHealthRuns = true
         defer { readingHealthRuns = false }
-        if !UserDefaults.standard.bool(forKey: Self.healthRunAccessAskedKey) { await requestHealthAccess() }
+        if !UserDefaults.standard.bool(forKey: Self.healthRunAccessAskedKey), await HealthRunReader.askedBefore() {
+            await requestHealthAccess()
+        }
         let now = Date()
         let found = await HealthRunReader.workouts(since: HealthRunPlanner.since(now: now))
         let wanted = HealthRunPlanner.toRead(found.map(\.info), log: guidedRuns, now: now)

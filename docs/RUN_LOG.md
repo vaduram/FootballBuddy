@@ -22,7 +22,8 @@ and its values can count towards personal records. Everything below is a design 
   A run kept before this has none (the raw fixes are not kept, so it cannot be rebuilt); a run without a track has none. The weekly
   distance chart ("Distance per week", Sessions) has a third series, Run, beside Training and Match (it appears once a shown week has a run);
   the weekly load charts are unchanged because a run's load is already in the activity log. Community weekly totals are unchanged: they leave
-  the device and are not part of this decision.
+  the device and are not part of this decision. The weekly review ("Your week") shows a week's running distance as its own tile beside the
+  matches' and trainings' distance, once there is a run.
 - Kept as is: runs do not move the personal sprint speed (`PersonalSpeeds`, the zone scale itself), do not change badges, and are not
   counted as football sessions.
 
@@ -52,7 +53,8 @@ and its values can count towards personal records. Everything below is a design 
   by a watch result without a track (4x4, intervals, core, bike, swim, ...), a mobility or yoga set, swimming, cycling. One row each
   (`SessionListing.otherActivities`): an icon of the activity family (`WorkoutActivity.symbol`), the title (workout, mobility set or kind),
   minutes, effort and load (effort x minutes). Not listed again: a gym set (the gym diary has its row; entries with a `gym` tag are left out)
-  and a workout that a run record of the same day already shows. A row opens the workout's page (`Route.workout`) or the mobility set's page;
+  a workout that a run record of the same day already shows, and a running entry that a Health run of the same day without a matched
+  workout stands for (one run for one entry). A row opens the workout's page (`Route.workout`) or the mobility set's page;
   an entry that has neither (swimming or cycling logged as a kind only) is a row without a link. No new detail screen, and the entry's
   date, minutes and effort are not repeated on top of the workout's page (not done: the page is the library's, not the log's). The row's id is
   made from the entry's fields, since the log has no id.
@@ -82,7 +84,8 @@ and its values can count towards personal records. Everything below is a design 
   the weekly distance chart. Not in the load: a Health run has no effort rating and is not added to the activity log or the weekly load; that would
   be a product decision (effort for a run nobody rated). Not read: the watch's own football workouts (D9a is separate).
 - Access: the read request gained the workout route, heart rate and walking/running distance; players who granted Health access earlier get the
-  system sheet once (flag `healthRunAccessAsked`) at the next Health refresh. Health does not say whether reading was refused: a refusal looks
+  system sheet once (flag `healthRunAccessAsked`) at the next Health refresh; a player who never was asked (skipped it in onboarding) is not
+  prompted from the refresh. Health does not say whether reading was refused: a refusal looks
   like no workouts and nothing is shown or asked again. Nothing leaves the phone (docs/PRIVACY.md).
 - Unverified without a device: the route and heart-rate queries, the source bundle id of workouts written by Apple's Workout app, and whether
   Health returns the distance statistic for runs without a route.

@@ -12,6 +12,15 @@ enum HealthRunReader {
         [HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKQuantityType(.heartRate), HKQuantityType(.distanceWalkingRunning)]
     }
 
+    /// Whether the player has been asked for Health access before (the types the app has always read), so asking again only adds the
+    /// new ones. A player who skipped it is not asked from the background refresh.
+    static func askedBefore() async -> Bool {
+        guard HKHealthStore.isHealthDataAvailable() else { return false }
+        let base: Set<HKObjectType> = [HKObjectType.workoutType(), HKQuantityType(.restingHeartRate), HKCategoryType(.sleepAnalysis),
+                                       HKCharacteristicType(.dateOfBirth)]
+        return (try? await store.statusForAuthorizationRequest(toShare: [], read: base)) == .unnecessary
+    }
+
     /// Running workouts that ended after `since`, with the distance Health holds for each. Health does not say whether reading was
     /// refused, so a refusal looks like no workouts.
     static func workouts(since: Date) async -> [(info: HealthWorkoutInfo, meters: Double?)] {
