@@ -341,7 +341,12 @@ final class AppModel {
                                                     workout: .easyRun, minutes: 12, partial: true, fromWatch: true))
                 sentToWatch[.easyRun] = now.addingTimeInterval(-4000)
             }
-            if ["todaytraining", "todayloadrate", "todaydone"].contains(screen ?? "") {
+            if screen == "todaytraining" {
+                // A short mobility set is done; it does not close the day, so the planned session stays beside it.
+                activityLog.append(ActivityLogEntry(day: Calendar.current.startOfDay(for: now).addingTimeInterval(600), kind: .mobility,
+                                                    done: true, minutes: 8, effort: 2, mobility: MobilitySetKey(.breathing, .short)))
+            }
+            if ["todayloadrate", "todaydone"].contains(screen ?? "") {
                 let early = Calendar.current.startOfDay(for: now).addingTimeInterval(600)
                 activityLog.append(ActivityLogEntry(day: early, kind: WorkoutID.easyRun.workout.logKind, done: true, workout: .easyRun,
                                                     minutes: 46, effort: 3, fromWatch: true))
@@ -430,7 +435,7 @@ final class AppModel {
                 if Self.runDemoScreens.contains(screen ?? "") {
                     guidedRuns = DemoData.guidedRuns(now: now)
                     gymLog = DemoData.gymLog(now: now)
-                    if ["todaytraining", "todayloadrate", "todaydone"].contains(screen ?? ""),
+                    if ["todayloadrate", "todaydone"].contains(screen ?? ""),
                        var run = guidedRuns.runs.first(where: { $0.workout == .easyRun }) {
                         run.id = UUID()
                         run.start = Calendar.current.startOfDay(for: now).addingTimeInterval(600)

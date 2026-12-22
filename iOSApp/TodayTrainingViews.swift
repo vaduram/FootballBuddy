@@ -37,13 +37,13 @@ extension ActivityStart {
 extension TodayDone {
     var route: Route? {
         switch self {
-        case .run(let run): .summary(run.id)
-        case .gym(let session): .gymSummary(session.id)
+        case .run(let run): return .summary(run.id)
+        case .gym(let session): return .gymSummary(session.id)
         case .entry(let entry):
-            if let workout = entry.workout { .workout(workout) }
-            else if let mobility = entry.mobility { .mobilitySet(mobility.set) }
-            else if entry.gym != nil { .gymHistory }
-            else { nil }
+            if let workout = entry.workout { return .workout(workout) }
+            if let mobility = entry.mobility { return .mobilitySet(mobility.set) }
+            if entry.gym != nil { return .gymHistory }
+            return nil
         }
     }
 
@@ -78,6 +78,8 @@ extension TodayDone {
 }
 
 struct TodayMark: View {
+    static let size: CGFloat = 40
+
     let symbol: String
     let tint: Color
     let done: Bool
@@ -86,8 +88,10 @@ struct TodayMark: View {
         Image(systemName: done ? "checkmark" : symbol)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(tint)
-            .frame(width: 32, height: 32)
+            .frame(width: Self.size, height: Self.size)
             .background(tint.opacity(0.2), in: Circle())
+            // Opaque under the tint: the steps' line does not show through.
+            .background(Theme.surface, in: Circle())
             .overlay(alignment: .bottomTrailing) {
                 if done {
                     Image(systemName: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(tint)

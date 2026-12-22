@@ -2,7 +2,7 @@ import AppCore
 import SwiftUI
 
 /// Today's plan: the day's training type, the last seven days of load, and the steps of the day in order: the morning
-/// check-in, what is still planned (each with Start), then what is done (each opens its detail). Once the day holds finished
+/// check-in, the warm-up, what is still planned (each opens where it starts), then what is done (each opens its detail). Once the day holds finished
 /// work, the title says so and only the warm-up and a short mobility set stay offered (PLANNING.md L21).
 struct TodayPlanCard: View {
     @Environment(AppModel.self) private var model
@@ -39,6 +39,9 @@ struct TodayPlanCard: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 checkInRow
+                if warmUpOffered {
+                    warmUpRow
+                }
                 if let session {
                     stepRow(symbol: "person.3", tint: Theme.accent) {
                         Text(session.name ?? L10n.schedule().teamTraining(session.timeText())).font(.subheadline.weight(.semibold))
@@ -52,7 +55,12 @@ struct TodayPlanCard: View {
                                 Text(L10n.schedule().minutes(suggestion.minutes)).font(.footnote).foregroundStyle(Theme.secondary)
                             }
                         } trailing: {
-                            pill("Start")
+                            // One filled button on the card: the next thing to do.
+                            if model.todayCheckIn != nil && suggestion.id == planned.first?.id {
+                                pill("Start")
+                            } else {
+                                openLabel
+                            }
                         }
                     }
                     .buttonStyle(.plain)
@@ -61,26 +69,16 @@ struct TodayPlanCard: View {
                     TodayDoneRow(item: item)
                 }
             }
+            // The line that joins the marks of the steps, from the first to the last.
+            .background(alignment: .leading) {
+                Rectangle().fill(Theme.divider).frame(width: 2).padding(.vertical, 22).padding(.leading, TodayMark.size / 2 - 1)
+            }
+            if warmUpOffered {
+                TeamWarmUpRow()
+            }
             if closing.isEmpty, let target = model.loadTarget(for: advice) {
                 Divider().overlay(Theme.divider)
                 TargetLoadRow(target: target, outcome: model.loadOutcome(target))
-            }
-            // An emergency or a knock to the head in the pain log, or a day marked ill ("rest today"): no training
-            // suggestion of any kind, the warm-up included.
-            if !model.painBlocksSuggestions && !model.readiness.ill {
-                Divider().overlay(Theme.divider)
-                Button {
-                    model.showWarmUp = true
-                } label: {
-                    AdaptiveStack {
-                        Label("FIFA 11+ warm-up", systemImage: "figure.cooldown")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
-                            .foregroundStyle(Theme.secondary)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                }
-                TeamWarmUpRow()
             }
             NavigationLink(value: Route.week) {
                 HStack {
@@ -96,6 +94,32 @@ struct TodayPlanCard: View {
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
         }
+    }
+
+    /// An emergency or a knock to the head in the pain log, or a day marked ill ("rest today"): no training suggestion of
+    /// any kind, the warm-up included.
+    private var warmUpOffered: Bool { !model.painBlocksSuggestions && !model.readiness.ill }
+
+    private var warmUpRow: some View {
+        Button {
+            model.showWarmUp = true
+        } label: {
+            stepRow(symbol: "figure.cooldown", tint: Theme.accent) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("FIFA 11+ warm-up").font(.subheadline.weight(.semibold))
+                    Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            } trailing: {
+                openLabel
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var openLabel: some View {
+        Text("Open").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
     }
 
     private var checkInRow: some View {

@@ -94,7 +94,8 @@ struct TrainingWeekCard: View {
                     WeekStrip(days: model.weekPlan)
                     Text(verbatim: WorkoutFormat.headline(planner, calendar: .current))
                         .font(.subheadline.weight(.semibold))
-                    if let summary = WorkoutFormat.summary(planner) {
+                    // "A hard session fits today" would contradict a finished day; a reason against it still shows.
+                    if closing.isEmpty || planner.hardBlockToday != nil, let summary = WorkoutFormat.summary(planner) {
                         Text(verbatim: summary).font(.footnote).foregroundStyle(Theme.secondary)
                     }
                     if let session = today?.teamSessions.first {
