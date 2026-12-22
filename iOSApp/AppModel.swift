@@ -831,8 +831,9 @@ final class AppModel {
         var days = phoneDay.weekPlan(readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
                                      adjustment: trainingAdjustment)
         // Demo screen `todaytraining`: a session planned today whatever the demo's readiness leaves, so its step shows.
-        if demoScreen == "todaytraining", !days.isEmpty {
-            days[0].suggestions = [ActivitySuggestion(day: days[0].day, kind: .gymUpperCore, minutes: 30, reason: "", timing: nil)]
+        if demoScreen == "todaytraining", var planned = days.compactMap({ $0.suggestions.first }).first {
+            planned.day = days[0].day
+            days[0].suggestions = [planned]
         }
         return days
     }
