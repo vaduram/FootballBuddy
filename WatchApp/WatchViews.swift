@@ -30,6 +30,7 @@ struct StartView: View {
                 StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run") {
                     controller.choose(.training)
                 }
+                GymWatchTile()
                 if let plan = guided.freshPlan {
                     GuidedPlanTile(plan: plan, highlighted: true) { guided.open(plan) }
                 }

@@ -201,6 +201,12 @@ final class AppModel {
     var gymDraft: GymSetPlan?
     /// The set in progress on the iPhone; stored on every change (`saveGymSession`), not in backups.
     var gymSession: GymSessionState?
+    /// What "Start on watch" achieved for the set in progress (AppModel+Gym.swift); `nil` before it was tried.
+    var gymWatchOutcome: GuidedLaunchOutcome?
+    /// The set in progress is shared with the watch: every set logged here goes there too.
+    @ObservationIgnored var gymWatchLinked = false
+    /// Today's set last sent ahead, so the watch can start it alone, and the id its session will have.
+    @ObservationIgnored var gymAheadSent: GymSessionState?
     /// The swap sheet's exercise (the `gymswap` demo screen opens it).
     var gymSwapping: Exercise?
     /// Camera jump and sprint tests (AppModel+VideoTests.swift); numbers only, videos are never kept.
@@ -479,6 +485,9 @@ final class AppModel {
         }
         receiver.onGuidedResult = { [weak self] result in
             Task { @MainActor in self?.logGuidedResult(result) }
+        }
+        receiver.onGym = { [weak self] message in
+            Task { @MainActor in self?.receiveGym(message) }
         }
         receiver.onGuidedRun = { [weak self] data in
             Task { @MainActor in self?.ingestGuidedRun(data) }
@@ -2767,6 +2776,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onSessionData: ((Data, String?) -> Void)?
     var onPitch: ((PitchCalibration) -> Void)?
     var onGuidedResult: ((GuidedResult) -> Void)?
+    var onGym: ((GymWatchMessage) -> Void)?
     var onGuidedRun: ((Data) -> Void)?
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
@@ -2777,6 +2787,16 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         if let result = GuidedResult(userInfo: userInfo) {
             onGuidedResult?(result)
         }
+        if let message = GymWatchMessage(userInfo: userInfo) {
+            onGym?(message)
+        }
+    }
+
+    /// The gym session for the watch, queued like a plan; `false` when the watch app is not there.
+    func send(_ message: GymWatchMessage) -> Bool {
+        guard !isInert, isWatchAppInstalled, let info = try? message.userInfo() else { return false }
+        WCSession.default.transferUserInfo(info)
+        return true
     }
 
     /// Queued like the watch's own transfers: the watch gets it when it is near, also later.

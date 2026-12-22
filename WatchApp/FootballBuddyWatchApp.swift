@@ -10,6 +10,7 @@ struct FootballBuddyWatchApp: App {
     @State private var controller = WorkoutController()
     @State private var fitnessTest = FitnessTestController()
     @State private var guided = GuidedWorkoutController()
+    @State private var gym = GymWatchController()
 
     var body: some Scene {
         WindowGroup {
@@ -17,12 +18,14 @@ struct FootballBuddyWatchApp: App {
                 .environment(controller)
                 .environment(fitnessTest)
                 .environment(guided)
+                .environment(gym)
                 .tint(Theme.accent)
                 .task {
                     // The strap belongs to the match controller; a fitness test or a guided workout borrows its readings.
                     let test = fitnessTest
                     let workout = controller
                     let guidedWorkout = guided
+                    let gymSession = gym
                     workout.onStrapHeartRate = { [weak test, weak guidedWorkout] bpm, date in
                         test?.addStrapHeartRate(bpm, at: date)
                         guidedWorkout?.addStrapHeartRate(bpm, at: date)
@@ -30,13 +33,17 @@ struct FootballBuddyWatchApp: App {
                     test.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
                     guidedWorkout.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
                     guidedWorkout.watchMaxHeartRate = { [weak workout] in workout?.maxHeartRate }
-                    guidedWorkout.isOtherWorkoutOpen = { [weak workout, weak test] in
-                        (workout?.hasOpenSession ?? false) || (test?.blocksStart ?? false)
+                    guidedWorkout.isOtherWorkoutOpen = { [weak workout, weak test, weak gymSession] in
+                        (workout?.hasOpenSession ?? false) || (test?.blocksStart ?? false) || (gymSession?.blocksStart ?? false)
                     }
                     guidedWorkout.closeOtherFinished = { [weak test] in test?.closeFinished() }
+                    gymSession.isOtherWorkoutOpen = { [weak workout, weak test, weak guidedWorkout] in
+                        (workout?.hasOpenSession ?? false) || (test?.blocksStart ?? false) || (guidedWorkout?.blocksStart ?? false)
+                    }
                     // In the order WatchRootView shows them. A result screen does not count (H4): a start closes it.
-                    workout.openFlow = { [weak guidedWorkout, weak test] in
-                        if guidedWorkout?.blocksStart == true { return .guidedWorkout }
+                    workout.openFlow = { [weak guidedWorkout, weak test, weak gymSession] in
+                        // A gym session is a workout of its own kind; the busy message of the guided workout fits it.
+                        if guidedWorkout?.blocksStart == true || gymSession?.blocksStart == true { return .guidedWorkout }
                         if test?.blocksStart == true { return .fitnessTest }
                         return nil
                     }
@@ -67,7 +74,12 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificatio
     /// Watch app in the background and calls this method" (WKApplicationDelegate docs); the guided controller prepares
     /// a workout session to bring the app to the front (WORKOUTS.md §5.3). The plan comes through WatchConnectivity.
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
-        Task { @MainActor in GuidedLaunchInbox.deliver(workoutConfiguration) }
+        // A gym session carries the weights activity type; the guided library workouts never do.
+        if workoutConfiguration.activityType == GymHealthConfiguration.configuration.activityType {
+            Task { @MainActor in GymLaunchInbox.deliver() }
+        } else {
+            Task { @MainActor in GuidedLaunchInbox.deliver(workoutConfiguration) }
+        }
     }
 
     /// "Start training" / "Start match" on a training-time prompt starts recording.
@@ -89,12 +101,15 @@ struct WatchRootView: View {
     @Environment(WorkoutController.self) private var controller
     @Environment(FitnessTestController.self) private var fitnessTest
     @Environment(GuidedWorkoutController.self) private var guided
+    @Environment(GymWatchController.self) private var gym
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var controller = controller
         Group {
-            if guided.isActive {
+            if gym.isActive {
+                GymWatchRootView()
+            } else if guided.isActive {
                 GuidedRootView()
             } else if fitnessTest.isActive {
                 FitnessTestRootView()
