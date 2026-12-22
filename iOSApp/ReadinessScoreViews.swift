@@ -63,7 +63,7 @@ struct ReadinessScoreSection: View {
 struct ScoreRing: View {
     let score: ReadinessScore
     private let lineWidth: CGFloat
-    @ScaledMetric(relativeTo: .title) private var size: CGFloat
+    @ScaledMetric private var size: CGFloat
 
     init(score: ReadinessScore, size: CGFloat = 76, lineWidth: CGFloat = 7) {
         self.score = score
