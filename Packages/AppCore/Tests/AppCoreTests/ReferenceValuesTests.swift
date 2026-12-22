@@ -235,7 +235,7 @@ struct ReferenceValuesTests {
 
     @Test func theTextsNameTheEntriesInUseInEverySixLanguages() {
         for language in AppLanguage.allCases {
-            let zones = MetricStrings.metrics(language)
+            let zones = L10n.metrics(language)
             let footer = zones.standardComparisonText(for: .women, language: language)
             #expect(footer != zones.standardComparison, "\(language)")
             #expect(footer.contains("19") && footer.contains("23") && footer.contains(Format.number(19.8, digits: 1, language: language)), "\(language)")
