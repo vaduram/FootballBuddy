@@ -6,12 +6,12 @@ extension L10n {
 
     public static func exerciseAnimation(_ language: AppLanguage) -> ExerciseAnimationStrings {
         switch language {
-        case .en: .en
-        case .cs: .cs
-        case .de: .de
-        case .fr: .fr
-        case .es: .es
-        case .pl: .pl
+        case .en: .en.localized(.en)
+        case .cs: .cs.localized(.cs)
+        case .de: .de.localized(.de)
+        case .fr: .fr.localized(.fr)
+        case .es: .es.localized(.es)
+        case .pl: .pl.localized(.pl)
         }
     }
 }
@@ -92,6 +92,15 @@ public struct ExerciseAnimationStrings: Sendable {
     public let cueStretchSetup: String
     public let cueStretchShift: String
     public let cueStretchHold: String
+
+    /// The language of the gym drawings' texts (`GymAnimationTexts`), set by `L10n.exerciseAnimation(_:)`.
+    var language: AppLanguage = .en
+
+    func localized(_ language: AppLanguage) -> ExerciseAnimationStrings {
+        var copy = self
+        copy.language = language
+        return copy
+    }
 }
 
 extension ExerciseAnimationStrings {
@@ -105,6 +114,7 @@ extension ExerciseAnimationStrings {
         case .copenhagenPlank: copenhagenPlank
         case .gluteBridge: gluteBridge
         case .hipFlexorStretch: hipFlexorStretch
+        default: Exercise(rawValue: id.rawValue)?.title(in: language) ?? id.rawValue
         }
     }
 
@@ -119,6 +129,7 @@ extension ExerciseAnimationStrings {
         case .copenhagenPlank: copenhagenPlankShows
         case .gluteBridge: gluteBridgeShows
         case .hipFlexorStretch: hipFlexorStretchShows
+        default: GymAnimationTexts.shows[id]?.text(language) ?? ""
         }
     }
 
@@ -134,6 +145,7 @@ extension ExerciseAnimationStrings {
         case .pushBack: phasePushBack
         case .shift: phaseShift
         case .release: phaseRelease
+        default: GymAnimationTexts.phases[kind]?.text(language) ?? kind.rawValue
         }
     }
 
@@ -165,6 +177,7 @@ extension ExerciseAnimationStrings {
         case .stretchSetup: cueStretchSetup
         case .stretchShift: cueStretchShift
         case .stretchHold: cueStretchHold
+        default: GymAnimationTexts.cues[cue]?.text(language) ?? ""
         }
     }
 

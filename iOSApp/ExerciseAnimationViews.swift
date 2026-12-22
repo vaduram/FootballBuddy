@@ -43,7 +43,7 @@ private enum FigurePainter {
             switch item.kind {
             case .mat, .box, .bench: block(&context, place, item)
             case .barbell: plate(&context, place, item)
-            case .band, .dumbbell: break
+            case .band, .dumbbell, .weight, .ball, .cable: break
             }
         }
         if let ghost {
@@ -56,6 +56,8 @@ private enum FigurePainter {
             switch item.kind {
             case .dumbbell: dumbbell(&context, place, item, width: width)
             case .band: band(&context, place, item, width: width)
+            case .cable: band(&context, place, item, width: width, color: Theme.secondary)
+            case .weight, .ball: disc(&context, place, item)
             case .barbell:
                 let c = place(item.center), r = CGFloat(0.018 * place.scale)
                 context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Theme.text.opacity(0.8)))
@@ -132,15 +134,22 @@ private enum FigurePainter {
         }
     }
 
-    private static func band(_ context: inout GraphicsContext, _ place: FigureFrame, _ item: PlacedEquipment, width: CGFloat) {
+    private static func band(_ context: inout GraphicsContext, _ place: FigureFrame, _ item: PlacedEquipment, width: CGFloat,
+                             color: Color = Theme.heart) {
         guard let start = item.start else { return }
         var path = Path()
         path.move(to: place(start))
         path.addLine(to: place(item.center))
-        context.stroke(path, with: .color(Theme.heart.opacity(0.85)), style: StrokeStyle(lineWidth: width * 0.6, lineCap: .round))
+        context.stroke(path, with: .color(color.opacity(0.85)), style: StrokeStyle(lineWidth: width * 0.6, lineCap: .round))
         let a = place(start), size = CGFloat(0.04 * place.scale)
         context.fill(Path(roundedRect: CGRect(x: a.x - size / 2, y: a.y - size / 2, width: size, height: size / 2), cornerRadius: 2),
-                     with: .color(Theme.heart.opacity(0.85)))
+                     with: .color(color.opacity(0.85)))
+    }
+
+    /// A kettlebell, a medicine ball or an ab wheel: a filled disc.
+    private static func disc(_ context: inout GraphicsContext, _ place: FigureFrame, _ item: PlacedEquipment) {
+        let c = place(item.center), r = CGFloat(item.size.x * place.scale)
+        context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Theme.text.opacity(0.75)))
     }
 
     private static func plate(_ context: inout GraphicsContext, _ place: FigureFrame, _ item: PlacedEquipment) {
