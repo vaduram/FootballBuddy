@@ -142,18 +142,38 @@ public struct SpeedThresholds: Codable, Sendable, Hashable {
     public static let standard = SpeedThresholds(highSpeedKmh: standardHighSpeedKmh, sprintKmh: standardSprintKmh,
                                                  highSpeedSource: .standard, sprintSource: .standard)
 
+    /// The standard entries of `values` (men: 19.8 and 25.2, women: 19.0 and 23.0 km/h).
+    public static func standard(for values: ReferenceValues) -> SpeedThresholds {
+        SpeedThresholds(highSpeedKmh: values.standardHighSpeedKmh, sprintKmh: values.standardSprintKmh,
+                        highSpeedSource: .standard, sprintSource: .standard)
+    }
+
     public var isStandard: Bool { highSpeedSource == .standard && sprintSource == .standard }
 
-    /// High-speed running from MAS, sprint from `sprintEntry`; each falls back to the standard value
-    /// while its anchor is missing. `mssKmh` and `masKmh` in km/h.
-    public static func personal(mssKmh: Double?, masKmh: Double?) -> SpeedThresholds {
-        var result = standard
+    /// The fast-running entry a personal sprint entry is worked out against: the player's own when MAS sets it, otherwise the
+    /// men's standard one whatever the choice in `ReferenceValues` (see `personal`).
+    public var sprintEntryReferenceKmh: Double {
+        highSpeedSource == .aerobicSpeed ? highSpeedKmh : Self.standardHighSpeedKmh
+    }
+
+    /// The men's standard bands, which the season's per-90 numbers, the card, the load model and the community always use
+    /// (`SessionAnalysis.standardHighSpeedMeters`); another standard pair does not count.
+    public var isMenStandard: Bool {
+        isStandard && highSpeedKmh == Self.standardHighSpeedKmh && sprintKmh == Self.standardSprintKmh
+    }
+
+    /// High-speed running from MAS, sprint from `sprintEntry`; each falls back to the standard value of `values`
+    /// while its anchor is missing. `mssKmh` and `masKmh` in km/h. A personal entry does not depend on `values`: the sprint
+    /// entry from the top speed is worked out against the men's standard fast-running entry when MAS is missing, as it
+    /// always was (package D12b: "a personal entry wins exactly as today").
+    public static func personal(mssKmh: Double?, masKmh: Double?, values: ReferenceValues = .men) -> SpeedThresholds {
+        var result = standard(for: values)
         if let mas = masKmh, mas.isFinite, mas >= minimumPlausibleMAS {
             result.highSpeedKmh = mas
             result.highSpeedSource = .aerobicSpeed
         }
         if let mss = mssKmh, mss.isFinite, mss > 0 {
-            result.sprintKmh = sprintEntry(mssKmh: mss, highSpeedKmh: result.highSpeedKmh).kmh
+            result.sprintKmh = sprintEntry(mssKmh: mss, highSpeedKmh: result.sprintEntryReferenceKmh).kmh
             result.sprintSource = .sprintSpeed
         }
         if result.sprintKmh <= result.highSpeedKmh { result.sprintKmh = result.highSpeedKmh + minimumSprintGapKmh }
@@ -180,7 +200,7 @@ extension ZoneScale {
     /// Walk, jog, run, high-speed run and sprint. Standard thresholds give `footballSpeedKmh`;
     /// with a personal high-speed entry (MAS) the run band starts at 80 % of it [Rago 2020].
     public static func speed(_ thresholds: SpeedThresholds) -> ZoneScale {
-        if thresholds.isStandard { return .footballSpeedKmh }
+        if thresholds.isMenStandard { return .footballSpeedKmh }
         let hsr = thresholds.highSpeedKmh
         let run = thresholds.highSpeedSource == .aerobicSpeed
             ? min(max(SpeedThresholds.runShareOfMAS * hsr, SpeedThresholds.jogKmh + 0.1), hsr - 0.1)
@@ -230,8 +250,8 @@ public enum MaxHeartRateBasis: Sendable, Hashable {
 extension AppSettings {
     /// High-speed and sprint entries for the zone mode in use.
     public func speedThresholds(personalTopSpeedKmh: Double?, aerobicSpeedKmh: Double? = nil) -> SpeedThresholds {
-        guard speedZoneMode == .personal else { return .standard }
-        return .personal(mssKmh: personalTopSpeedKmh.flatMap { $0 > 0 ? $0 : nil }, masKmh: aerobicSpeedKmh)
+        guard speedZoneMode == .personal else { return .standard(for: referenceValues) }
+        return .personal(mssKmh: personalTopSpeedKmh.flatMap { $0 > 0 ? $0 : nil }, masKmh: aerobicSpeedKmh, values: referenceValues)
     }
 
     /// Where `maxHeartRate(currentYear:measured:)` got its value.

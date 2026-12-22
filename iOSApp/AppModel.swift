@@ -315,6 +315,8 @@ final class AppModel {
             if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
             settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun", "cardfun"].contains(screen)
+            // The `values...` screens run with "Values from: Women's football" chosen.
+            if ["valuessettings", "valueszones", "valuescard", "valuessummary"].contains(screen) { settings.setReferenceValues(.women) }
             if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
@@ -778,12 +780,13 @@ final class AppModel {
         hasher.combine(restingHeartRate)
         hasher.combine(currentMaxHeartRate)
         hasher.combine(settings.position)
+        hasher.combine(settings.loadWeighting)
         hasher.combine(calendar.component(.hour, from: now))
         hasher.combine(calendar.startOfDay(for: now))
         let key = hasher.finalize()
         if let loadCache, loadCache.key == key { return (loadCache.calibration, loadCache.memory) }
         let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
-                                                maxHeartRate: currentMaxHeartRate, position: settings.position,
+                                                maxHeartRate: currentMaxHeartRate, weighting: settings.loadWeighting, position: settings.position,
                                                 wellness: wellness, fixtures: fixtures, now: now, calendar: calendar)
         let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar,
                                           extras: WorkoutLoad.sessionLoads(activityLog))
@@ -1674,6 +1677,7 @@ final class AppModel {
         clearNutritionMass()
         clearMatchDayWords()
         clearSeasonGoals()
+        updateWithoutReindex { $0.clearReferenceValues() }
         state.deleteUnreadableCopies()
         setPlayerPhoto(nil)
         celebration = nil
@@ -1741,7 +1745,7 @@ final class AppModel {
         return PlayerCardData(
             summary: seasonSummary(shown),
             rating: PlayerRatingCalculator.rating(summaries: summaries, season: shown, position: settings.position, now: now,
-                                                  compare: !settings.playForFun),
+                                                  compare: !settings.playForFun, values: settings.referenceValues),
             position: settings.position,
             comparing: !settings.playForFun,
             club: settings.club,
@@ -2544,7 +2548,7 @@ final class AppModel {
         case "league": tab = .me; mePath = [.community, .league]
         case "levels": tab = .me; mePath = [.levels]
         case "friends": tab = .me; mePath = [.community, .friends]
-        case "playercard", "cardgk", "cardfun": tab = .me; showCardEditor = true
+        case "playercard", "cardgk", "cardfun", "valuescard": tab = .me; showCardEditor = true
         case "me": tab = .me
         case "training", "trainingbreak": tab = .training
         case "trainingstart": tab = .training; showTrainingStart = true
@@ -2619,7 +2623,8 @@ final class AppModel {
             celebration = achievementReport?.ladders.first { $0.kind == .checkIns && $0.isEarned }
                 .map { Celebration.level(LevelUnlock(kind: $0.kind, level: $0.level, date: Date())) }
         case "settings": tab = .me; settingsScrollTarget = "settingsTiles"
-        case "speedzones": tab = .me; mePath = [.settings(.profile), .speedZones]
+        case "valuessettings": tab = .me; mePath = [.settings(.profile)]
+        case "speedzones", "valueszones": tab = .me; mePath = [.settings(.profile), .speedZones]
         case "heartrate": tab = .me; mePath = [.settings(.profile), .heartRate]
         case "pitches": tab = .me; mePath = [.settings(.club), .pitches]
         case "pitchsetup":
@@ -2689,6 +2694,8 @@ final class AppModel {
             scrollToSleepCharts = true
         case "summary", "summaryestimated", "summarysmall": if let latest { sessionsPath = [.summary(latest)] }
         case "rundetail": if let run = guidedRuns.runs.last(where: { $0.workout == .fourByFour }) { sessionsPath = [.summary(run.id)] }
+        case "valuessummary":
+            if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match)] }
         case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }
         case "summarycharts", "summarygaps", "summarymeasured":
             if let latest {

@@ -71,6 +71,9 @@ public struct PlayerRating: Hashable, Sendable {
         /// The season has qualifying matches but none that is 11 a side, 60 minutes or more and not a veterans match:
         /// the card shows the player's own numbers.
         case noComparableMatches
+        /// "Values from: women's football": the references are from men's football, so the card shows the player's own
+        /// numbers (`ReferenceValues.comparesWithMenReferences`).
+        case noWomensReference
     }
 
     /// The card numbers of the scored attributes.
@@ -185,12 +188,18 @@ public enum PlayerRatingCalculator {
     /// The card for `season`: its comparison matches (`comparisonMatches`) for the running attributes, sessions per week
     /// over the six weeks up to `regularityEnd` for regularity. Without a comparison match the qualifying matches give
     /// the player's own numbers (`Comparison.noComparableMatches`). `compare` false ("I play for fun") leaves the numbers
-    /// without a reference.
+    /// without a reference. With women's values (`values`) every reference is from men's football: the card shows the
+    /// player's own numbers of all qualifying matches, without bands, T-scores and overall (`Comparison.noWomensReference`).
     public static func rating(summaries: [SessionSummary], season: Season, position: PlayingPosition?, now: Date,
-                              compare: Bool = true, calendar: Calendar = Trends.weekCalendar()) -> PlayerRating {
+                              compare: Bool = true, values: ReferenceValues = .men,
+                              calendar: Calendar = Trends.weekCalendar()) -> PlayerRating {
         let inSeason = summaries.filter { season.contains($0.startDate) }
         let comparable = comparisonMatches(inSeason)
         let perWeek = sessionsPerWeek(summaries, now: regularityEnd(season: season, now: now), calendar: calendar)
+        if compare, !values.comparesWithMenReferences {
+            return rating(matches: SeasonCalculator.qualifyingMatches(inSeason), sessionsPerWeek: perWeek, position: position,
+                          compare: false, reason: .noWomensReference)
+        }
         // A veterans, small-sided or substitute player keeps a card: their own numbers, without a comparison. A season
         // without any qualifying match has nothing to explain yet and stays on the usual path.
         let own = SeasonCalculator.qualifyingMatches(inSeason)
