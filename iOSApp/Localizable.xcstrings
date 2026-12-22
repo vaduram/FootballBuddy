@@ -29682,6 +29682,43 @@
     "min/km": {
       "shouldTranslate": false
     },
+    "Avg cadence": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Průměrná kadence"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ø Schrittfrequenz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadence moyenne"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadencia media"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Średnia kadencja"
+          }
+        }
+      }
+    },
+    "spm": {
+      "shouldTranslate": false
+    },
     "LAST 14 NIGHTS": {
       "localizations": {
         "cs": {

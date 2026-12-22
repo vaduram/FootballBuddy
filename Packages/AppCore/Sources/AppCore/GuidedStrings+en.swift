@@ -50,9 +50,9 @@ extension GuidedStrings {
 
         paceSection: "Pace",
         paceNone: "No target",
-        paceHint: "For the runs of the main set: the screen shows when you're off this pace. Taps for it are optional, below.",
+        paceHint: "For the runs of the main set. Off pace, the screen shows it and the wrist taps about once a minute. Further off = longer and stronger.",
         paceTaps: "Pace taps",
-        paceStyleRhythm: "Taps speed up: faster · slow down: slower",
+        paceStyleTaps: "Wrist taps: buzz = slow down · double tap = speed up",
         paceStyleOff: "Screen only",
         restByHeartRate: "Next rep by heart rate",
         restRule: { "Next rep at \($0) or lower, within the rest's limits. Sprints never rest less than planned." },
@@ -70,7 +70,15 @@ extension GuidedStrings {
         blocksDone: { "Done: \($0) of \($1)" },
         countsInLoad: "On your iPhone it counts in load and fatigue like any extra workout.",
         notInLoad: "Without an effort rating it doesn't count in load and fatigue yet. Rate it on your iPhone.",
-        waitsForPhone: "It goes to your iPhone when it's near."
+        waitsForPhone: "It goes to your iPhone when it's near.",
+
+        planDone: "Plan done",
+        freeRunHint: "Keep going as long as you like. It still counts.",
+        summaryAverage: "avg",
+        summaryMaximum: "max",
+        summaryFastestKm: "Fastest km",
+        summaryOnTarget: { "\($0)/\($1) on target" },
+        summaryFreePart: { "Free run: \($0)" }
     )
 }
 
