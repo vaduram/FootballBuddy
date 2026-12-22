@@ -31,9 +31,8 @@ extension AppModel {
     }
 
     /// The demo screens' break: a regional player three weeks after the last match, working on speed.
-    static func demoBreakPlan(now: Date, allGoals: Bool = false, everyDay: Bool = false) -> TrainingPlan {
+    static func demoBreakPlan(now: Date, allGoals: Bool = false) -> TrainingPlan {
         var setup = demoBreakSetup(now: now)
-        if everyDay { setup.weekdays = Array(1...7) }
         if allGoals {
             setup.focus = .endurance
             setup.moreFocus = [.strength, .speed]

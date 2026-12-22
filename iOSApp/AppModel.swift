@@ -307,7 +307,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = ["breakplan", "breakplangoals", "trainingbreak", "todaytraining"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals", everyDay: screen == "todaytraining") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = ["breakplan", "breakplangoals", "planstart", "trainingbreak", "todaytraining"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -382,6 +382,8 @@ final class AppModel {
                 for var record in records {
                     // The match-day screens show the hours before today's match, so it is not recorded yet.
                     if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
+                    // These screens are about a training day, so no match was played today.
+                    if ["todayloadrate", "todaydone", "workoutretry"].contains(screen ?? ""), record.id == newest { continue }
                     // `trainingbreak`: nothing recorded since the last match of the season, 24 days ago (`demoBreakSetup`).
                     if screen == "trainingbreak" || screen == "todaytraining", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
                     if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
@@ -817,8 +819,13 @@ final class AppModel {
 
     /// The next seven days: matches, team trainings and, when the player opted in, extra activities.
     var weekPlan: [PlannedDay] {
-        phoneDay.weekPlan(readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
-                          adjustment: trainingAdjustment)
+        var days = phoneDay.weekPlan(readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
+                                     adjustment: trainingAdjustment)
+        // Demo screen `todaytraining`: a session planned today whatever the demo's readiness leaves, so its step shows.
+        if demoScreen == "todaytraining", !days.isEmpty {
+            days[0].suggestions = [ActivitySuggestion(day: days[0].day, kind: .gymUpperCore, minutes: 30, reason: "", timing: nil)]
+        }
+        return days
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {
@@ -2539,7 +2546,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2685,7 +2692,7 @@ final class AppModel {
             tab = .training
             trainingPath = [.week]
             guidedEffort = activityLog.last { $0.awaitsEffort }.map { GuidedEffortTarget(entry: $0) }
-        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals": tab = .training; trainingPath = [.plans]
+        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals", "planstart": tab = .training; trainingPath = [.plans]
         case "healthsources": tab = .me; mePath = [.settings(.data), .healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
         case "sleepsettings": tab = .me; mePath = [.settings(.data), .sleepSettings]

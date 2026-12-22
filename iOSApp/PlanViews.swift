@@ -158,10 +158,15 @@ struct PlansView: View {
             }
         }
         .task {
-            // Demo screen `breakplangoals`: this week's goals and days in view.
-            guard model.demoScreen == "breakplangoals" else { return }
+            // Demo screens `breakplangoals` (this week's goals and days) and `planstart` (the rows with Start) in view.
+            let target: (id: String, anchor: UnitPoint)
+            switch model.demoScreen {
+            case "breakplangoals": target = ("breakGoals", .top)
+            case "planstart": target = ("thisWeekEnd", .bottom)
+            default: return
+            }
             try? await Task.sleep(for: .milliseconds(600))
-            proxy.scrollTo("breakGoals", anchor: .top)
+            proxy.scrollTo(target.id, anchor: target.anchor)
         }
         }
         .scrollContentBackground(.hidden)
@@ -267,6 +272,7 @@ struct PlansView: View {
             NavigationLink(value: Route.week) {
                 Label("Week plan", systemImage: "calendar")
             }
+            .id("thisWeekEnd")
         } header: {
             Text("This week")
         }

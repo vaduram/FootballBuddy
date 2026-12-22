@@ -402,6 +402,8 @@ struct WorkoutDetailView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
+        // Demo screen `workoutretry`: the button that starts it again is at the end of the page.
+        .defaultScrollAnchor(model.demoScreen == "workoutretry" ? .bottom : nil)
         .background(Theme.background)
         .navigationTitle(detail.title)
         .navigationBarTitleDisplayMode(.inline)
