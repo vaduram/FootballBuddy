@@ -89,7 +89,7 @@ extension AppModel {
         saveGymSession(GymSessionState(plan: plan, started: Date(), id: id ?? UUID()))
         gymWatchLinked = false
         gymWatchOutcome = nil
-        startGymOnWatch()
+        if settings.openGymOnWatch { startGymOnWatch() }
     }
 
     func logGymSet(_ set: GymSetLog, at index: Int) {
@@ -128,6 +128,13 @@ extension AppModel {
         keepGymSession(session, plan: running.plan)
         gymDraft = nil
         return session.id
+    }
+
+    /// The rating given afterwards for a session saved with an estimate, into the diary.
+    func rateGymSession(_ id: UUID, effort: Int, minutes: Int) {
+        var log = gymLog
+        log.rate(id, effort: effort, minutes: minutes)
+        saveGymLog(log)
     }
 
     /// A finished session goes into the diary and the activity log once, whichever device finished it.
@@ -209,7 +216,7 @@ extension AppModel {
             guard let remote = message.plan?.state, !gymLog.sessions.contains(where: { $0.id == remote.id }) else { return }
             let state = gymSession.map { $0.id == remote.id ? GymSessionState.merged(local: $0, remote: remote) : remote } ?? remote
             let session = state.finished(minutes: message.minutes ?? state.minutesSoFar(now: message.ended ?? Date()), effort: message.effort,
-                                         at: message.ended ?? Date())
+                                         estimate: message.estimatedEffort, at: message.ended ?? Date())
             guard !session.exercises.isEmpty else { return }
             if gymSession?.id == state.id {
                 saveGymSession(nil)

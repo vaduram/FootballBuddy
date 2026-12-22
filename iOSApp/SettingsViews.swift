@@ -224,6 +224,17 @@ struct SettingsGroupView: View {
                 set: { value in model.update { $0.waterLockInMatch = value } }
             ))
             .id("waterlock")
+            Toggle(isOn: Binding(
+                get: { model.settings.openGymOnWatch },
+                set: { value in model.update { $0.openGymOnWatch = value } }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Open the gym session on the watch")
+                    Text("Off: you can still start it on the watch yourself.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
         } header: {
             Text("Apple Watch")
         } footer: {

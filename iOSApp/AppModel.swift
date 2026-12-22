@@ -338,9 +338,10 @@ final class AppModel {
                 weekCalendar.date(byAdding: .day, value: offset, to: logWeek).map { ActivityLogEntry(day: $0, kind: kind, done: true) }
             }
             if screen == "guidedeffort" {
-                // A 4×4 the watch logged two hours ago without an effort (H10).
+                // A 4×4 the watch logged two hours ago with its estimate: the question was skipped (H10).
                 activityLog.append(ActivityLogEntry(day: now.addingTimeInterval(-2 * 3600), kind: WorkoutID.fourByFour.workout.logKind,
-                                                    done: true, workout: .fourByFour, minutes: 38))
+                                                    done: true, workout: .fourByFour, minutes: 38,
+                                                    effort: 6, effortEstimated: true))
             }
             fixtures = DemoData.fixtures(now: now)
             if screen == "bedtime" || screen == "sleepsettings" || screen == "matchmorning" {
@@ -808,6 +809,15 @@ final class AppModel {
         return lines
     }
 
+    /// The effort an unrated session's heart rate suggests; the player's rating buttons mark it, nothing is saved.
+    func effortEstimate(_ id: UUID) -> Int? {
+        guard let summary = summaries.first(where: { $0.id == id }) else { return nil }
+        let calibration = loadCalibration
+        return calibration.heartRate(summary).flatMap {
+            EffortEstimate.fromHeartRate(trimp: $0.trimp, minutes: summary.recordedSeconds / 60, ratio: calibration.ratio)
+        }
+    }
+
     // MARK: Training week
 
     /// The next seven days: matches, team trainings and, when the player opted in, extra activities.
@@ -918,7 +928,7 @@ final class AppModel {
     func logWorkout(_ id: WorkoutID, minutes: Int, effort: Int) {
         let entry = ActivityLogEntry(day: Date(), kind: id.workout.logKind, done: true, workout: id, minutes: minutes, effort: effort)
         // The watch's unrated result of today gets this effort (`addingDone`): its "How hard was it?" reminder goes (H10).
-        let unrated = activityLog.first { $0.awaitsEffort && $0.workout == id && Calendar.current.isDateInToday($0.day) }
+        let unrated = activityLog.first { $0.awaitsRating && $0.workout == id && Calendar.current.isDateInToday($0.day) }
         let updated = entry.addingDone(to: activityLog, calendar: .current)
         guard updated != activityLog else { return }
         activityLog = updated
@@ -957,7 +967,7 @@ final class AppModel {
         activityLog = updated
         saveActivityLog()
         // H10: no effort from the watch: ask for it later, as after a match.
-        if !demo, result.logEntry.awaitsEffort {
+        if !demo, result.logEntry.awaitsRating {
             EffortReminder.scheduleGuided(result.workout, end: result.end, minutes: result.minutes)
         }
     }
@@ -969,6 +979,7 @@ final class AppModel {
         guard updated != activityLog else { return }
         activityLog = updated
         saveActivityLog()
+        if let session = entry.gym?.session { rateGymSession(session, effort: effort, minutes: minutes) }
         if !demo, let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
     }
 
@@ -1001,7 +1012,7 @@ final class AppModel {
     }
 
     func undoActivity(_ entry: ActivityLogEntry) {
-        if !demo, entry.awaitsEffort, let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
+        if !demo, entry.awaitsRating, let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
         activityLog.removeAll { $0 == entry }
         saveActivityLog()
     }
@@ -1022,7 +1033,13 @@ final class AppModel {
             ?? (try? library.context(now: Date(), settings: settings))
         var day = phoneDay
         day.settings = settings
-        return day.watchSettings(maxHeartRate: currentMaxHeartRate, analysis: analysis, weekCalendar: Trends.weekCalendar())
+        var watch = day.watchSettings(maxHeartRate: currentMaxHeartRate, analysis: analysis, weekCalendar: Trends.weekCalendar())
+        // The ratio and resting heart rate of the load, so the watch's pickers open on the same estimate. No wellness: the
+        // fatigue fit is not needed for it.
+        watch.effortScale = EffortScale(LoadCalibration.learn(
+            sessions: loaded ?? summaries, restingHeartRates: restingHeartRate, maxHeartRate: currentMaxHeartRate,
+            weighting: settings.loadWeighting, now: Date(), calendar: .current))
+        return watch
     }
 
     // MARK: Personal insights
@@ -1650,7 +1667,7 @@ final class AppModel {
         morningHRV = []
         morningHeartRate = []
         warmUps = []
-        for entry in activityLog where entry.awaitsEffort {
+        for entry in activityLog where entry.awaitsRating {
             if let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
         }
         activityLog = []
@@ -2678,7 +2695,7 @@ final class AppModel {
         case "guidedeffort":
             tab = .training
             trainingPath = [.week]
-            guidedEffort = activityLog.last { $0.awaitsEffort }.map { GuidedEffortTarget(entry: $0) }
+            guidedEffort = activityLog.last { $0.awaitsRating }.map { GuidedEffortTarget(entry: $0) }
         case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals", "breakmissed": tab = .training; trainingPath = [.plans]
         case "healthsources": tab = .me; mePath = [.settings(.data), .healthSources]
         case "insights": shownExplanation = MetricGuide.sleep

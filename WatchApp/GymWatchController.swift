@@ -72,6 +72,8 @@ final class GymWatchController {
     private(set) var rest: Rest?
     var heartRate: Double?
     var effort = 5
+    /// The effort from the session's target and the sets' own ratings (`EffortEstimate.gym`).
+    private(set) var effortEstimate: Int?
     private(set) var finishedOnPhone = false
     private(set) var minutes = 0
     private(set) var setsLogged = 0
@@ -419,7 +421,8 @@ final class GymWatchController {
         guard let plan else { return }
         restTask?.cancel()
         counter.cancelWorkout()
-        effort = GymRules.classify(plan.state.performedPlan).targetEffort.upperBound
+        effortEstimate = EffortEstimate.gym(plan.state)
+        effort = effortEstimate ?? EffortEstimate.fallback
         screen = .effort
     }
 
@@ -432,7 +435,8 @@ final class GymWatchController {
         if !demo {
             Task { await health.finish(at: end) }
             counter.finishGymWorkout(id: plan.state.id, sync: sync)
-            sync.sendGym(GymWatchMessage(kind: .finished, id: plan.state.id, plan: plan, minutes: minutes, effort: value, ended: end))
+            sync.sendGym(GymWatchMessage(kind: .finished, id: plan.state.id, plan: plan, minutes: minutes, effort: value,
+                                          estimatedEffort: value == nil ? effortEstimate : nil, ended: end))
             GymWatchInbox.change { $0.end(plan.state.id) }
         }
         screen = .finished
@@ -471,6 +475,12 @@ final class GymWatchController {
         var watch = GymWatchPlan(state, log: GymLog(), sent: Date())
         let item = watch.state.logs[0]
         switch name {
+        case "gymwatcheffort":
+            watch.state.log(GymSetLog(load: watch.suggestion(0)?.load, reps: item.prescription.reps, rating: .hard, time: Date()), at: 0)
+            plan = watch
+            effortEstimate = EffortEstimate.gym(watch.state)
+            effort = effortEstimate ?? EffortEstimate.fallback
+            screen = .effort
         case "gymwatchrest":
             let first = watch.suggestion(0)
             watch.state.log(GymSetLog(load: first?.load, reps: item.prescription.reps, rating: .right, suggested: first?.load,

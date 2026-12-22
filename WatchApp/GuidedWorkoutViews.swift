@@ -783,7 +783,7 @@ struct GuidedEffortView: View {
 
     var body: some View {
         @Bindable var guided = guided
-        EffortPicker(effort: $guided.effort, onSkip: { guided.saveEffort(nil) }, onSave: { guided.saveEffort($0) })
+        EffortPicker(effort: $guided.effort, estimate: guided.effortEstimate, onSkip: { guided.saveEffort(nil) }, onSave: { guided.saveEffort($0) })
     }
 }
 

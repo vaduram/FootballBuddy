@@ -39,6 +39,8 @@ final class WorkoutController {
     var savedOnLowBattery = false
     /// The effort picker's value (CR-10).
     var effort = 5
+    /// What the heart rate suggests for the finished session; `nil` without a usable one.
+    private(set) var effortEstimate: Int?
     let capabilities: DeviceCapabilities
     /// Sent by the phone; until it arrives, zones use the app default.
     var maxHeartRate = AppSettings.fallbackMaxHeartRate
@@ -472,6 +474,8 @@ final class WorkoutController {
         phoneSettings?.sprintRule ?? SprintRule()
     }
 
+    var effortScale: EffortScale? { phoneSettings?.effortScale }
+
     /// The phone's zones, sprint rule, half length and motion switch for the next session.
     private func useSettings(_ settings: WatchSettings) {
         maxHeartRate = settings.maxHeartRate
@@ -735,7 +739,10 @@ final class WorkoutController {
         Task { await health.finish(at: end) }
         if askEffort {
             finishedRecord = record
-            effort = 5
+            effortEstimate = EffortEstimate.fromHeartRate(
+                samples: record.heartRates, intervals: record.intervals, seconds: record.recordedSeconds,
+                maxHeartRate: maxHeartRate, scale: phoneSettings?.effortScale ?? EffortScale())
+            effort = effortEstimate ?? EffortEstimate.fallback
             screen = .effort
         } else {
             complete(record, keepJournal: durable)
@@ -935,6 +942,7 @@ final class WorkoutController {
         case "effort":
             finishedRecord = record
             effort = 7
+            effortEstimate = 7
             screen = .effort
         case "halftimetips", "halftimenow":
             var settings = WatchSettings(maxHeartRate: maxHeartRate, halfMinutes: halfMinutes)

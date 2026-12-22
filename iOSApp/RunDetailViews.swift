@@ -66,7 +66,9 @@ struct OtherActivityRow: View {
         if let minutes = entry.minutes { parts.append(String(localized: "\(minutes) min")) }
         if let effort = entry.effort {
             if let load = activity.load {
-                parts.append(String(localized: "Effort \(effort) · load \(Int(load.rounded()))"))
+                parts.append(entry.effortEstimated == true
+                             ? String(localized: "Effort about \(effort) · load \(Int(load.rounded()))")
+                             : String(localized: "Effort \(effort) · load \(Int(load.rounded()))"))
             } else {
                 parts.append(String(localized: "Effort \(effort)"))
             }
@@ -144,7 +146,9 @@ struct RunDetailView: View {
                         .font(.footnote).foregroundStyle(Theme.secondary)
                     }
                     if let effort = model.effort(of: run) {
-                        Text("Effort \(effort) · load \(Int((Double(effort) * run.seconds / 60).rounded()))")
+                        let load = Int((Double(effort) * run.seconds / 60).rounded())
+                        Text(verbatim: model.effortIsEstimate(of: run) ? String(localized: "Effort about \(effort) · load \(load)")
+                             : String(localized: "Effort \(effort) · load \(load)"))
                             .font(.subheadline).foregroundStyle(Theme.secondary)
                     }
                 }
