@@ -24,6 +24,8 @@ protocol AppStateStore: AnyObject {
     func saveVideoTests(_ log: VideoTestLog)
     func loadGymLog() -> GymLog
     func saveGymLog(_ log: GymLog)
+    func loadGuidedRuns() -> GuidedRunLog
+    func saveGuidedRuns(_ log: GuidedRunLog)
     /// The gym session in progress; `nil` clears it. Not part of backups.
     func loadGymSession() -> GymSessionState?
     func saveGymSession(_ session: GymSessionState?)
@@ -145,6 +147,7 @@ final class SwiftDataStateStore: AppStateStore {
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
     static let videoTestsKey = "videoTests"
     static let gymLogKey = "gymLog"
+    static let guidedRunsKey = "guidedRuns"
     static let gymSessionKey = "gymSession"
 
     private let context: ModelContext
@@ -243,6 +246,8 @@ final class SwiftDataStateStore: AppStateStore {
     func saveVideoTests(_ log: VideoTestLog) { savePayload(log, key: Self.videoTestsKey) }
     func loadGymLog() -> GymLog { loadPayload(GymLog.self, key: Self.gymLogKey) ?? GymLog() }
     func saveGymLog(_ log: GymLog) { savePayload(log, key: Self.gymLogKey) }
+    func loadGuidedRuns() -> GuidedRunLog { loadPayload(GuidedRunLog.self, key: Self.guidedRunsKey) ?? GuidedRunLog() }
+    func saveGuidedRuns(_ log: GuidedRunLog) { savePayload(log, key: Self.guidedRunsKey) }
     func loadGymSession() -> GymSessionState? { loadPayload(GymSessionState.self, key: Self.gymSessionKey) }
 
     func saveGymSession(_ session: GymSessionState?) {
@@ -404,9 +409,10 @@ final class UserDefaultsStateStore: AppStateStore {
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
     static let videoTestsKey = "videoTests"
     static let gymLogKey = "gymLog"
+    static let guidedRunsKey = "guidedRuns"
     static let gymSessionKey = "gymSession"
     static let keys = [settingsKey, wellnessKey, hrvKey, heartRateKey, fixturesKey, warmUpsKey, activityLogKey,
-                       dismissedSplitsKey, videoTestsKey, gymLogKey, gymSessionKey]
+                       dismissedSplitsKey, videoTestsKey, gymLogKey, guidedRunsKey, gymSessionKey]
 
     private let defaults: UserDefaults
 
@@ -442,6 +448,8 @@ final class UserDefaultsStateStore: AppStateStore {
     func saveVideoTests(_ log: VideoTestLog) { store(log, Self.videoTestsKey) }
     func loadGymLog() -> GymLog { load(GymLog.self, Self.gymLogKey) ?? GymLog() }
     func saveGymLog(_ log: GymLog) { store(log, Self.gymLogKey) }
+    func loadGuidedRuns() -> GuidedRunLog { load(GuidedRunLog.self, Self.guidedRunsKey) ?? GuidedRunLog() }
+    func saveGuidedRuns(_ log: GuidedRunLog) { store(log, Self.guidedRunsKey) }
     func loadGymSession() -> GymSessionState? { load(GymSessionState.self, Self.gymSessionKey) }
 
     func saveGymSession(_ session: GymSessionState?) {
