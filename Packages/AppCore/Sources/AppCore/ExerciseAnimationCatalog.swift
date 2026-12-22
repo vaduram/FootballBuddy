@@ -62,6 +62,23 @@ public enum ExerciseAnimationCatalog {
         case .lateralRaise: lateralRaise()
         case .facePull: facePull()
         case .bandPullApart: bandPullApart()
+        case .pullUp: pullUp()
+        case .latPulldown: latPulldown()
+        case .barbellRow: barbellRow()
+        case .dumbbellRow: dumbbellRow()
+        case .seatedCableRow: seatedCableRow()
+        case .invertedRow: invertedRow()
+        case .frontPlank: frontPlank()
+        case .sidePlank: sidePlank()
+        case .hollowHold: hollowHold()
+        case .deadBug: deadBug()
+        case .birdDog: birdDog()
+        case .rollout: rollout()
+        case .pallofPress: pallofPress()
+        case .suitcaseCarry: suitcaseCarry()
+        case .cableWoodchop: cableWoodchop()
+        case .rotationalThrow: rotationalThrow()
+        case .medBallSlam: medBallSlam()
         }
     }
 

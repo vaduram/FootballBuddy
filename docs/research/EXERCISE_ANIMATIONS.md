@@ -171,6 +171,33 @@ general coaching wording; sources below were read only as search summaries.
 | Face pull | Cable at face height, pull to the face with high elbows | design choice |
 | Band pull-apart | Front view, band at shoulder height pulled apart with nearly straight arms | design choice |
 
+### Pulls
+
+| Exercise | Key positions drawn (and tested) | Source |
+|---|---|---|
+| Pull-up (and chin-up hold) | Full hang with straight arms, pull until the chin is over the bar, lower to the hang | ACE pull-up article (search summary) |
+| Lat pulldown | Seated, bar from straight arms overhead to the upper chest, elbows down and back | NSCA TSAC module (search summary) |
+| Barbell row | Hinged forward (trunk 35°) with a flat back, bar from hanging to the lower ribs, elbows back | NSCA TSAC module (search summary) |
+| Dumbbell row | One hand on a bench, dumbbell from hanging to the hip; both feet on the floor (simplified); other side offered | ACE dumbbell row article (search summary) |
+| Seated cable row | Seated tall, knees slightly bent, handle from arms forward to the abdomen | design choice |
+| Inverted row | Body straight from heels to head under a low bar, chest pulled up to the bar | design choice |
+
+### Trunk, carries and rotation
+
+| Exercise | Key positions drawn (and tested) | Source |
+|---|---|---|
+| Front plank | From forearms and knees to forearms and toes, elbows under the shoulders, one straight line; hold shown 4 s | ACE front plank (search summary) |
+| Side plank | Front view, elbow under the shoulder, hips lifted to one straight line, free arm up; other side offered | ACE side plank, modified version (search summary) |
+| Hollow hold | Lying on the back, lower back down, shoulders and straight legs lifted a little, arms overhead | design choice |
+| Dead bug | Table-top start, opposite arm and leg lowered; other side offered | ACE dead bug article (search summary) |
+| Bird dog | Hands under shoulders, knees under hips, opposite arm and leg out in one line; other side offered | ACE bird dog (search summary) |
+| Ab wheel roll-out | Kneeling, roll out to a long straight body, back with the abs | design choice |
+| Pallof press / hold | Hands from the chest straight out; the cable is out of the drawing plane and not drawn | design choice |
+| Suitcase carry | Walking in place with one weight, trunk upright | design choice |
+| Cable woodchop | Front view, low-to-high diagonal across the body, hips and shoulders turning together | design choice |
+| Rotational throw | Front view, load one hip, turn and throw across the body (ball stays in the hands) | design choice |
+| Medicine ball slam | Ball overhead, thrown down in front of the feet with hips and trunk, picked up again | design choice |
+
 ## Sources
 
 1. Winter DA. *Biomechanics and Motor Control of Human Movement*, 4th ed. Wiley, 2009, Fig. 4.1 (after Drillis R,

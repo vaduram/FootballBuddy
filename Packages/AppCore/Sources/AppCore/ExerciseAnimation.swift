@@ -283,6 +283,13 @@ public enum ExerciseCue: String, Codable, Sendable, CaseIterable {
     case benchLower, benchPress, dbBenchLower, dbBenchPress, inclineLower, inclinePress, flyLower, flyRise, dipLower, dipPress
     case plyoDown, plyoPush, passPush, passCatch, ohpPress, ohpLower, dbPressPress, dbPressLower, ppDip, ppDrive
     case lateralUp, lateralLower, facePullPull, facePullReturn, bandPull, bandReturn
+    // Gym: pulls
+    case pullUpPull, pullUpLower, latPull, latReturn, rowPull, rowLower, dbRowPull, dbRowLower, cableRowPull, cableRowReturn
+    case invRowPull, invRowLower
+    // Gym: trunk and carries
+    case plankLine, plankHold, sidePlankLift, sidePlankHold, hollowLift, hollowHold, deadBugReach, deadBugReturn, birdReach, birdReturn
+    case rolloutOut, rolloutBack, pallofPush, pallofReturn, carryTall, carryBrace, chopDrive, chopReturn, throwLoad, throwDrive
+    case slamDrive, slamReset
 }
 
 public struct AnimationPhase: Sendable, Hashable {
@@ -317,12 +324,11 @@ public enum ExerciseAnimationID: String, Codable, Sendable, CaseIterable, Identi
     case trapBarDeadlift, singleLegDeadlift, hipThrust, kettlebellSwing, isoMidThighPull, lyingLegCurl
     case squatJump, countermovementJump, boxJump, trapBarJump, broadJump, splitSquatJump, lateralBound, singleLegHop, pogoHops
     case standingCalfRaise, singleLegCalfRaise, sideLyingAdduction
-    // PENDING
     case barbellBenchPress, dumbbellBenchPress, inclineDumbbellPress, chestFly, dips, plyoPushUp, medBallChestPass
     case overheadPress, dumbbellShoulderPress, pushPress, lateralRaise, facePull, bandPullApart
-    // case pullUp, latPulldown, barbellRow, dumbbellRow, seatedCableRow, invertedRow
-    // case frontPlank, sidePlank, hollowHold, deadBug, birdDog, rollout, pallofPress, suitcaseCarry, cableWoodchop
-    // case rotationalThrow, medBallSlam
+    case pullUp, latPulldown, barbellRow, dumbbellRow, seatedCableRow, invertedRow
+    case frontPlank, sidePlank, hollowHold, deadBug, birdDog, rollout, pallofPress, suitcaseCarry, cableWoodchop
+    case rotationalThrow, medBallSlam
 
     public var id: String { rawValue }
 
@@ -335,7 +341,9 @@ public enum ExerciseAnimationID: String, Codable, Sendable, CaseIterable, Identi
         case .hipStretches: self = .hipFlexorStretch
         case .splitSquatHold: self = .splitSquat
         case .calfRaiseHold: self = .standingCalfRaise
-        // PENDING-MAP
+        case .chinUpHold: self = .pullUp
+        case .pushUpHold: self = .pushUp
+        case .pallofHold: self = .pallofPress
         default:
             guard let id = ExerciseAnimationID(rawValue: exercise.rawValue) else { return nil }
             self = id

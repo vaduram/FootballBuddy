@@ -20,6 +20,13 @@ extension FigureSketch {
         }
     }
 
+    /// The same foot standing on its heel, toes up.
+    mutating func footOnHeel(_ side: BodySide, heel: FigurePoint, turn degrees: Double) {
+        joints[.heel(side)] = heel
+        joints[.ankle(side)] = heel - Self.heelVector.rotated(by: radians(degrees))
+        joints[.toe(side)] = self[.ankle(side)] + Self.toeVector.rotated(by: radians(degrees))
+    }
+
     /// Knee by IK between hip and ankle; the knee points the way the athlete faces.
     mutating func leg(_ side: BodySide) {
         bend(.hip(side), .knee(side), .ankle(side), FigureSkeleton.thigh, FigureSkeleton.shank, turn: 1)
