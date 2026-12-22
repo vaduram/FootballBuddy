@@ -40,6 +40,19 @@ extension AppModel {
         return BreakPlanner.plan(setup, today: setup.lastMatch ?? now)
     }
 
+    /// The `breakmissed` demo: two plan days a week, the first one yesterday (missed, nothing logged), so the running week shows the
+    /// missed day and the session that moved on from it. Needs yesterday in the same Monday week; on a Monday it shows the plain week.
+    static func demoMissedPlan(now: Date) -> TrainingPlan {
+        var setup = demoBreakSetup(now: now)
+        let calendar = Calendar.current
+        let yesterday = calendar.component(.weekday, from: calendar.date(byAdding: .day, value: -1, to: now) ?? now)
+        setup.focus = .endurance
+        setup.weakerFoot = false
+        setup.daysPerWeek = 2
+        setup.weekdays = [yesterday, (yesterday + 2) % 7 + 1]
+        return BreakPlanner.plan(setup, today: setup.lastMatch ?? now)
+    }
+
     /// The demo answers: last match about three weeks ago, team start in about six weeks, first match in about three months.
     static func demoBreakSetup(now: Date) -> BreakPlanSetup {
         let calendar = Calendar.current
@@ -461,18 +474,44 @@ struct BreakDayRows: View {
             Text(Calendar.current.weekdaySymbols[day.weekday - 1].capitalized)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.secondary)
+                .id(day.weekday == days.first?.weekday ? "breakDays" : "breakDay\(day.weekday)")
             ForEach(Array(day.sessions.enumerated()), id: \.offset) { _, session in
                 sessionRow(session, s)
             }
         }
     }
 
+    /// A missed day (colour and cross), the session that moved on from it, or one left out for lack of room.
+    private static func mark(_ session: BreakSession) -> (symbol: String, text: String, color: Color)? {
+        let t = MissedDayStrings.current
+        if session.missed {
+            return ("xmark.circle.fill", session.dropped ? "\(t.missedMark) · \(t.droppedMark)" : t.missedMark, Theme.heart)
+        }
+        if session.dropped { return ("minus.circle.fill", t.droppedMark, Theme.secondary) }
+        if let from = session.movedFrom {
+            return ("arrow.uturn.right.circle.fill", t.movedFrom(Calendar.current.shortWeekdaySymbols[from - 1]), Theme.seriesB)
+        }
+        return nil
+    }
+
     @ViewBuilder
     private func sessionRow(_ session: BreakSession, _ s: BreakStrings) -> some View {
+        let mark = Self.mark(session)
         let label = HStack(alignment: .firstTextBaseline) {
+            if let mark {
+                Image(systemName: mark.symbol)
+                    .foregroundStyle(mark.color)
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 2) {
-                Text(session.workout?.title() ?? s.slotTitle(session.slot)).font(.subheadline)
+                Text(session.workout?.title() ?? s.slotTitle(session.slot))
+                    .font(.subheadline)
+                    .strikethrough(session.missed)
                 Text(s.slotTitle(session.slot)).font(.footnote).foregroundStyle(Theme.secondary)
+                if let mark {
+                    Text(verbatim: mark.text).font(.footnote.weight(.semibold)).foregroundStyle(mark.color)
+                }
             }
             Spacer()
             Text(L10n.schedule().minutes(minutes(session))).font(.footnote).foregroundStyle(Theme.secondary).monospacedDigit()
