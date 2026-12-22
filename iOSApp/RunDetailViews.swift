@@ -125,6 +125,9 @@ struct RunDetailView: View {
                              spoken: run.averageHeartRate.map { Spoken.bpm($0) })
                     StatTile(label: "Max heart rate", value: run.maxHeartRate.map { "\(Int($0.rounded()))" } ?? "--", unit: "bpm",
                              spoken: run.maxHeartRate.map { Spoken.bpm($0) })
+                    if let cadence = run.averageCadence {
+                        StatTile(label: "Avg cadence", value: "\(Int(cadence.rounded()))", unit: "spm")
+                    }
                 }
 
                 if !run.reps.isEmpty { repsCard(run) }
