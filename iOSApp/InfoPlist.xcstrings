@@ -7,37 +7,37 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy reads your workouts, resting heart rate, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones. If you turn on body measurements, it also reads body mass from your scale and, with a separate switch, body fat and lean body mass. It also reads heart rate variability, breathing rate, wrist temperature and blood oxygen during sleep, only to draw charts on the Sleep screen."
+            "value": "Football Buddy reads your workouts, resting heart rate, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones. If you turn on body measurements, it also reads body mass from your scale and, with a separate switch, body fat and lean body mass. It also reads heart rate variability, breathing rate, wrist temperature and blood oxygen during sleep, only to draw charts on the Sleep screen. It also reads the route and heart rate of running workouts that other apps saved to Health, to list them with your runs; they stay on this iPhone."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy čte tvoje tréninky, klidový tep, spánek a datum narození, aby vyhodnotil trénink a regeneraci a odhadl tvoje tepové zóny. Když zapneš tělesná měření, čte z tvé váhy i hmotnost a se samostatnou volbou také tělesný tuk a beztukovou hmotu. Čte také HRV, dechovou frekvenci, teplotu zápěstí a okysličení krve během spánku, jen pro grafy na obrazovce Spánek."
+            "value": "Football Buddy čte tvoje tréninky, klidový tep, spánek a datum narození, aby vyhodnotil trénink a regeneraci a odhadl tvoje tepové zóny. Když zapneš tělesná měření, čte z tvé váhy i hmotnost a se samostatnou volbou také tělesný tuk a beztukovou hmotu. Čte také HRV, dechovou frekvenci, teplotu zápěstí a okysličení krve během spánku, jen pro grafy na obrazovce Spánek. Čte také trasu a tep běhů, které do Zdraví uložily jiné aplikace, aby je ukázal mezi tvými běhy; zůstávají v tomto iPhonu."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy liest deine Trainings, deinen Ruhepuls, deinen Schlaf und dein Geburtsdatum, um Training und Erholung auszuwerten und deine Herzfrequenzzonen zu schätzen. Wenn du Körpermessungen einschaltest, liest es auch das Gewicht deiner Waage und, mit einem eigenen Schalter, Körperfett und fettfreie Masse. Außerdem liest es HRV, Atemfrequenz, Handgelenktemperatur und Blutsauerstoff im Schlaf, nur für die Diagramme im Schlaf-Bildschirm."
+            "value": "Football Buddy liest deine Trainings, deinen Ruhepuls, deinen Schlaf und dein Geburtsdatum, um Training und Erholung auszuwerten und deine Herzfrequenzzonen zu schätzen. Wenn du Körpermessungen einschaltest, liest es auch das Gewicht deiner Waage und, mit einem eigenen Schalter, Körperfett und fettfreie Masse. Außerdem liest es HRV, Atemfrequenz, Handgelenktemperatur und Blutsauerstoff im Schlaf, nur für die Diagramme im Schlaf-Bildschirm. Außerdem liest es Strecke und Herzfrequenz von Läufen, die andere Apps in Health gespeichert haben, um sie bei deinen Läufen aufzulisten; sie bleiben auf diesem iPhone."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lit tes entraînements, ta fréquence cardiaque au repos, ton sommeil et ta date de naissance pour évaluer l'entraînement et la récupération et estimer tes zones cardiaques. Si tu actives les mesures corporelles, il lit aussi la masse de ta balance et, avec un réglage à part, la masse grasse et la masse maigre. Il lit aussi la HRV, la fréquence respiratoire, la température du poignet et l'oxygène dans le sang pendant le sommeil, uniquement pour les graphiques de l'écran Sommeil."
+            "value": "Football Buddy lit tes entraînements, ta fréquence cardiaque au repos, ton sommeil et ta date de naissance pour évaluer l'entraînement et la récupération et estimer tes zones cardiaques. Si tu actives les mesures corporelles, il lit aussi la masse de ta balance et, avec un réglage à part, la masse grasse et la masse maigre. Il lit aussi la HRV, la fréquence respiratoire, la température du poignet et l'oxygène dans le sang pendant le sommeil, uniquement pour les graphiques de l'écran Sommeil. Il lit aussi le parcours et la fréquence cardiaque des courses que d'autres apps ont enregistrées dans Santé, pour les afficher avec tes courses ; ils restent sur cet iPhone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lee tus entrenamientos, tu frecuencia cardiaca en reposo, tu sueño y fecha de nacimiento para evaluar el entrenamiento y la recuperación y estimar tus zonas de frecuencia cardiaca. Si activas las mediciones corporales, también lee la masa de tu báscula y, con un ajuste aparte, la grasa corporal y la masa magra. También lee la HRV, la frecuencia respiratoria, la temperatura de la muñeca y el oxígeno en sangre durante el sueño, solo para los gráficos de la pantalla Sueño."
+            "value": "Football Buddy lee tus entrenamientos, tu frecuencia cardiaca en reposo, tu sueño y fecha de nacimiento para evaluar el entrenamiento y la recuperación y estimar tus zonas de frecuencia cardiaca. Si activas las mediciones corporales, también lee la masa de tu báscula y, con un ajuste aparte, la grasa corporal y la masa magra. También lee la HRV, la frecuencia respiratoria, la temperatura de la muñeca y el oxígeno en sangre durante el sueño, solo para los gráficos de la pantalla Sueño. También lee la ruta y la frecuencia cardiaca de las carreras que otras apps guardaron en Salud, para mostrarlas con tus carreras; se quedan en este iPhone."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy odczytuje twoje treningi, tętno spoczynkowe, sen i datę urodzenia, aby ocenić trening i regenerację oraz oszacować twoje strefy tętna. Jeśli włączysz pomiary ciała, odczytuje też masę ciała z twojej wagi, a z osobnym przełącznikiem także tkankę tłuszczową i masę beztłuszczową. Odczytuje też HRV, częstość oddechów, temperaturę nadgarstka i tlen we krwi podczas snu, tylko do wykresów na ekranie Sen."
+            "value": "Football Buddy odczytuje twoje treningi, tętno spoczynkowe, sen i datę urodzenia, aby ocenić trening i regenerację oraz oszacować twoje strefy tętna. Jeśli włączysz pomiary ciała, odczytuje też masę ciała z twojej wagi, a z osobnym przełącznikiem także tkankę tłuszczową i masę beztłuszczową. Odczytuje też HRV, częstość oddechów, temperaturę nadgarstka i tlen we krwi podczas snu, tylko do wykresów na ekranie Sen. Odczytuje też trasę i tętno biegów, które inne aplikacje zapisały w Zdrowiu, aby pokazać je razem z twoimi biegami; zostają na tym iPhonie."
           }
         }
       }
