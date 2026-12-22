@@ -68,7 +68,7 @@ public struct GymSetLog: Codable, Sendable, Hashable {
 }
 
 /// Why the next weight is what it is; the screen turns it into one line.
-public enum GymLoadReason: Sendable, Hashable {
+public enum GymLoadReason: Codable, Sendable, Hashable {
     /// First time: a light start, rated set by set (GYM.md §3.4).
     case calibration
     /// From the last set's rating.
@@ -86,7 +86,7 @@ public enum GymLoadReason: Sendable, Hashable {
 }
 
 /// The next set or the first set of the next session.
-public struct GymSuggestion: Sendable, Hashable {
+public struct GymSuggestion: Codable, Sendable, Hashable {
     public var load: Double?
     public var reps: Int?
     public var seconds: Int?
