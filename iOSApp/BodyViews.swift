@@ -57,8 +57,8 @@ struct BodyView: View {
                 Button {
                     Task {
                         await model.setBodyTracking(false)
-                        model.trendsPath.removeAll { $0 == .body }
-                        model.settingsPath.removeAll { $0 == .body }
+                        model.formPath.removeAll { $0 == .body }
+                        model.mePath.removeAll { $0 == .body }
                     }
                 } label: {
                     Text(verbatim: s.turnOff)

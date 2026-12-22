@@ -35,6 +35,8 @@ struct RootView: View {
             .sheet(isPresented: $model.showCardEditor) { PlayerCardEditor() }
             .sheet(item: $model.painSheet) { PainFlowSheet(start: $0) }
             .sheet(item: $model.guidedEffort) { GuidedEffortSheet(target: $0) }
+            // Started from Today, from Training's start sheet or from a reminder.
+            .sheet(isPresented: $model.showWarmUp) { WarmUpView() }
             .alert("Backup", isPresented: Binding(
                 get: { model.backupMessage != nil }, set: { if !$0 { model.backupMessage = nil } }
             )) {
@@ -82,15 +84,15 @@ struct RootView: View {
                 SessionsView()
                     .tabItem { Label("Sessions", systemImage: "list.bullet.rectangle") }
                     .tag(AppTab.sessions)
+                TrainingTabView()
+                    .tabItem { Label("Training", systemImage: "figure.run") }
+                    .tag(AppTab.training)
                 TrendsView()
-                    .tabItem { Label("Trends", systemImage: "chart.line.uptrend.xyaxis") }
-                    .tag(AppTab.trends)
-                CommunityTabView()
-                    .tabItem { Label("Community", systemImage: "person.2") }
-                    .tag(AppTab.community)
-                SettingsView()
-                    .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
-                    .tag(AppTab.settings)
+                    .tabItem { Label("Form", systemImage: "chart.line.uptrend.xyaxis") }
+                    .tag(AppTab.form)
+                MeView()
+                    .tabItem { Label("Me", systemImage: "person.crop.circle") }
+                    .tag(AppTab.me)
             }
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
             .onChange(of: scenePhase, initial: true) { oldPhase, phase in
@@ -174,6 +176,8 @@ struct RouteView: View {
         case .sleepSettings: SleepSettingsView()
         case .about: AboutAppView()
         case .aboutReferee: RefereeNoticeScreen()
+        case .settings(let group): SettingsGroupView(group: group)
+        case .readiness: ReadinessDetailView()
         case .addTraining: AddTrainingView()
         case .trainingGoals(let activity): TrainingGoalsView(activity: activity)
         case .trainingOptions(let goal): TrainingOptionsView(goal: goal)
@@ -251,8 +255,8 @@ struct SessionsView: View {
         } detail: {
             NavigationStack(path: detailPath) {
                 Group {
-                    if let id = selectedSession {
-                        SessionSummaryView(id: id)
+                    if let route = model.sessionsPath.first {
+                        RouteView(route: route)
                     } else {
                         ContentUnavailableView("Choose a session", systemImage: "list.bullet.rectangle",
                                                description: Text("Its summary appears here."))
@@ -269,10 +273,10 @@ struct SessionsView: View {
         return nil
     }
 
-    /// The detail column shows what was pushed after the selected summary.
+    /// The detail column shows what was pushed after the selected summary (or the fixtures or the weekly review).
     private var detailPath: Binding<[Route]> {
         Binding(
-            get: { selectedSession == nil ? [] : Array(model.sessionsPath.dropFirst()) },
+            get: { Array(model.sessionsPath.dropFirst()) },
             set: { model.sessionsPath = Array(model.sessionsPath.prefix(1)) + $0 }
         )
     }
@@ -280,7 +284,12 @@ struct SessionsView: View {
     private func sessionsContent(selectable: Bool) -> some View {
         Group {
             if model.summaries.isEmpty {
-                EmptySessionsView()
+                VStack(spacing: 12) {
+                    EmptySessionsView()
+                    moreRows(selectable: selectable)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 16)
+                }
             } else {
                 list(selectable: selectable)
             }
@@ -338,6 +347,9 @@ struct SessionsView: View {
                         .buttonStyle(.plain)
                     }
                 }
+                SectionLabel(text: "More")
+                    .padding(.top, 6)
+                moreRows(selectable: selectable)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -346,12 +358,49 @@ struct SessionsView: View {
 }
 
 extension SessionsView {
+    /// The fixtures and the weekly review live with the sessions. In the split view they open in the detail column.
+    @ViewBuilder
+    private func moreRows(selectable: Bool) -> some View {
+        let rows = [
+            MoreRow(route: .fixtures, symbol: "calendar", title: "Match schedule", subtitle: nextFixtureLine),
+            MoreRow(route: .weekReview, symbol: "calendar.badge.checkmark", title: LocalizedStringKey(L10n.weekReview.title),
+                    subtitle: model.weeklyReviewTeaser),
+        ]
+        VStack(spacing: 12) {
+            ForEach(rows) { row in
+                if selectable {
+                    Button {
+                        model.sessionsPath = [row.route]
+                    } label: {
+                        LinkRowLabel(symbol: row.symbol, title: row.title, subtitle: row.subtitle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(model.sessionsPath.first == row.route ? .isSelected : [])
+                } else {
+                    TrendsLink(route: row.route, symbol: row.symbol, title: row.title, subtitle: row.subtitle)
+                }
+            }
+        }
+    }
+
+    private var nextFixtureLine: String? {
+        model.nextFixture.map { "\($0.opponent) · \(Fmt.day($0.kickoff(in: .current)))" }
+    }
+
     @ViewBuilder
     private var filterChips: some View {
         FilterChip(title: "All", selected: filter == nil) { filter = nil }
         FilterChip(title: "Matches", selected: filter == .match) { filter = .match }
         FilterChip(title: "Training", selected: filter == .training) { filter = .training }
     }
+}
+
+private struct MoreRow: Identifiable {
+    let route: Route
+    let symbol: String
+    let title: LocalizedStringKey
+    let subtitle: String?
+    var id: Route { route }
 }
 
 private struct FilterChip: View {
@@ -404,6 +453,7 @@ struct SessionRow: View {
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                     Text(summary.name).font(.headline)
                     if summary.kind == .match { KindChip(kind: .match) }
+                    if let score { Text(verbatim: score).font(.headline).monospacedDigit() }
                     Text(line).font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 .padding(.vertical, 10)
@@ -424,6 +474,9 @@ struct SessionRow: View {
                 }
             }
             Spacer()
+            if let score, !typeSize.isAccessibilitySize {
+                Text(verbatim: score).font(.headline).monospacedDigit()
+            }
             Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }
         .padding(.horizontal, 14)
@@ -438,9 +491,18 @@ struct SessionRow: View {
         .accessibilityValue(Text(verbatim: spokenLine))
     }
 
+    /// A match's result, when the player entered it.
+    private var score: String? {
+        guard summary.kind == .match, let goalsFor = summary.goalsFor, let goalsAgainst = summary.goalsAgainst else { return nil }
+        return "\(goalsFor) : \(goalsAgainst)"
+    }
+
     private var spokenLine: String {
         var parts = [summary.startDate.formatted(.dateTime.weekday(.wide).day().month(.wide)), Spoken.km(summary.meters),
                      String(localized: "\(summary.sprints) sprints")]
+        if summary.kind == .match, let goalsFor = summary.goalsFor, let goalsAgainst = summary.goalsAgainst {
+            parts.insert(String(localized: "\(goalsFor) scored, \(goalsAgainst) conceded"), at: 1)
+        }
         if let hr = summary.averageHeartRate {
             parts.append(Spoken.bpm(hr))
         }

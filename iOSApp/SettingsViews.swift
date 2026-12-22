@@ -2,7 +2,66 @@ import AppCore
 import SwiftUI
 import UIKit
 
-struct SettingsView: View {
+/// The settings, in groups under Me: one screen per group instead of one long list.
+enum SettingsGroup: String, CaseIterable, Identifiable, Hashable {
+    case profile, club, watch, reminders, body, data, about
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .profile: String(localized: "Profile and zones")
+        case .club: String(localized: "Club, fixtures and pitches")
+        case .watch: String(localized: "Watch and match")
+        case .reminders: String(localized: "Reminders and check-in")
+        case .body: String(localized: "Body, nutrition and pain")
+        case .data: String(localized: "Health and data")
+        case .about: String(localized: "About the app")
+        }
+    }
+
+    /// A few of the rows inside, by their own names, so a setting can be found from the tile.
+    var detail: String {
+        let parts: [String] = switch self {
+        case .profile: [String(localized: "Position"), String(localized: "Heart rate zones"), String(localized: "Speed zones")]
+        case .club: [String(localized: "Club"), String(localized: "Team training"), String(localized: "Saved pitches")]
+        case .watch: [String(localized: "Half length"), WatchPlayStrings.current.waterLockTitle, MatchDayStrings.current.settingsToggle]
+        case .reminders: [String(localized: "Morning check-in"), String(localized: "Bedtime"), String(localized: "Habit questions")]
+        case .body: [L10n.body.title, L10n.nutrition.settingsTitle, L10n.pain.logTitle]
+        case .data: [String(localized: "Health data sources"), String(localized: "Backup"), String(localized: "Export sessions (CSV)")]
+        case .about: [WatchPlayStrings.current.aboutTitle, L10n.safety.libraryTitle, String(localized: "Version")]
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    var symbol: String {
+        switch self {
+        case .profile: "person.fill"
+        case .club: "flag.fill"
+        case .watch: "applewatch"
+        case .reminders: "bell.fill"
+        case .body: "figure.arms.open"
+        case .data: "heart.text.square.fill"
+        case .about: "info.circle.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .profile: Theme.accent
+        case .club: Theme.seriesA
+        case .watch: Theme.seriesB
+        case .reminders: Theme.sleepCore
+        case .body: Theme.heart
+        case .data: Theme.sleepREM
+        case .about: Theme.secondary
+        }
+    }
+}
+
+/// One group of settings, opened from its tile under Me.
+struct SettingsGroupView: View {
+    let group: SettingsGroup
     @Environment(AppModel.self) private var model
     @State private var confirmDeleteAll = false
     @State private var exportURLs: [URL] = []
@@ -15,338 +74,373 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        @Bindable var model = model
-        NavigationStack(path: $model.settingsPath) {
-            ScrollViewReader { proxy in
-                List {
-                    Section {
-                        NavigationLink(value: Route.heartRate) {
-                            LabeledContent("Maximum heart rate", value: String(localized: "\(Int(model.currentMaxHeartRate.rounded())) bpm"))
-                        }
-                        Picker("Position", selection: Binding(
-                            get: { model.settings.position },
-                            set: { value in model.update { $0.position = value } }
-                        )) {
-                            Text("Not set").tag(PlayingPosition?.none)
-                            ForEach(PlayingPosition.allCases, id: \.self) { Text($0.title).tag(PlayingPosition?.some($0)) }
-                        }
-                        Picker("Stronger foot", selection: Binding(
-                            get: { model.settings.foot },
-                            set: { value in model.update { $0.foot = value } }
-                        )) {
-                            Text("Not set").tag(Foot?.none)
-                            ForEach(Foot.allCases, id: \.self) { Text($0.title).tag(Foot?.some($0)) }
-                        }
-                        Picker(selection: Binding(
-                            get: { model.settings.referenceValues },
-                            set: { value in model.update { $0.setReferenceValues(value) } }
-                        )) {
-                            ForEach(ReferenceValues.allCases, id: \.self) { Text(verbatim: ValuesStrings.current.name($0)).tag($0) }
-                        } label: {
-                            Text(verbatim: ValuesStrings.current.title)
-                        }
-                        .id("valuesfrom")
-                    } header: {
-                        Text("You")
-                    } footer: {
-                        Text(verbatim: ValuesStrings.current.footer)
-                    }
-
-                    Section("Zones") {
-                        NavigationLink(value: Route.speedZones) {
-                            LabeledContent("Speed zones", value: model.settings.speedZoneMode == .fixed ? L10n.metrics.modeStandard : L10n.metrics.modePersonal)
-                        }
-                        NavigationLink(value: Route.heartRate) {
-                            LabeledContent("Heart rate zones", value: model.settings.heartRateZoneMode == .reserve && model.restingHeartRateBaseline != nil
-                                           ? L10n.metrics.hrModeReserve : L10n.metrics.hrModeMaximum)
-                        }
-                    }
-
-                    Section {
-                        NavigationLink(value: Route.pitches) {
-                            LabeledContent("Saved pitches", value: "\(model.settings.pitches.count)")
-                        }
-                        Toggle("Find pitches automatically", isOn: Binding(
-                            get: { model.settings.automaticPitchLookup },
-                            set: { value in model.updateWithoutReindex { $0.automaticPitchLookup = value } }
-                        ))
-                    } header: {
-                        Text("Pitches")
-                    } footer: {
-                        Text("After a session the app sends the area within about 300 m of it to OpenStreetMap's Overpass server to find the pitch, and the centre of a new pitch to Apple to name it after its street. Pitch outlines © OpenStreetMap contributors (ODbL).")
-                    }
-
+        ScrollViewReader { proxy in
+            List {
+                switch group {
+                case .profile:
+                    youSection
+                    zonesSection
+                case .club:
+                    clubSection
+                    pitchesSection
                     TrainingWeekSection()
-
-                    Section("Club & fixtures") {
-                        NavigationLink(value: Route.club) {
-                            LabeledContent("Club", value: model.settings.club ?? String(localized: "Not set"))
-                        }
-                        NavigationLink(value: Route.fixtures) {
-                            LabeledContent("Fixtures", value: String(localized: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming"))
-                        }
-                    }
-
-                    Section {
-                        Button {
-                            model.tab = .community
-                        } label: {
-                            LabeledContent("Compare and friends", value: model.community.isSharing ? String(localized: "On") : String(localized: "Off"))
-                                .foregroundStyle(Theme.text)
-                        }
-                    } header: {
-                        Text("Community")
-                    } footer: {
-                        Text("Sharing and friends live in the Community tab.")
-                    }
-
-                    Section {
-                        let status = model.watchStatus
-                        LabeledContent("Status", value: status.installed ? String(localized: "App installed")
-                                        : status.paired ? String(localized: "App not installed") : String(localized: "Not paired"))
-                        Stepper(value: Binding(
-                            get: { model.settings.defaultHalfMinutes },
-                            set: { value in model.update { $0.defaultHalfMinutes = value } }
-                        ), in: 10...60, step: 5) {
-                            LabeledContent("Half length", value: String(localized: "\(model.settings.defaultHalfMinutes) min"))
-                        }
-                        halfLengthByFormat
-                        Toggle(WatchPlayStrings.current.waterLockTitle, isOn: Binding(
-                            get: { model.settings.waterLockInMatch },
-                            set: { value in model.update { $0.waterLockInMatch = value } }
-                        ))
-                        .id("waterlock")
-                    } header: {
-                        Text("Apple Watch")
-                    } footer: {
-                        Text(verbatim: WatchPlayStrings.current.waterLockNote)
-                    }
-
-                    Section {
-                        Toggle(HalfTimeTipStrings.current.switchTitle, isOn: Binding(
-                            get: { model.settings.halfTimeTips },
-                            set: { value in model.update { $0.halfTimeTips = value } }
-                        ))
-                        .id("halftimetips")
-                    } footer: {
-                        Text(verbatim: HalfTimeTipStrings.current.switchNote)
-                    }
-
-                    Section {
-                        Toggle(MatchRecordStrings.current.funTitle, isOn: Binding(
-                            get: { model.settings.playForFun },
-                            set: { value in model.update { $0.playForFun = value } }
-                        ))
-                        .id("playforfun")
-                    } footer: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(verbatim: MatchRecordStrings.current.funDetail)
-                            Text(verbatim: MatchRecordStrings.current.funWhy)
-                        }
-                    }
-
-                    Section {
-                        NavigationLink(WatchPlayStrings.current.aboutTitle, value: Route.about)
-                    }
-
-                    Section("Data") {
-                        Toggle(isOn: Binding(
-                            get: { model.settings.saveToHealth },
-                            set: { value in model.update { $0.saveToHealth = value } }
-                        )) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Save effort to Health")
-                                Text("Apple Watch always saves the workout itself to Health.")
-                                    .font(.footnote)
-                                    .foregroundStyle(Theme.secondary)
-                            }
-                        }
-                        .id("data")
-                        Toggle(isOn: Binding(
-                            get: { model.settings.automaticWeather },
-                            set: { value in model.setAutomaticWeather(value) }
-                        )) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Fill in weather automatically")
-                                Text("Sends the session's position, rounded to about 1 km, and its time to Open-Meteo, which keeps its logs for up to 90 days.")
-                                    .font(.footnote)
-                                    .foregroundStyle(Theme.secondary)
-                            }
-                        }
-                        NavigationLink(value: Route.sleepSettings) {
-                            LabeledContent(L10n.sleepProfile.sleepSettingsTitle, value: sleepNeedSummary)
-                        }
-                        NavigationLink {
-                            HealthSourcesView()
-                        } label: {
-                            LabeledContent("Health data sources", value: model.settings.sleepSource == .automatic && model.settings.restingHeartRateSource == .automatic ? String(localized: "Automatic") : String(localized: "Chosen"))
-                        }
-                        ShareLink(item: model.csvExport(), preview: SharePreview("Football Buddy sessions.csv")) {
-                            Text("Export sessions (CSV)")
-                        }
-                        if exportURLs.isEmpty || model.settings.recordingSharingConsent == nil {
-                            Button("Prepare all recordings for sharing") {
-                                let files = model.summaries.compactMap { model.exportFile($0.id) } + RepRecordingFolder.files()
-                                if model.settings.recordingSharingConsent == nil {
-                                    consentFiles = files
-                                    model.showRecordingConsent = true
-                                } else {
-                                    exportURLs = files
-                                }
-                            }
-                            .disabled(model.summaries.isEmpty && RepRecordingFolder.files().isEmpty)
-                        } else {
-                            ShareLink(items: exportURLs) {
-                                Text("Share \(exportURLs.count) recordings (JSON)")
-                            }
-                        }
-                        RecordingConsentRow()
-                        Button("Delete all data", role: .destructive) { confirmDeleteAll = true }
-                            .confirmationDialog("Delete all your data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
-                                Button("Delete all", role: .destructive) {
-                                    model.deleteAll()
-                                    exportURLs = []
-                                    consentFiles = []
-                                }
-                            } message: {
-                                Text("Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.")
-                            }
-                    }
-
-                    PainSettingsSection()
-
-                    BackupSection()
-
-                    BodySettingsSection()
-
-                    NutritionSettingsSection()
-
+                case .watch:
+                    watchSection
+                    halfTimeTipsSection
+                    playForFunSection
                     MatchDaySettingsSection()
-
-                    Section {
-                        if model.notificationsDenied && remindersOn {
-                        NotificationsOffRow()
-                            .id("reminders")
-                    }
-                    Toggle("Morning check-in", isOn: Binding(
-                            get: { model.settings.checkInReminderHour != nil },
-                            set: { on in setReminder(on ? model.learnedCheckInHour ?? 8 : nil) }
-                        ))
-                        if let hour = model.settings.checkInReminderHour {
-                            Stepper(value: Binding(get: { hour }, set: { value in
-                                model.updateClub { $0.checkInHourChosen = true }
-                                setReminder(value)
-                            }), in: RoutineLearner.checkInHours) {
-                                LabeledContent("Time", value: ScheduleFormat.time(minutes: hour * 60, language: .current))
-                            }
-                            if !model.settings.checkInHourChosen, let wake = model.usualWakeMinutes {
-                                Text("Follows when you usually wake up (\(ScheduleFormat.time(minutes: wake, language: .current))). Change the time to set it yourself.")
-                                    .font(.footnote)
-                                    .foregroundStyle(Theme.secondary)
-                            }
-                        }
-                        Toggle("FIFA 11+ on training days", isOn: Binding(
-                            get: { model.settings.warmUpReminder },
-                            set: { value in
-                                model.update { $0.warmUpReminder = value }
-                                model.rescheduleWarmUpReminders()
-                            }
-                        ))
-                        if model.settings.warmUpReminder {
-                            NavigationLink(value: Route.schedule) {
-                                LabeledContent("Team training", value: model.settings.schedule.sessions.isEmpty
-                                               ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule))
-                            }
-                        }
-                        Toggle("Bedtime", isOn: Binding(
-                            get: { model.settings.bedtimeReminder },
-                            set: { value in
-                                model.updateWithoutReindex { $0.bedtimeReminder = value }
-                                model.rescheduleBedtimeReminders()
-                            }
-                        ))
-                        WeeklyReviewReminderRows()
-                        ReminderCountsRows()
-                    } header: {
-                        Text("Reminders")
-                    } footer: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            if model.settings.warmUpReminder {
-                                Text("Two hours before each team training (the evening before for one that starts at \(ScheduleFormat.time(minutes: FIFA11Plus.eveningBeforeLatestStart, language: .current)) or earlier), until you have done the warm-up twice that week.")
-                            }
-                            if model.settings.bedtimeReminder {
-                                Text("30 minutes before the suggested bedtime, worked out from your sleep need and tomorrow's kickoff.")
-                            }
-                            if model.settings.weeklyReviewReminder {
-                                Text(verbatim: L10n.weekReview.reminderFooter)
-                            }
-                        }
-                    }
-
-                    Section {
-                        Toggle("Habit questions", isOn: Binding(
-                            get: { model.settings.habitQuestions },
-                            set: { value in model.updateWithoutReindex { $0.habitQuestions = value } }
-                        ))
-                        EveningSettingsRows()
-                    } header: {
-                        Text("Check-in")
-                    } footer: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Trends then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.")
-                            EveningSettingsFooter()
-                        }
-                    }
-
-                    Section {
-                        Toggle("Collect kick data", isOn: Binding(
-                            get: { model.settings.collectKickData },
-                            set: { value in model.update { $0.collectKickData = value } }
-                        ))
-                    } header: {
-                        Text("Beta: shots and passes")
-                    } footer: {
-                        Text("Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match) for the coming shot and pass detection. Nothing to tap during play. Uses more battery.")
-                    }
-
-                    Section {
-                        Toggle("Help improve rep counting", isOn: Binding(
-                            get: { model.settings.collectRepMotion },
-                            set: { value in model.update { $0.collectRepMotion = value } }
-                        ))
-                    } header: {
-                        Text("Beta: rep counting")
-                    } footer: {
-                        Text("In guided strength sets the watch counts the reps of some exercises from wrist motion, and you confirm or correct the number after each set. With this on, the watch also keeps the motion of each counted set with your number (about 40 kB a set), to tune the counting. It stays on your watch and iPhone and leaves them only if you share your recordings yourself.")
-                    }
-
-                    Section {
-                        LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                    }
-                }
-                .scrollContentBackground(.hidden)
-                .readableWidth()
-                .background(Theme.background)
-                .navigationTitle("Settings")
-                .navigationDestination(for: Route.self) { RouteView(route: $0) }
-                .sheet(isPresented: $model.showRecordingConsent, onDismiss: {
-                    if model.settings.recordingSharingConsent != nil { exportURLs = consentFiles }
-                }) {
-                    RecordingConsentSheet(files: consentFiles.isEmpty ? model.summaries.compactMap { model.exportFile($0.id) } : consentFiles)
-                }
-                // Prepared files are out of date after a new or deleted session, and gone after Delete all data.
-                .onChange(of: model.summaries) {
-                    exportURLs = []
-                    consentFiles = []
-                }
-                // The `healthsave` and `notificationsoff` demo screens: scroll to their row once.
-                .task {
-                    guard let target = model.settingsScrollTarget else { return }
-                    model.settingsScrollTarget = nil
-                    try? await Task.sleep(for: .milliseconds(400))
-                    withAnimation { proxy.scrollTo(target, anchor: .center) }
+                    kickDataSection
+                    repCountingSection
+                case .reminders:
+                    remindersSection
+                    checkInSection
+                case .body:
+                    BodySettingsSection()
+                    NutritionSettingsSection()
+                    PainSettingsSection()
+                case .data:
+                    dataSection
+                    BackupSection()
+                case .about:
+                    aboutSection
                 }
             }
+            .scrollContentBackground(.hidden)
+            .readableWidth()
+            .background(Theme.background)
+            .navigationTitle(group.title)
+            .navigationBarTitleDisplayMode(.inline)
+            // Only the data group offers the recordings, so only it answers the consent request.
+            .sheet(isPresented: Binding(
+                get: { group == .data && model.showRecordingConsent }, set: { model.showRecordingConsent = $0 }
+            ), onDismiss: {
+                if model.settings.recordingSharingConsent != nil { exportURLs = consentFiles }
+            }) {
+                RecordingConsentSheet(files: consentFiles.isEmpty ? model.summaries.compactMap { model.exportFile($0.id) } : consentFiles)
+            }
+            // Prepared files are out of date after a new or deleted session, and gone after Delete all data.
+            .onChange(of: model.summaries) {
+                exportURLs = []
+                consentFiles = []
+            }
+            // The `healthsave` and `notificationsoff` demo screens: scroll to their row once.
+            .task {
+                guard let target = model.settingsScrollTarget else { return }
+                model.settingsScrollTarget = nil
+                try? await Task.sleep(for: .milliseconds(400))
+                withAnimation { proxy.scrollTo(target, anchor: .center) }
+            }
+        }
+    }
+
+    private var youSection: some View {
+        Section {
+            NavigationLink(value: Route.heartRate) {
+                LabeledContent("Maximum heart rate", value: String(localized: "\(Int(model.currentMaxHeartRate.rounded())) bpm"))
+            }
+            Picker("Position", selection: Binding(
+                get: { model.settings.position },
+                set: { value in model.update { $0.position = value } }
+            )) {
+                Text("Not set").tag(PlayingPosition?.none)
+                ForEach(PlayingPosition.allCases, id: \.self) { Text($0.title).tag(PlayingPosition?.some($0)) }
+            }
+            Picker("Stronger foot", selection: Binding(
+                get: { model.settings.foot },
+                set: { value in model.update { $0.foot = value } }
+            )) {
+                Text("Not set").tag(Foot?.none)
+                ForEach(Foot.allCases, id: \.self) { Text($0.title).tag(Foot?.some($0)) }
+            }
+            Picker(selection: Binding(
+                get: { model.settings.referenceValues },
+                set: { value in model.update { $0.setReferenceValues(value) } }
+            )) {
+                ForEach(ReferenceValues.allCases, id: \.self) { Text(verbatim: ValuesStrings.current.name($0)).tag($0) }
+            } label: {
+                Text(verbatim: ValuesStrings.current.title)
+            }
+            .id("valuesfrom")
+        } header: {
+            Text("You")
+        } footer: {
+            Text(verbatim: ValuesStrings.current.footer)
+        }
+    }
+
+    private var zonesSection: some View {
+        Section("Zones") {
+            NavigationLink(value: Route.speedZones) {
+                LabeledContent("Speed zones", value: model.settings.speedZoneMode == .fixed ? L10n.metrics.modeStandard : L10n.metrics.modePersonal)
+            }
+            NavigationLink(value: Route.heartRate) {
+                LabeledContent("Heart rate zones", value: model.settings.heartRateZoneMode == .reserve && model.restingHeartRateBaseline != nil
+                               ? L10n.metrics.hrModeReserve : L10n.metrics.hrModeMaximum)
+            }
+        }
+    }
+
+    private var pitchesSection: some View {
+        Section {
+            NavigationLink(value: Route.pitches) {
+                LabeledContent("Saved pitches", value: "\(model.settings.pitches.count)")
+            }
+            Toggle("Find pitches automatically", isOn: Binding(
+                get: { model.settings.automaticPitchLookup },
+                set: { value in model.updateWithoutReindex { $0.automaticPitchLookup = value } }
+            ))
+        } header: {
+            Text("Pitches")
+        } footer: {
+            Text("After a session the app sends the area within about 300 m of it to OpenStreetMap's Overpass server to find the pitch, and the centre of a new pitch to Apple to name it after its street. Pitch outlines © OpenStreetMap contributors (ODbL).")
+        }
+    }
+
+    private var clubSection: some View {
+        Section("Club & fixtures") {
+            NavigationLink(value: Route.club) {
+                LabeledContent("Club", value: model.settings.club ?? String(localized: "Not set"))
+            }
+            NavigationLink(value: Route.fixtures) {
+                LabeledContent("Fixtures", value: String(localized: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming"))
+            }
+        }
+    }
+
+    private var watchSection: some View {
+        Section {
+            let status = model.watchStatus
+            LabeledContent("Status", value: status.installed ? String(localized: "App installed")
+                            : status.paired ? String(localized: "App not installed") : String(localized: "Not paired"))
+            Stepper(value: Binding(
+                get: { model.settings.defaultHalfMinutes },
+                set: { value in model.update { $0.defaultHalfMinutes = value } }
+            ), in: 10...60, step: 5) {
+                LabeledContent("Half length", value: String(localized: "\(model.settings.defaultHalfMinutes) min"))
+            }
+            halfLengthByFormat
+            Toggle(WatchPlayStrings.current.waterLockTitle, isOn: Binding(
+                get: { model.settings.waterLockInMatch },
+                set: { value in model.update { $0.waterLockInMatch = value } }
+            ))
+            .id("waterlock")
+        } header: {
+            Text("Apple Watch")
+        } footer: {
+            Text(verbatim: WatchPlayStrings.current.waterLockNote)
+        }
+    }
+
+    private var halfTimeTipsSection: some View {
+        Section {
+            Toggle(HalfTimeTipStrings.current.switchTitle, isOn: Binding(
+                get: { model.settings.halfTimeTips },
+                set: { value in model.update { $0.halfTimeTips = value } }
+            ))
+            .id("halftimetips")
+        } footer: {
+            Text(verbatim: HalfTimeTipStrings.current.switchNote)
+        }
+    }
+
+    private var playForFunSection: some View {
+        Section {
+            Toggle(MatchRecordStrings.current.funTitle, isOn: Binding(
+                get: { model.settings.playForFun },
+                set: { value in model.update { $0.playForFun = value } }
+            ))
+            .id("playforfun")
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: MatchRecordStrings.current.funDetail)
+                Text(verbatim: MatchRecordStrings.current.funWhy)
+            }
+        }
+    }
+
+    private var dataSection: some View {
+        Section("Data") {
+            Toggle(isOn: Binding(
+                get: { model.settings.saveToHealth },
+                set: { value in model.update { $0.saveToHealth = value } }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Save effort to Health")
+                    Text("Apple Watch always saves the workout itself to Health.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            .id("data")
+            Toggle(isOn: Binding(
+                get: { model.settings.automaticWeather },
+                set: { value in model.setAutomaticWeather(value) }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Fill in weather automatically")
+                    Text("Sends the session's position, rounded to about 1 km, and its time to Open-Meteo, which keeps its logs for up to 90 days.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            NavigationLink(value: Route.sleepSettings) {
+                LabeledContent(L10n.sleepProfile.sleepSettingsTitle, value: sleepNeedSummary)
+            }
+            NavigationLink {
+                HealthSourcesView()
+            } label: {
+                LabeledContent("Health data sources", value: model.settings.sleepSource == .automatic && model.settings.restingHeartRateSource == .automatic ? String(localized: "Automatic") : String(localized: "Chosen"))
+            }
+            ShareLink(item: model.csvExport(), preview: SharePreview("Football Buddy sessions.csv")) {
+                Text("Export sessions (CSV)")
+            }
+            if exportURLs.isEmpty || model.settings.recordingSharingConsent == nil {
+                Button("Prepare all recordings for sharing") {
+                    let files = model.summaries.compactMap { model.exportFile($0.id) } + RepRecordingFolder.files()
+                    if model.settings.recordingSharingConsent == nil {
+                        consentFiles = files
+                        model.showRecordingConsent = true
+                    } else {
+                        exportURLs = files
+                    }
+                }
+                .disabled(model.summaries.isEmpty && RepRecordingFolder.files().isEmpty)
+            } else {
+                ShareLink(items: exportURLs) {
+                    Text("Share \(exportURLs.count) recordings (JSON)")
+                }
+            }
+            RecordingConsentRow()
+            Button("Delete all data", role: .destructive) { confirmDeleteAll = true }
+                .confirmationDialog("Delete all your data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
+                    Button("Delete all", role: .destructive) {
+                        model.deleteAll()
+                        exportURLs = []
+                        consentFiles = []
+                    }
+                } message: {
+                    Text("Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.")
+                }
+        }
+    }
+
+    private var remindersSection: some View {
+        Section {
+            if model.notificationsDenied && remindersOn {
+                NotificationsOffRow()
+                    .id("reminders")
+            }
+            Toggle("Morning check-in", isOn: Binding(
+                get: { model.settings.checkInReminderHour != nil },
+                set: { on in setReminder(on ? model.learnedCheckInHour ?? 8 : nil) }
+            ))
+            if let hour = model.settings.checkInReminderHour {
+                Stepper(value: Binding(get: { hour }, set: { value in
+                    model.updateClub { $0.checkInHourChosen = true }
+                    setReminder(value)
+                }), in: RoutineLearner.checkInHours) {
+                    LabeledContent("Time", value: ScheduleFormat.time(minutes: hour * 60, language: .current))
+                }
+                if !model.settings.checkInHourChosen, let wake = model.usualWakeMinutes {
+                    Text("Follows when you usually wake up (\(ScheduleFormat.time(minutes: wake, language: .current))). Change the time to set it yourself.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            Toggle("FIFA 11+ on training days", isOn: Binding(
+                get: { model.settings.warmUpReminder },
+                set: { value in
+                    model.update { $0.warmUpReminder = value }
+                    model.rescheduleWarmUpReminders()
+                }
+            ))
+            if model.settings.warmUpReminder {
+                NavigationLink(value: Route.schedule) {
+                    LabeledContent("Team training", value: model.settings.schedule.sessions.isEmpty
+                                   ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule))
+                }
+            }
+            Toggle("Bedtime", isOn: Binding(
+                get: { model.settings.bedtimeReminder },
+                set: { value in
+                    model.updateWithoutReindex { $0.bedtimeReminder = value }
+                    model.rescheduleBedtimeReminders()
+                }
+            ))
+            WeeklyReviewReminderRows()
+            ReminderCountsRows()
+        } header: {
+            Text("Reminders")
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                if model.settings.warmUpReminder {
+                    Text("Two hours before each team training (the evening before for one that starts at \(ScheduleFormat.time(minutes: FIFA11Plus.eveningBeforeLatestStart, language: .current)) or earlier), until you have done the warm-up twice that week.")
+                }
+                if model.settings.bedtimeReminder {
+                    Text("30 minutes before the suggested bedtime, worked out from your sleep need and tomorrow's kickoff.")
+                }
+                if model.settings.weeklyReviewReminder {
+                    Text(verbatim: L10n.weekReview.reminderFooter)
+                }
+            }
+        }
+    }
+
+    private var checkInSection: some View {
+        Section {
+            Toggle("Habit questions", isOn: Binding(
+                get: { model.settings.habitQuestions },
+                set: { value in model.updateWithoutReindex { $0.habitQuestions = value } }
+            ))
+            EveningSettingsRows()
+        } header: {
+            Text("Check-in")
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Form then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.")
+                EveningSettingsFooter()
+            }
+        }
+    }
+
+    private var kickDataSection: some View {
+        Section {
+            Toggle("Collect kick data", isOn: Binding(
+                get: { model.settings.collectKickData },
+                set: { value in model.update { $0.collectKickData = value } }
+            ))
+        } header: {
+            Text("Beta: shots and passes")
+        } footer: {
+            Text("Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match) for the coming shot and pass detection. Nothing to tap during play. Uses more battery.")
+        }
+    }
+
+    private var repCountingSection: some View {
+        Section {
+            Toggle("Help improve rep counting", isOn: Binding(
+                get: { model.settings.collectRepMotion },
+                set: { value in model.update { $0.collectRepMotion = value } }
+            ))
+        } header: {
+            Text("Beta: rep counting")
+        } footer: {
+            Text("In guided strength sets the watch counts the reps of some exercises from wrist motion, and you confirm or correct the number after each set. With this on, the watch also keeps the motion of each counted set with your number (about 40 kB a set), to tune the counting. It stays on your watch and iPhone and leaves them only if you share your recordings yourself.")
+        }
+    }
+
+    private var aboutSection: some View {
+        Section {
+            NavigationLink(WatchPlayStrings.current.aboutTitle, value: Route.about)
+            NavigationLink {
+                MetricGuideView()
+            } label: {
+                Text("How readiness and load work")
+            }
+            NavigationLink(value: Route.safetyCards) {
+                Text(verbatim: L10n.safety.libraryTitle)
+            }
+            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
         }
     }
 

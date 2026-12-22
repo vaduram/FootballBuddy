@@ -73,10 +73,14 @@ extension AppModel {
     /// would (`ControlRequest.lifetime`).
     func showScreen(_ screen: ControlRequest.Screen) {
         guard settings.onboardingDone else { return }
-        tab = .today
         switch screen {
-        case .checkIn: showCheckIn = true
-        case .addTraining: todayPath = [.addTraining]
+        case .checkIn:
+            tab = .today
+            showCheckIn = true
+        case .addTraining:
+            // The trainings live on the Training tab now.
+            tab = .training
+            trainingPath = [.addTraining]
         }
     }
 

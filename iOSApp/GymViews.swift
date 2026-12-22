@@ -14,6 +14,7 @@ extension GymPart {
         case .chest: "figure.arms.open"
         case .back: "figure.rower"
         case .shoulders: "figure.boxing"
+        case .arms: "figure.strengthtraining.functional"
         case .fullBody: "figure.mixed.cardio"
         }
     }
@@ -76,17 +77,27 @@ struct GymBuilderView: View {
         let request = model.gymRequest
         let plan = model.gymPlan
         let verdict = model.gymVerdict
-        List {
-            partSection(request)
-            choiceSection(request)
-            Section {
-                GymVerdictLines(verdict: verdict, nextDay: verdict.availability.isAllowed ? nil : model.gymNextDay,
-                                minutes: GymRules.estimatedMinutes(plan), contacts: GymGenerator.jumpContacts(plan))
-            } header: {
-                Text(verbatim: L10n.workouts.todaySection)
+        ScrollViewReader { proxy in
+            List {
+                partSection(request)
+                timeSection(request)
+                choiceSection(request)
+                Section {
+                    GymVerdictLines(verdict: verdict, nextDay: verdict.availability.isAllowed ? nil : model.gymNextDay,
+                                    minutes: GymRules.estimatedMinutes(plan), contacts: GymGenerator.jumpContacts(plan))
+                } header: {
+                    Text(verbatim: L10n.workouts.todaySection)
+                }
+                .id("gymToday")
+                exercisesSection(plan)
+                startSection(plan, verdict: verdict)
             }
-            exercisesSection(plan)
-            startSection(plan, verdict: verdict)
+            .task {
+                // Demo screen `gympartsset`: the set and its notes in view.
+                guard model.demoScreen == "gympartsset" else { return }
+                try? await Task.sleep(for: .milliseconds(600))
+                proxy.scrollTo("gymToday", anchor: .top)
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -107,14 +118,34 @@ struct GymBuilderView: View {
         Section {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 220 : 100), spacing: 8)], spacing: 8) {
                 ForEach(GymPart.allCases) { part in
-                    GymPartChip(part: part, selected: part == request.part) {
-                        choose { $0.part = part }
+                    GymPartChip(part: part, selected: request.parts.contains(part)) {
+                        choose { $0.toggle(part) }
                     }
                 }
             }
             .padding(.vertical, 4)
         } header: {
             Text(verbatim: L10n.gym.partTitle)
+        } footer: {
+            Text(verbatim: L10n.gym.partsHint)
+        }
+    }
+
+    /// "How much time do you have?": no limit, or 20 to 90 minutes; the set fits the time.
+    private func timeSection(_ request: GymSetRequest) -> some View {
+        let g = L10n.gym
+        let choices: [Int?] = [nil] + GymSetRequest.minuteChoices.map(Optional.some)
+        return Section {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 160 : 76), spacing: 8)], spacing: 8) {
+                ForEach(choices, id: \.self) { minutes in
+                    GymTimeChip(title: minutes.map(g.minutesChoice) ?? g.noTimeLimit, selected: request.minutes == minutes) {
+                        choose { $0.minutes = minutes }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text(verbatim: g.timeTitle)
         }
     }
 
@@ -122,7 +153,7 @@ struct GymBuilderView: View {
         let g = L10n.gym
         return Section {
             Picker(g.variantTitle, selection: Binding(get: { request.variant }, set: { variant in choose { $0.variant = variant } })) {
-                ForEach(GymGenerator.variants(for: request.part, place: request.place)) { variant in
+                ForEach(GymGenerator.variants(for: request.parts, place: request.place)) { variant in
                     Text(verbatim: variant.title()).tag(variant)
                 }
             }
@@ -173,8 +204,10 @@ struct GymBuilderView: View {
         } header: {
             Text(verbatim: g.exercisesTitle)
         } footer: {
-            if plan.exercises.contains(where: { $0.info?.tool == .dumbbell }) {
-                Text(verbatim: g.perHand)
+            let lines = [GymFormat.cover(plan), GymFormat.alsoWorks(plan),
+                         plan.exercises.contains(where: { $0.info?.tool == .dumbbell }) ? g.perHand : nil].compactMap { $0 }
+            if !lines.isEmpty {
+                Text(verbatim: lines.joined(separator: "\n"))
             }
         }
     }
@@ -192,6 +225,27 @@ struct GymBuilderView: View {
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
         }
+    }
+}
+
+/// A time chip in the builder.
+struct GymTimeChip: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(selected ? Theme.onAccent : Theme.text)
+                .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -428,7 +482,8 @@ struct GymSessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: GymSetDraft?
-    @State private var restEnds: Date?
+    @State private var rest: GymRest?
+    @State private var lastLogged: Int?
     @State private var finishing = false
     @State private var discarding = false
     @State private var finishedID: UUID?
@@ -450,6 +505,10 @@ struct GymSessionView: View {
         .onAppear {
             // Start from the builder's set; a set started earlier and not begun yet follows the builder's changes.
             guard finishedID == nil else { return }
+            if model.demoScreen == "gymrest", let running = model.gymSession, running.current > 0 {
+                let after = running.current - 1
+                rest = GymRest(ends: Date().addingTimeInterval(75), seconds: running.logs[after].prescription.restSeconds, after: after)
+            }
             if let running = model.gymSession, running.setsDone > 0 || running.plan == model.gymPlan { return }
             model.startGymSession()
         }
@@ -479,14 +538,21 @@ struct GymSessionView: View {
         let current = draft?.key == key ? draft ?? GymSetDraft(key: key)
             : GymSetDraft(key: key, load: suggestion?.load, reps: suggestion?.reps ?? item.prescription.reps,
                           seconds: suggestion?.seconds ?? item.prescription.seconds)
+        // One step at a time: the set to do, the rest with what comes next, or the end.
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                header(running, index: index)
-                entry(running, index: index, suggestion: suggestion, current: current)
-                if !item.sets.isEmpty {
-                    loggedSets(item, index: index)
+                GymSessionProgress(running: running)
+                if running.allDone {
+                    doneCard(running)
+                } else if let rest {
+                    restCard(running, rest: rest)
+                } else {
+                    header(running, index: index)
+                    entry(running, index: index, suggestion: suggestion, current: current)
+                    if !item.sets.isEmpty {
+                        loggedSets(item, index: index)
+                    }
                 }
-                exerciseList(running)
                 finishButton(running)
             }
             .padding(.horizontal, 20)
@@ -495,23 +561,91 @@ struct GymSessionView: View {
     }
 
     private func header(_ running: GymSessionState, index: Int) -> some View {
-        let g = L10n.gym
         let item = running.logs[index]
         return Card {
-            HStack(alignment: .top, spacing: 12) {
-                GymExerciseFigure(exercise: item.exercise)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: item.exercise.title()).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                    Text(verbatim: running.isDone(index) ? g.exerciseDone : g.setOf(item.sets.count + 1, item.prescription.sets))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                }
-            }
+            exerciseTitle(running, index: index)
             Text(verbatim: GymFormat.how(item.prescription)).font(.footnote).foregroundStyle(Theme.secondary)
-            if let restEnds, restEnds > Date() {
-                GymRestTimer(ends: restEnds)
+            GymTechniqueRow(exercise: item.exercise)
+                .id(item.exercise)
+        }
+    }
+
+    /// The exercise's place in the session, its name and the set that comes.
+    private func exerciseTitle(_ running: GymSessionState, index: Int) -> some View {
+        let g = L10n.gym
+        let item = running.logs[index]
+        return HStack(alignment: .top, spacing: 12) {
+            GymExerciseFigure(exercise: item.exercise)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: g.exerciseOf(index + 1, running.logs.count))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.secondary)
+                Text(verbatim: item.exercise.title()).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                Text(verbatim: running.isDone(index) ? g.exerciseDone : g.setOf(item.sets.count + 1, item.prescription.sets))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
             }
         }
+    }
+
+    /// After a set: the countdown, then the next set or exercise with its technique, so the rest is time to look.
+    private func restCard(_ running: GymSessionState, rest: GymRest) -> some View {
+        let g = L10n.gym
+        let next = running.logs[running.current]
+        return VStack(alignment: .leading, spacing: 14) {
+            Card {
+                GymRestRing(ends: rest.ends, seconds: rest.seconds)
+                    .frame(maxWidth: .infinity)
+            }
+            Card {
+                Text(verbatim: g.nextUp).font(.headline).accessibilityAddTraits(.isHeader)
+                exerciseTitle(running, index: running.current)
+                Text(verbatim: GymFormat.how(next.prescription)).font(.footnote).foregroundStyle(Theme.secondary)
+                GymTechniqueRow(exercise: next.exercise, startsOpen: model.demoScreen == "gymrest")
+                    .id(next.exercise)
+            }
+            Button {
+                self.rest = nil
+            } label: {
+                Text(verbatim: g.continueSet)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accentFill)
+            .foregroundStyle(Theme.onAccent)
+            undoButton(rest.after)
+        }
+    }
+
+    /// Every set logged: the session waits for Finish, and the last set can still be taken back.
+    private func doneCard(_ running: GymSessionState) -> some View {
+        let g = L10n.gym
+        let last = lastLogged ?? running.logs.lastIndex(where: { !$0.sets.isEmpty }) ?? 0
+        return Card {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 40))
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: g.exerciseDone).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: L10n.plans().doneOf(running.setsDone, running.logs.reduce(0) { $0 + $1.prescription.sets }))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            undoButton(last)
+        }
+    }
+
+    private func undoButton(_ index: Int) -> some View {
+        Button(L10n.gym.undoSet) {
+            model.undoGymSet(at: index)
+            rest = nil
+        }
+        .font(.footnote.weight(.semibold))
+        .frame(maxWidth: .infinity)
     }
 
     private func entry(_ running: GymSessionState, index: Int, suggestion: GymSuggestion?, current: GymSetDraft) -> some View {
@@ -605,7 +739,10 @@ struct GymSessionView: View {
             let logged = GymSetLog(load: p.usesLoad ? current.load : nil, reps: timed ? nil : current.reps,
                                    seconds: timed ? current.seconds : nil, rating: rating, suggested: suggestion?.load, target: target)
             model.logGymSet(logged, at: index)
-            restEnds = Date().addingTimeInterval(TimeInterval(p.restSeconds))
+            lastLogged = index
+            // No rest after the session's last set: the end comes instead.
+            rest = model.gymSession?.allDone == true ? nil
+                : GymRest(ends: Date().addingTimeInterval(TimeInterval(p.restSeconds)), seconds: p.restSeconds, after: index)
         } label: {
             VStack(spacing: 2) {
                 Text(verbatim: rating.title()).font(.headline)
@@ -634,17 +771,6 @@ struct GymSessionView: View {
             }
             Button(L10n.gym.undoSet) { model.undoGymSet(at: index) }
                 .font(.footnote.weight(.semibold))
-        }
-    }
-
-    private func exerciseList(_ running: GymSessionState) -> some View {
-        Card {
-            Text(verbatim: L10n.gym.exercisesTitle).font(.headline).accessibilityAddTraits(.isHeader)
-            ForEach(Array(running.logs.enumerated()), id: \.offset) { number, log in
-                GymSessionExerciseRow(log: log, done: running.isDone(number), current: number == running.current) {
-                    model.selectGymExercise(number)
-                }
-            }
         }
     }
 
@@ -693,46 +819,116 @@ struct GymSessionView: View {
     }
 }
 
-/// The rest countdown after a logged set.
-struct GymRestTimer: View {
+/// The rest after a set: when it ends, how long it was, and which exercise the set belonged to (for Undo).
+struct GymRest: Equatable {
     let ends: Date
+    let seconds: Int
+    let after: Int
+}
+
+/// The rest as a ring that empties; at zero it turns into the accent colour and the phone taps once.
+struct GymRestRing: View {
+    let ends: Date
+    let seconds: Int
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let left = max(0, Int(ends.timeIntervalSince(context.date).rounded()))
-            Label(L10n.gym.rest(left), systemImage: "timer")
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(left > 0 ? Theme.text : Theme.accent)
+            let share = seconds > 0 ? Double(left) / Double(seconds) : 0
+            ZStack {
+                Circle().stroke(Theme.raised, lineWidth: 12)
+                Circle()
+                    .trim(from: 0, to: share)
+                    .stroke(left > 0 ? Theme.seriesA : Theme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 1), value: left)
+                VStack(spacing: 2) {
+                    Image(systemName: left > 0 ? "timer" : "checkmark")
+                        .font(.headline)
+                        .foregroundStyle(left > 0 ? Theme.secondary : Theme.accent)
+                    Text(verbatim: String(format: "%d:%02d", left / 60, left % 60))
+                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+            }
+            .frame(width: 170, height: 170)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: L10n.gym.rest(left)))
+            .sensoryFeedback(.success, trigger: left == 0) { _, over in over }
         }
     }
 }
 
-/// An exercise in the session's list: done, on screen, or still to come.
-struct GymSessionExerciseRow: View {
-    let log: GymExerciseLog
-    let done: Bool
-    let current: Bool
-    let action: () -> Void
+/// Where the session is: one bar per exercise, filled by its logged sets; the one on screen stands out.
+struct GymSessionProgress: View {
+    let running: GymSessionState
 
     var body: some View {
-        Button(action: action) {
-            HStack {
-                Image(systemName: done ? "checkmark.circle.fill" : current ? "circle.inset.filled" : "circle")
-                    .foregroundStyle(done || current ? Theme.accent : Theme.secondary)
-                    .accessibilityHidden(true)
-                Text(verbatim: log.exercise.title()).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
-                Text(verbatim: "\(log.sets.count)/\(log.prescription.sets)")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-                    .monospacedDigit()
+        HStack(spacing: 4) {
+            ForEach(Array(running.logs.enumerated()), id: \.offset) { number, log in
+                let share = min(1, Double(log.sets.count) / Double(max(1, log.prescription.sets)))
+                let height: CGFloat = number == running.current && !running.allDone ? 8 : 5
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Theme.raised)
+                        Capsule().fill(Theme.accent).frame(width: geometry.size.width * share)
+                    }
+                    .frame(height: height)
+                    .frame(maxHeight: .infinity)
+                }
+                .frame(height: 8)
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        // The ring and its colour show done and current; VoiceOver hears the sets and the selected one.
-        .accessibilityLabel(Text(verbatim: log.exercise.title()))
-        .accessibilityValue(Text(verbatim: L10n.plans().doneOf(log.sets.count, log.prescription.sets)))
-        .accessibilityAddTraits(current ? .isSelected : [])
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: L10n.gym.exerciseOf(running.current + 1, running.logs.count)))
+        .accessibilityValue(Text(verbatim: L10n.plans().doneOf(running.setsDone, running.logs.reduce(0) { $0 + $1.prescription.sets })))
+    }
+}
+
+/// "Want to see the right technique?": the drawing opens in place, for the exercises that have one.
+struct GymTechniqueRow: View {
+    @Environment(AppModel.self) private var model
+    let exercise: Exercise
+    var startsOpen = false
+    @State private var open: Bool?
+
+    var body: some View {
+        if let id = ExerciseAnimationID(exercise: exercise) {
+            let isOpen = open ?? startsOpen
+            let animation = id.animation
+            let s = L10n.exerciseAnimation
+            VStack(alignment: .leading, spacing: 10) {
+                Button {
+                    withAnimation(.snappy) { open = !isOpen }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "figure.strengthtraining.traditional").accessibilityHidden(true)
+                        Text(verbatim: L10n.gym.techniqueQuestion).frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.down")
+                            .rotationEffect(.degrees(isOpen ? 180 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOpen ? .isSelected : [])
+                if isOpen {
+                    ExerciseAnimationPlayer(animation: animation, startTime: model.demo ? animation.keyPoseTime * 0.8 : 0,
+                                            startsPaused: model.demo, height: 200)
+                    ForEach(Array(animation.steps.enumerated()), id: \.offset) { _, step in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: s.phase(step.kind)).font(.subheadline.weight(.semibold))
+                            Text(verbatim: s.cue(step.cue)).font(.subheadline).foregroundStyle(Theme.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -803,7 +999,7 @@ struct GymSummaryContent: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let session {
                     Card {
-                        Text(verbatim: session.request.part.title() + " · " + session.request.variant.title()).font(.title3.bold())
+                        Text(verbatim: session.request.partsTitle() + " · " + session.request.variant.title()).font(.title3.bold())
                         Text(verbatim: session.date.formatted(date: .abbreviated, time: .shortened)
                              + (session.minutes.map { " · " + L10n.workouts.duration("\($0)") } ?? "")
                              + (session.effort.map { " · " + L10n.workouts.effortLabel + " \($0)" } ?? ""))
@@ -882,7 +1078,7 @@ struct GymHistoryView: View {
                     ForEach(log.sessions.reversed()) { session in
                         NavigationLink(value: Route.gymSummary(session.id)) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: session.request.part.title() + " · " + session.request.variant.title())
+                                Text(verbatim: session.request.partsTitle() + " · " + session.request.variant.title())
                                     .font(.subheadline.weight(.semibold))
                                 Text(verbatim: session.date.formatted(date: .abbreviated, time: .omitted))
                                     .font(.caption)

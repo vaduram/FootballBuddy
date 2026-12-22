@@ -119,22 +119,35 @@ enum VideoPoseReader {
             var index = 0
             var focus = follow
             let context = CIContext()
-            while let sample = output.copyNextSampleBuffer() {
-                defer { index += 1 }
-                if Task.isCancelled { reader.cancelReading(); break }
-                guard index % max(1, stride) == 0, let pixels = CMSampleBufferGetImageBuffer(sample) else { continue }
-                let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
-                var found: [BodyPoints] = []
-                if let point = focus, cropSide > 0 {
-                    found = people(in: pixels, info: info, crop: square(around: point, side: cropSide, in: info.size), context: context)
+            var reading = true
+            while reading {
+                // A pool per frame: without it the autoreleased objects of the decoder and Vision stay
+                // alive until the whole clip is read, and a jump is 960 frames of 1080p.
+                autoreleasepool {
+                    guard let sample = output.copyNextSampleBuffer() else {
+                        reading = false
+                        return
+                    }
+                    defer { index += 1 }
+                    if Task.isCancelled {
+                        reader.cancelReading()
+                        reading = false
+                        return
+                    }
+                    guard index % max(1, stride) == 0, let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
+                    let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+                    var found: [BodyPoints] = []
+                    if let point = focus, cropSide > 0 {
+                        found = people(in: pixels, info: info, crop: square(around: point, side: cropSide, in: info.size), context: context)
+                    }
+                    if found.isEmpty { found = people(in: pixels, info: info) }
+                    if let point = focus ?? found.first?.torso,
+                       let nearest = found.compactMap(\.torso).min(by: { distance($0, point) < distance($1, point) }) {
+                        focus = nearest
+                    }
+                    frames.append(PoseFrame(time: time, people: found))
+                    if index % 30 == 0 { progress(min(1, (time - first) / span)) }
                 }
-                if found.isEmpty { found = people(in: pixels, info: info) }
-                if let point = focus ?? found.first?.torso,
-                   let nearest = found.compactMap(\.torso).min(by: { distance($0, point) < distance($1, point) }) {
-                    focus = nearest
-                }
-                frames.append(PoseFrame(time: time, people: found))
-                if index % 30 == 0 { progress(min(1, (time - first) / span)) }
             }
             return frames
         }.value

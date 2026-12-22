@@ -33,6 +33,13 @@ struct WeeklyDistanceCard: View {
                         .accessibilityLabel(Text(verbatim: weekName))
                         .accessibilityValue(Text(verbatim: "\(match) \(Spoken.measurement(week.match, UnitLength.kilometers, digits: 1))"))
                 }
+                // The average from the header, as a line across the weeks; VoiceOver already has it in the header.
+                if average > 0 {
+                    RuleMark(y: .value("km", average))
+                        .foregroundStyle(Theme.text.opacity(0.7))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                        .accessibilityHidden(true)
+                }
             }
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)

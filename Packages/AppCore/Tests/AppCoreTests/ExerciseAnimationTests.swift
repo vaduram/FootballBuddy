@@ -218,8 +218,13 @@ struct ExerciseAnimationTests {
         #expect(ExerciseAnimationID(exercise: .hipStretches) == .hipFlexorStretch)
         #expect(ExerciseAnimationID(exercise: .copenhagenLong) == nil)
         #expect(ExerciseAnimationID(exercise: .singleLegDeadlift) == nil)
+        // The gym session's technique row.
+        #expect(ExerciseAnimationID(exercise: .backSquat) == .backSquat)
+        #expect(ExerciseAnimationID(exercise: .romanianDeadlift) == .romanianDeadlift)
+        #expect(ExerciseAnimationID(exercise: .reverseLunge) == .reverseLunge)
+        #expect(ExerciseAnimationID(exercise: .pushUp) == .pushUp)
         let drawn = Set(Exercise.allCases.compactMap(ExerciseAnimationID.init(exercise:)))
-        #expect(drawn.count == 5)
+        #expect(drawn == Set(ExerciseAnimationID.allCases))
     }
 
     /// The workout page offers the drawing on the lines that have one.

@@ -18,6 +18,7 @@ extension GymStrings {
             case .chest: "Prsa"
             case .back: "Záda"
             case .shoulders: "Ramena"
+            case .arms: "Ruce"
             case .fullBody: "Celé tělo"
             }
         },
@@ -55,6 +56,13 @@ extension GymStrings {
             }
         },
         homeNote: "Doma poslouží židle, schod a gauč, pod který zaklesneš nohy.",
+        partsHint: "Vyber jednu nebo víc.",
+        timeTitle: "Kolik máš času?",
+        noTimeLimit: "Bez limitu",
+        minutesChoice: { "\($0) min" },
+        combinedNote: { "Na \($0) min: složené cviky, které pokryjí všechny vybrané partie." },
+        separateNote: "Každá partie má své cviky.",
+        alsoWorks: { "Zapojí se i: \($0)" },
         exercisesTitle: "Tvůj trénink",
         setClass: { kind in
             switch kind {
@@ -150,6 +158,10 @@ extension GymStrings {
         undoSet: "Vrátit poslední sérii",
         finish: "Dokončit",
         exerciseDone: "Všechny série hotové",
+        exerciseOf: { "Cvik \($0) z \($1)" },
+        nextUp: "Další",
+        continueSet: "Pokračovat",
+        techniqueQuestion: "Chceš se podívat na správnou techniku?",
         discard: "Zahodit trénink",
         discardQuestion: "Zahodit tento trénink? Zapsané série se neuloží.",
         discardConfirm: "Zahodit",

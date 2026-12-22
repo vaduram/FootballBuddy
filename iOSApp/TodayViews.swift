@@ -3,6 +3,10 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
+    /// When the order was last chosen: on opening the tab and on coming back to the app, not while the player reads.
+    @State private var orderedAt = Date()
 
     var body: some View {
         @Bindable var model = model
@@ -10,32 +14,27 @@ struct TodayView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text(model.shownDay.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.secondary)
-                            .id("todayTop")
-                        AdaptiveColumns {
-                            MatchDayAbove { adviceCard }
-                            WelcomeBackCard()
-                            TodayAfterTrainingCard()
-                            WeekReviewCard()
-                            TeamWeekCard()
-                            AddTrainingCard()
-                            PlanTodayCard()
-                            ScheduleSuggestionCard()
-                            readinessCard
-                                .id("readinessCard")
-                        } trailing: {
-                            checkInCard
-                            IllnessStoppedNote()
-                            IllnessReturnCard()
-                            PainTodayCard()
-                            loadCard
-                            nextMatchCard
-                            TodayBodyNote()
-                            if let plan = model.bedtimePlan {
-                                BedtimeCard(plan: plan)
+                        let part = model.dayPart(at: orderedAt)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 10) {
+                                dateLine
+                                DayPartChip(part: part)
                             }
+                            VStack(alignment: .leading, spacing: 6) {
+                                dateLine
+                                DayPartChip(part: part)
+                            }
+                        }
+                        .id("todayTop")
+                        let order = TodayLayout.order(part, painLogged: !model.painAssessments.isEmpty || !model.stalePainEntries.isEmpty)
+                        if sizeClass == .regular {
+                            AdaptiveColumns {
+                                cards(order.filter(TodayLayout.isLeading))
+                            } trailing: {
+                                cards(order.filter { !TodayLayout.isLeading($0) })
+                            }
+                        } else {
+                            cards(order)
                         }
                         NavigationLink {
                             MetricGuideView()
@@ -62,11 +61,21 @@ struct TodayView: View {
                     await model.refreshFixtures(force: true)
                 }
                 .task { await model.refreshHealth() }
+                .onAppear { orderedAt = Date() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { orderedAt = Date() }
+                }
                 .task {
                     guard model.scrollToReadiness else { return }
                     model.scrollToReadiness = false
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("readinessCard", anchor: .top)
+                }
+                .task {
+                    guard let target = model.todayScrollTarget else { return }
+                    model.todayScrollTarget = nil
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo(target, anchor: .top)
                 }
                 // U3: a widget tap shows Today from its top.
                 .onChange(of: model.todayTopRequests) {
@@ -77,9 +86,6 @@ struct TodayView: View {
                 }
                 .sheet(isPresented: $model.showHRV) {
                     HRVMeasurementView()
-                }
-                .sheet(isPresented: $model.showWarmUp) {
-                    WarmUpView()
                 }
                 .sheet(item: $model.shownExplanation) { explanation in
                     NavigationStack {
@@ -107,6 +113,42 @@ struct TodayView: View {
                 }
                 .animation(.spring(duration: 0.45), value: model.celebration?.id)
                 .sensoryFeedback(.success, trigger: model.celebration?.id) { _, new in new != nil }
+            }
+        }
+    }
+
+    private var dateLine: some View {
+        Text(model.shownDay.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondary)
+    }
+
+    private func cards(_ ids: [TodayCardID]) -> some View {
+        ForEach(ids, id: \.self) { card($0) }
+    }
+
+    @ViewBuilder
+    private func card(_ id: TodayCardID) -> some View {
+        switch id {
+        case .welcomeBack: WelcomeBackCard()
+        case .illnessStopped: IllnessStoppedNote()
+        case .illnessReturn: IllnessReturnCard()
+        case .pain: PainTodayCard()
+        case .checkIn: checkInCard
+        case .readiness: MorningGlance(part: model.dayPart(at: orderedAt)).id("readinessCard")
+        case .advice: MatchDayAbove { adviceCard }
+        case .planToday: PlanTodayCard()
+        case .teamWeek: TeamWeekCard()
+        case .scheduleSuggestion: ScheduleSuggestionCard()
+        case .addTraining: AddTrainingCard()
+        case .afterTraining: TodayAfterTrainingCard()
+        case .weekReview: WeekReviewCard()
+        case .nextMatch: nextMatchCard.id("nextMatchCard")
+        case .load: loadCard.id("loadCard")
+        case .body: TodayBodyNote()
+        case .bedtime:
+            if let plan = model.bedtimePlan {
+                BedtimeCard(plan: plan)
             }
         }
     }
@@ -156,58 +198,6 @@ struct TodayView: View {
         }
     }
 
-    private var readinessCard: some View {
-        let readiness = model.readiness
-        return Card {
-            TrailingRow {
-                Text(L10n.score.name).font(.headline).accessibilityAddTraits(.isHeader)
-                MetricInfoButton(explanation: MetricGuide.readiness)
-                    .padding(.vertical, -12)
-            } trailing: {
-                ReadinessBadge(level: readiness.level, ill: readiness.ill)
-            }
-            ReadinessScoreSection(report: model.readinessScoreReport(for: readiness), readiness: readiness)
-            Divider().overlay(Theme.divider)
-            ForEach(readiness.components) { component in
-                HStack(alignment: .top, spacing: 10) {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: icon(component))
-                            .foregroundStyle(color(component))
-                            .frame(width: 20)
-                            .accessibilityLabel(statusLabel(component))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(component.title).font(.subheadline.weight(.semibold))
-                            Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
-                            if !component.affected, let hint = model.personalHint(component: component.id) {
-                                Text(hint).font(.footnote.weight(.semibold)).foregroundStyle(Theme.heartZones[3])
-                            }
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    Spacer(minLength: 0)
-                    if let info = MetricGuide.explanation(forComponent: component.id) {
-                        MetricInfoButton(explanation: info)
-                            .padding(.vertical, -10)
-                    }
-                }
-            }
-            ForEach(Array(readiness.notes.enumerated()), id: \.offset) { index, note in
-                Text(note)
-                    .font(index == 0 && readiness.ill ? Font.footnote.weight(.semibold) : Font.footnote)
-                    .foregroundStyle(index == 0 && readiness.ill ? Theme.text : Theme.secondary)
-            }
-            Text("Each sign is compared with your own usual values. Two or more off means take it easy.")
-                .font(.caption)
-                .foregroundStyle(Theme.secondary)
-            Button {
-                model.showHRV = true
-            } label: {
-                Label("Measure morning HRV with a chest strap", systemImage: "waveform.path.ecg")
-                    .font(.subheadline.weight(.semibold))
-            }
-        }
-    }
-
     private var checkInCard: some View {
         Card {
             TrailingRow {
@@ -248,6 +238,7 @@ struct TodayView: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            LoadDayBars(days: ReadinessCalculator.dailyLoads(model.trainingMemory.loads, now: Date()))
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
             if trend.includesEstimate {
                 Text(verbatim: L10n.insights.ldIncludesEstimate).font(.footnote).foregroundStyle(Theme.secondary)
@@ -282,20 +273,23 @@ struct TodayView: View {
         Card {
             NavigationLink(value: Route.fixtures) {
                 VStack(alignment: .leading, spacing: 12) {
-                    TrailingRow {
-                        Text("Next match").font(.headline)
-                    } trailing: {
-                        Text(fixture.kickoff(in: .current).formatted(.relative(presentation: .named)))
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
-                            .accessibilityHidden(true)
+                    AdaptiveStack(verticalAlignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Next match").font(.headline)
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                                    .accessibilityHidden(true)
+                            }
+                            HStack(spacing: 8) {
+                                Text(fixture.opponent).font(.title3.bold()).lineLimit(2)
+                                SideBadge(isHome: fixture.isHome)
+                            }
+                            Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        MatchCountdownPitch(kickoff: fixture.kickoff(in: .current))
                     }
-                    HStack(spacing: 8) {
-                        Text(fixture.opponent).font(.title3.bold()).lineLimit(2)
-                        SideBadge(isHome: fixture.isHome)
-                    }
-                    Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
                     Text("The suggestion plans your week around your fixtures.").font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
@@ -337,43 +331,44 @@ struct TodayView: View {
             SafetyCardLink(card: .collapse)
         }
     }
+}
 
-    private func icon(_ component: ReadinessComponent) -> String {
-        component.affected ? "circle.dashed" : icon(component.status)
+/// The part of the day Today is ordered for, next to the date.
+struct DayPartChip: View {
+    let part: DayPart
+
+    var body: some View {
+        Label(part.title, systemImage: part.symbol)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(part.tint)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(part.tint.opacity(0.16), in: Capsule())
     }
+}
 
-    private func color(_ component: ReadinessComponent) -> Color {
-        component.affected ? Theme.secondary : color(component.status)
-    }
-
-    private func statusLabel(_ component: ReadinessComponent) -> Text {
-        component.affected ? Text(verbatim: EveningStrings.current.affectedTag) : Text(statusName(component.status))
-    }
-
-    private func icon(_ status: ComponentStatus) -> String {
-        switch status {
-        case .normal: "checkmark.circle.fill"
-        case .expected: "checkmark.circle"
-        case .deviation: "exclamationmark.triangle.fill"
-        case .insufficientData: "hourglass"
+extension DayPart {
+    var title: String {
+        switch self {
+        case .morning: String(localized: "Morning")
+        case .day: String(localized: "During the day")
+        case .evening: String(localized: "Evening")
         }
     }
 
-    private func statusName(_ status: ComponentStatus) -> LocalizedStringKey {
-        switch status {
-        case .normal: "Usual"
-        case .expected: "Expected"
-        case .deviation: "Off your usual"
-        case .insufficientData: "Still learning"
+    var symbol: String {
+        switch self {
+        case .morning: "sunrise.fill"
+        case .day: "sun.max.fill"
+        case .evening: "moon.stars.fill"
         }
     }
 
-    private func color(_ status: ComponentStatus) -> Color {
-        switch status {
-        case .normal: Theme.accent
-        case .expected: Theme.secondary
-        case .deviation: Theme.heartZones[3]
-        case .insufficientData: Theme.secondary
+    var tint: Color {
+        switch self {
+        case .morning: Theme.heart
+        case .day: Theme.accent
+        case .evening: Theme.sleepCore
         }
     }
 }

@@ -132,6 +132,29 @@ struct VideoJumpTests {
         #expect(empty == nil)
     }
 
+    /// The ankle's height of a clip that starts at the top of a jump: it only falls, then stays down.
+    private static func fallFromTheTop(fps: Double) -> [Double?] {
+        (0..<Int(4 * fps)).map { i in
+            let t = Double(i) / fps
+            return 1000 + 400 * max(0, 0.4 - JumpMath.gravity * t * t / 2)
+        }
+    }
+
+    /// No take-off in the clip: the highest point is its first frame.
+    @Test func noDetectionWhenTheClipStartsInTheAir() {
+        for fps in [240.0, 120, 60] {
+            #expect(JumpFlightDetector.detect(heights: Self.fallFromTheTop(fps: fps), fps: fps) == nil, "\(fps) fps")
+        }
+    }
+
+    /// No landing in the clip: the highest point is its last frame.
+    @Test func noDetectionWhenTheClipEndsInTheAir() {
+        for fps in [240.0, 120, 60] {
+            let rising = Array(Self.fallFromTheTop(fps: fps).reversed())
+            #expect(JumpFlightDetector.detect(heights: rising, fps: fps) == nil, "\(fps) fps")
+        }
+    }
+
     /// Not found: both marks start on one frame, so the jump reads 0 cm and cannot be kept untouched.
     @Test func undetectedJumpStartsWithNoHeight() {
         let marks = JumpDetection.reviewMarks(nil, frameCount: 960)

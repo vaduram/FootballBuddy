@@ -2,6 +2,7 @@ import AppCore
 import Charts
 import SwiftUI
 
+/// The Form tab: the season, load, recovery, records and badges. Tests moved to Training and the weekly review to Sessions.
 struct TrendsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.calendar) private var calendar
@@ -9,14 +10,12 @@ struct TrendsView: View {
 
     var body: some View {
         @Bindable var model = model
-        NavigationStack(path: $model.trendsPath) {
+        NavigationStack(path: $model.formPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     AdaptiveColumns {
                         SeasonCompactCard()
                         TrainingStatusCard(status: model.trainingStatus)
-                        TrendsLink(route: .weekReview, symbol: "calendar.badge.checkmark", title: LocalizedStringKey(L10n.weekReview.title),
-                                   subtitle: model.weeklyReviewTeaser)
                         TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
                                    subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
                                        String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
@@ -25,7 +24,6 @@ struct TrendsView: View {
                         if model.settings.body.enabled {
                             TrendsLink(route: .body, symbol: "scalemass", title: "Body", subtitle: model.bodyTrendsSubtitle)
                         }
-                        TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle)
                         TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements", subtitle: achievementsSubtitle)
                         if model.settings.habitQuestions || model.habitMornings > 0 {
                             TrendsLink(route: .habits, symbol: "list.bullet.clipboard", title: "Habits in your data",
@@ -44,7 +42,7 @@ struct TrendsView: View {
                 .id(model.shownDay)
             }
             .background(Theme.background)
-            .navigationTitle("Trends")
+            .navigationTitle("Form")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
     }
@@ -63,17 +61,6 @@ struct TrendsView: View {
         return off == 0
             ? String(localized: "Check-in, sleep, resting heart rate, HRV · 4 weeks")
             : String(localized: "\(off) signs off your usual in 4 weeks")
-    }
-
-    private var fitnessTestSubtitle: String {
-        let s = L10n.fitness
-        guard let latest = model.summaries.first(where: { $0.fitnessTest != nil }), let outcome = latest.fitnessTest else {
-            return s.submaxSubtitle
-        }
-        if let vift = outcome.viftKmh { return Fmt.day(latest.startDate) + " · " + s.vift(FitnessStrings.kmh(vift)) }
-        guard let score = outcome.score() else { return Fmt.day(latest.startDate) }
-        return Fmt.day(latest.startDate) + " · " + s.heartRateAt(FitnessStrings.kmh(SubmaxScore.referenceKmh))
-            + " \(Int(score.heartRate.rounded())) \(L10n.insights.bpm)"
     }
 
     /// The picker's tag for "Season": the weeks since the season began (`Trends.seasonWeeks`).
@@ -247,23 +234,34 @@ struct TrendsLink: View {
 
     var body: some View {
         NavigationLink(value: route) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
-                    if let subtitle {
-                        Text(subtitle).font(.footnote).foregroundStyle(Theme.secondary)
-                    }
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(16)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+            LinkRowLabel(symbol: symbol, title: title, subtitle: subtitle)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The look of `TrendsLink`, also for a button that opens a screen another way (a sheet's choice, the split view's list).
+struct LinkRowLabel: View {
+    let symbol: String
+    let title: LocalizedStringKey
+    let subtitle: String?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                if let subtitle {
+                    Text(subtitle).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
+        }
+        .padding(16)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 

@@ -316,7 +316,7 @@ přeskočit; přeskočené otázky mají výchozí hodnotu.
 |---|---|---|---|---|
 | 1 | Kdy máš poslední zápas a kdy začíná týmová příprava? A kdy první mistrák? | data (z rozpisu, když jsou) | konec pauzy 5 týdnů před zápasem (dnešní pravidlo) | délka plánu, fáze |
 | 2 | Co chceš v pauze dělat? | **Odpočinout a udržet se** / **Zapracovat na sobě** | udržet | šablona |
-| 3 | Na čem chceš zapracovat? (jen u 2b) | jeden hlavní cíl: vytrvalost, rychlost a starty, síla (cíl „tělo“ zrušen, C17); přidat: slabší noha a technika | – | výběr jednotek |
+| 3 | Na čem chceš zapracovat? (jen u 2b) | jeden nebo víc cílů (Martin 22. 12. 2026): vytrvalost, rychlost a starty, síla (cíl „tělo“ zrušen, C17); přidat: slabší noha a technika. U dvou a víc: „V každém týdnu“ / „Jeden po druhém“ | – (víc cílů: V každém týdnu) | výběr jednotek |
 | 4 | Kolikrát týdně můžeš? Které dny? | 2–5, dny volitelně | 3, dny bez výběru | počet jednotek, rozmístění |
 | 5 | Kolik minut na jednu jednotku? | 20 / 30 / 45 / 60+ | 30 | varianty jednotek |
 | 6 | Kde můžeš trénovat? | posilovna, hřiště nebo tráva, kopec nebo schody, bazén, kolo nebo rotoped, doma (guma, činky, podložka), míč a zeď, parťák | z `extraActivities` | filtr knihovny |
@@ -522,7 +522,7 @@ doporučené výchozí hodnoty, každé jedna konstanta nebo přepínač:
 | 4 | ambice výchozí „držet krok“ (`LevelAmbition.standard`) pro nové hráče; nastavení z doby před ambicí se načte jako „zlepšit se“ (`LevelAmbition.existingPlayer`, L19); „další úroveň“ na Úrovních je sbalená | `CompetitionLevel.swift`, `Settings.swift`, `LevelsView.swift` |
 | 5 | pauza „udržet“ = 2 H + 1 S; dnešní šablona přestávky změněna na totéž (S 1, K 2, H 0, M 1); „víc“ = 4–5 dní nebo „zapracovat na sobě“ | `TrainingPlan.swift`, `BreakPlan.swift` |
 | 6 | příprava po pauze až 10 týdnů, když hráč zadal první týmový trénink (`preseasonWeeksAfterBreak = 3...10`) | `TrainingPlan.swift` |
-| 7 | jeden hlavní cíl + slabší noha jako doplněk | `BreakPlan.swift` |
+| 7 | jeden nebo víc cílů + slabší noha jako doplněk (původně jeden hlavní cíl; víc cílů 22. 12. 2026, viz „Víc cílů“ níže) | `BreakPlan.swift` |
 | 8 | zrušeno (C17): cíl „tělo“ a text 0,7 % týdně z dotazníku zmizely; starý uložený cíl se načte jako síla | `BreakFocus`, `BreakPlanSetup.init(from:)` |
 | 9 | testy se nabízejí („Bez testu“ jde vybrat), nejvýš jednou za 2 týdny | `BreakPlanner.tests` |
 | 10 | futsal, hokej, squash = těžký den, uberou H; lyže, běžky, jiné uberou E (odvozeno) | `BreakSport.isHard` |
@@ -586,6 +586,23 @@ pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží
   soutěži“ na kartě a růst objemu pro „připravit se výš“ (F4).
 
 ---
+
+### Víc cílů (22. 12. 2026, Martinův požadavek)
+
+- **Pořadí cílů:** vytrvalost a síla jako základ, rychlost nakonec, nejblíž týmové přípravě (`BreakFocus.sequence`;
+  Issurin 2010: akumulace → transmutace → realizace). Bridge přináší rychlost a změny směru vždy.
+- **„V každém týdnu“ (výchozí):** každý týden obsahuje všechny cíle (`BreakPlanner.layout(_ focuses:days:)`, řádky
+  pro 2–5 dní). Rychlost nikdy není ve stejný den jako běh (H, E), páruje se se silou: výbušnou sílu a rychlost
+  souběžný vytrvalostní trénink tlumí nejvíc, hlavně ve stejné jednotce (Schumann 2022, metaanalýza 43 studií;
+  maximální síla a hypertrofie tlumené nejsou). Rychlost přibude až ve druhé polovině prostředních týdnů.
+- **„Jeden po druhém“:** prostřední týdny (bloky, lehčí týden, udržovací) se rozdělí na stejné úseky v pořadí cílů.
+  Každý úsek dostane rozvrh jednoho cíle. Když by úsek měl méně než 2 týdny, plán se chová jako „V každém týdnu“.
+- **Proč obě možnosti:** blokové řazení přineslo jen malou výhodu ve VO2max (Mølmen 2019, metaanalýza).
+  Při stejném objemu rozdíl nebyl (Almquist 2022, *Front Physiol* 13:837634). Víc rozhoduje pořadí (základ, pak rychlost) než způsob střídání.
+- **Text v dotazníku:** „Víc cílů znamená pomalejší pokrok v každém z nich.“
+- Testy: test v prvním týdnu bridge podle posledního cíle v pořadí (rychlost/síla → kamera, jen vytrvalost → IFT).
+  Těžké kardio na kole jen když síla vede týden bez vytrvalosti.
+- Rozvrhy pro víc cílů a hranice „2 týdny na úsek“ jsou návrh aplikace, žádná studie je netestovala (D).
 
 ## Co není ověřené
 
