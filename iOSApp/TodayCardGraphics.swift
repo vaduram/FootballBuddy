@@ -138,10 +138,10 @@ struct NightTrack: View {
                             .position(x: min(max(x(tick), 12), width - 12), y: 40)
                     }
                     if let usual {
-                        dot(Theme.sleepCore, size: 12).position(x: x(usual), y: 18)
+                        Circle().stroke(Theme.sleepCore, lineWidth: 3).frame(width: 18, height: 18).position(x: x(usual), y: 18)
                     }
                     if let last {
-                        dot(Theme.heart, size: 12).position(x: x(last), y: 18)
+                        dot(Theme.heart, size: 10).position(x: x(last), y: 18)
                     }
                     Capsule().fill(Theme.accent).frame(width: 3, height: 26).position(x: x(0), y: 18)
                 }
@@ -149,7 +149,7 @@ struct NightTrack: View {
             .frame(height: 48)
             HStack(spacing: 12) {
                 legend(Theme.accent, Text("Bedtime"))
-                if usual != nil { legend(Theme.sleepCore, Text("Usual")) }
+                if usual != nil { legend(Theme.sleepCore, Text("Usual"), ring: true) }
                 if last != nil { legend(Theme.heart, Text("Last night")) }
             }
             .font(.caption)
@@ -170,9 +170,13 @@ struct NightTrack: View {
         Circle().fill(color).overlay(Circle().stroke(Theme.surface, lineWidth: 2)).frame(width: size, height: size)
     }
 
-    private func legend(_ color: Color, _ label: Text) -> some View {
+    private func legend(_ color: Color, _ label: Text, ring: Bool = false) -> some View {
         HStack(spacing: 4) {
-            Circle().fill(color).frame(width: 8, height: 8)
+            if ring {
+                Circle().stroke(color, lineWidth: 2).frame(width: 10, height: 10)
+            } else {
+                Circle().fill(color).frame(width: 8, height: 8)
+            }
             label
         }
     }
