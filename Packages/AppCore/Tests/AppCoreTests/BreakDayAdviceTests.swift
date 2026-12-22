@@ -26,7 +26,10 @@ struct BreakDayAdviceTests {
         setup.daysPerWeek = 4
         setup.weekdays = [2, 4, 6, 7]
         setup.places = Set(BreakPlace.allCases)
-        return BreakPlanner.plan(setup, today: day(-23), calendar: calendar)
+        var plan = BreakPlanner.plan(setup, today: day(-23), calendar: calendar)
+        // These tests read the plan's own days; no day before today is judged as missed (`BreakMissedTests` covers that).
+        plan.created = .distantFuture
+        return plan
     }
 
     func snapshot(_ plan: TrainingPlan, at today: Date) -> PlanSnapshot {

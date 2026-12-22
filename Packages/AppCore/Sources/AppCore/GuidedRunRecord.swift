@@ -127,11 +127,54 @@ public struct GuidedRunRep: Codable, Sendable, Hashable {
     }
 }
 
-/// A guided run as the phone keeps it.
+/// Seconds and metres in each speed zone of a run, with the lower bounds (km/h) of the zones used. The titles are not kept:
+/// they come from `ZoneScale.footballSpeedKmh` by position.
+public struct RunSpeedZones: Codable, Sendable, Hashable {
+    public var bounds: [Double]
+    public var seconds: [Double]
+    public var meters: [Double]
+
+    public init(bounds: [Double], seconds: [Double], meters: [Double]) {
+        self.bounds = bounds
+        self.seconds = seconds
+        self.meters = meters
+    }
+
+    public init(_ zones: [SpeedZoneTotal]) {
+        self.init(bounds: zones.map(\.band.lowerBound), seconds: zones.map(\.seconds), meters: zones.map(\.meters))
+    }
+
+    /// The zones as the session detail lists them.
+    public var totals: [SpeedZoneTotal] {
+        let titles = ZoneScale.footballSpeedKmh.bands.map(\.title)
+        return bounds.indices.map { index in
+            SpeedZoneTotal(band: ZoneBand(id: "z\(index)", title: index < titles.count ? titles[index] : "", lowerBound: bounds[index]),
+                           seconds: seconds.indices.contains(index) ? seconds[index] : 0,
+                           meters: meters.indices.contains(index) ? meters[index] : 0)
+        }
+    }
+}
+
+/// When a run the player deleted took place, so a Health workout of the same run (the watch saves every guided run to Health too) is not
+/// brought back as a new run.
+public struct RunSpan: Codable, Sendable, Hashable {
+    public var start: Date
+    public var seconds: Double
+    /// Two runs that overlap by more than this many seconds are one run recorded twice (design choice).
+    public static let sameRunSeconds = 60.0
+
+    public init(start: Date, seconds: Double) {
+        self.start = start
+        self.seconds = seconds
+    }
+}
+
+/// A guided run as the phone keeps it, or a run another app saved to Apple Health (`healthSource`, no plan, no reps).
 public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
+    /// For a Health run the id of its `HKWorkout`, so the same workout is never kept twice.
     public var id: UUID
-    public var planID: UUID
-    public var workout: WorkoutID
+    public var planID: UUID?
+    public var workout: WorkoutID?
     public var start: Date
     /// The whole workout, pauses included.
     public var seconds: Double
@@ -157,12 +200,16 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
     public var heartLine: [HeartRateSample]
     /// Steps per minute over the seconds the track covers (the whole run when it has no track); `nil` without a step count.
     public var averageCadence: Double?
+    /// Seconds and metres per football speed zone of the track; `nil` for a run kept before the zones were added or without a track.
+    public var speedZones: RunSpeedZones?
+    /// The name of the app that saved the run to Apple Health; `nil` for a run recorded by this app. Empty when Health gives none.
+    public var healthSource: String?
 
-    public init(id: UUID, planID: UUID, workout: WorkoutID, start: Date, seconds: Double, effort: Int? = nil, meters: Double? = nil,
+    public init(id: UUID, planID: UUID?, workout: WorkoutID?, start: Date, seconds: Double, effort: Int? = nil, meters: Double? = nil,
                 averageSpeedKmh: Double? = nil, topSpeedKmh: Double? = nil, fastestKilometerSeconds: Double? = nil,
                 averageHeartRate: Double? = nil, maxHeartRate: Double? = nil, zoneBounds: [Double] = [], zoneSeconds: [Double] = [],
                 reps: [GuidedRunRep] = [], route: [GeoCoordinate] = [], heartLine: [HeartRateSample] = [],
-                averageCadence: Double? = nil) {
+                averageCadence: Double? = nil, speedZones: RunSpeedZones? = nil, healthSource: String? = nil) {
         self.id = id
         self.planID = planID
         self.workout = workout
@@ -181,9 +228,19 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
         self.route = route
         self.heartLine = heartLine
         self.averageCadence = averageCadence
+        self.speedZones = speedZones
+        self.healthSource = healthSource
     }
 
-    public var title: String { workout.title() }
+    public var isFromHealth: Bool { healthSource != nil }
+
+    /// Whether this run and an interval share more than `RunSpan.sameRunSeconds`: the same run, recorded twice.
+    public func overlaps(start otherStart: Date, seconds otherSeconds: Double) -> Bool {
+        min(start.addingTimeInterval(seconds), otherStart.addingTimeInterval(otherSeconds)).timeIntervalSince(max(start, otherStart))
+            > RunSpan.sameRunSeconds
+    }
+
+    public var title: String { workout?.title() ?? RunStrings.current.healthRunTitle }
 
     /// Reps that kept their target and reps that had one the data can judge; `nil` when none had.
     public var repsOnTarget: (met: Int, judged: Int)? {
@@ -212,19 +269,44 @@ public enum RunFormat {
 /// The runs on the phone, newest last, one per id.
 public struct GuidedRunLog: Codable, Sendable, Hashable {
     public var runs: [GuidedRunRecord]
+    /// Health workouts the player deleted here; they are not read again.
+    public var ignoredHealthWorkouts: [UUID]
+    /// Runs recorded here that the player deleted (the newest `maxIgnoredSpans`).
+    public var ignoredSpans: [RunSpan]
+    public static let maxIgnoredSpans = 200
 
-    public init(runs: [GuidedRunRecord] = []) { self.runs = runs }
+    public init(runs: [GuidedRunRecord] = [], ignoredHealthWorkouts: [UUID] = [], ignoredSpans: [RunSpan] = []) {
+        self.runs = runs
+        self.ignoredHealthWorkouts = ignoredHealthWorkouts
+        self.ignoredSpans = ignoredSpans
+    }
 
-    public var isEmpty: Bool { runs.isEmpty }
+    public var isEmpty: Bool { runs.isEmpty && ignoredHealthWorkouts.isEmpty && ignoredSpans.isEmpty }
 
     /// A second delivery of the same file replaces the first.
+    /// A run recorded here replaces the Health workout of the same run, when that was read before the recording arrived.
     public mutating func add(_ run: GuidedRunRecord) {
         runs.removeAll { $0.id == run.id }
+        if !run.isFromHealth {
+            runs.removeAll { $0.isFromHealth && $0.overlaps(start: run.start, seconds: run.seconds) }
+        }
         runs.append(run)
         runs.sort { $0.start < $1.start }
     }
 
-    public mutating func remove(_ id: UUID) { runs.removeAll { $0.id == id } }
+    /// A deleted run is remembered, or the next read of Health would bring it back (a Health run by its workout, a run recorded
+    /// here by its time: the watch saved it to Health too).
+    public mutating func remove(_ id: UUID) {
+        if let run = run(id) {
+            if run.isFromHealth {
+                if !ignoredHealthWorkouts.contains(id) { ignoredHealthWorkouts.append(id) }
+            } else {
+                ignoredSpans.append(RunSpan(start: run.start, seconds: run.seconds))
+                if ignoredSpans.count > Self.maxIgnoredSpans { ignoredSpans.removeFirst(ignoredSpans.count - Self.maxIgnoredSpans) }
+            }
+        }
+        runs.removeAll { $0.id == id }
+    }
 
     public func run(_ id: UUID) -> GuidedRunRecord? { runs.first { $0.id == id } }
 
@@ -232,15 +314,20 @@ public struct GuidedRunLog: Codable, Sendable, Hashable {
     public static func merged(phone: GuidedRunLog, other: GuidedRunLog) -> GuidedRunLog {
         var result = phone
         for run in other.runs where !phone.runs.contains(where: { $0.id == run.id }) { result.add(run) }
+        for id in other.ignoredHealthWorkouts where !result.ignoredHealthWorkouts.contains(id) { result.ignoredHealthWorkouts.append(id) }
+        for span in other.ignoredSpans where !result.ignoredSpans.contains(span) { result.ignoredSpans.append(span) }
+        result.runs.removeAll { run in run.isFromHealth && result.ignoredHealthWorkouts.contains(run.id) }
         return result
     }
 
-    private enum CodingKeys: String, CodingKey { case runs }
+    private enum CodingKeys: String, CodingKey { case runs, ignoredHealthWorkouts, ignoredSpans }
 
     /// A run this version cannot read is left out; the rest stays.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         runs = c.decodeLenientList(GuidedRunRecord.self, forKey: .runs, in: decoder)
+        ignoredHealthWorkouts = (try? c.decodeIfPresent([UUID].self, forKey: .ignoredHealthWorkouts)) ?? []
+        ignoredSpans = (try? c.decodeIfPresent([RunSpan].self, forKey: .ignoredSpans)) ?? []
     }
 }
 
@@ -257,20 +344,51 @@ public enum GuidedRunBuilder {
     /// the same allowance `GuidedGuide.paceBand` makes).
     public static let distanceTolerance = 0.05
 
-    public static func build(_ recording: GuidedRunRecording, heartZones: ZoneScale) -> GuidedRunRecord {
-        let segments = MovementAnalyzer.segments(recording.locations)
-        let movement = MovementAnalyzer.summarize(segments)
-        let hasTrack = !segments.isEmpty && movement.trackedSeconds > 0
-        let heartRates = HeartRateProfile.valid(recording.heartRates).sorted { $0.time < $1.time }
-        let heart = HeartRateAnalyzer.summarize(heartRates, zones: heartZones)
-
+    /// `speedZones` are the player's football speed zones; the run's seconds and metres per zone use them, like a session's.
+    public static func build(_ recording: GuidedRunRecording, heartZones: ZoneScale,
+                             speedZones: ZoneScale = .footballSpeedKmh) -> GuidedRunRecord {
         var run = GuidedRunRecord(id: recording.id, planID: recording.planID, workout: recording.workout, start: recording.start,
                                   seconds: recording.seconds, effort: recording.effort)
+        let measured = measure(&run, locations: recording.locations, heartRates: recording.heartRates, heartZones: heartZones,
+                               speedZones: speedZones)
+        if let steps = recording.steps, steps > 0 {
+            let moving = measured.trackedSeconds ?? recording.seconds
+            run.averageCadence = moving > 0 ? Double(steps) / moving * 60 : nil
+        }
+        run.reps = reps(recording, heartRates: measured.heartRates)
+        return run
+    }
+
+    /// A run another app saved to Apple Health: the same numbers from its route and heart rate, no plan and no reps. Without a
+    /// route the distance is the workout's own and the average speed follows from it; top speed, fastest kilometre and speed zones
+    /// need a track and stay empty.
+    public static func build(_ input: HealthRunInput, heartZones: ZoneScale, speedZones: ZoneScale = .footballSpeedKmh) -> GuidedRunRecord {
+        var run = GuidedRunRecord(id: input.id, planID: nil, workout: input.workout, start: input.start, seconds: input.seconds,
+                                  healthSource: input.sourceName)
+        measure(&run, locations: input.locations, heartRates: input.heartRates, heartZones: heartZones, speedZones: speedZones)
+        if run.meters == nil, let meters = input.meters, meters > 0, input.seconds > 0 {
+            run.meters = meters
+            run.averageSpeedKmh = meters / input.seconds * 3.6
+        }
+        return run
+    }
+
+    /// The cleaned heart rate, and the seconds the track covers (`nil` without a track).
+    @discardableResult
+    private static func measure(_ run: inout GuidedRunRecord, locations: [LocationSample], heartRates rawHeartRates: [HeartRateSample],
+                                heartZones: ZoneScale, speedZones: ZoneScale) -> (heartRates: [HeartRateSample], trackedSeconds: Double?) {
+        let segments = MovementAnalyzer.segments(locations)
+        let movement = MovementAnalyzer.summarize(segments, zones: speedZones)
+        let hasTrack = !segments.isEmpty && movement.trackedSeconds > 0
+        let heartRates = HeartRateProfile.valid(rawHeartRates).sorted { $0.time < $1.time }
+        let heart = HeartRateAnalyzer.summarize(heartRates, zones: heartZones)
+
         if hasTrack {
             run.meters = movement.meters
             run.averageSpeedKmh = movement.meters / movement.trackedSeconds * 3.6
             run.topSpeedKmh = movement.sustainedTopSpeed > 0 ? movement.sustainedTopSpeed * 3.6 : nil
             run.fastestKilometerSeconds = fastestKilometer(segments)
+            run.speedZones = RunSpeedZones(movement.zones)
         }
         if let heart {
             run.averageHeartRate = heart.average
@@ -278,14 +396,9 @@ public enum GuidedRunBuilder {
             run.zoneBounds = heartZones.bands.map(\.lowerBound)
             run.zoneSeconds = heart.zones.map(\.seconds)
         }
-        if let steps = recording.steps, steps > 0 {
-            let moving = hasTrack ? movement.trackedSeconds : recording.seconds
-            run.averageCadence = moving > 0 ? Double(steps) / moving * 60 : nil
-        }
-        run.reps = reps(recording, heartRates: heartRates)
-        run.route = route(recording.locations)
+        run.route = route(locations)
         run.heartLine = heartLine(heartRates)
-        return run
+        return (heartRates, hasTrack ? movement.trackedSeconds : nil)
     }
 
     /// The least seconds the track needs for 1000 m, from the segments (a gap in the track adds time, never distance).

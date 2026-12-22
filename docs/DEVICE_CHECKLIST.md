@@ -62,6 +62,7 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] Editor hřiště: úchyty se nezablokují při „Find“ (#521).
 - [ ] Večerka před půlnocí a po půlnoci se chová stejně (#522).
 - [ ] Zdraví: RPE se zapíše k workoutu; změna hodnocení během zápisu nezpůsobí chybu (#518, ROADMAP).
+- [ ] Běhy ze Zdraví (docs/RUN_LOG.md): běh zaznamenaný Apple Tréninkem (a druhý třeba ve Stravě) se po návratu do aplikace objeví v Sezeních (Vše, Běh) se zdrojem malým písmem, s trasou, tepem a rychlostními zónami; poprvé se systém zeptá jen na nová oprávnění (trasa, tep, vzdálenost). Běh vedený hodinkami této aplikace se neobjeví dvakrát. Dva záznamy téhož běhu dají jeden. Smazaný běh se po dalším čtení nevrátí. Běh bez trasy (na pásu) ukáže vzdálenost a tempo bez zón. Po odmítnutí čtení se nic nezmění a aplikace se znovu neptá. Ověřit: bundle id zdroje u běhu z Apple Tréninku (nemá končit na ID této aplikace).
 - [ ] V4: klipy Martina a spoluhráčů se souhlasem, hodnocení trenérem nebo fyzioterapeutem (PLAN, V4).
 
 ## 3. Trénink s hodinkami

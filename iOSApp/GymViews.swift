@@ -103,6 +103,8 @@ struct GymBuilderView: View {
         .background(Theme.background)
         .navigationTitle(g.title)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.sendGymAhead() }
+        .onChange(of: plan) { model.sendGymAhead() }
         .sheet(item: Binding(get: { model.gymSwapping }, set: { model.gymSwapping = $0 })) { exercise in
             GymSwapSheet(exercise: exercise)
         }
@@ -542,6 +544,9 @@ struct GymSessionView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 GymSessionProgress(running: running)
+                if let outcome = model.gymWatchOutcome {
+                    StartOnWatchButton(sentToday: false, opening: false, outcome: outcome) { model.startGymOnWatch() }
+                }
                 if running.allDone {
                     doneCard(running)
                 } else if let rest {

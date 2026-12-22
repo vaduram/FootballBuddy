@@ -162,6 +162,9 @@ public struct TrainingPlan: Codable, Sendable, Hashable {
     public var anchor: PlanAnchor?
     /// The off-season questionnaire's answers; a break without them follows the plain template.
     public var breakSetup: BreakPlanSetup?
+    /// The day a break plan was made from its answers: a planned day before it can never be missed (`BreakMissed`). `nil` in
+    /// plans saved before it existed.
+    public var created: Date?
 
     public init(kind: TrainingPlanKind, start: Date, weeks: Int?, anchor: PlanAnchor? = nil, breakSetup: BreakPlanSetup? = nil) {
         self.kind = kind
@@ -392,10 +395,12 @@ public enum TrainingPlanner {
     public static func snapshot(_ plan: TrainingPlan, today: Date, teamPerWeek: Int, readiness: ReadinessLevel,
                                 loadWellAbove: Bool, log: [ActivityLogEntry], calendar: Calendar = Trends.weekCalendar(),
                                 language: AppLanguage = .current, history: PlanHistory? = nil,
-                                adjustment: TrainingAdjustment? = nil, ambition: LevelAmbition = .improve) -> PlanSnapshot {
+                                adjustment: TrainingAdjustment? = nil, ambition: LevelAmbition = .improve,
+                                matchDays: [Date] = []) -> PlanSnapshot {
         if plan.kind == .seasonBreak, let setup = plan.breakSetup {
             return breakSnapshot(plan, setup: setup, today: today, readiness: readiness, loadWellAbove: loadWellAbove, log: log,
-                                 calendar: calendar, language: language, history: history, adjustment: adjustment, teamPerWeek: teamPerWeek)
+                                 calendar: calendar, language: language, history: history, adjustment: adjustment, teamPerWeek: teamPerWeek,
+                                 matchDays: matchDays)
         }
         let start = plan.startWeek(calendar)
         let index = max(0, weeksBetween(start, weekStart(today, calendar), calendar))
