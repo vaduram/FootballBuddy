@@ -88,6 +88,74 @@
         }
       }
     },
+    "Another extra waits for tomorrow. A short mobility set is still fine.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další trénink počká na zítřek. Krátká mobilita je v pořádku."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein weiteres Extra wartet bis morgen. Ein kurzes Mobilitätsset ist weiterhin in Ordnung."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre extra attendra demain. Un court enchaînement de mobilité reste possible."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro extra espera a mañana. Una sesión corta de movilidad sigue bien."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolejny dodatkowy trening poczeka do jutra. Krótki zestaw mobilności nadal jest w porządku."
+          }
+        }
+      }
+    },
+    "Cut short": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Předčasně ukončeno"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorzeitig beendet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêté plus tôt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminado antes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przerwany wcześniej"
+          }
+        }
+      }
+    },
     "Day by day": {
       "localizations": {
         "cs": {
@@ -190,6 +258,108 @@
         }
       }
     },
+    "Done for today": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na dnes hotovo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für heute erledigt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé pour aujourd'hui"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho por hoy"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na dziś zrobione"
+          }
+        }
+      }
+    },
+    "LOAD · 7 DAYS": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZÁTĚŽ · 7 DNÍ"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BELASTUNG · 7 TAGE"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHARGE · 7 JOURS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CARGA · 7 DÍAS"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBCIĄŻENIE · 7 DNI"
+          }
+        }
+      }
+    },
+    "Not in the load until you add the effort.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do zátěže se nepočítá, dokud nezadáš úsilí."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zählt nicht zur Belastung, bis du die Anstrengung einträgst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne compte pas dans la charge tant que tu n'ajoutes pas l'effort."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cuenta en la carga hasta que añadas el esfuerzo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie wlicza się do obciążenia, dopóki nie dodasz wysiłku."
+          }
+        }
+      }
+    },
     "Opens the values day by day": {
       "localizations": {
         "cs": {
@@ -254,6 +424,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przeciągnij palcem po wykresie, aby zobaczyć każdy dzień."
+          }
+        }
+      }
+    },
+    "PLAN FOR TODAY": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLÁN NA DNES"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLAN FÜR HEUTE"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLAN DU JOUR"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLAN DE HOY"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLAN NA DZIŚ"
           }
         }
       }
@@ -6245,6 +6449,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wczytaj terminarz teraz"
+          }
+        }
+      }
+    },
+    "Training today": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dnešní trénink"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training heute"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement du jour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento de hoy"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzisiejszy trening"
           }
         }
       }

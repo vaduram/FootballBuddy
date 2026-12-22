@@ -1,0 +1,149 @@
+import AppCore
+import SwiftUI
+
+/// Today's plan: the day's training type, the last seven days of load, and the steps of the day in order: the morning
+/// check-in, what is still planned (each with Start), then what is done (each opens its detail). Once the day holds finished
+/// work, the title says so and only the warm-up and a short mobility set stay offered (PLANNING.md L21).
+struct TodayPlanCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let advice = model.advice
+        let closing = model.closingToday
+        let done = model.todayDone
+        let today = model.weekPlan.first
+        let planned = closing.isEmpty ? TodayTraining.planned(today?.suggestions ?? [], done: done) : []
+        let session = today?.teamSessions.first
+        let rest = done.filter { item in !closing.contains { $0.id == item.id } }
+        Card {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 0) {
+                        Text("PLAN FOR TODAY").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+                            .accessibilityAddTraits(.isHeader)
+                        MetricInfoButton(explanation: MetricGuide.dayAdvice(limits: model.trainingMemory.limits))
+                            .padding(.vertical, -12)
+                    }
+                    Text(closing.isEmpty ? advice.type.title : String(localized: "Done for today")).font(.title.bold())
+                    Text(closing.isEmpty ? (advice.reasons.first ?? advice.type.detail)
+                         : String(localized: "Another extra waits for tomorrow. A short mobility set is still fine."))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("LOAD · 7 DAYS").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+                    LoadDayBars(days: ReadinessCalculator.dailyLoads(model.trainingMemory.loads, now: Date()))
+                        .frame(width: 112)
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                checkInRow
+                if let session {
+                    stepRow(symbol: "person.3", tint: Theme.accent) {
+                        Text(session.name ?? L10n.schedule().teamTraining(session.timeText())).font(.subheadline.weight(.semibold))
+                    }
+                }
+                ForEach(planned) { suggestion in
+                    NavigationLink(value: suggestion.start.route) {
+                        stepRow(symbol: suggestion.kind.symbol, tint: suggestion.kind.tint) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(suggestion.workout?.title() ?? suggestion.kind.title()).font(.subheadline.weight(.semibold))
+                                Text(L10n.schedule().minutes(suggestion.minutes)).font(.footnote).foregroundStyle(Theme.secondary)
+                            }
+                        } trailing: {
+                            pill("Start")
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                ForEach(closing + rest) { item in
+                    TodayDoneRow(item: item)
+                }
+            }
+            if closing.isEmpty, let target = model.loadTarget(for: advice) {
+                Divider().overlay(Theme.divider)
+                TargetLoadRow(target: target, outcome: model.loadOutcome(target))
+            }
+            // An emergency or a knock to the head in the pain log, or a day marked ill ("rest today"): no training
+            // suggestion of any kind, the warm-up included.
+            if !model.painBlocksSuggestions && !model.readiness.ill {
+                Divider().overlay(Theme.divider)
+                Button {
+                    model.showWarmUp = true
+                } label: {
+                    AdaptiveStack {
+                        Label("FIFA 11+ warm-up", systemImage: "figure.cooldown")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                }
+                TeamWarmUpRow()
+            }
+            NavigationLink(value: Route.week) {
+                HStack {
+                    Label("Week plan", systemImage: "calendar").font(.footnote.weight(.semibold))
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 32)
+            }
+            .buttonStyle(.plain)
+            Text("A suggestion, not a rule: you know your body best.")
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private var checkInRow: some View {
+        let checkIn = model.todayCheckIn
+        return Button {
+            model.showCheckIn = true
+        } label: {
+            stepRow(symbol: checkIn == nil ? "checklist" : "checkmark", tint: Theme.accent) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Morning check-in").font(.subheadline.weight(.semibold))
+                    Text(checkIn.map { String(localized: "Today \($0.total)/25") } ?? String(localized: "Five quick questions, ten seconds."))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            } trailing: {
+                if checkIn == nil {
+                    pill("Start")
+                } else {
+                    Text("Edit").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(checkIn == nil ? Text("Start the morning check-in") : Text("Edit the morning check-in"))
+    }
+
+    private func stepRow<Content: View>(symbol: String, tint: Color, @ViewBuilder content: () -> Content) -> some View {
+        stepRow(symbol: symbol, tint: tint, content: content) { EmptyView() }
+    }
+
+    private func stepRow<Content: View, Trailing: View>(symbol: String, tint: Color, @ViewBuilder content: () -> Content,
+                                                        @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(spacing: 12) {
+            TodayMark(symbol: symbol, tint: tint, done: false)
+            content()
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+
+    private func pill(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.footnote.weight(.bold))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 32)
+            .background(Theme.accentFill, in: Capsule())
+            .foregroundStyle(Theme.onAccent)
+    }
+}

@@ -134,11 +134,11 @@ struct TodayView: View {
         case .illnessStopped: IllnessStoppedNote()
         case .illnessReturn: IllnessReturnCard()
         case .pain: PainTodayCard()
-        case .checkIn: checkInCard
+        case .checkIn: EmptyView()
         case .readiness: MorningGlance(part: model.dayPart(at: orderedAt)).id("readinessCard")
-        case .advice: MatchDayAbove { adviceCard }
+        case .advice: MatchDayAbove { TodayPlanCard() }.id("trainingTodayCard")
         case .planToday: PlanTodayCard()
-        case .teamWeek: TeamWeekCard()
+        case .teamWeek: EmptyView()
         case .scheduleSuggestion: ScheduleSuggestionCard()
         case .addTraining: AddTrainingCard()
         case .afterTraining: TodayAfterTrainingCard()
@@ -149,80 +149,6 @@ struct TodayView: View {
         case .bedtime:
             if let plan = model.bedtimePlan {
                 BedtimeCard(plan: plan)
-            }
-        }
-    }
-
-    private var adviceCard: some View {
-        let advice = model.advice
-        return Card {
-            HStack {
-                Text("SUGGESTED TODAY").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                MetricInfoButton(explanation: MetricGuide.dayAdvice(limits: model.trainingMemory.limits))
-                    .padding(.vertical, -12)
-            }
-            Text(advice.type.title).font(.title.bold())
-            Text(advice.type.detail).font(.subheadline).foregroundStyle(Theme.secondary)
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(advice.reasons, id: \.self) { reason in
-                    Label(reason, systemImage: "arrow.turn.down.right")
-                        .font(.subheadline)
-                }
-            }
-            if let target = model.loadTarget(for: advice) {
-                Divider().overlay(Theme.divider)
-                TargetLoadRow(target: target, outcome: model.loadOutcome(target))
-            }
-            // An emergency or a knock to the head in the pain log, or a day marked ill ("rest today"): no training
-            // suggestion of any kind, the warm-up included.
-            if !model.painBlocksSuggestions && !model.readiness.ill {
-                Divider().overlay(Theme.divider)
-                Button {
-                    model.showWarmUp = true
-                } label: {
-                    AdaptiveStack {
-                        Label("FIFA 11+ warm-up", systemImage: "figure.cooldown")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
-                            .foregroundStyle(Theme.secondary)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                }
-                TeamWarmUpRow()
-            }
-            Text("A suggestion, not a rule: you know your body best.")
-                .font(.caption)
-                .foregroundStyle(Theme.secondary)
-        }
-    }
-
-    private var checkInCard: some View {
-        Card {
-            TrailingRow {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 0) {
-                        Text("Morning check-in").font(.headline).accessibilityAddTraits(.isHeader)
-                        MetricInfoButton(explanation: MetricGuide.checkIn)
-                            .padding(.vertical, -12)
-                    }
-                    Text(model.todayCheckIn.map { String(localized: "Today \($0.total)/25") } ?? String(localized: "Five quick questions, ten seconds."))
-                        .font(.footnote).foregroundStyle(Theme.secondary)
-                }
-            } trailing: {
-                Button {
-                    model.showCheckIn = true
-                } label: {
-                    (model.todayCheckIn == nil ? Text("Start") : Text("Edit"))
-                        .font(.subheadline.weight(.bold))
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 40)
-                        .background(Theme.accentFill, in: Capsule())
-                        .foregroundStyle(Theme.onAccent)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(model.todayCheckIn == nil ? Text("Start the morning check-in") : Text("Edit the morning check-in"))
             }
         }
     }
@@ -239,6 +165,19 @@ struct TodayView: View {
             }
             .accessibilityElement(children: .combine)
             LoadDayBars(days: ReadinessCalculator.dailyLoads(model.trainingMemory.loads, now: Date()))
+            if let unrated = TodayTraining.awaitingEffort(log: model.activityLog, on: Date()) {
+                TrailingRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: unrated.workout?.title() ?? unrated.kind.title()).font(.subheadline.weight(.semibold))
+                        Text("Not in the load until you add the effort.").font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                } trailing: {
+                    Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: unrated) }
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(.bordered)
+                        .tint(Theme.accent)
+                }
+            }
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
             if trend.includesEstimate {
                 Text(verbatim: L10n.insights.ldIncludesEstimate).font(.footnote).foregroundStyle(Theme.secondary)

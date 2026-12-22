@@ -307,7 +307,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = ["breakplan", "breakplangoals", "trainingbreak"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = ["breakplan", "breakplangoals", "trainingbreak", "todaytraining"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals", everyDay: screen == "todaytraining") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -333,6 +333,20 @@ final class AppModel {
                 activityLog.append(ActivityLogEntry(day: now.addingTimeInterval(-2 * 3600), kind: WorkoutID.fourByFour.workout.logKind,
                                                     done: true, workout: .fourByFour, minutes: 38))
             }
+            if screen == "workoutretry" {
+                // A guided easy run the watch lost after 12 minutes: partial, no effort, logged an hour ago.
+                activityLog.append(ActivityLogEntry(day: now.addingTimeInterval(-3600), kind: WorkoutID.easyRun.workout.logKind, done: true,
+                                                    workout: .easyRun, minutes: 12, partial: true, fromWatch: true))
+                sentToWatch[.easyRun] = now.addingTimeInterval(-4000)
+            }
+            if ["todaytraining", "todayloadrate", "todaydone"].contains(screen ?? "") {
+                let early = Calendar.current.startOfDay(for: now).addingTimeInterval(600)
+                activityLog.append(ActivityLogEntry(day: early, kind: WorkoutID.easyRun.workout.logKind, done: true, workout: .easyRun,
+                                                    minutes: 46, effort: 3, fromWatch: true))
+                // The 4 x 4 the watch lost halfway: partial and unrated, so it is in no load until rated.
+                activityLog.append(ActivityLogEntry(day: early.addingTimeInterval(60), kind: WorkoutID.fourByFour.workout.logKind, done: true,
+                                                    workout: .fourByFour, minutes: 21, partial: true, fromWatch: true))
+            }
             fixtures = DemoData.fixtures(now: now)
             if screen == "bedtime" || screen == "sleepsettings" || screen == "matchmorning" {
                 // An away match tomorrow at 10:30 with the player leaving at 7:30, and an answer to the need question.
@@ -348,7 +362,7 @@ final class AppModel {
             }
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
             // `trainingbreak`: the season is over, so no match is on the calendar.
-            if screen == "trainingbreak" {
+            if screen == "trainingbreak" || screen == "todaytraining" {
                 fixtures = []
                 settings.nextMatchDate = nil
             }
@@ -362,7 +376,7 @@ final class AppModel {
                     // The match-day screens show the hours before today's match, so it is not recorded yet.
                     if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
                     // `trainingbreak`: nothing recorded since the last match of the season, 24 days ago (`demoBreakSetup`).
-                    if screen == "trainingbreak", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
+                    if screen == "trainingbreak" || screen == "todaytraining", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
                     if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
@@ -414,6 +428,12 @@ final class AppModel {
                 if Self.runDemoScreens.contains(screen ?? "") {
                     guidedRuns = DemoData.guidedRuns(now: now)
                     gymLog = DemoData.gymLog(now: now)
+                    if ["todaytraining", "todayloadrate", "todaydone"].contains(screen ?? ""),
+                       var run = guidedRuns.runs.first(where: { $0.workout == .easyRun }) {
+                        run.id = UUID()
+                        run.start = Calendar.current.startOfDay(for: now).addingTimeInterval(600)
+                        guidedRuns.add(run)
+                    }
                 }
                 wellness = DemoData.wellness(now: now).filter { !["checkin", "evening"].contains(screen) || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
@@ -931,6 +951,12 @@ final class AppModel {
     func logGuidedResult(_ result: GuidedResult) {
         let updated = result.adding(to: activityLog, calendar: .current)
         guard updated != activityLog else { return }
+        // A better result replaced an attempt of the day: its effort reminder is obsolete.
+        if !demo {
+            for old in activityLog where old.awaitsEffort && !updated.contains(old) {
+                if let workout = old.workout { EffortReminder.cancelGuided(workout, end: old.day) }
+            }
+        }
         activityLog = updated
         saveActivityLog()
         // H10: no effort from the watch: ask for it later, as after a match.
@@ -955,8 +981,9 @@ final class AppModel {
     /// a watch result for the same set that came in while the sheet was open wins.
     func logMobility(_ key: MobilitySetKey, minutes: Int, effort: Int) {
         let entry = ActivityLogEntry(day: Date(), kind: .mobility, done: true, minutes: minutes, effort: effort, mobility: key)
-        guard !entry.isAlreadyLogged(in: activityLog, calendar: .current) else { return }
-        activityLog.append(entry)
+        let updated = entry.addingDone(to: activityLog, calendar: .current)
+        guard updated != activityLog else { return }
+        activityLog = updated
         saveActivityLog()
     }
 
@@ -2541,6 +2568,10 @@ final class AppModel {
             tab = .me
             mePath = [.settings(.body)]
             settingsScrollTarget = "vegetarian"
+        case "todaydone": break
+        case "todaytraining": todayScrollTarget = "trainingTodayCard"
+        case "todayloadrate": todayScrollTarget = "loadCard"
+        case "workoutretry": todayPath = [.workout(.easyRun)]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory", "gymparts", "gympartsset":
             openGymDemo(screen ?? "")

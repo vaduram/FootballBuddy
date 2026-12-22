@@ -1,0 +1,129 @@
+import AppCore
+import SwiftUI
+
+extension AppModel {
+    /// Pushes a screen on the stack of the tab that is showing.
+    func show(_ route: Route) {
+        switch tab {
+        case .today: todayPath.append(route)
+        case .sessions: sessionsPath.append(route)
+        case .training: trainingPath.append(route)
+        case .form: formPath.append(route)
+        case .me: mePath.append(route)
+        }
+    }
+
+    var todayDone: [TodayDone] {
+        TodayTraining.done(log: activityLog, runs: guidedRuns, gym: gymLog, on: Date())
+    }
+
+    /// Finished work that closes the day for another extra (PLANNING.md L21): the suggestion cards say so instead of offering
+    /// the same thing. A match day keeps its own advice.
+    var closingToday: [TodayDone] {
+        advice.type == .matchDay ? [] : TodayTraining.closing(todayDone)
+    }
+}
+
+extension ActivityStart {
+    var route: Route {
+        switch self {
+        case .workout(let id): .workout(id)
+        case .gym: .gym
+        case .mobility: .mobilitySets
+        }
+    }
+}
+
+extension TodayDone {
+    var route: Route? {
+        switch self {
+        case .run(let run): .summary(run.id)
+        case .gym(let session): .gymSummary(session.id)
+        case .entry(let entry):
+            if let workout = entry.workout { .workout(workout) }
+            else if let mobility = entry.mobility { .mobilitySet(mobility.set) }
+            else if entry.gym != nil { .gymHistory }
+            else { nil }
+        }
+    }
+
+    var symbol: (name: String, tint: Color) {
+        switch self {
+        case .run: ("figure.run", Theme.heart)
+        case .gym: ("dumbbell.fill", Theme.seriesB)
+        case .entry(let entry): (entry.kind.symbol, entry.kind.tint)
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .run(let run): run.title
+        case .gym(let session): session.request.partsTitle()
+        case .entry(let entry): entry.workout?.title() ?? entry.mobility?.set.title() ?? entry.kind.title()
+        }
+    }
+
+    /// The one number: distance, minutes.
+    var keyNumber: String? {
+        switch self {
+        case .run(let run): run.meters.map { String(localized: "\(Fmt.km($0)) km") } ?? Format.duration(run.seconds)
+        case .gym(let session): session.minutes.map { String(localized: "\($0) min") }
+        case .entry(let entry): entry.minutes.map { String(localized: "\($0) min") }
+        }
+    }
+
+    var isCutShort: Bool {
+        if case .entry(let entry) = self { entry.partial == true } else { false }
+    }
+}
+
+struct TodayMark: View {
+    let symbol: String
+    let tint: Color
+    let done: Bool
+
+    var body: some View {
+        Image(systemName: done ? "checkmark" : symbol)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(tint)
+            .frame(width: 32, height: 32)
+            .background(tint.opacity(0.2), in: Circle())
+            .overlay(alignment: .bottomTrailing) {
+                if done {
+                    Image(systemName: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(tint)
+                        .padding(2).background(Theme.surface, in: Circle()).offset(x: 4, y: 4)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// One finished training of the day: its mark, name and key number; it opens the detail.
+struct TodayDoneRow: View {
+    let item: TodayDone
+
+    var body: some View {
+        let content = HStack(spacing: 12) {
+            TodayMark(symbol: item.symbol.name, tint: item.symbol.tint, done: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title).font(.subheadline.weight(.semibold))
+                if item.isCutShort { Text("Cut short").font(.footnote).foregroundStyle(Theme.secondary) }
+            }
+            Spacer(minLength: 8)
+            if let number = item.keyNumber {
+                Text(number).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.accent)
+            }
+            if item.route != nil {
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        if let route = item.route {
+            NavigationLink(value: route) { content }.buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+}
