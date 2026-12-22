@@ -120,6 +120,8 @@ final class GuidedWorkoutController {
     @ObservationIgnored var watchMaxHeartRate: (@MainActor () -> Double?)?
     /// CI screenshots of the plan screen scroll to the pace and rest options, those of the summary to its last numbers.
     @ObservationIgnored private(set) var demoShowsOptions = false
+    /// The CI screenshot of a combined plan scrolls to its second part.
+    @ObservationIgnored private(set) var demoShowsSecondPart = false
     /// A match or a fitness test is open: a launch from the phone must not start a second workout session.
     @ObservationIgnored var isOtherWorkoutOpen: (@MainActor () -> Bool)?
     /// H4: "Start on watch" closes a fitness test's result screen (wired by the app).
@@ -1030,7 +1032,7 @@ final class GuidedWorkoutController {
                 basePlan = single
                 addedParts = [sprints]
                 plan = combined
-                demoShowsOptions = true
+                demoShowsSecondPart = true
                 screen = .overview
             }
         case "guidedwaiting":

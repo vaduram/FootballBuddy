@@ -183,6 +183,7 @@ struct GuidedOverviewView: View {
                                             .font(.caption.weight(.bold))
                                             .foregroundStyle(Theme.seriesB)
                                             .padding(.top, 4)
+                                            .id(Self.partID(segment))
                                     }
                                     GuidedLineView(line: line)
                                 }
@@ -219,11 +220,13 @@ struct GuidedOverviewView: View {
             }
             .onAppear {
                 if guided.demoShowsOptions { proxy.scrollTo(Self.optionsID, anchor: .top) }
+                if guided.demoShowsSecondPart { proxy.scrollTo(Self.partID(1), anchor: .top) }
             }
         }
     }
 
     private static let optionsID = "options"
+    private static func partID(_ segment: Int) -> String { "part\(segment)" }
 
     private func header(_ part: GuidedPart, plan: GuidedPlan) -> String {
         if plan.mobility != nil { return L10n.mobility.exercisesTitle }
