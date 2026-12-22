@@ -76,14 +76,17 @@ struct GuidedComboTests {
         #expect(planner(matches: [3]).availability(.maxSpeed, after: [.fourByFour]).block == .oneHardPerDay)
         #expect(planner(matches: [1]).availability(.maxSpeed, after: [.easyRun]).block == .matchTomorrow)
         #expect(planner(matches: [0]).block(forParts: [.fourByFour, .maxSpeed])?.workout == .fourByFour)
-        // One hard interval workout a week: another one cannot follow.
-        #expect(planner().availability(.fifteenFifteen, after: [.fourByFour]).block != nil)
+        // One interval workout a session.
+        #expect(planner().availability(.fifteenFifteen, after: [.fourByFour]).block == .oneHardPerDay)
         #expect(planner().availability(.fourByFour, after: [.fourByFour]).block != nil)
         #expect(planner(pain: [.hamstring: 2]).availability(.maxSpeed, after: [.easyRun]).block == .sore(.hamstring))
         #expect(planner().block(forParts: [.fourByFour, .maxSpeed]) == nil)
     }
 
     @Test func thePhoneOffersTheWatchOnlyWhatFitsTogether() throws {
+        let md3 = try #require(planner(matches: [3]).guidedPlan([.easyRun], anchors: anchors, created: now))
+        let sprints = try #require(md3.addable?.first { $0.workout == .maxSpeed })
+        #expect(sprints.excludes.contains(.fourByFour))
         let plan = try #require(planner().guidedPlan([.easyRun], anchors: anchors, created: now))
         let offered = plan.addableSegments(now: now, calendar: calendar).map(\.workout)
         #expect(offered.contains(.maxSpeed))
@@ -215,8 +218,8 @@ struct GuidedComboTests {
         #expect(record.workoutIDs == [.fourByFour, .maxSpeed])
         #expect(record.title == GuidedCombo.title([.fourByFour, .maxSpeed]))
         let segments = record.reps.compactMap(\.segment)
-        #expect(segments.filter { $0 == 0 }.count == 4)
+        #expect(segments.filter { $0 == 0 }.count == 3)
         #expect(segments.filter { $0 == 1 }.count == 3)
-        #expect(record.reps.count == 7)
+        #expect(record.reps.count == 6)
     }
 }

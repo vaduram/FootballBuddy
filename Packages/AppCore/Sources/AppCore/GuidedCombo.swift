@@ -214,6 +214,13 @@ extension WorkoutPlanner {
         if let cap = result.permit?.minutesCap, parts.contains(where: { availability($0).permit?.minutesCap != nil }) {
             return .blocked(.dayLimit(cap))
         }
+        // One hard workout of a kind in a session (D): two interval workouts, or two speed ones, are not one session even
+        // when the weekly cap of a week without team training would take both.
+        let workout = id.workout
+        if result.isAllowed, workout.workoutClass.isHard,
+           parts.contains(where: { $0 != id && $0.workout.category == workout.category }) {
+            return .blocked(.oneHardPerDay)
+        }
         return result
     }
 

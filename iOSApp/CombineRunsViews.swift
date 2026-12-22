@@ -6,9 +6,13 @@ import SwiftUI
 struct CombineRunsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State var parts: [WorkoutID]
+    @State private var parts: [WorkoutID]
     @State private var openingOnWatch = false
     @State private var launch: GuidedLaunchOutcome?
+
+    init(parts: [WorkoutID]) {
+        _parts = State(initialValue: parts)
+    }
 
     var body: some View {
         let g = L10n.guided
