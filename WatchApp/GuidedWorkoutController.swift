@@ -62,6 +62,13 @@ final class GuidedWorkoutController {
     var screen: GuidedScreen = .closed
     var plans: [GuidedPlan] = []
     var plan: GuidedPlan?
+    /// The list of parts to add to the plan is up (on the plan screen or at the open end).
+    var pickingPart = false
+    /// The plan as it was opened and the parts added to it on the plan screen, so they can be taken off again.
+    @ObservationIgnored private var basePlan: GuidedPlan?
+    private(set) var addedParts: [GuidedSegment] = []
+    /// Seconds into the workout when each later part of a combined session began.
+    @ObservationIgnored private var segmentStarts: [Int: Double] = [:]
     /// Observed by hand: the 200 ms ticker advances it silently and tells the views only when something changed.
     private(set) var run: GuidedRun {
         get {
@@ -236,6 +243,9 @@ final class GuidedWorkoutController {
 
     func open(_ plan: GuidedPlan) {
         self.plan = plan
+        basePlan = plan
+        addedParts = []
+        pickingPart = false
         errorMessage = nil
         screen = .overview
     }
@@ -271,13 +281,69 @@ final class GuidedWorkoutController {
         return true
     }
 
+    // MARK: Adding parts
+
+    /// What can still be added to the plan on screen (WORKOUTS.md §5.8).
+    var addableParts: [GuidedSegment] { plan?.addableSegments(now: Date()) ?? [] }
+
+    /// On the plan screen the part joins the plan before Start; at the open end of a run it goes on in the same workout.
+    func addPart(_ segment: GuidedSegment) {
+        pickingPart = false
+        guard let plan else { return }
+        if screen == .overview {
+            if basePlan == nil { basePlan = plan }
+            addedParts.append(segment)
+            self.plan = plan.adding(segment)
+        } else {
+            continueRun(with: segment)
+        }
+    }
+
+    func removeAddedPart() {
+        guard screen == .overview, let basePlan, !addedParts.isEmpty else { return }
+        addedParts.removeLast()
+        plan = addedParts.reduce(basePlan) { $0.adding($1) }
+    }
+
+    private func continueRun(with segment: GuidedSegment) {
+        guard screen == .running, isFreePhase, !isPaused, run.isFinished, let plan else { return }
+        let first = plan.steps.count
+        let longer = plan.appending(segment)
+        let more = longer.blocks(fromStep: first, restUntil: options.restUntil(longer, fallbackMaxHeartRate: watchMaxHeartRate?()))
+        let date = Date()
+        let time = demo ? now : activeTime(at: date)
+        self.plan = longer
+        let events = storedRun.append(more, at: time)
+        guard !events.isEmpty else { return }
+        withMutation(keyPath: \.run) {}
+        isFreePhase = false
+        blockWallStart = demo ? 0 : date.timeIntervalSince(sessionStart)
+        nudger.reset()
+        paceNudger.reset()
+        paceFallback.reset()
+        restMonitor.reset()
+        noteSegmentStart(at: blockWallStart)
+        publishNow(time, force: true)
+        cue(events)
+        saveCheckpoint(at: date)
+    }
+
+    private func noteSegmentStart(at wall: Double) {
+        guard let block = run.current, let segment = currentStep?.segment, block.part == .main, segmentStarts[segment] == nil else { return }
+        segmentStarts[segment] = wall
+    }
+
+    private func resultParts(minutes: Int) -> [GuidedResultPart]? {
+        plan.flatMap { GuidedResultPart.split(plan: $0, run: run, starts: segmentStarts, minutes: minutes) }
+    }
+
     // MARK: Options on the plan screen
 
     /// The player's pace for this workout's steady runs.
-    func customPace(for plan: GuidedPlan) -> Double? { options.pace(for: plan.workout) }
+    func customPace(for plan: GuidedPlan) -> Double? { options.pace(for: plan.paceWorkout) }
 
     func setPace(_ kmh: Double?, for plan: GuidedPlan) {
-        updateOptions { $0.setPace(kmh, for: plan.workout) }
+        updateOptions { $0.setPace(kmh, for: plan.paceWorkout) }
     }
 
     /// Taps or screen only, in turn; turning the taps on plays them at once: "slow down" (far off), then "speed up".
@@ -405,8 +471,9 @@ final class GuidedWorkoutController {
 
     /// The pace of a work block: the plan's own, or the player's for a steady run.
     func paceTarget(for block: GuidedBlock) -> ClosedRange<Double>? {
-        guard let plan else { return nil }
-        return plan.paceTarget(block, custom: customPace(for: plan))
+        guard let plan, plan.steps.indices.contains(block.step) else { return nil }
+        // Each part keeps its own workout's pace.
+        return plan.paceTarget(block, custom: options.pace(for: plan.workout(of: plan.steps[block.step])))
     }
 
     /// The heart rate is recent enough to end a rest on.
@@ -434,6 +501,8 @@ final class GuidedWorkoutController {
         isPaused = false
         result = nil
         savedOnLowBattery = false
+        segmentStarts = [:]
+        pickingPart = false
         guard !demo else { screen = .running; return }
         sessionStart = Date()
         pausedTotal = 0
@@ -611,6 +680,7 @@ final class GuidedWorkoutController {
         }
         markBlock(previous, until: wall)
         blockWallStart = wall
+        noteSegmentStart(at: wall)
         saveCheckpoint(at: Date())
     }
 
@@ -731,9 +801,11 @@ final class GuidedWorkoutController {
         if !demo, !run.isFinished { markBlock(run.index, until: recordedTime(at: end)) }
         heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
         if !demo, plan.usesGPS { buildSummary(plan, end: end) }
-        let finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end,
-                                    minutes: GuidedResult.minutes(activeSeconds: max(0, recorded)), effort: nil,
-                                    completedWork: run.completedWork, totalWork: run.totalWork, mobility: plan.mobility)
+        pickingPart = false
+        let minutes = GuidedResult.minutes(activeSeconds: max(0, recorded))
+        let finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end, minutes: minutes, effort: nil,
+                                    completedWork: run.completedWork, totalWork: run.totalWork, mobility: plan.mobility,
+                                    parts: resultParts(minutes: minutes))
         result = finished
         if !demo {
             saveCheckpoint(at: end)
@@ -758,7 +830,8 @@ final class GuidedWorkoutController {
         let recording = GuidedRunRecording(
             id: runID, planID: plan.id, workout: plan.workout, start: sessionStart,
             seconds: max(0, end.timeIntervalSince(sessionStart)), effort: nil,
-            locations: runLocations, heartRates: runHeartRates, blocks: runBlocks, steps: stepTotal)
+            locations: runLocations, heartRates: runHeartRates, blocks: runBlocks, steps: stepTotal,
+            workouts: plan.isCombined ? plan.workoutIDs : nil)
         let zones = ZoneScale.heartRate(maxHeartRate: plan.maxHeartRate ?? watchMaxHeartRate?() ?? AppSettings.fallbackMaxHeartRate)
         Task { @MainActor [weak self] in
             let record = await Task.detached { GuidedRunBuilder.build(recording, heartZones: zones) }.value
@@ -801,7 +874,8 @@ final class GuidedWorkoutController {
         sync.sendGuidedRun(GuidedRunRecording(
             id: runID, planID: plan.id, workout: plan.workout, start: sessionStart,
             seconds: max(0, finished.end.timeIntervalSince(sessionStart)), effort: finished.effort,
-            locations: runLocations, heartRates: runHeartRates, blocks: runBlocks, steps: stepTotal))
+            locations: runLocations, heartRates: runHeartRates, blocks: runBlocks, steps: stepTotal,
+            workouts: plan.isCombined ? plan.workoutIDs : nil))
         runLocations = []
         runHeartRates = []
         runBlocks = []
@@ -828,7 +902,8 @@ final class GuidedWorkoutController {
         guard !demo, let plan else { return }
         let checkpoint = GuidedCheckpoint(planID: plan.id, workout: plan.workout, activeSeconds: max(0, recordedTime(at: date)),
                                           completedWork: run.completedWork, totalWork: run.totalWork, savedAt: date,
-                                          mobility: plan.mobility)
+                                          mobility: plan.mobility,
+                                          parts: resultParts(minutes: GuidedResult.minutes(activeSeconds: max(0, recordedTime(at: date)))))
         UserDefaults.standard.set(try? JSONEncoder().encode(checkpoint), forKey: Self.checkpointKey)
     }
 
@@ -935,6 +1010,29 @@ final class GuidedWorkoutController {
         case "guidedplan":
             plan = fourByFour
             screen = .overview
+        case "guidedcombo", "guidedaddpart", "guidedpartrest":
+            let planner = WorkoutPlanner(today: Date(), calendar: .current, matchDays: [], schedule: WeeklySchedule(sessions: []),
+                                         readiness: .green)
+            guard let single = planner.guidedPlan([.fourByFour], anchors: anchors) else { return }
+            if name == "guidedaddpart" {
+                plan = single
+                screen = .overview
+                pickingPart = true
+                return
+            }
+            guard let sprints = single.addableSegments(now: Date()).first(where: { $0.workout == .maxSpeed }) else { return }
+            let combined = single.adding(sprints)
+            if name == "guidedpartrest", let walk = combined.blocks.firstIndex(where: { $0.restRole == .part }) {
+                show(combined, block: walk, into: 40)
+                heartRate = 138
+                distanceText = RunDistanceFormat.text(meters: 4_920)
+            } else {
+                basePlan = single
+                addedParts = [sprints]
+                plan = combined
+                demoShowsOptions = true
+                screen = .overview
+            }
         case "guidedwaiting":
             screen = .waiting
         case "guidedupdate":

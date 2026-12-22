@@ -128,4 +128,17 @@ public struct GuidedStrings: Sendable {
     public let summaryOnTarget: @Sendable (Int, Int) -> String
     /// The distance run after the plan ended: "Free run: 1,20 km".
     public let summaryFreePart: @Sendable (String) -> String
+
+    // Combined sessions: several runs in one (iPhone builder and the watch's plan screen)
+    public let combineTitle: String
+    public let addPart: String
+    public let removePart: String
+    /// One line under the parts: how they are joined.
+    public let partsRule: String
+    /// Advice only, when a speed part is not first; the button swaps them.
+    public let speedFirst: String
+    public let swapOrder: String
+    public let nothingToAdd: String
+    public let moveUp: String
+    public let moveDown: String
 }

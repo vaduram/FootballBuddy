@@ -90,3 +90,29 @@ extension DemoData {
                                   heartRates: heartRates, blocks: marks)
     }
 }
+
+extension DemoData {
+    /// One session of two runs: 4 × 4 min, a walk, three flying sprints (the demo screen `rundetailcombined`).
+    public static func combinedRun(now: Date, calendar: Calendar = .current) -> GuidedRunRecord {
+        let start = (calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) ?? now).addingTimeInterval(17 * 3600)
+        var legs: [RunLeg] = [RunLeg(seconds: 480, kmh: 9, part: .warmUp)]
+        for n in 0..<4 {
+            legs.append(RunLeg(seconds: 240, kmh: 14.5, targetHeartRate: 171...181))
+            if n < 3 { legs.append(RunLeg(seconds: 180, kmh: 7, work: false)) }
+        }
+        legs.append(RunLeg(seconds: 180, kmh: 5, work: false))
+        let sprints = legs.count
+        for _ in 0..<3 {
+            legs.append(RunLeg(seconds: 6, kmh: 24))
+            legs.append(RunLeg(seconds: 150, kmh: 4, work: false))
+        }
+        legs.append(RunLeg(seconds: 420, kmh: 8, part: .coolDown))
+        var recording = recording(UUID(uuidString: "6B2E0000-0000-4000-8000-000000000005") ?? UUID(), .fourByFour, start: start,
+                                  legs: legs, effort: 8)
+        recording.workouts = [.fourByFour, .maxSpeed]
+        for i in recording.blocks.indices where recording.blocks[i].part == .main {
+            recording.blocks[i].segment = i < sprints ? 0 : 1
+        }
+        return GuidedRunBuilder.build(recording, heartZones: ZoneScale.heartRate(maxHeartRate: 190))
+    }
+}

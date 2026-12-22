@@ -17,10 +17,12 @@ public struct GuidedBlockMark: Codable, Sendable, Hashable {
     public var targetMeters: ClosedRange<Int>?
     public var targetPaceKmh: ClosedRange<Double>?
     public var targetHeartRate: ClosedRange<Int>?
+    /// Which workout of a combined session the block was of.
+    public var segment: Int?
 
     public init(work: Bool, part: GuidedPart, start: Double, end: Double, plannedSeconds: Int? = nil,
                 targetMeters: ClosedRange<Int>? = nil, targetPaceKmh: ClosedRange<Double>? = nil,
-                targetHeartRate: ClosedRange<Int>? = nil) {
+                targetHeartRate: ClosedRange<Int>? = nil, segment: Int? = nil) {
         self.work = work
         self.part = part
         self.start = start
@@ -29,17 +31,19 @@ public struct GuidedBlockMark: Codable, Sendable, Hashable {
         self.targetMeters = targetMeters
         self.targetPaceKmh = targetPaceKmh
         self.targetHeartRate = targetHeartRate
+        self.segment = segment
     }
 
     /// `pace` is the target the watch used, which may be the player's own pace for the plan.
     public init(block: GuidedBlock, step: GuidedStep, pace: ClosedRange<Double>?, start: Double, end: Double) {
-        self.init(work: block.kind == .work, part: block.part, start: start, end: end, plannedSeconds: block.seconds,
-                  targetMeters: step.meters, targetPaceKmh: pace, targetHeartRate: step.heartRate)
+        self.init(work: block.kind == .work && !step.isTransition, part: block.part, start: start, end: end,
+                  plannedSeconds: block.seconds, targetMeters: step.meters, targetPaceKmh: pace, targetHeartRate: step.heartRate,
+                  segment: step.segment)
     }
 
     private enum CodingKeys: String, CodingKey {
         case work = "w", part = "p", start = "s", end = "e", plannedSeconds = "t", targetMeters = "m", targetPaceKmh = "v",
-             targetHeartRate = "h"
+             targetHeartRate = "h", segment = "sg"
     }
 
     public init(from decoder: Decoder) throws {
@@ -53,6 +57,7 @@ public struct GuidedBlockMark: Codable, Sendable, Hashable {
         targetPaceKmh = try c.decodeIfPresent([Double].self, forKey: .targetPaceKmh)
             .flatMap { $0.count == 2 && $0[0] <= $0[1] ? $0[0]...$0[1] : nil }
         targetHeartRate = try c.decodeIfPresent([Int].self, forKey: .targetHeartRate).flatMap(GuidedStep.range)
+        segment = try c.decodeIfPresent(Int.self, forKey: .segment)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -65,6 +70,7 @@ public struct GuidedBlockMark: Codable, Sendable, Hashable {
         try c.encodeIfPresent(targetMeters.map(GuidedStep.array), forKey: .targetMeters)
         try c.encodeIfPresent(targetPaceKmh.map { [$0.lowerBound, $0.upperBound] }, forKey: .targetPaceKmh)
         try c.encodeIfPresent(targetHeartRate.map(GuidedStep.array), forKey: .targetHeartRate)
+        try c.encodeIfPresent(segment, forKey: .segment)
     }
 }
 
@@ -85,9 +91,12 @@ public struct GuidedRunRecording: Codable, Sendable, Hashable, Identifiable {
     public var blocks: [GuidedBlockMark]
     /// Steps HealthKit counted during the workout; `nil` from a watch that did not count them (older recordings).
     public var steps: Int?
+    /// The workouts of a combined session in order; `nil` for a plain one.
+    public var workouts: [WorkoutID]?
 
     public init(id: UUID = UUID(), planID: UUID, workout: WorkoutID, start: Date, seconds: Double, effort: Int?,
-                locations: [LocationSample], heartRates: [HeartRateSample], blocks: [GuidedBlockMark], steps: Int? = nil) {
+                locations: [LocationSample], heartRates: [HeartRateSample], blocks: [GuidedBlockMark], steps: Int? = nil,
+                workouts: [WorkoutID]? = nil) {
         self.id = id
         self.planID = planID
         self.workout = workout
@@ -98,6 +107,7 @@ public struct GuidedRunRecording: Codable, Sendable, Hashable, Identifiable {
         self.heartRates = heartRates
         self.blocks = blocks
         self.steps = steps
+        self.workouts = workouts
     }
 
     public func encoded() throws -> Data { try JSONEncoder().encode(self) }
@@ -116,14 +126,17 @@ public struct GuidedRunRep: Codable, Sendable, Hashable {
     public var averageHeartRate: Double?
     /// Whether the rep kept its target; `nil` when it had none the data can judge (`GuidedRunBuilder.targetMet`).
     public var targetMet: Bool?
+    /// Which workout of a combined session (`GuidedRunRecord.workouts`) the rep was of.
+    public var segment: Int?
 
     public init(seconds: Double, meters: Double? = nil, averageSpeedKmh: Double? = nil, averageHeartRate: Double? = nil,
-                targetMet: Bool? = nil) {
+                targetMet: Bool? = nil, segment: Int? = nil) {
         self.seconds = seconds
         self.meters = meters
         self.averageSpeedKmh = averageSpeedKmh
         self.averageHeartRate = averageHeartRate
         self.targetMet = targetMet
+        self.segment = segment
     }
 }
 
@@ -204,12 +217,14 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
     public var speedZones: RunSpeedZones?
     /// The name of the app that saved the run to Apple Health; `nil` for a run recorded by this app. Empty when Health gives none.
     public var healthSource: String?
+    /// The workouts of a combined session in order; `nil` for a plain run.
+    public var workouts: [WorkoutID]?
 
     public init(id: UUID, planID: UUID?, workout: WorkoutID?, start: Date, seconds: Double, effort: Int? = nil, meters: Double? = nil,
                 averageSpeedKmh: Double? = nil, topSpeedKmh: Double? = nil, fastestKilometerSeconds: Double? = nil,
                 averageHeartRate: Double? = nil, maxHeartRate: Double? = nil, zoneBounds: [Double] = [], zoneSeconds: [Double] = [],
                 reps: [GuidedRunRep] = [], route: [GeoCoordinate] = [], heartLine: [HeartRateSample] = [],
-                averageCadence: Double? = nil, speedZones: RunSpeedZones? = nil, healthSource: String? = nil) {
+                averageCadence: Double? = nil, speedZones: RunSpeedZones? = nil, healthSource: String? = nil, workouts: [WorkoutID]? = nil) {
         self.id = id
         self.planID = planID
         self.workout = workout
@@ -230,7 +245,10 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
         self.averageCadence = averageCadence
         self.speedZones = speedZones
         self.healthSource = healthSource
+        self.workouts = workouts
     }
+
+    public var workoutIDs: [WorkoutID] { workouts ?? workout.map { [$0] } ?? [] }
 
     public var isFromHealth: Bool { healthSource != nil }
 
@@ -240,7 +258,7 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
             > RunSpan.sameRunSeconds
     }
 
-    public var title: String { workout?.title() ?? RunStrings.current.healthRunTitle }
+    public var title: String { workoutIDs.isEmpty ? RunStrings.current.healthRunTitle : GuidedCombo.title(workoutIDs) }
 
     /// Reps that kept their target and reps that had one the data can judge; `nil` when none had.
     public var repsOnTarget: (met: Int, judged: Int)? {
@@ -356,6 +374,7 @@ public enum GuidedRunBuilder {
             run.averageCadence = moving > 0 ? Double(steps) / moving * 60 : nil
         }
         run.reps = reps(recording, heartRates: measured.heartRates)
+        run.workouts = recording.workouts
         return run
     }
 
@@ -444,7 +463,8 @@ public enum GuidedRunBuilder {
             let inside = heartRates.filter { $0.time >= block.start && $0.time <= block.end }
             let average = inside.isEmpty ? nil : inside.reduce(0) { $0 + $1.bpm } / Double(inside.count)
             return GuidedRunRep(seconds: seconds, meters: meters, averageSpeedKmh: speed, averageHeartRate: average,
-                                targetMet: targetMet(block, seconds: seconds, meters: meters, speedKmh: speed, heartRates: inside))
+                                targetMet: targetMet(block, seconds: seconds, meters: meters, speedKmh: speed, heartRates: inside),
+                                segment: block.segment)
         }
     }
 

@@ -287,6 +287,7 @@ struct WorkoutDetailView: View {
     @State private var openingOnWatch = false
     @State private var launch: GuidedLaunchOutcome?
     @State private var technique: ExerciseAnimationID?
+    @State private var combining = false
 
     var body: some View {
         let s = L10n.workouts
@@ -367,6 +368,17 @@ struct WorkoutDetailView: View {
                             openingOnWatch = false
                         }
                     }
+                    if workout.activity == .running {
+                        Button {
+                            combining = true
+                        } label: {
+                            Label(L10n.guided.addPart, systemImage: "plus.rectangle.on.rectangle")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(Theme.accent)
+                    }
                 }
                 if logged {
                     Label(s.logged, systemImage: "checkmark.circle.fill")
@@ -406,6 +418,10 @@ struct WorkoutDetailView: View {
         .navigationTitle(detail.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $technique) { ExerciseAnimationSheet(id: $0) }
+        .sheet(isPresented: $combining) { CombineRunsView(parts: model.showsCombineDemo ? [id, .maxSpeed] : [id]) }
+        .onAppear {
+            if model.showsCombineDemo { combining = true }
+        }
         .sheet(isPresented: $logging) {
             let planned = planner.plannedMinutes(id, anchors: model.workoutAnchors)
             WorkoutLogSheet(workout: workout, minutes: (planned.lowerBound + planned.upperBound) / 2,
@@ -560,8 +576,10 @@ struct GuidedEffortSheet: View {
 
     var body: some View {
         if let id = target.entry.workout {
+            // A part of a combined session: one rating and the minutes of the whole session.
+            let session = target.entry.sessionEntries(in: model.activityLog)
             // An entry awaiting an effort always has minutes; 30 only satisfies the type.
-            WorkoutLogSheet(workout: id.workout, minutes: target.entry.minutes ?? 30,
+            WorkoutLogSheet(workout: id.workout, minutes: max(1, session.reduce(0) { $0 + ($1.minutes ?? 0) }),
                             effort: id.workout.targetEffort.upperBound) { minutes, effort in
                 model.rateGuidedWorkout(target.entry, minutes: minutes, effort: effort)
             }

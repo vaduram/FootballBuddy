@@ -121,6 +121,8 @@ final class AppModel {
     var diaryEntry: DiaryEntryTarget?
     /// H10: the sheet that rates a guided workout the watch logged without an effort.
     var guidedEffort: GuidedEffortTarget?
+    /// The demo screen `combine` opens the builder of combined runs on the workout's page.
+    var showsCombineDemo = false
     /// The story or square image being prepared for sharing.
     var shareCard: ShareCardTarget?
     private(set) var warmUps: [Date] = []
@@ -936,10 +938,28 @@ final class AppModel {
         guard receiver.isPaired else { return .notPaired }
         let planner = workoutPlanner
         let workout = id.workout
-        let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout),
-                                      permit: planner.availability(id, goal: goal).permit, anchors: workoutAnchors)
-        guard receiver.send(plan) else { return .appMissing }
+        // A run carries what the watch may add to it (`GuidedPlan.addable`).
+        let plan = workout.activity == .running
+            ? planner.guidedPlan([id], anchors: workoutAnchors, goal: goal)
+            : GuidedPlanner.plan(workout, progress: planner.progress(workout),
+                                 permit: planner.availability(id, goal: goal).permit, anchors: workoutAnchors)
+        guard let plan, receiver.send(plan) else { return .appMissing }
         sentToWatch[id] = Date()
+        return await WatchAppLauncher.open(plan.activity)
+    }
+
+    /// The planner the builder of combined runs asks; the demo has no match near, so its screen shows the choice.
+    var combinePlanner: WorkoutPlanner {
+        demo ? WorkoutPlanner(today: Date(), calendar: .current, matchDays: [], schedule: WeeklySchedule(sessions: []), readiness: .green)
+            : workoutPlanner
+    }
+
+    /// "Start on watch" for several runs in one session (`CombineRunsView`).
+    func sendToWatch(parts: [WorkoutID]) async -> GuidedLaunchOutcome {
+        if demo { return .opened }
+        guard receiver.isPaired else { return .notPaired }
+        guard let plan = workoutPlanner.guidedPlan(parts, anchors: workoutAnchors), receiver.send(plan) else { return .appMissing }
+        for id in parts { sentToWatch[id] = Date() }
         return await WatchAppLauncher.open(plan.activity)
     }
 
@@ -957,8 +977,9 @@ final class AppModel {
         activityLog = updated
         saveActivityLog()
         // H10: no effort from the watch: ask for it later, as after a match.
-        if !demo, result.logEntry.awaitsEffort {
-            EffortReminder.scheduleGuided(result.workout, end: result.end, minutes: result.minutes)
+        // A combined session asks once, under its last workout, which carries the end time.
+        if !demo, let last = result.logEntries.last, last.awaitsEffort, let workout = last.workout {
+            EffortReminder.scheduleGuided(workout, end: result.end, minutes: result.minutes)
         }
     }
 
@@ -969,7 +990,9 @@ final class AppModel {
         guard updated != activityLog else { return }
         activityLog = updated
         saveActivityLog()
-        if !demo, let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
+        if !demo, let last = entry.sessionEntries(in: activityLog).last, let workout = last.workout {
+            EffortReminder.cancelGuided(workout, end: last.day)
+        }
     }
 
     // MARK: Mobility and yoga sets
@@ -2692,6 +2715,12 @@ final class AppModel {
             scrollToSleepCharts = true
         case "summary", "summaryestimated", "summarysmall": if let latest { sessionsPath = [.summary(latest)] }
         case "rundetail": if let run = guidedRuns.runs.last(where: { $0.workout == .fourByFour }) { sessionsPath = [.summary(run.id)] }
+        case "rundetailcombined":
+            guidedRuns.add(DemoData.combinedRun(now: Date()))
+            if let run = guidedRuns.runs.last(where: { $0.workoutIDs.count > 1 }) { sessionsPath = [.summary(run.id)] }
+        case "combine":
+            todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fourByFour)]
+            showsCombineDemo = true
         case "rundetailhealth": if let run = guidedRuns.runs.last(where: \.isFromHealth) { sessionsPath = [.summary(run.id)] }
         case "valuessummary":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match)] }

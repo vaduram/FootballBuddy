@@ -8,6 +8,8 @@ public struct GuidedLine: Sendable, Hashable, Identifiable {
     public var dose: String
     public var details: [String]
     public var index: Int
+    /// Which part of a combined session the line is of.
+    public var segment: Int?
 
     public var id: Int { index }
 }
@@ -17,7 +19,7 @@ public enum GuidedFormat {
     /// The workout's name, or the mobility set with its length as the pain gate left it (the plan's own minutes).
     public static func title(_ plan: GuidedPlan, language: AppLanguage = .current) -> String {
         plan.mobility.map { MobilityFormat.title($0, minutes: plan.plannedMinutes, language: language) }
-            ?? plan.workout.title(in: language)
+            ?? GuidedCombo.title(plan.workoutIDs, language: language)
     }
 
     public static func subtitle(_ plan: GuidedPlan, language: AppLanguage = .current) -> String {
@@ -147,7 +149,7 @@ public enum GuidedFormat {
                 copy.bouts = 1
             }
             return GuidedLine(part: step.part, title: L10n.guided(language).shortExercise(step.exercise), dose: dose(copy, language: language),
-                              details: details, index: index)
+                              details: details, index: index, segment: step.segment)
         }
     }
 
