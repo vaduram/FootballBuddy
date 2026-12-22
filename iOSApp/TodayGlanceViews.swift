@@ -75,7 +75,7 @@ struct SignStatusChip: View {
 }
 
 /// A card with its own tint and a hairline border, as the sleep (navy) and recovery (warm) cards of the design.
-private struct TintedCard<Content: View>: View {
+struct TintedCard<Content: View>: View {
     let fill: Color
     let border: Color
     var spacing: CGFloat = 10
@@ -89,6 +89,23 @@ private struct TintedCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(fill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(border, lineWidth: 1))
+    }
+}
+
+/// The moon in a circle and the label, heading the navy cards.
+struct SleepCardLabel: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "moon.fill")
+                .font(.caption)
+                .foregroundStyle(Theme.sleepREM)
+                .frame(width: 28, height: 28)
+                .background(Theme.sleepTintBorder, in: Circle())
+                .accessibilityHidden(true)
+            GlanceLabel(text: text)
+        }
     }
 }
 
@@ -106,15 +123,7 @@ struct SleepGlanceCard: View {
         } label: {
             TintedCard(fill: Theme.sleepTint, border: Theme.sleepTintBorder) {
                 TrailingRow {
-                    HStack(spacing: 8) {
-                        Image(systemName: "moon.fill")
-                            .font(.caption)
-                            .foregroundStyle(Theme.sleepREM)
-                            .frame(width: 28, height: 28)
-                            .background(Theme.sleepTintBorder, in: Circle())
-                            .accessibilityHidden(true)
-                        GlanceLabel(text: String(localized: "Sleep"))
-                    }
+                    SleepCardLabel(text: String(localized: "Sleep"))
                 } trailing: {
                     if let today, let series { SleepDeltaChip(point: today) }
                 }
@@ -159,6 +168,13 @@ private struct SleepDeltaChip: View {
             .padding(.vertical, 3)
             .foregroundStyle(color)
             .background(color.opacity(0.16), in: Capsule())
+        } else if point.status == .normal {
+            Text("Usual")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .foregroundStyle(Theme.text)
+                .background(Theme.sleepTintBorder, in: Capsule())
         } else {
             SignStatusChip(status: point.status)
         }

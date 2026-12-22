@@ -45,6 +45,10 @@ struct TodayView: View {
                     .id(model.shownDay)
                 }
                 .background(Theme.background)
+                // The navigation bar is hidden, so the cards must not scroll under the clock.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Color.clear.frame(height: 0).background(Theme.background)
+                }
                 .navigationTitle("Today")
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }

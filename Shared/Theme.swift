@@ -53,8 +53,8 @@ enum Theme {
     static let recoveryTintBorder = adaptive(dark: 0x40291B, light: 0xEBCDB4)
     static let recoveryTrack = adaptive(dark: 0x33231A, light: 0xF0D9C5)
     static let recoveryBand = adaptive(dark: 0x6B4027, light: 0xDDA97C)
-    static let accentOnTint = adaptive(dark: 0xD4F55A, light: 0x3F6A0A)
-    static let heartOnTint = adaptive(dark: 0xFF8A4C, light: 0xA8370A)
+    static let accentOnTint = adaptive(dark: 0xD4F55A, light: 0x3B6309)
+    static let heartOnTint = adaptive(dark: 0xFF8A4C, light: 0x9E3409)
 
     private static func ramp(dark: [UInt32], light: [UInt32]) -> [Color] {
         zip(dark, light).map { adaptive(dark: $0, light: $1) }
