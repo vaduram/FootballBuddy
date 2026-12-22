@@ -45,6 +45,26 @@ struct EffortEstimateTests {
         #expect(estimate([(124, 10), work, rest, work, rest, work, rest, work, (114, 5)]) == 5)
     }
 
+    /// So a finished interval plan reads at least its target's lower end; an unfinished one and a steady run keep the average.
+    @Test func finishedIntervalsReadAtLeastTheirTarget() {
+        func plan(_ id: WorkoutID) -> GuidedPlan {
+            GuidedPlanner.plan(id.workout, progress: .fresh, permit: nil, anchors: WorkoutAnchors(maxHeartRate: 190), created: day(0))
+        }
+        let intervals = plan(.fourByFour)
+        let work = intervals.blocks.filter { $0.kind == .work }
+        let coolDown = work.filter { $0.part == .coolDown }.count
+        let target = intervals.targetEffort.lowerBound
+        #expect(intervals.hasIntervals)
+        #expect(target > 5)
+        #expect(intervals.effortEstimate(heartRate: 5, completedWork: work.count, totalWork: work.count) == target)
+        #expect(intervals.effortEstimate(heartRate: 5, completedWork: work.count - coolDown, totalWork: work.count) == target)
+        #expect(intervals.effortEstimate(heartRate: 10, completedWork: work.count, totalWork: work.count) == 10)
+        #expect(intervals.effortEstimate(heartRate: 5, completedWork: work.count - coolDown - 1, totalWork: work.count) == 5)
+        let steady = plan(.easyRun)
+        #expect(!steady.hasIntervals)
+        #expect(steady.effortEstimate(heartRate: 2, completedWork: 1, totalWork: 1) == 2)
+    }
+
     @Test func clampedAndGated() {
         #expect(estimate([(70, 30)]) == 1)
         #expect(estimate([(189, 30)], scale: EffortScale(restingHeartRate: 60, ratio: 6)) == 10)

@@ -146,7 +146,7 @@ Code: `EffortEstimate.swift`. Every effort picker opens on an estimate, marked "
 
 **Example.** Resting 60, maximum 190, ratio 3.0 (default), 80 % of a run at 162 bpm (zone 4) and 20 % at 143 bpm (zone 3): 6 of 10. All of it at 162 bpm: 7.
 
-**Limit: intervals.** The average runs over the whole session, so warm-up, rests and cool-down pull it down. A 4 × 4 min at 175 bpm with 10 min warm-up, three 3-min jogs and 5 min cool-down reads 5, while the workout's target is 8 (`EffortEstimateTests`). Session RPE is usually higher than such an average after hard intervals (inferred, not checked for this formula). Heart-rate gaps over 20 % of the recording give no estimate.
+**Limit: intervals.** The average runs over the whole session, so warm-up, rests and cool-down pull it down. A 4 × 4 min at 175 bpm with 10 min warm-up, three 3-min jogs and 5 min cool-down reads 5, while the workout's target is 8 (`EffortEstimateTests`). So when all the work of an interval plan (bouts with rests in the main part) was done, the cool-down aside, the estimate is at least the lower end of the plan's target effort (`GuidedPlan.effortEstimate`, D); an unfinished one keeps the average. Session RPE is usually higher than such an average after hard intervals (inferred, not checked for this formula). Heart-rate gaps over 20 % of the recording give no estimate.
 
 **Skip.**
 - Guided workouts and gym sessions: the estimate is saved with `effortEstimated` (`ActivityLogEntry`, `GymSessionLog`; absent in old data). It counts in the load, weekly totals, fatigue and hard days (`LoadSource.estimatedEffort`), shows as "about 7", and can still be rated.

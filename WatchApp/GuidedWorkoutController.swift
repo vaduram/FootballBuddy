@@ -755,7 +755,8 @@ final class GuidedWorkoutController {
             effortEstimate = plan.estimatesEffortFromHeartRate ? EffortEstimate.fromHeartRate(
                 samples: runHeartRates, seconds: max(0, recorded),
                 maxHeartRate: plan.maxHeartRate ?? watchMaxHeartRate?() ?? AppSettings.fallbackMaxHeartRate,
-                scale: watchEffortScale?() ?? EffortScale()) : nil
+                scale: watchEffortScale?() ?? EffortScale())
+                .map { plan.effortEstimate(heartRate: $0, completedWork: finished.completedWork, totalWork: finished.totalWork) } : nil
             effort = effortEstimate ?? plan.targetEffort.upperBound
             screen = .effort
         }

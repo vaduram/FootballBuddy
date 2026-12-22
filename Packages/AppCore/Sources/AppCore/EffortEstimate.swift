@@ -74,4 +74,18 @@ extension GuidedPlan {
     public var estimatesEffortFromHeartRate: Bool {
         mobility == nil && (activity == .running || activity == .cycling || activity == .swimming)
     }
+
+    /// Repeated bouts with a rest between them in the main part.
+    var hasIntervals: Bool {
+        steps.contains { $0.part == .main && ($0.bouts > 1 && $0.rest != nil || $0.sets > 1 && $0.setRest != nil) }
+    }
+
+    /// The heart-rate estimate for this plan. Warm-up and rests pull the average of an interval session down, so when
+    /// its work was done (at most as many blocks missing as the cool-down has) it reads at least the lower end of the plan's
+    /// target effort (design choice D).
+    public func effortEstimate(heartRate estimate: Int, completedWork: Int, totalWork: Int) -> Int {
+        let coolDown = blocks.filter { $0.part == .coolDown && $0.kind == .work }.count
+        guard hasIntervals, completedWork > 0, completedWork >= totalWork - coolDown else { return estimate }
+        return max(estimate, EffortEstimate.clamped(targetEffort.lowerBound))
+    }
 }
