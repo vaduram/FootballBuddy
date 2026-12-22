@@ -2577,8 +2577,7 @@ final class AppModel {
             tab = .me
             mePath = [.settings(.body)]
             settingsScrollTarget = "vegetarian"
-        case "todaydone": break
-        case "todaytraining": todayScrollTarget = "trainingTodayCard"
+        case "todaytraining", "todaydone": todayScrollTarget = "trainingTodayCard"
         case "todayloadrate": todayScrollTarget = "loadCard"
         case "workoutretry": todayPath = [.workout(.easyRun)]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
