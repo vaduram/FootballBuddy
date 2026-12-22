@@ -301,7 +301,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = screen == "breakplan" ? AppModel.demoBreakPlan(now: now) : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = ["breakplan", "trainingbreak"].contains(screen) ? AppModel.demoBreakPlan(now: now) : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -2486,7 +2486,7 @@ final class AppModel {
         case "friends": tab = .me; mePath = [.community, .friends]
         case "playercard", "cardgk", "cardfun": tab = .me; showCardEditor = true
         case "me": tab = .me
-        case "training": tab = .training
+        case "training", "trainingbreak": tab = .training
         case "trainingstart": tab = .training; showTrainingStart = true
         case "backup":
             tab = .me
