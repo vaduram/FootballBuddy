@@ -9,7 +9,8 @@ extension AppModel {
         WeeklyReview.build(WeeklyReviewInput(
             now: Date(), sessions: summaries, extras: activityLog, calibration: loadCalibration, readiness: readinessInput,
             fixtures: fixtures, manualNextMatch: MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: Date()), schedule: settings.schedule,
-            warmUps: warmUps, plan: settings.trainingPlan.map { anchoredPlan($0) }, ambition: settings.ambition
+            warmUps: warmUps, plan: settings.trainingPlan.map { anchoredPlan($0) }, ambition: settings.ambition,
+            runs: guidedRuns.runs
         ))
     }
 
@@ -184,6 +185,11 @@ struct WeekReviewView: View {
 
     // MARK: Matches and trainings
 
+    /// Running distance beside the matches' and trainings' (docs/RUN_LOG.md).
+    private func runTile(_ totals: WeeklyReview.Totals) -> some View {
+        ReviewTile(label: String(localized: "Run"), value: Fmt.km(totals.runMeters), unit: "km", spoken: Spoken.km(totals.runMeters))
+    }
+
     private func sessionsCard(_ review: WeeklyReview) -> some View {
         let w = L10n.weekReview
         let t = review.totals
@@ -191,6 +197,7 @@ struct WeekReviewView: View {
             Text(verbatim: w.sectionSessions).font(.headline)
             if review.sessions.isEmpty {
                 Text(verbatim: w.noSessions).font(.subheadline).foregroundStyle(Theme.secondary)
+                if t.runMeters > 0 { runTile(t) }
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 2),
                           spacing: 10) {
@@ -202,6 +209,7 @@ struct WeekReviewView: View {
                     ReviewTile(label: w.topSpeed, value: t.topSpeed.map(Fmt.kmh) ?? "--", unit: "km/h",
                                spoken: t.topSpeed.map { Spoken.kmh($0) })
                     ReviewTile(label: w.accelerations, value: t.accelerations.map { "\($0)" } ?? "--")
+                    if t.runMeters > 0 { runTile(t) }
                 }
                 ForEach(review.sessions) { session in
                     NavigationLink(value: Route.summary(session.id)) {

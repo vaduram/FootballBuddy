@@ -199,6 +199,7 @@ jobs:
           ALL_IOS="$ALL_IOS watchtips"
           ALL_IOS="$ALL_IOS aftertrainingveg nutritionsettings"
           ALL_WATCH="$ALL_WATCH halftimetips halftimenow"
+          ALL_WATCH="$ALL_WATCH gymwatch gymwatchrate gymwatchrest gymwatchstart"
           ALL_IOS="$ALL_IOS welcomeback returnsbadge challengeswap seasongoal seasongoaledit"
           ALL_IOS="$ALL_IOS matchdiarycounters matchdiarykeeper matchdiaryreflect summarydiary seasoncounters"
           ALL_IOS="$ALL_IOS fitnessmax"
@@ -207,9 +208,9 @@ jobs:
           ALL_IOS="$ALL_IOS todayday todayevening todayload todaymatch"
           ALL_IOS="$ALL_IOS gymrest gymdone"
           ALL_IOS="$ALL_IOS gymparts gympartsset"
-          ALL_IOS="$ALL_IOS breakgoals breakplangoals"
+          ALL_IOS="$ALL_IOS breakgoals breakplangoals breakmissed"
           ALL_WATCH="$ALL_WATCH pitchstart pitchdone"
-          ALL_IOS="$ALL_IOS sessionsruns rundetail"
+          ALL_IOS="$ALL_IOS sessionsruns rundetail rundetailhealth"
           ALL_IOS="$ALL_IOS valuessettings valueszones valuescard valuessummary valuesseason"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;

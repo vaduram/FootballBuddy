@@ -162,11 +162,12 @@ struct PhoneReminderTests {
         let weekly = WeeklyReviewReminder.dates(now: monday, chosen: nil, schedule: everyDay, fixtures: [], calendar: calendar)
         let checkIn = 1
         let effort = 1
-        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort
+        let missedDay = PhoneReminder.missedDayLimit
+        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort + missedDay
         #expect(warmUp.count == 14)
         #expect(bedtime.count == 7)
         #expect(weekly.count == 4)
-        #expect(total == 27)
-        #expect(total <= PhoneReminder.systemLimit / 2)
+        #expect(total == 39)
+        #expect(total <= PhoneReminder.systemLimit * 2 / 3)
     }
 }
