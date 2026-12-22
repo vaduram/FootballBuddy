@@ -29,6 +29,8 @@ public struct BackupContents: Sendable, Equatable {
     public var videoTests = VideoTestLog()
     /// The gym diary: sets, weights, ratings and the exercises not to suggest again.
     public var gymLog = GymLog()
+    /// The guided runs the watch recorded: numbers, reps, a thin route and heart-rate line.
+    public var guidedRuns = GuidedRunLog()
 
     public init(createdAt: Date, appVersion: String, sessions: [SessionRecord] = [], settings: AppSettings? = nil,
                 wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = [],
@@ -108,6 +110,8 @@ public enum BackupArchive {
         case videoTests = 30
         /// The gym diary; only written when it has something.
         case gymLog = 31
+        /// The guided runs; only written when there are some.
+        case guidedRuns = 32
     }
 
     public static func isBackup(_ data: Data) -> Bool {
@@ -149,6 +153,9 @@ public enum BackupArchive {
         }
         if !contents.gymLog.isEmpty {
             section(.gymLog, try json(contents.gymLog), to: &w)
+        }
+        if !contents.guidedRuns.isEmpty {
+            section(.guidedRuns, try json(contents.guidedRuns), to: &w)
         }
         for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
             section(.session, try CompactSessionCodec.encode(record), to: &w)
@@ -262,6 +269,7 @@ public enum BackupArchive {
             case .painLog: contents.painLog = section(PainLog.self, payload) ?? PainLog()
             case .videoTests: contents.videoTests = section(VideoTestLog.self, payload) ?? VideoTestLog()
             case .gymLog: contents.gymLog = section(GymLog.self, payload) ?? GymLog()
+            case .guidedRuns: contents.guidedRuns = section(GuidedRunLog.self, payload) ?? GuidedRunLog()
             case nil: continue
             }
         }
