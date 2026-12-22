@@ -406,6 +406,15 @@ public enum BodyComposition {
         return Hydration.morningNote(readings: readings, choice: settings.source, now: now, calendar: calendar)
     }
 
+    /// The explanation under the morning note: "for information only", and with body measurements and the cycle mark both
+    /// switched on one more sentence about body mass over the menstrual cycle (package D12b). The player's own explicit choices
+    /// decide, not the profile choice "Values from". No phase, no prediction, nothing read from Health.
+    public static func morningExplanation(settings: AppSettings, language: AppLanguage = .current) -> String {
+        let info = L10n.body(language).morningInfoOnly
+        guard settings.body.enabled, settings.cycleMark else { return info }
+        return info + " " + ValuesStrings.strings(language).cycleMass
+    }
+
     /// What a backup file carries: nothing unless the player turned on both the feature and backups.
     public static func backupReadings(settings: BodySettings, readings: [BodyReading]) -> [BodyReading] {
         guard settings.enabled, settings.includeInBackups else { return [] }

@@ -132,6 +132,23 @@ public struct LevelsReport: Sendable, Hashable {
     public var metrics: [MetricLevels]
 
     public var hasYourValues: Bool { minutes >= minimumMinutes }
+
+    /// With women's values (`ReferenceValues`): the gap lines that rest on levels from studies of men's football are left
+    /// out. The gaps between competitions in the app stay: they come from the players' own shared weeks.
+    public func withoutMenReferences() -> LevelsReport {
+        var copy = self
+        copy.metrics = metrics.map { row in
+            var row = row
+            if let gap = row.gap {
+                switch gap {
+                case .studyStep, .noStudyDifference: row.gap = nil
+                case .competition, .sameLevel: break
+                }
+            }
+            return row
+        }
+        return copy
+    }
     public func levels(_ metric: ComparisonMetric) -> MetricLevels? { metrics.first { $0.metric == metric } }
 }
 

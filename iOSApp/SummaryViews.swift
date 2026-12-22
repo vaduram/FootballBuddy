@@ -220,10 +220,9 @@ struct SessionSummaryView: View {
                 }
                 SessionRecoveryCard(record: record)
                 if !hidesComparisons(record) {
-                    if let line = LiteratureBenchmarks.matchContext(position: model.settings.position, summary: summary) {
-                        LiteratureContextCard(line: line)
-                    } else if let note = LiteratureBenchmarks.referenceNote(summary: summary) {
-                        FormatReferenceNoteCard(line: note)
+                    if let note = LiteratureBenchmarks.matchNote(position: model.settings.position, summary: summary,
+                                                                 values: model.settings.referenceValues) {
+                        BenchmarkNoteCard(note: note)
                     }
                 }
 

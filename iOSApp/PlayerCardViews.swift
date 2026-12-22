@@ -391,6 +391,8 @@ struct PlayerCardEditor: View {
                             Text(honest.funNote)
                         } else if card.position == .goalkeeper {
                             Text(strings.goalkeeperNote)
+                        } else if card.rating.comparison == .noWomensReference {
+                            Text(ValuesStrings.current.noReference)
                         } else if card.rating.comparison == .noComparableMatches {
                             Text(honest.noComparableNote)
                         } else {
