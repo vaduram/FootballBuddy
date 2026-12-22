@@ -9,8 +9,11 @@ enum WatchAppLauncher {
     private static let store = HKHealthStore()
 
     static func open(_ activity: WorkoutActivity) async -> GuidedLaunchOutcome {
+        await open(activity.healthConfiguration)
+    }
+
+    static func open(_ configuration: HKWorkoutConfiguration) async -> GuidedLaunchOutcome {
         guard HKHealthStore.isHealthDataAvailable() else { return .notReached }
-        let configuration = activity.healthConfiguration
         return await withCheckedContinuation { continuation in
             let answer = FirstAnswer(continuation)
             store.startWatchApp(with: configuration) { success, _ in

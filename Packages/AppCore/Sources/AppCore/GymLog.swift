@@ -171,6 +171,9 @@ public struct GymSessionState: Codable, Sendable, Hashable {
     public var logs: [GymExerciseLog]
     /// The exercise on screen.
     public var current: Int
+    /// Counts every logged or taken-back set, so the iPhone and the watch can tell which copy is newer (`merged`).
+    /// `nil` in sets stored before the watch took part.
+    public var revision: Int?
 
     public init(plan: GymSetPlan, started: Date, id: UUID = UUID()) {
         self.id = id
@@ -210,6 +213,7 @@ public struct GymSessionState: Codable, Sendable, Hashable {
     public mutating func log(_ set: GymSetLog, at index: Int) {
         guard logs.indices.contains(index) else { return }
         logs[index].sets.append(set)
+        revision = (revision ?? 0) + 1
         if isDone(index), let next = logs.indices.first(where: { !isDone($0) && $0 > index }) ?? logs.indices.first(where: { !isDone($0) }) {
             current = next
         }
@@ -218,8 +222,21 @@ public struct GymSessionState: Codable, Sendable, Hashable {
     public mutating func removeLastSet(at index: Int) {
         guard logs.indices.contains(index), !logs[index].sets.isEmpty else { return }
         logs[index].sets.removeLast()
+        revision = (revision ?? 0) + 1
         // Taking a set back returns to its exercise, even after the session moved on.
         current = index
+    }
+
+    /// The newer of two copies of one session (the iPhone's and the watch's): the higher revision, then the one with more sets,
+    /// then the one with the later last set, then `local`. Both sides pick the same copy, so they converge; a set logged on both
+    /// at the same moment is kept from one only. Sets are never merged one by one, so a set cannot appear twice.
+    public static func merged(local: GymSessionState, remote: GymSessionState) -> GymSessionState {
+        guard local.id == remote.id else { return local }
+        let (l, r) = (local.revision ?? 0, remote.revision ?? 0)
+        if l != r { return l > r ? local : remote }
+        if remote.setsDone != local.setsDone { return remote.setsDone > local.setsDone ? remote : local }
+        let (lt, rt) = (local.lastSetTime ?? .distantPast, remote.lastSetTime ?? .distantPast)
+        return rt > lt ? remote : local
     }
 
     /// When the last set was logged: the session's end, even when Finish comes hours later.
