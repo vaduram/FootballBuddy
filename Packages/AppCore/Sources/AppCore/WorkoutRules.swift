@@ -255,6 +255,19 @@ public struct WorkoutHistory: Sendable {
         self.upperBodyDaysBefore = upperBodyDaysBefore
     }
 
+    /// The history without the day's crashed or abandoned watch attempts (`isWatchAttempt`) at what is being started again: the
+    /// new run replaces the entry, so it uses up no cap, no hard session of the day and no minutes. Everything else still
+    /// counts them.
+    func withoutAttempts(where same: (ActivityLogEntry) -> Bool) -> WorkoutHistory {
+        let attempts = today.filter { $0.isWatchAttempt && same($0) }
+        guard !attempts.isEmpty else { return self }
+        var history = self
+        history.week.removeAll(where: attempts.contains)
+        history.today.removeAll(where: attempts.contains)
+        history.lastDay.removeAll(where: attempts.contains)
+        return history
+    }
+
     /// A logged entry's category: from its workout, a gym set's own, or from the old activity kinds.
     static func category(_ entry: ActivityLogEntry) -> WorkoutCategory {
         if let workout = entry.workout { return WorkoutCatalog.workout(workout).category }
@@ -365,6 +378,7 @@ public enum WorkoutRules {
     // swiftlint:disable:next cyclomatic_complexity
     public static func evaluate(_ workout: Workout, on c: WorkoutDayContext, goal: WorkoutGoal? = nil,
                                 progress: WorkoutProgress = .fresh, history: WorkoutHistory = WorkoutHistory()) -> WorkoutAvailability {
+        let history = history.withoutAttempts { $0.counts(as: workout.id) }
         let (cls, window) = effective(workout, phase: progress.phase)
         let to = c.daysToMatch, since = c.daysSinceMatch
         var permit = WorkoutPermit()
@@ -513,7 +527,7 @@ public enum WorkoutRules {
             if (to ?? 99) < 4 { return .blocked(.newExercise) }
             permit.notes.append(.firstSessions)
         }
-        if history.today.contains(where: { $0.counts(as: workout.id) && !$0.isWatchAttempt }) { return .blocked(.alreadyDone) }
+        if history.today.contains(where: { $0.counts(as: workout.id) }) { return .blocked(.alreadyDone) }
         if workout.activity == .running && hardLike && history.lastDay.contains(where: { WorkoutHistory.category($0) == .lowerStrength }) {
             permit.notes.append(.considerBike)
         }

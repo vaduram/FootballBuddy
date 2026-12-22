@@ -156,6 +156,20 @@ struct StartAgainTests {
         #expect(planner(log: [result(.easyRun, effort: 4, done: 3, of: 3).logEntry]).availability(.easyRun).block == .alreadyDone)
     }
 
+    @Test func aCrashedHardRunLeavesTheWeeklyCapFreeForTheSameWorkoutOnly() {
+        let schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60), TeamSession(weekday: 5, startMinutes: 18 * 60)])
+        func block(_ log: [ActivityLogEntry], _ id: WorkoutID) -> WorkoutBlock? {
+            WorkoutPlanner(today: noon, calendar: calendar, matchDays: [], schedule: schedule, readiness: .green, log: log)
+                .availability(id).block
+        }
+        let crashed = result(effort: nil, done: 1, of: 4, minutes: 12).logEntry
+        #expect(block([], .fourByFour) == nil)
+        #expect(block([crashed], .fourByFour) == nil)
+        #expect(block([manual()], .fourByFour) != nil)
+        // Another hard conditioning session still counts the attempt: the legs did run.
+        #expect(block([crashed], .fifteenFifteen) != nil)
+    }
+
     // MARK: Today's training
 
     func run(_ workout: WorkoutID = .easyRun, start: Date? = nil) -> GuidedRunRecord {
