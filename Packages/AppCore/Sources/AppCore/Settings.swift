@@ -179,6 +179,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var weeklyReviewReminder = true
     /// Its time in minutes after midnight when the player set one; `nil` follows the last Sunday session.
     public var weeklyReviewMinutes: Int?
+    /// The break plan's strict nudges: an evening reminder when a planned session is open, a morning one after a missed day.
+    public var missedDayReminder = true
     /// The one "when and where" plan of the weekly review (P52); `nil` while there is none.
     public var whenWherePlan: WhenWherePlan?
     /// The player's community ID (`PlayerShareProfile.id`), here so that backups carry it: after a
@@ -281,6 +283,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         warmUpLevelSince = try? c.decodeIfPresent(Date.self, forKey: .warmUpLevelSince)
         weeklyReviewReminder = (try? c.decodeIfPresent(Bool.self, forKey: .weeklyReviewReminder)) ?? d.weeklyReviewReminder
         weeklyReviewMinutes = try? c.decodeIfPresent(Int.self, forKey: .weeklyReviewMinutes)
+        missedDayReminder = (try? c.decodeIfPresent(Bool.self, forKey: .missedDayReminder)) ?? d.missedDayReminder
         whenWherePlan = (try? c.decodeIfPresent(WhenWherePlan.self, forKey: .whenWherePlan)).flatMap { $0.isValid ? $0 : nil }
         communityPlayerID = try? c.decodeIfPresent(UUID.self, forKey: .communityPlayerID)
         communityBlocked = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityBlocked)) ?? d.communityBlocked
