@@ -127,7 +127,35 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 - **"Added later" (C8).** `SessionDetails.effortRatedAt` is stamped by `SessionLibrary.updateDetails` and `changeKind` when the rating changes (cleared with it); a rating that arrives with the watch's session has no stamp. `LateRating.isLate`: more than 48 h after the end of the session (**our choice**, see LOAD.md 3.1). Shown on the session screen (mark and "Why?" with the source), in the week review's session list, and as a count on the load cards (`LoadTrend.lateRated`, the last 7 days). The value counts in full. Sessions only: a guided workout rated later on the phone carries no mark.
 - **Session without the watch (C8).** `ManualSession` / `SessionLibrary.addManual`: kind, start, length (5–300 min, a design choice) and effort make a session with one active interval and no places or heart rate (`SessionRecord.addedByHand`). It counts like any rated session in the load, the hard days and the fatigue; the card, per-90 numbers and trends leave it out as any session without distance (`SeasonCalculator.MatchExclusion.noGPS`). The weekly review asks "Did you train without the watch?" with a button, and names the planned team trainings of the week that have no session on their day (`WeeklyReview.missingSessions`; days with a fixture, a logged extra or a paused team are skipped).
 - **Return after a break (C8).** `LoadTrend.returnShare`, see LOAD.md 3.2 pitfalls. At least 14 days of history before the break (**our choice**).
-- **No pre-filled target on the watch (P12).** After a guided workout the effort picker starts at 5, like after a match or a free training (`GuidedWorkoutController.finish`), no longer at the upper end of the workout's target range.
+- **P12 (no pre-filled value on the watch) is replaced.** See §10: the picker opens on an estimate from the data (Martin, 22 Dec 2026).
 - **Rating to Apple Health (C23).** Already implemented before this package: `HealthWriter.saveEffort` writes `workoutEffortScore` and relates it to the matching soccer (or, for a fitness test, running) workout, when the player allows saving to Health; ratings arriving in the background wait in `PendingEfforts` and are written when the app is in front. A rating given or changed on the phone later is written too. Not written: ratings of guided workouts and extras (they are not soccer workouts in Health). Whether Apple's own Training Load counts a third-party workout's effort is unverified (research note 16).
 - **Label "hard day outside football" (C8).** `AppSettings.hardDaysOutside`: the player marks the day of a session on the session screen; the week review shows it on that day's sessions. A note only: no load, hard-day count, fatigue, readiness or advice reads it (`SRPEHonestyTests.theLabelChangesNoNumber`).
 - **Stability check of the personal time constant (C8).** See §3: a personal τ_hard needs the same pick on both halves of the mornings.
+
+## 10. Effort filled in from the data (Martin, 22 Dec 2026)
+
+Code: `EffortEstimate.swift`. Every effort picker opens on an estimate, marked "Estimate from your data". All numbers here are design choices (D) unless a source is given.
+
+| Session | Estimate |
+|---|---|
+| Football session, guided run, ride or swim with usable heart rate | `k_p × TRIMP / recorded minutes`, rounded, 1–10: the inverse of §2, with the same quality gate, resting heart rate, weighting and ratio. The iPhone sends the watch these three (`WatchSettings.effortScale`; paired devices only). |
+| The same without usable heart rate | guided: the upper end of the plan's target effort; football session: 5 |
+| Gym session | upper end of the set's target effort; +1 when more than half of the rated sets were "hard", −1 when more than half were "easy" |
+| Guided strength, core, plyometrics | upper end of the plan's target effort |
+| Mobility and yoga sets | unchanged, fixed (2, breathing 1) |
+
+**Example.** Resting 60, maximum 190, ratio 3.0 (default), 80 % of a run at 162 bpm (zone 4) and 20 % at 143 bpm (zone 3): 6 of 10. All of it at 162 bpm: 7.
+
+**Limit: intervals.** The average runs over the whole session, so warm-up, rests and cool-down pull it down. A 4 × 4 min at 175 bpm with 10 min warm-up, three 3-min jogs and 5 min cool-down reads 5, while the workout's target is 8 (`EffortEstimateTests`). Session RPE is usually higher than such an average after hard intervals (inferred, not checked for this formula). Heart-rate gaps over 20 % of the recording give no estimate.
+
+**Skip.**
+- Guided workouts and gym sessions: the estimate is saved with `effortEstimated` (`ActivityLogEntry`, `GymSessionLog`; absent in old data). It counts in the load, weekly totals, fatigue and hard days (`LoadSource.estimatedEffort`), shows as "about 7", and can still be rated.
+- Football sessions: stay unrated; their load already comes from heart rate (§2).
+- A crash, a dead battery or the low-battery save (the question was never shown): stays unrated, no estimate.
+- A guided workout asks once by notification, as before (H10, thinned by P36). A gym session gets no notification, as before; its summary has "Add effort".
+
+**Nothing learns from a flagged estimate:** not `k_p` (it reads session ratings only), not the usual load per minute or the match reference (session ratings only), not the workout progression, not the plan's usual efforts and effort gate. It does count in the weekly load and therefore in the usual week, as any load does.
+
+**A prefill saved unchanged is the player's rating.** Anchoring risk: a player who taps Save without thinking confirms the app's number. For football sessions that number is `k_p × TRIMP`, so it also feeds `k_p` and keeps it where it is (self-confirming, no drift); the progression sees a gym or guided prefill within target unless it exceeds it. On the iPhone's session screen the estimate is only outlined, not selected, so saving another edit does not rate the session.
+
+**Not covered:** runs imported from Apple Health have no effort and no load (open question for Martin); `EffortEstimate.fromHeartRate(samples:…)` can be used for them.
