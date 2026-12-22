@@ -8,7 +8,7 @@ Evidence levels as in GYM.md: **A** meta-analysis or RCT, **B** controlled or ob
 
 | File | Content |
 |---|---|
-| `GymCatalog.swift` | patterns, parts, variants, tools, places, `GymExerciseInfo` (one row of GYM.md §2.5), `GymCatalog.all` (70 rows), `GymDefaults` (§6.6 switches) |
+| `GymCatalog.swift` | patterns, parts, variants, tools, places, `GymExerciseInfo` (one row of GYM.md §2.5), `GymCatalog.all` (76 rows: 70 + 6 arms, 22 Dec 2026), `GymDefaults` (§6.6 switches) |
 | `GymGenerator.swift` | `GymSetRequest`, `GymSetPlan`, slots per part × variant, `generate`, `swap`, `swaps` (the swap list) |
 | `GymPrescription.swift` | roles, doses per variant (§3.1), tempo, progression mode |
 | `GymLoad.swift` | `SetRating`, `GymSetLog`, `GymLoadEngine` (RIR, Epley, next set, next session, steps, start weights, big jump) |
@@ -34,7 +34,7 @@ Evidence levels as in GYM.md: **A** meta-analysis or RCT, **B** controlled or ob
 | Back | pull-up, lat pulldown, chin-up hold, barbell row, one-arm dumbbell row, seated cable row, inverted row |
 | Shoulders | overhead press, dumbbell shoulder press, push press, lateral raise, face pull, band pull-apart |
 
-Not in phase 1 (GYM.md phase 5): arms, the hang power clean (decision 5), the other §2.5 rows. The S8 library step names ("bench press or push-ups") stay as they are; the catalogue uses its own specific cases.
+Not in phase 1 (GYM.md phase 5): the hang power clean (decision 5), the other §2.5 rows. The S8 library step names ("bench press or push-ups") stay as they are; the catalogue uses its own specific cases.
 
 **Animation hook:** every row has `animationID = "gym." + exercise` and the iPhone draws `GymExerciseFigure(exercise:)` where the animation goes (today the part's symbol). Nothing depends on the animation branch.
 
@@ -157,7 +157,7 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 "Add a training" has a **Gym sessions** section: *Build a session* and *Gym history*.
 - **Builder:** body part (6 chips) → type (strength / power / isometric) → compound / isolation / both → place. Below: the set's class and match window, today's verdict (or the reason and the nearest day), minutes, jump contacts, then the exercises with sets × reps × suggested kg, how to do them, a Swap button (swipe to remove), Start, and the safety line (pins or a spotter, never to failure on the big lifts).
 - **Swap sheet:** same movement, same body part, disliked; "Don't suggest this exercise again" (the set on screen gets the list's first alternative). A swap keeps the slot: a compound lift back in the main-lift slot gets the main dose (4 × 4) again.
-- **During the set:** exercise, set n of N, the suggested weight large with − / + by the equipment increment (for VoiceOver and Voice Control the buttons "Lighter" / "Heavier", G19), why it is that weight, the big-jump line, reps or seconds, three buttons Easy / Right / Hard (logging the set with its time and starting the rest timer), the sets so far with undo, the exercise list to jump between, Finish → minutes and effort → summary, and Discard (with a confirmation). The session in progress is stored on the phone after every change (store key `gymSession`, not in backups), so a closed or killed app opens it again; Start reopens it until it is finished or discarded.
+- **During the set:** one step at a time, in the set's order (Martin, 22.12.: no list to jump between exercises). A bar per exercise shows the progress; the card shows exercise n of N, the exercise, set n of N, the dose and "Want to see the right technique?", which opens the drawing in place for the exercises that have one. Below: the suggested weight large with − / + by the equipment increment (for VoiceOver and Voice Control the buttons "Lighter" / "Heavier", G19), why it is that weight, the big-jump line, reps or seconds, three buttons Easy / Right / Hard (logging the set with its time), the sets so far with undo. A logged set starts the rest: a ring counting down (one haptic tap at zero), then "Next" with the next set or exercise, its dose and its technique row, Continue, and Undo (which goes back to that exercise). After the last set: "All sets done" and Finish → minutes and effort → summary, and Discard (with a confirmation). The session in progress is stored on the phone after every change (store key `gymSession`, not in backups), so a closed or killed app opens it again; Start reopens it until it is finished or discarded.
 - **Summary:** each exercise's sets, the estimate range, next time. **History:** exercises (last weight) and sessions; per exercise a chart of working weight with the estimate band and every session's sets.
 
 Demo screens (CI screenshots): `gym`, `gymswap`, `gymsession`, `gymsummary`, `gymhistory`.
@@ -168,7 +168,7 @@ Demo screens (CI screenshots): `gym`, `gymswap`, `gymsession`, `gymsummary`, `gy
 - "Easy always moves up", "right keeps the weight", the family bonus in the swap score, calibration at RIR 3, and "hard session = more than half the sets hard" are mine (D).
 - GYM.md's "first two weeks at RIR 3" is applied only to the first session of each exercise: the app has no beginner setting, and applying it for two weeks would contradict the research's own worked example (70 kg → 72.5 kg).
 - Leg isometrics are light legs (decision 2, 4 Dec 2026); a set that mixes them with other leg work stays hard. Sets logged before keep the class they were logged with.
-- Not built: the watch (phase 2), rep counting, animations, arms, combining upper-body parts into one set, the player's own gym (dumbbells, plates), a deload rule for custom sets (the library's 4th-week deload is not applied to them), a beginner flag, lb.
+- Not built: the watch (phase 2), rep counting, animations, supersets, the player's own gym (dumbbells, plates), a deload rule for custom sets (the library's 4th-week deload is not applied to them), a beginner flag, lb.
 - Checked only by tests and simulator screenshots; never used in a real gym.
 
 ## Dec 2026 additions (package B6)
@@ -176,3 +176,15 @@ Demo screens (CI screenshots): `gym`, `gymswap`, `gymsession`, `gymsummary`, `gy
 - **Jump first:** `GymGenerator.generate(..., jumpFirst:)` puts one jump (CMJ, squat jump or box jump) before the main lift of a leg-strength set; `AppModel.gymPlan` passes it while `StrengthBlock` is active. Slot `-1`, so the slot numbers of the rest are unchanged. Hypertrophy, isometric and other parts are untouched.
 - **Gap to conditioning:** 3 h hard minimum in the text, 6 h recommended; no hour check in code.
 - **Nordic limit:** a gym set with Nordic counts against the same weekly limit as the card and the 11+ (`planner.elevenPlusDays`).
+
+## Several parts, the time, arms (22 Dec 2026, Martin's request)
+
+- **Arms** (`GymPart.arms`, upper body): 6 new rows. Two compound lifts led by the arms, underhand chin-up (`underhandChinUp`, back + arms; the library's `chinUp` stays the S8 step "chin-ups or lat pulldown") and close-grip push-up (chest + arms), then dumbbell biceps curl, hammer curl, triceps pushdown (cable, or band at home) and overhead triceps extension. Arms slots: chin-up (main), close-grip push-up, a curl, a triceps extension; "compound" adds dips, "isolation" a hammer curl and an overhead extension. No power variant; isometric = chin-up hold + push-up hold. No drawings yet.
+- **Several parts:** the part chips toggle (at least one stays; full body stands alone). `GymSetRequest.part` stays the first part, `moreParts` holds the rest, so older diaries decode unchanged. Each part gets its own single-part set (later parts skip exercises already taken, and their main lift becomes a secondary one, so only one exercise has the long main-lift rests). Variants offered = the ones every chosen part can fill. A set for several parts has no leading jump (C13 applies to a set for the legs alone).
+- **Time** ("How much time do you have?": no limit, 20, 30, 45, 60, 90 min; `GymSetRequest.minutes`, estimated with `GymRules.estimatedMinutes`, whose warm-up now follows all chosen parts):
+  - One part: the set is trimmed from the end until it fits; the main lift stays, and at least one exercise does.
+  - Several parts, enough time: the parts' exercises are taken in turn (first of each, then second of each…) while the time allows, and stay grouped by part. "Enough" = every part gets two exercises (or all it has).
+  - Several parts, less time (strength or volume, not "isolation only"): **combined set**. Compound lifts are picked to cover every chosen part. A lift's own parts count double, the parts it also works count once, and ties go to the parts' own order. One lift per family. A part no compound reaches gets its own first exercise. The time left then goes to the parts' own exercises in turn. The builder says "In 40 min: compound exercises that cover every part you picked" (or "Each part gets its own exercises").
+  - **Also works:** `GymCatalog.alsoWorks` lists the other parts a compound works: presses → shoulders + triceps, pulls and rows → biceps (rows also rear shoulders), squats and hinges → trunk, deadlift and swing → back, the carry → grip. The builder notes the parts outside the chosen ones ("Also works: back"). Nothing else reads the table: classification, swaps and candidates use `parts` as before.
+- **Sources:** Iversen et al. 2021, *Sports Med* 51(10):2079 ([PMC8449772](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/)): multi-joint exercises first; about 4 weekly sets per muscle at 6–15 RM keep strength and size gains coming; supersets roughly halve the time. Youdas et al. 2010, *J Strength Cond Res* 24(12):3404 ([PubMed 21068680](https://pubmed.ncbi.nlm.nih.gov/21068680/)): the chin-up works the biceps more than the pull-up. Rodríguez-Ridao et al. 2020, *IJERPH* 17(19):7339 ([PMC7579505](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505/)): the bench press works the pectoralis, the front deltoid and the triceps. The rest of the "also works" table and the time rule ("two per part") are the design's own choices (evidence D).
+- **Not done:** supersets (pairs of non-competing exercises with a shared rest; Iversen: about half the time). The step-by-step session would need to alternate between two exercises.

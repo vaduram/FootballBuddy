@@ -1,7 +1,7 @@
 import Foundation
 
 // The gym catalogue (docs/research/GYM.md §2): what each exercise is, so the set generator, the swap list,
-// the load engine and the rules work from one table. Rows follow GYM.md §2.5; phase 1 carries the 70 rows
+// the load engine and the rules work from one table. Rows follow GYM.md §2.5; phase 1 carries the 70 rows (76 with the arms of 22 Dec 2026)
 // listed in docs/research/algorithms/GYM_IMPLEMENTED.md. Equipment, difficulty, regions and the watch column
 // are the research's own classification (evidence D) except where GYM.md cites a study.
 
@@ -20,13 +20,14 @@ public enum MovementPattern: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// "What do I train today" (GYM.md §6.2, screen 2). Arms come with the larger catalogue (phase 5).
+/// "What do I train today" (GYM.md §6.2, screen 2); one or more of them (22 Dec 2026). Arms came forward from phase 5
+/// on Martin's request (22 Dec 2026).
 public enum GymPart: String, Codable, Sendable, CaseIterable, Identifiable {
-    case legs, core, chest, back, shoulders, fullBody
+    case legs, core, chest, back, shoulders, arms, fullBody
 
     public var id: String { rawValue }
 
-    public var isUpperBody: Bool { self == .chest || self == .back || self == .shoulders }
+    public var isUpperBody: Bool { self == .chest || self == .back || self == .shoulders || self == .arms }
 
     public func title(in language: AppLanguage = .current) -> String { L10n.gym(language).part(self) }
 }
@@ -143,6 +144,12 @@ public struct GymExerciseInfo: Sendable, Hashable {
 
     public var primaryPart: GymPart { parts[0] }
 
+    /// Parts the exercise works beyond its own (`GymCatalog.alsoWorks`).
+    public var alsoWorks: Set<GymPart> { (GymCatalog.alsoWorks[exercise] ?? []).subtracting(parts) }
+
+    /// Its own parts and the ones it also works: what a short set for several parts counts as covered.
+    public var works: Set<GymPart> { Set(parts).union(alsoWorks) }
+
     /// The key the exercise animation will be looked up by (GYM.md §5, built separately); stable, never shown.
     public var animationID: String { "gym." + exercise.rawValue }
 
@@ -186,6 +193,22 @@ public enum GymCatalog {
     /// GYM.md §2.5 rows with two equipment items, so they stay available with the dumbbells and the band at home.
     private static let alternateTools: [Exercise: GymTool] = [
         .romanianDeadlift: .dumbbell, .pallofPress: .band, .pallofHold: .band, .facePull: .band, .cableWoodchop: .band,
+        .tricepsPushdown: .band,
+    ]
+
+    /// The other parts a compound exercise works, as the technique references name its synergists (presses: the front
+    /// of the shoulder and the triceps; pulls and rows: the biceps; squats and hinges: the trunk; GYM_IMPLEMENTED.md,
+    /// "Several parts"). The note under a set and the cover of a short set for several parts read it; nothing else does.
+    static let alsoWorks: [Exercise: Set<GymPart>] = [
+        .backSquat: [.core], .gobletSquat: [.core], .trapBarDeadlift: [.back, .core], .romanianDeadlift: [.back],
+        .kettlebellSwing: [.back, .core],
+        .barbellBenchPress: [.shoulders, .arms], .dumbbellBenchPress: [.shoulders, .arms], .inclineDumbbellPress: [.arms],
+        .pushUp: [.shoulders, .arms, .core], .closeGripPushUp: [.shoulders, .core], .dips: [.shoulders, .arms],
+        .pullUp: [.arms], .latPulldown: [.arms],
+        .barbellRow: [.arms, .shoulders], .dumbbellRow: [.arms, .shoulders], .seatedCableRow: [.arms, .shoulders],
+        .invertedRow: [.arms, .shoulders, .core],
+        .overheadPress: [.arms, .core], .dumbbellShoulderPress: [.arms],
+        .suitcaseCarry: [.arms],
     ]
 
     private static let byExercise: [Exercise: GymExerciseInfo] = Dictionary(uniqueKeysWithValues: all.map { ($0.exercise, $0) })
@@ -287,6 +310,13 @@ public enum GymCatalog {
         (.lateralRaise, "raise", .shoulderIsolation, [.shoulders], .isolation, [.strength], .dumbbell, [], false, 1, [.other], false, .external, .yes),
         (.facePull, "facePull", .shoulderIsolation, [.shoulders, .back], .isolation, [.strength], .cable, [], false, 1, [.other], false, .external, .yes),
         (.bandPullApart, "facePull", .shoulderIsolation, [.back, .shoulders], .isolation, [.strength], .band, [], false, 1, [.other], false, .bodyweight, .yes),
+        // Arms (22 Dec 2026): two compound lifts that lead with the arms, then curls and triceps extensions
+        (.underhandChinUp, "pullUp", .verticalPull, [.back, .arms], .compound, [.strength], .bodyweight, [.pullUpBar], true, 2, [.other], false, .bodyweight, .yes),
+        (.closeGripPushUp, "pushUp", .horizontalPush, [.chest, .arms], .compound, [.strength], .bodyweight, [], true, 1, [.other], false, .bodyweight, .yes),
+        (.bicepsCurl, "curl", .elbow, [.arms], .isolation, [.strength], .dumbbell, [], false, 1, [.other], false, .external, .maybe),
+        (.hammerCurl, "curl", .elbow, [.arms], .isolation, [.strength], .dumbbell, [], false, 1, [.other], false, .external, .maybe),
+        (.tricepsPushdown, "tricepsExtension", .elbow, [.arms], .isolation, [.strength], .cable, [], false, 1, [.other], false, .external, .maybe),
+        (.overheadTricepsExtension, "tricepsExtension", .elbow, [.arms], .isolation, [.strength], .dumbbell, [], false, 1, [.other], false, .external, .maybe),
     ]
     // swiftlint:enable line_length
 }

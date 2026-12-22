@@ -171,8 +171,8 @@ public enum GymRules {
 
     /// Minutes for the plan: a warm-up, then every set's work and rest and a minute to set up each exercise (D).
     public static func estimatedMinutes(_ plan: GymSetPlan) -> Int {
-        let part = plan.request.part
-        let warmUp = part == .legs || part == .fullBody ? 13 * 60 : part == .core ? 3 * 60 : 5 * 60
+        let parts = plan.request.parts
+        let warmUp = parts.contains(.legs) || parts.contains(.fullBody) ? 13 * 60 : parts == [.core] ? 3 * 60 : 5 * 60
         let work = plan.exercises.reduce(0) { total, item in
             let p = item.prescription
             let sides = p.perSide ? 2 : 1

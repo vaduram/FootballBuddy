@@ -1,27 +1,7 @@
 import AppCore
 import SwiftUI
 
-/// The Community tab: the player's own card, comparison with their competition and friends.
-struct CommunityTabView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        let community = model.community
-        NavigationStack(path: $model.communityPath) {
-            CommunityHubView()
-                .navigationDestination(for: Route.self) { RouteView(route: $0) }
-        }
-        // One alert for every screen of the tab, so a failed delete on the hub shows as a failed request does.
-        .alert("Community", isPresented: Binding(get: { community.message != nil }, set: { if !$0 { community.message = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(community.message ?? "")
-        }
-    }
-}
-
-/// The tab's root: the player's card, what they share, their handle and ID, and the way to stop.
+/// Under Me, below the player's card: what they share, their handle and ID, and the way to stop.
 struct CommunityHubView: View {
     @Environment(AppModel.self) private var model
     @State private var showConsent = false
@@ -31,24 +11,6 @@ struct CommunityHubView: View {
 
     var body: some View {
         List {
-            Section {
-                Button {
-                    model.showCardEditor = true
-                } label: {
-                    PlayerCard(data: model.currentPlayerCard)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("Edit card"))
-                .listRowBackground(Color.clear)
-                NavigationLink(value: Route.levels) {
-                    Label(LevelStrings.current.openLevels, systemImage: "chart.bar.xaxis")
-                }
-            } header: {
-                Text("Your card")
-            } footer: {
-                Text("Tap the card to add your photo and name. The card stays on this iPhone; others see only what you share below.")
-            }
             if let profile = community.profile, community.isSharing {
                 Section {
                     LabeledContent("Handle", value: profile.handle)
@@ -195,7 +157,7 @@ struct CommunityConsentView: View {
                     }
                     .disabled(normalized == nil || !(inCompetition || followers))
                 } footer: {
-                    Text("You can change this or delete everything you shared at any time in the Community tab.")
+                    Text("You can change this or delete everything you shared at any time under Me, Community.")
                 }
             }
             .scrollContentBackground(.hidden)

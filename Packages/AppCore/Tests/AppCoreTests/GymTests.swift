@@ -35,7 +35,7 @@ struct GymTests {
 
     @Test func theCatalogueCoversEveryPartAndIsConsistent() {
         let all = GymCatalog.all
-        #expect(all.count == 70)
+        #expect(all.count == 76)
         #expect(Set(all.map(\.exercise)).count == all.count)
         #expect(Set(all.map(\.animationID)).count == all.count)
         for row in all {
@@ -62,6 +62,93 @@ struct GymTests {
         #expect(!GymDefaults.offersOlympicLifts)
         #expect(GymDefaults.customSetsFollowLimits)
         #expect(GymDefaults.programmesCountInsideSets)
+    }
+
+    // MARK: Arms, several parts and the time (22 Dec 2026)
+
+    @Test func armsHaveTheirOwnSet() {
+        let gym = plan(.arms).exercises.map(\.exercise)
+        #expect(gym == [.underhandChinUp, .closeGripPushUp, .bicepsCurl, .tricepsPushdown])
+        let home = plan(.arms, place: .homeDumbbells).exercises.map(\.exercise)
+        #expect(!home.contains(.underhandChinUp) && home.contains(.bicepsCurl) && home.contains(.tricepsPushdown))
+        #expect(plan(.arms, .strength, .isolation).exercises.allSatisfy { $0.info?.mechanics == .isolation })
+        #expect(GymGenerator.variants(for: .arms) == [.strength, .isometric])
+    }
+
+    @Test func severalPartsWithTimeGetTheirOwnExercises() throws {
+        let request = GymSetRequest(part: .legs, moreParts: [.core, .arms], minutes: 90)
+        let set = GymGenerator.generate(request)
+        #expect(!set.combined)
+        #expect(GymRules.estimatedMinutes(set) <= 90)
+        let primaries = set.exercises.compactMap(\.info?.primaryPart)
+        for part in [GymPart.legs, .core] {
+            #expect(primaries.filter { $0 == part }.count >= 2, "\(part)")
+        }
+        #expect(set.exercises.contains { $0.info?.parts.contains(.arms) == true })
+        // Grouped by part, the first part first; one main lift only.
+        let legs = try #require(primaries.lastIndex(of: .legs))
+        let core = try #require(primaries.firstIndex(of: .core))
+        #expect(legs < core)
+        #expect(set.exercises.filter { $0.prescription.role == .primary }.count == 1)
+        #expect(GymFormat.cover(set, language: .en) == "Each part gets its own exercises.")
+    }
+
+    @Test func severalPartsInLittleTimeAreCoveredByCompoundLifts() throws {
+        let request = GymSetRequest(part: .legs, moreParts: [.core, .arms], minutes: 40)
+        let set = GymGenerator.generate(request)
+        #expect(set.combined)
+        let worked = set.exercises.compactMap(\.info).reduce(into: Set<GymPart>()) { $0.formUnion($1.works) }
+        #expect(worked.isSuperset(of: [.legs, .core, .arms]))
+        let first = try #require(set.exercises.first?.info)
+        #expect(first.mechanics == .compound)
+        #expect(GymRules.estimatedMinutes(set) <= 40)
+        #expect(!set.alsoWorks.isEmpty && Set(set.alsoWorks).isDisjoint(with: [.legs, .core, .arms]))
+        #expect(GymFormat.cover(set, language: .cs) == "Na 40 min: složené cviky, které pokryjí všechny vybrané partie.")
+        let line = try #require(GymFormat.alsoWorks(set, language: .cs))
+        #expect(line.hasPrefix("Zapojí se i: "))
+        // Without a time every part gets its full set.
+        let full = GymGenerator.generate(GymSetRequest(part: .legs, moreParts: [.core, .arms]))
+        #expect(!full.combined && full.exercises.count > set.exercises.count)
+    }
+
+    @Test func onePartFitsTheTime() throws {
+        let full = plan(.legs)
+        let short = GymGenerator.generate(GymSetRequest(part: .legs, minutes: 30))
+        #expect(short.exercises.count < full.exercises.count)
+        #expect(GymRules.estimatedMinutes(short) <= 30 || short.exercises.count == 1)
+        let first = try #require(short.exercises.first)
+        #expect(first.exercise == full.exercises.first?.exercise && first.prescription.role == .primary)
+        #expect(GymGenerator.generate(GymSetRequest(part: .legs, minutes: 90)).exercises == full.exercises)
+    }
+
+    @Test func severalPartsShareTheirVariants() {
+        #expect(GymGenerator.variants(for: [.legs, .back]) == [.strength, .isometric])
+        #expect(GymGenerator.variants(for: [.legs]) == GymGenerator.variants(for: .legs))
+        #expect(GymSetRequest(part: .legs, moreParts: [.core, .legs]).parts == [.legs, .core])
+        #expect(GymSetRequest(part: .chest, moreParts: [.arms]).partsTitle(in: .en) == "Chest + Arms")
+        var request = GymSetRequest(part: .legs)
+        request.toggle(.core)
+        request.toggle(.arms)
+        #expect(request.parts == [.legs, .core, .arms])
+        request.toggle(.legs)
+        #expect(request.parts == [.core, .arms] && request.part == .core)
+        request.toggle(.fullBody)
+        #expect(request.parts == [.fullBody])
+        request.toggle(.chest)
+        #expect(request.parts == [.chest])
+        request.toggle(.chest)
+        #expect(request.parts == [.chest])
+    }
+
+    @Test func requestsAndSetsFromBeforeSeveralPartsStillLoad() throws {
+        let old = #"{"part":"legs","variant":"strength","mechanics":"mix","place":"gym"}"#
+        let request = try JSONDecoder().decode(GymSetRequest.self, from: Data(old.utf8))
+        #expect(request == GymSetRequest(part: .legs))
+        let oldPlan = #"{"request":\#(old),"exercises":[]}"#
+        let plan = try JSONDecoder().decode(GymSetPlan.self, from: Data(oldPlan.utf8))
+        #expect(!plan.combined && plan.request.parts == [.legs])
+        let new = GymGenerator.generate(GymSetRequest(part: .chest, moreParts: [.arms], minutes: 30))
+        #expect(try JSONDecoder().decode(GymSetPlan.self, from: JSONEncoder().encode(new)) == new)
     }
 
     // MARK: Generator (GYM.md §2.6)
@@ -514,6 +601,20 @@ struct GymTests {
         let times = log.timesDone[.trapBarDeadlift] ?? 0
         #expect(times == 2)
         #expect(log.past(.splitSquatRearFoot).count == 1)
+    }
+
+    /// The session goes exercise by exercise; taking a set back returns to its exercise.
+    @Test func undoingASetReturnsToItsExercise() {
+        var state = GymSessionState(plan: plan(.legs), started: day(0, hour: 18))
+        let sets = state.logs[0].prescription.sets
+        for _ in 0..<sets {
+            state.log(GymSetLog(load: 60, reps: 4, rating: .right, suggested: 60, target: 4), at: 0)
+        }
+        #expect(state.current == 1)
+        state.removeLastSet(at: 0)
+        #expect(state.current == 0 && state.logs[0].sets.count == sets - 1)
+        state.log(GymSetLog(load: 60, reps: 4, rating: .right, suggested: 60, target: 4), at: 0)
+        #expect(state.current == 1)
     }
 
     /// The app stores the session in progress; Finish tapped the next morning still dates it at the last set.

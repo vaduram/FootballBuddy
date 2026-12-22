@@ -15,6 +15,7 @@ private func probe(_ f: (Int, Int) -> String) -> [String] { [f(i1, i2), f(1, 4),
 private func probe(_ f: (CompetitionLevel) -> String) -> [String] { CompetitionLevel.allCases.map(f) }
 private func probe(_ f: (LevelAmbition) -> String) -> [String] { LevelAmbition.allCases.map(f) }
 private func probe(_ f: (BreakGoal) -> String) -> [String] { BreakGoal.allCases.map(f) }
+private func probe(_ f: (BreakMix) -> String) -> [String] { BreakMix.allCases.map(f) }
 private func probe(_ f: (BreakFocus) -> String) -> [String] { BreakFocus.allCases.map(f) }
 private func probe(_ f: (BreakPlace) -> String) -> [String] { BreakPlace.allCases.map(f) }
 private func probe(_ f: (BreakSport) -> String) -> [String] { BreakSport.allCases.map(f) }
@@ -68,6 +69,10 @@ extension LocalizationAuditTests {
             "focusQuestion": probe(s.focusQuestion),
             "focusTitle": probe(s.focusTitle),
             "focusDetail": probe(s.focusDetail),
+            "focusHint": probe(s.focusHint),
+            "mixQuestion": probe(s.mixQuestion),
+            "mixTitle": probe(s.mixTitle),
+            "mixDetail": probe(s.mixDetail),
             "weakerFoot": probe(s.weakerFoot),
             "weakerFootDetail": probe(s.weakerFootDetail),
             "daysQuestion": probe(s.daysQuestion),

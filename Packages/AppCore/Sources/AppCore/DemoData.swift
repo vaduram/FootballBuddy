@@ -339,6 +339,34 @@ extension DemoData {
         }
     }
 
+    /// What the watch measured inside each demo night's sleep window: four samples a night per quantity, a few nights without
+    /// one. Values are round the usual of a healthy young player (SLEEP_CHARTS.md); the night after a drink has a lower HRV.
+    public static func sleepMeasurements(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [SleepMetric: [HealthValueSample]] {
+        let watch = HealthSource(id: "demo.watch", name: "Apple Watch", isAppleWatch: true)
+        var random = DemoRandom(seed: 88)
+        var result: [SleepMetric: [HealthValueSample]] = [:]
+        for night in sleepNights(now: now, calendar: calendar) {
+            guard let end = night.endedAt, let start = night.startedAt else { continue }
+            let offset = calendar.dateComponents([.day], from: night.day, to: calendar.startOfDay(for: now)).day ?? 0
+            let drink = demoDrinkEvenings.contains(offset)
+            let base: [SleepMetric: Double] = [
+                .heartRateVariability: 52 + random.next() * 14 - (drink ? 11 : 0),
+                .respiratoryRate: 14.1 + random.next() * 1.3 + (drink ? 0.5 : 0),
+                .wristTemperature: 35.6 + random.next() * 0.5 + (drink ? 0.25 : 0),
+                .oxygenSaturation: 95.5 + random.next() * 2.4,
+            ]
+            for metric in SleepMetric.allCases where offset % 11 != 6 {
+                guard let mean = base[metric] else { continue }
+                for index in 0..<4 {
+                    let at = start.addingTimeInterval((end.timeIntervalSince(start) - 600) * (Double(index) + 0.5) / 4)
+                    let wobble = (random.next() - 0.5) * (metric == .heartRateVariability ? 14 : metric == .respiratoryRate ? 0.8 : 0.3)
+                    result[metric, default: []].append(HealthValueSample(source: watch, date: at, value: mean + wobble))
+                }
+            }
+        }
+        return result
+    }
+
     /// Stages that add up to the night, with no difference between kinds of nights: a night with a drink is a little more
     /// restless; last night, before a match, was restless.
     static func demoStages(asleepMinutes: Double, lastNight: Bool, alcohol: Bool, _ random: inout DemoRandom) -> SleepStageBreakdown {

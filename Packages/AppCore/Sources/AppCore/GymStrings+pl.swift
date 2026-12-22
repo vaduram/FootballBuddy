@@ -18,6 +18,7 @@ extension GymStrings {
             case .chest: "Klatka piersiowa"
             case .back: "Plecy"
             case .shoulders: "Barki"
+            case .arms: "Ręce"
             case .fullBody: "Całe ciało"
             }
         },
@@ -55,6 +56,13 @@ extension GymStrings {
             }
         },
         homeNote: "W domu wystarczy krzesło, stopień i kanapa, pod którą zaczepisz stopy.",
+        partsHint: "Wybierz jedną lub kilka.",
+        timeTitle: "Ile masz czasu?",
+        noTimeLimit: "Bez limitu",
+        minutesChoice: { "\($0) min" },
+        combinedNote: { "W \($0) min: ćwiczenia złożone, które obejmą wszystkie wybrane partie." },
+        separateNote: "Każda partia ma swoje ćwiczenia.",
+        alsoWorks: { "Pracują też: \($0)" },
         exercisesTitle: "Twój trening",
         setClass: { kind in
             switch kind {
@@ -150,6 +158,10 @@ extension GymStrings {
         undoSet: "Cofnij ostatnią serię",
         finish: "Zakończ",
         exerciseDone: "Wszystkie serie zrobione",
+        exerciseOf: { "Ćwiczenie \($0) z \($1)" },
+        nextUp: "Następnie",
+        continueSet: "Dalej",
+        techniqueQuestion: "Chcesz zobaczyć prawidłową technikę?",
         discard: "Odrzuć trening",
         discardQuestion: "Odrzucić ten trening? Zapisane serie nie zostaną zachowane.",
         discardConfirm: "Odrzuć",

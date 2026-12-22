@@ -155,6 +155,20 @@ extension AppModel {
         settings.teamWarmUpDays.contains { Calendar.current.isStoredDay($0, sameDayAs: Date()) }
     }
 
+    /// Today's order at `now` (`TodayLayout`): an evening team training or a match today keeps the day's order until it ends.
+    func dayPart(at now: Date) -> DayPart {
+        if let demoDayPart { return demoDayPart }
+        let calendar = Calendar.current
+        let schedule = teamSchedule
+        let trainings = schedule.sessions(on: now, calendar: calendar).compactMap { session in
+            schedule.start(of: session, on: now, calendar: calendar).map { $0.addingTimeInterval(TimeInterval(session.durationMinutes * 60)) }
+        }
+        // About two hours from kickoff to the end, with the half-time; our choice.
+        let matches = fixtures.map { $0.kickoff(in: calendar) }.filter { calendar.isDate($0, inSameDayAs: now) }
+            .map { $0.addingTimeInterval(2 * 3600) }
+        return DayPart.at(now, calendar: calendar, busyUntil: trainings + matches)
+    }
+
     var hasTeamTrainingToday: Bool {
         !teamSchedule.sessions(on: Date(), calendar: .current).isEmpty
     }

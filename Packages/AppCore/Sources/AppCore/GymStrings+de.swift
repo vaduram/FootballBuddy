@@ -18,6 +18,7 @@ extension GymStrings {
             case .chest: "Brust"
             case .back: "Rücken"
             case .shoulders: "Schultern"
+            case .arms: "Arme"
             case .fullBody: "Ganzkörper"
             }
         },
@@ -55,6 +56,13 @@ extension GymStrings {
             }
         },
         homeNote: "Zu Hause reichen ein Stuhl, eine Stufe und ein Sofa, unter das du die Füße hakst.",
+        partsHint: "Wähle eine oder mehrere.",
+        timeTitle: "Wie viel Zeit hast du?",
+        noTimeLimit: "Ohne Limit",
+        minutesChoice: { "\($0) Min." },
+        combinedNote: { "In \($0) Min.: Grundübungen, die jede gewählte Partie abdecken." },
+        separateNote: "Jede Partie bekommt eigene Übungen.",
+        alsoWorks: { "Arbeitet auch mit: \($0)" },
         exercisesTitle: "Deine Einheit",
         setClass: { kind in
             switch kind {
@@ -150,6 +158,10 @@ extension GymStrings {
         undoSet: "Letzten Satz zurücknehmen",
         finish: "Beenden",
         exerciseDone: "Alle Sätze geschafft",
+        exerciseOf: { "Übung \($0) von \($1)" },
+        nextUp: "Als Nächstes",
+        continueSet: "Weiter",
+        techniqueQuestion: "Willst du die richtige Technik sehen?",
         discard: "Einheit verwerfen",
         discardQuestion: "Diese Einheit verwerfen? Die eingetragenen Sätze werden nicht gespeichert.",
         discardConfirm: "Verwerfen",

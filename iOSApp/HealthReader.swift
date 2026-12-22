@@ -56,6 +56,41 @@ enum HealthReader {
         }
     }
 
+    static let sleepMeasurementTypes: [(metric: SleepMetric, identifier: HKQuantityTypeIdentifier)] = [
+        (.heartRateVariability, .heartRateVariabilitySDNN),
+        (.respiratoryRate, .respiratoryRate),
+        (.wristTemperature, .appleSleepingWristTemperature),
+        (.oxygenSaturation, .oxygenSaturation),
+    ]
+
+    /// What the watch measures during sleep, for the charts on the Sleep sheet only. Blood oxygen comes as a fraction and is
+    /// returned in percent.
+    static func sleepMeasurementSamples(days: Int, calendar: Calendar = .current) async -> [SleepMetric: [HealthValueSample]] {
+        guard HKHealthStore.isHealthDataAvailable(),
+              let start = calendar.date(byAdding: .day, value: -days, to: Date()) else { return [:] }
+        var result: [SleepMetric: [HealthValueSample]] = [:]
+        for entry in sleepMeasurementTypes {
+            let descriptor = HKSampleQueryDescriptor(
+                predicates: [.quantitySample(type: HKQuantityType(entry.identifier),
+                                             predicate: HKQuery.predicateForSamples(withStart: start, end: nil))],
+                sortDescriptors: [SortDescriptor(\.startDate)]
+            )
+            guard let samples = try? await descriptor.result(for: store) else { continue }
+            let unit: HKUnit
+            var scale = 1.0
+            switch entry.metric {
+            case .heartRateVariability: unit = .secondUnit(with: .milli)
+            case .respiratoryRate: unit = .count().unitDivided(by: .minute())
+            case .wristTemperature: unit = .degreeCelsius()
+            case .oxygenSaturation: unit = .percent(); scale = 100
+            }
+            result[entry.metric] = samples.map {
+                HealthValueSample(source: source(of: $0), date: $0.startDate, value: $0.quantity.doubleValue(for: unit) * scale)
+            }
+        }
+        return result
+    }
+
     /// The year from the date of birth in the Health app. `nil` both when it isn't filled in and
     /// when reading it isn't allowed: HealthKit doesn't tell the two apart.
     static func birthYear() -> Int? {
