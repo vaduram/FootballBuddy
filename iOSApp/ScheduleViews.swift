@@ -323,8 +323,9 @@ struct WeekPlanView: View {
                     }
                     ForEach(day.logged, id: \.self) { entry in
                         TrailingRow {
-                            Label(entry.workout?.title() ?? entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
-                                .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
+                            Label(entry.workout?.title() ?? entry.kind.title(), systemImage: entry.logSymbol)
+                                .foregroundStyle(entry.done && !entry.isAbortedAttempt ? Theme.accent : Theme.secondary)
+                                .accessibilityValue(entry.isAbortedAttempt ? Text("Cut short") : Text(verbatim: ""))
                         } trailing: {
                             if entry.awaitsEffort {
                                 Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }

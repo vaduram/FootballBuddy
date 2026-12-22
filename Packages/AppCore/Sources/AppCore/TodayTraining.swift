@@ -55,7 +55,9 @@ public enum TodayTraining {
     /// dismissed suggestions.
     public static func done(log: [ActivityLogEntry], runs: GuidedRunLog, gym: GymLog, on day: Date,
                             calendar: Calendar = .current) -> [TodayDone] {
-        let todayRuns = runs.runs.filter { calendar.isDate($0.start, inSameDayAs: day) }
+        // A broken-off unrated attempt shows as its log entry, not as a finished run, even when the watch sent a recording.
+        let aborted = Set(log.filter { $0.isAbortedAttempt && calendar.isDate($0.day(in: calendar), inSameDayAs: day) }.compactMap(\.workout))
+        let todayRuns = runs.runs.filter { calendar.isDate($0.start, inSameDayAs: day) && !aborted.contains($0.workout) }
         let todayGym = gym.sessions.filter { calendar.isDate($0.date, inSameDayAs: day) }
         let entries = log.filter { entry in
             guard entry.done, calendar.isDate(entry.day(in: calendar), inSameDayAs: day) else { return false }
@@ -74,11 +76,15 @@ public enum TodayTraining {
                 switch item {
                 case .run(let run): suggestion.workout.map { run.workout == $0 } ?? (run.workout.workout.logKind == suggestion.kind)
                 case .gym: suggestion.kind == .gymStrength || suggestion.kind == .gymUpperCore
-                case .entry(let entry):
-                    !entry.isWatchAttempt && (suggestion.workout.map { entry.workout == $0 } ?? (entry.kind == suggestion.kind))
+                case .entry(let entry): !entry.isAbortedAttempt && covers(entry, suggestion)
                 }
             }
         }
+    }
+
+    /// The entry is this suggestion's session: its library card, or without one its kind.
+    public static func covers(_ entry: ActivityLogEntry, _ suggestion: ActivitySuggestion) -> Bool {
+        suggestion.workout.map { entry.workout == $0 } ?? (entry.kind == suggestion.kind)
     }
 
     /// The day's latest guided workout that still has no effort, so it is in no load: the Load card offers to rate it.
@@ -88,10 +94,11 @@ public enum TodayTraining {
 
     /// The finished work that closes the day for another extra: PLANNING.md L21 (decided 4 Dec 2026), the rule the week plan
     /// already applies (`ActivitySuggester`): a day with an extra done gets no other one, whether or not the effort is rated
-    /// yet. A short mobility set or breathing aside does not close it (`countsTowardWeeklyLimits`), so it stays offered.
+    /// yet. A short mobility set or breathing aside does not close it (`countsTowardWeeklyLimits`), so it stays offered, and a
+    /// broken-off unrated attempt does not either (`isAbortedAttempt`).
     public static func closing(_ done: [TodayDone]) -> [TodayDone] {
         done.filter { item in
-            if case .entry(let entry) = item { entry.countsTowardWeeklyLimits } else { true }
+            if case .entry(let entry) = item { entry.countsTowardWeeklyLimits && !entry.isAbortedAttempt } else { true }
         }
     }
 }

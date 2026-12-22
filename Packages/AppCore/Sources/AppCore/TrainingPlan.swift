@@ -423,7 +423,7 @@ public enum TrainingPlanner {
             let entries = log.filter { weekStart($0.day(in: calendar), calendar) == weekDate(i) }
             var done = 0
             for slot in ActivitySlot.allCases {
-                done += min(goal.count(slot), entries.filter { $0.done && $0.kind.slot == slot }.count)
+                done += min(goal.count(slot), entries.filter { $0.done && !$0.isAbortedAttempt && $0.kind.slot == slot }.count)
             }
             return (done, min(max(0, goal.total - done), entries.filter { !$0.done }.count))
         }

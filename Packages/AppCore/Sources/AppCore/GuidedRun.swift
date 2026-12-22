@@ -400,6 +400,10 @@ extension ActivityLogEntry {
     /// effort, but it neither blocks the same workout later that day (`WorkoutRules`) nor keeps a better result out.
     public var isWatchAttempt: Bool { done && fromWatch == true && (partial == true || effort == nil) }
 
+    /// An attempt broken off and never rated (the watch crashed or restarted): it is not done for the plan, the suggestions
+    /// or Today. A part the player did rate counts as done.
+    public var isAbortedAttempt: Bool { isWatchAttempt && partial == true && effort == nil }
+
     /// More of the workout done: a whole one over a partial one, then more minutes, then one with an effort over one without.
     func isBetterAttempt(than other: ActivityLogEntry) -> Bool {
         let whole = partial != true, otherWhole = other.partial != true

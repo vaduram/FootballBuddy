@@ -24,6 +24,13 @@ extension AppModel {
     }
 }
 
+extension ActivityLogEntry {
+    /// In the week's lists: done, broken off, or turned down.
+    var logSymbol: String {
+        isAbortedAttempt ? "circle.dotted" : done ? "checkmark.circle.fill" : "xmark.circle"
+    }
+}
+
 extension ActivityStart {
     var route: Route {
         switch self {
@@ -75,6 +82,15 @@ extension TodayDone {
     var isCutShort: Bool {
         if case .entry(let entry) = self { entry.partial == true } else { false }
     }
+
+    /// Broken off and never rated: shown as unfinished, with Start.
+    var isAborted: Bool {
+        if case .entry(let entry) = self { entry.isAbortedAttempt } else { false }
+    }
+
+    func isAttempt(at suggestion: ActivitySuggestion) -> Bool {
+        if case .entry(let entry) = self { entry.isAbortedAttempt && TodayTraining.covers(entry, suggestion) } else { false }
+    }
 }
 
 struct TodayMark: View {
@@ -102,22 +118,38 @@ struct TodayMark: View {
     }
 }
 
-/// One finished training of the day: its mark, name and key number; it opens the detail.
+struct StartPill: View {
+    var body: some View {
+        Text("Start")
+            .font(.footnote.weight(.bold))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 32)
+            .background(Theme.accentFill, in: Capsule())
+            .foregroundStyle(Theme.onAccent)
+    }
+}
+
+/// One training of the day, finished or broken off: its mark, name and key number; it opens the detail.
 struct TodayDoneRow: View {
     let item: TodayDone
+    /// An unfinished attempt no planned row stands for offers Start itself.
+    var offersStart = false
 
     var body: some View {
         let content = HStack(spacing: 12) {
-            TodayMark(symbol: item.symbol.name, tint: item.symbol.tint, done: true)
+            TodayMark(symbol: item.symbol.name, tint: item.isAborted ? Theme.secondary : item.symbol.tint, done: !item.isAborted)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.subheadline.weight(.semibold))
                 if item.isCutShort { Text("Cut short").font(.footnote).foregroundStyle(Theme.secondary) }
             }
             Spacer(minLength: 8)
             if let number = item.keyNumber {
-                Text(number).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.accent)
+                Text(number).font(.subheadline.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(item.isAborted ? Theme.secondary : Theme.accent)
             }
-            if item.route != nil {
+            if offersStart {
+                StartPill()
+            } else if item.route != nil {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                     .accessibilityHidden(true)
             }

@@ -27,7 +27,7 @@ extension ActivitySuggester {
                                   minutesScale: week.minutesScale, teamPaused: true)
         }
         var used: [Date: [ActivitySlot: Int]] = [:]
-        for entry in c.log where entry.done && entry.countsTowardWeeklyLimits {
+        for entry in c.log where entry.done && entry.countsTowardWeeklyLimits && !entry.isAbortedAttempt {
             used[weekKey(entry.day(in: calendar)), default: [:]][entry.kind.slot, default: 0] += 1
         }
         let todayRed = c.readiness == .red
@@ -65,7 +65,7 @@ extension ActivitySuggester {
                 guard let id = session.workout else { continue }
                 let workout = id.workout
                 let kind = workout.logKind
-                guard !logged.contains(where: { $0.kind == kind }) else { continue }
+                guard !logged.contains(where: { $0.kind == kind && !$0.isAbortedAttempt }) else { continue }
                 let hard = workout.workoutClass == .hardMetabolic || workout.workoutClass == .hardNeuromuscular
                 guard let minutes = nearMatch(kind, hard: hard, minutes: week.scaled(session.minutes), to: to, since: since) else {
                     heldForMatch = true

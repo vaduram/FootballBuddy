@@ -170,6 +170,22 @@ struct StartAgainTests {
         #expect(block([crashed], .fifteenFifteen) != nil)
     }
 
+    // MARK: The plan and the suggestions
+
+    @Test func anAbortedAttemptIsNotDoneForTheWeekPlanButARatedPartIs() {
+        func week(_ log: [ActivityLogEntry]) -> [PlannedDay] {
+            ActivitySuggester.week(ActivityPlanContext(today: noon, schedule: WeeklySchedule(sessions: []), fixtures: [],
+                                                       recordedMatches: [], manualNextMatch: nil, available: [.easyRun],
+                                                       readiness: .green, lastNightHours: 8, loadWellAbove: false, log: log), calendar: calendar)
+        }
+        let free = week([])[0].suggestions.map(\.kind)
+        #expect(free == [.easyRun])
+        let crashed = result(.easyRun, effort: nil, done: 1, of: 3, minutes: 5).logEntry
+        #expect(week([crashed])[0].suggestions.map(\.kind) == free)
+        #expect(week([crashed])[0].logged == [crashed])
+        #expect(week([result(.easyRun, effort: 5, done: 1, of: 3, minutes: 12).logEntry])[0].suggestions.isEmpty)
+    }
+
     // MARK: Today's training
 
     func run(_ workout: WorkoutID = .easyRun, start: Date? = nil) -> GuidedRunRecord {
@@ -204,9 +220,19 @@ struct StartAgainTests {
         #expect(none.count == 3)
         let afterRun = TodayTraining.done(log: [], runs: GuidedRunLog(runs: [run()]), gym: GymLog(), on: noon, calendar: calendar)
         #expect(TodayTraining.planned(planned, done: afterRun).map(\.kind) == [.mobility, .gymStrength])
-        let afterCrash = TodayTraining.done(log: [result(.easyRun, effort: nil, done: 1, of: 3, minutes: 5).logEntry],
-                                            runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)
-        #expect(TodayTraining.planned(planned, done: afterCrash).count == 3)
+        // A crash: partial and unrated, with or without a recording of the run.
+        let crashed = result(.easyRun, effort: nil, done: 1, of: 3, minutes: 5).logEntry
+        for runs in [GuidedRunLog(), GuidedRunLog(runs: [run()])] {
+            let afterCrash = TodayTraining.done(log: [crashed], runs: runs, gym: GymLog(), on: noon, calendar: calendar)
+            #expect(afterCrash == [.entry(crashed)])
+            #expect(TodayTraining.planned(planned, done: afterCrash).count == 3)
+            #expect(TodayTraining.closing(afterCrash).isEmpty)
+        }
+        // A part the player rated counts as done.
+        let rated = result(.easyRun, effort: 5, done: 1, of: 3, minutes: 12).logEntry
+        let afterRated = TodayTraining.done(log: [rated], runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)
+        #expect(TodayTraining.planned(planned, done: afterRated).map(\.kind) == [.mobility, .gymStrength])
+        #expect(TodayTraining.closing(afterRated).count == 1)
     }
 
     @Test func theLoadCardOffersTheLatestUnratedWorkoutOfToday() {
@@ -236,7 +262,7 @@ struct StartAgainTests {
     // MARK: Done today closes the day
 
     @Test func finishedWorkClosesTheDayRatedOrNot() {
-        let unrated = result(effort: nil, done: 1, of: 4, minutes: 12).logEntry
+        let unrated = result(effort: nil).logEntry
         let items = TodayTraining.done(log: [unrated], runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)
         #expect(TodayTraining.closing(items).count == 1)
         let rated = TodayTraining.done(log: [manual()], runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)

@@ -57,9 +57,10 @@ struct TodayPlanCard: View {
                                 Text(L10n.schedule().minutes(suggestion.minutes)).font(.footnote).foregroundStyle(Theme.secondary)
                             }
                         } trailing: {
-                            // One filled button on the card: the next thing to do.
-                            if model.todayCheckIn != nil && suggestion.id == planned.first?.id {
-                                pill("Start")
+                            // The filled button: the next thing to do, and what was broken off.
+                            if done.contains(where: { $0.isAttempt(at: suggestion) })
+                                || (model.todayCheckIn != nil && suggestion.id == planned.first?.id) {
+                                StartPill()
                             } else {
                                 openLabel
                             }
@@ -68,7 +69,7 @@ struct TodayPlanCard: View {
                     .buttonStyle(.plain)
                 }
                 ForEach(closing + rest) { item in
-                    TodayDoneRow(item: item)
+                    TodayDoneRow(item: item, offersStart: item.isAborted && !planned.contains(where: item.isAttempt))
                 }
             }
             // The line that joins the marks of the steps, from the first to the last.
@@ -138,7 +139,7 @@ struct TodayPlanCard: View {
                 }
             } trailing: {
                 if checkIn == nil {
-                    pill("Start")
+                    StartPill()
                 } else {
                     Text("Edit").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
@@ -162,14 +163,5 @@ struct TodayPlanCard: View {
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())
-    }
-
-    private func pill(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .font(.footnote.weight(.bold))
-            .padding(.horizontal, 14)
-            .frame(minHeight: 32)
-            .background(Theme.accentFill, in: Capsule())
-            .foregroundStyle(Theme.onAccent)
     }
 }
