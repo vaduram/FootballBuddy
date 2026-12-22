@@ -272,6 +272,18 @@ struct StartAgainTests {
         #expect(TodayTraining.closing([]).isEmpty)
     }
 
+    @Test func aHealthRunShowsAsDoneButLeavesThePlanAsItIs() {
+        let health = GuidedRunRecord(id: UUID(), planID: nil, workout: nil, start: noon, seconds: 1800, healthSource: "Strava")
+        let items = TodayTraining.done(log: [], runs: GuidedRunLog(runs: [health]), gym: GymLog(), on: noon, calendar: calendar)
+        #expect(items == [.run(health)])
+        #expect(TodayTraining.closing(items).isEmpty)
+        #expect(TodayTraining.planned([suggestion(.easyRun)], done: items).count == 1)
+        // A running entry of the same day stands for it: one row, and the entry closes the day.
+        let logged = TodayTraining.done(log: [manual(.easyRun)], runs: GuidedRunLog(runs: [health]), gym: GymLog(), on: noon,
+                                        calendar: calendar)
+        #expect(logged == [.entry(manual(.easyRun))])
+    }
+
     @Test func aShortMobilitySetOrBreathingDoesNotCloseTheDay() {
         let short = ActivityLogEntry(day: noon, kind: .mobility, done: true, minutes: 8, effort: 2,
                                      mobility: MobilitySetKey(.breathing, .short))

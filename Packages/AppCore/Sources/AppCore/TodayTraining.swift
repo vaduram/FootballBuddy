@@ -52,18 +52,23 @@ public enum TodayDone: Sendable, Hashable, Identifiable {
 
 public enum TodayTraining {
     /// The day's finished trainings, oldest first. An entry the run log or the gym diary already shows is left out, and so are
-    /// dismissed suggestions.
+    /// dismissed suggestions. A running entry stands for one Health run without a workout, as in `SessionListing`.
     public static func done(log: [ActivityLogEntry], runs: GuidedRunLog, gym: GymLog, on day: Date,
                             calendar: Calendar = .current) -> [TodayDone] {
         // A broken-off unrated attempt shows as its log entry, not as a finished run, even when the watch sent a recording.
         let aborted = Set(log.filter { $0.isAbortedAttempt && calendar.isDate($0.day(in: calendar), inSameDayAs: day) }.compactMap(\.workout))
-        let todayRuns = runs.runs.filter { calendar.isDate($0.start, inSameDayAs: day) && !aborted.contains($0.workout) }
+        var todayRuns = runs.runs.filter { run in
+            calendar.isDate(run.start, inSameDayAs: day) && !(run.workout.map(aborted.contains) ?? false)
+        }
         let todayGym = gym.sessions.filter { calendar.isDate($0.date, inSameDayAs: day) }
         let entries = log.filter { entry in
             guard entry.done, calendar.isDate(entry.day(in: calendar), inSameDayAs: day) else { return false }
             if entry.gym != nil && !todayGym.isEmpty { return false }
             if entry.fromWatch == true, let workout = entry.workout, todayRuns.contains(where: { $0.workout == workout }) { return false }
             return true
+        }
+        for entry in entries where OtherActivity(id: UUID(), entry: entry).family == .running {
+            if let index = todayRuns.firstIndex(where: { $0.isFromHealth && $0.workout == nil }) { todayRuns.remove(at: index) }
         }
         let items = todayRuns.map(TodayDone.run) + todayGym.map(TodayDone.gym) + entries.map(TodayDone.entry)
         return items.sorted { $0.date < $1.date }
@@ -74,7 +79,9 @@ public enum TodayTraining {
         suggestions.filter { suggestion in
             !done.contains { item in
                 switch item {
-                case .run(let run): suggestion.workout.map { run.workout == $0 } ?? (run.workout.workout.logKind == suggestion.kind)
+                case .run(let run):
+                    // A Health run without a workout is not in the log the plan reads, so it covers nothing.
+                    run.workout.map { id in suggestion.workout.map { id == $0 } ?? (id.workout.logKind == suggestion.kind) } ?? false
                 case .gym: suggestion.kind == .gymStrength || suggestion.kind == .gymUpperCore
                 case .entry(let entry): !entry.isAbortedAttempt && covers(entry, suggestion)
                 }
@@ -95,10 +102,15 @@ public enum TodayTraining {
     /// The finished work that closes the day for another extra: PLANNING.md L21 (decided 4 Dec 2026), the rule the week plan
     /// already applies (`ActivitySuggester`): a day with an extra done gets no other one, whether or not the effort is rated
     /// yet. A short mobility set or breathing aside does not close it (`countsTowardWeeklyLimits`), so it stays offered, and a
-    /// broken-off unrated attempt does not either (`isAbortedAttempt`).
+    /// broken-off unrated attempt does not either (`isAbortedAttempt`), nor a Health run without a workout: the week plan
+    /// does not see it (RUN_LOG.md, not in the load).
     public static func closing(_ done: [TodayDone]) -> [TodayDone] {
         done.filter { item in
-            if case .entry(let entry) = item { entry.countsTowardWeeklyLimits && !entry.isAbortedAttempt } else { true }
+            switch item {
+            case .entry(let entry): entry.countsTowardWeeklyLimits && !entry.isAbortedAttempt
+            case .run(let run): run.workout != nil
+            case .gym: true
+            }
         }
     }
 }

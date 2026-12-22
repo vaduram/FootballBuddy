@@ -81,7 +81,7 @@ and its values can count towards personal records. Everything below is a design 
 - Storage is the guided runs' own: app state store, backup section 32 (the ignored list included, merged on restore), "Delete all data" (which
   also forgets the ignored lists, so the next read brings the Health runs of the last 90 days back).
 - Where: Sessions (All, Run), the run detail (source in small type, no reps, no effort), Personal records (longest run, fastest 1 km, top speed),
-  the weekly distance chart. Not in the load: a Health run has no effort rating and is not added to the activity log or the weekly load; that would
+  the weekly distance chart, and Today's done rows (it does not close the day's plan or cover a suggestion; a running entry of the same day stands for it). Not in the load: a Health run has no effort rating and is not added to the activity log or the weekly load; that would
   be a product decision (effort for a run nobody rated). Not read: the watch's own football workouts (D9a is separate).
 - Access: the read request gained the workout route, heart rate and walking/running distance; players who granted Health access earlier get the
   system sheet once (flag `healthRunAccessAsked`) at the next Health refresh; a player who never was asked (skipped it in onboarding) is not
