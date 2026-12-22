@@ -27,7 +27,7 @@ and its values can count towards personal records. Everything below is a design 
 - Heart rate: `HeartRateAnalyzer.summarize` (the hold rule of the sessions), zones from `AppSettings.heartRateZones`.
 - Cadence (22 Dec 2026): the steps HealthKit counted during the workout (`GuidedRunRecording.steps`, optional) per minute of the seconds the track
   covers (of the whole run without a track). Absent from a recording of an older watch. The watch shows the same number, built by the same code,
-  in its summary after the run (docs/research/algorithms/WORKOUTS.md §5.6).
+  in its summary after the run (docs/research/algorithms/WORKOUTS.md §5.7).
 - Reps: the work blocks of the main part, when there are at least two; warm-up and cool-down are left out; a steady run has no table.
   Per rep: time, GPS metres, average speed, average heart rate over the rep (plain mean of the samples).
 - On target: judged the way the watch guided the block, one kind of target per block. Pace when the step has one (within `GuidedGuide.paceBand`,

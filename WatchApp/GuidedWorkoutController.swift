@@ -162,6 +162,7 @@ final class GuidedWorkoutController {
     /// Steps HealthKit counted since the start.
     @ObservationIgnored private var stepTotal: Int?
     @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
     @ObservationIgnored private var nudger = GuidedNudger()
     @ObservationIgnored private var paceNudger = PaceNudger()
     @ObservationIgnored private var paceFallback = PaceFallback()
@@ -304,9 +305,24 @@ final class GuidedWorkoutController {
     private func updateOptions(_ change: (inout GuidedOptions) -> Void) {
         var copy = options
         change(&copy)
+        guard copy != options else { return }
         options = copy
-        guard !demo, let data = copy.encoded() else { return }
-        UserDefaults.standard.set(data, forKey: GuidedOptions.storageKey)
+        guard !demo else { return }
+        // A stepper gives a value per tap or crown detent: they are saved once, when the value has settled.
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.saveOptions()
+        }
+    }
+
+    /// Writes a change that is still waiting; on Start and when the app leaves the screen.
+    private func saveOptions() {
+        guard let waiting = pendingSave else { return }
+        waiting.cancel()
+        pendingSave = nil
+        if let data = options.encoded() { UserDefaults.standard.set(data, forKey: GuidedOptions.storageKey) }
     }
 
     // MARK: Launch from the phone
@@ -411,6 +427,7 @@ final class GuidedWorkoutController {
 
     func start() {
         guard let plan else { return }
+        saveOptions()
         run = GuidedRun(blocks: plan.blocks(restUntil: options.restUntil(plan, fallbackMaxHeartRate: watchMaxHeartRate?())))
         now = 0
         nowGate.reset()
@@ -567,7 +584,8 @@ final class GuidedWorkoutController {
             // Same two taps as for a pace: a buzz above the band (slow down), double taps below it (speed up).
             if let tap = nudger.check(heartRate, target: step.heartRate, elapsedInBlock: elapsed, blockSeconds: block.seconds,
                                       now: time), let cue = tap.cue {
-                haptics.play(PaceHaptics.pattern(cue, level: tap.level, style: options.paceHaptics))
+                // Not the pace taps' switch: "screen only" leaves the heart-rate taps (WORKOUTS.md §5.4).
+                haptics.play(PaceHaptics.pattern(cue, level: tap.level))
             }
         case .rest:
             // Plain rests only show their band.
@@ -761,6 +779,7 @@ final class GuidedWorkoutController {
     /// Wrist down on the effort question: send it without effort (a mobility set with its fixed one) instead of
     /// holding it back.
     func appDidEnterBackground() {
+        saveOptions()
         if screen == .effort { saveEffort(nil) }
     }
 

@@ -843,7 +843,7 @@ The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differ
 
 ### 5.2 Heart-rate taps on the watch
 
-During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist only by this rule (`GuidedNudger`). The tap says what to do, with the same two patterns as a pace tap (§5.4, replacing decision C22 on Martin's request of 22 Dec 2026): a heart rate above the band plays the buzz (slow down), one below it the double taps (speed up); the level (1–3) is how far beyond the band's edge the reading is: 8 bpm → 2, 15 bpm → 3 (D). The words on the screen ("Faster", "Slower") are always there; the haptic is not the only message. A block with pace taps (§5.4) gets those instead:
+During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist only by this rule (`GuidedNudger`). The tap says what to do, with the same two patterns as a pace tap (§5.4, replacing decision C22 on Martin's request of 22 Dec 2026): a heart rate above the band plays the buzz (slow down), one below it the double taps (speed up); the level (1–3) is how far beyond the band's edge the reading is: 8 bpm → 2, 15 bpm → 3 (D). The words on the screen ("Faster", "Slower") are always there; the haptic is not the only message. A block with pace taps (§5.4) gets those instead; the pace taps’ "screen only" switch does not silence the heart-rate taps:
 
 | Rule | Value | Why |
 |---|---|---|
@@ -899,21 +899,11 @@ Untested on a wrist: whether 0.2 s taps run together into a buzz (Apple: a hapti
 The watch's own setting Sounds & Haptics → Haptics → Prominent "adds an additional haptic tap that pre-announces some of your other haptic alerts" ([Apple Support](https://support.apple.com/en-la/HT204793), checked 22 Dec 2026). Apple does not say it makes an app's haptics stronger, so the app does not rely on it; whether it changes the app's patterns is unverified.
 
 What Apple's documentation allows:
-- watchOS has no custom haptic patterns: Core Haptics lists iOS, iPadOS, Mac Catalyst, tvOS and visionOS, not watchOS (Apple's documentation lists Core Haptics for iOS 13, iPadOS 13, Mac Catalyst 13, tvOS 14 and visionOS 1, checked 4 Dec 2026). The app can only play the system haptics of `WKHapticType` (notification, directionUp, directionDown, success, failure, retry, start, stop, click, three navigation ones, two underwater ones), so the rhythm is a sequence of system haptics the app times itself.
-- `WKInterfaceDevice.play(_:)`: "Do not call this method multiple times in quick succession. If the haptic engine is already engaged … the system stops the current feedback and imposes a minimum delay of 100 milliseconds". The phase haptics (§5.6) keep their gaps at 0.6 s; the buzz is deliberately 0.2 s (it should feel continuous), and a new haptic (a block change) cancels the rest of a sequence.
+- watchOS has no custom haptic patterns: Core Haptics lists iOS, iPadOS, Mac Catalyst, tvOS and visionOS, not watchOS (Apple's documentation lists Core Haptics for iOS 13, iPadOS 13, Mac Catalyst 13, tvOS 14 and visionOS 1, checked 4 Dec 2026). The app can only play the system haptics of `WKHapticType` (notification, directionUp, directionDown, success, failure, retry, start, stop, click, three navigation ones, two underwater ones), so a pattern is a sequence of system haptics the app times itself.
+- `WKInterfaceDevice.play(_:)`: "Do not call this method multiple times in quick succession. If the haptic engine is already engaged … the system stops the current feedback and imposes a minimum delay of 100 milliseconds". The phase haptics (§5.7) keep their gaps at 0.6 s; the buzz is deliberately 0.2 s (it should feel continuous), and a new haptic (a block change) cancels the rest of a sequence.
 - Haptics play in the background only "with an active workout session"; a guided workout always has one.
 - "When you engage the haptic engine, HealthKit stops gathering heart rate data until after the haptic engine finishes." Each tap costs a moment of wrist heart rate (a chest strap is not affected); a buzz costs up to 3 s.
 - Apple's guidelines: Up and Down mean "an important value increased above / decreased below a significant threshold", use haptics consistently, don't overuse them, let people turn them off. The app no longer uses Up for "too high" (the pace and heart-rate taps are the buzz and the double taps, above).
-
-### 5.6 Distance, phase haptics, open end and summary of a GPS run (22 Dec 2026)
-
-Martin's first guided run (22 Dec 2026) asked for these; every number is a design choice (D) unless a source is named.
-
-- **Distance** on every running screen of a GPS plan: the track's metres so far, "2,34 km". Added up fix by fix (`RunDistanceTracker`) with the same filter as the whole-track number (`MovementAnalyzer.segments`: accuracy over 20 m, a fix that jumps out and back, a gap over 10 s splits the track); the newest fix counts one fix (about 1 s) later because the spike test needs its successor.
-- **Phase haptics** (`GuidedHaptics`): work starts: 3 notification pulses 0.6 s apart; rest starts: 2 notification pulses, then "down"; the plan is done: success, then 2 notification pulses; the last 3 ticks before work are the strong `.start`, not the click. Mobility sets keep one soft haptic per phase. The gaps stay above the 0.3 s Apple's guidance leaves a haptic to finish.
-- **Open end.** When the last block (cool-down included) of a GPS plan ends the workout does not finish: it plays the finish haptic and goes on recording (Health session, GPS, heart rate, steps) with the screen "Plan done", the time since, the distance, the heart rate and the current speed, and Pause and End. End leads to the usual effort question and the summary; the result's minutes include the free part. Plans without GPS (mobility, strength) finish as before. Combining workouts is not part of this.
-- **Summary** after End and the effort question, from the same recording and `GuidedRunBuilder` as the phone's run detail: distance, time, average pace and speed, average and maximum heart rate, average cadence, the fastest kilometre (from 1 km), work blocks on target ("3/4", judged the way the run detail judges them) and the distance of the free part.
-- **Cadence** is HealthKit's step count during the workout divided by the track's seconds (the run's seconds without a track): steps per minute, so a stop with GPS running lowers it. The watch asks to read step count; the count goes into the run recording (`steps`, optional: older recordings decode) the watch sends to the iPhone, nowhere else.
 
 ### 5.5 Rest until the heart rate is down
 
@@ -947,6 +937,16 @@ During a guided strength set of a counted exercise the watch shows a live rep co
 - Recordings for tuning ("Help improve rep counting" in iPhone Settings) are **off by default** until the product owner decides (GYM.md §6.6, decision 10); when on, the watch sends the motion of counted sets with the confirmed counts to the iPhone, where only the player's own share can export them.
 
 ---
+
+### 5.7 Distance, phase haptics, open end and summary of a GPS run (22 Dec 2026)
+
+Martin's first guided run (22 Dec 2026) asked for these; every number is a design choice (D) unless a source is named.
+
+- **Distance** on every running screen of a GPS plan: the track's metres so far, "2,34 km". Added up fix by fix (`RunDistanceTracker`) with the same filter as the whole-track number (`MovementAnalyzer.segments`: accuracy over 20 m, a fix that jumps out and back, a gap over 10 s splits the track); the newest fix counts one fix (about 1 s) later because the spike test needs its successor.
+- **Phase haptics** (`GuidedHaptics`): work starts: 3 notification pulses 0.6 s apart; rest starts: 2 notification pulses, then "down"; the plan is done: success, then 2 notification pulses; the last 3 ticks before work are the strong `.start`, not the click. Mobility sets keep one soft haptic per phase. The gaps stay above the 0.3 s Apple's guidance leaves a haptic to finish.
+- **Open end.** When the last block (cool-down included) of a GPS plan ends the workout does not finish: it plays the finish haptic and goes on recording (Health session, GPS, heart rate, steps) with the screen "Plan done", the time since, the distance, the heart rate and the current speed, and Pause and End. End leads to the usual effort question and the summary; the result's minutes include the free part. Plans without GPS (mobility, strength) finish as before. Combining workouts is not part of this.
+- **Summary** after End and the effort question, from the same recording and `GuidedRunBuilder` as the phone's run detail: distance, time, average pace and speed, average and maximum heart rate, average cadence, the fastest kilometre (from 1 km), work blocks on target ("3/4", judged the way the run detail judges them) and the distance of the free part.
+- **Cadence** is HealthKit's step count during the workout divided by the track's seconds (the run's seconds without a track): steps per minute, so a stop with GPS running lowers it. The watch asks to read step count; the count goes into the run recording (`steps`, optional: older recordings decode) the watch sends to the iPhone, nowhere else.
 
 ## 6. Wording rules for the app
 
