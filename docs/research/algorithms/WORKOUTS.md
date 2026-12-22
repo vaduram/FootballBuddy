@@ -863,6 +863,8 @@ Rests (the 4×4 jog at about 70 %) show their band without taps. Result: at most
 4. A match, a fitness test or a guided workout already open on the watch: the launch is ignored, so its session is not ended.
 5. The phone says what happened: opened; no paired watch or Football Buddy not on the watch (nothing sent); or not reached (watch asleep, locked, out of reach, or no answer within 15 s, D), with the plan waiting in the watch's list. HealthKit gives no reason for a failed launch.
 
+6. The button stays after a send ("Start again on watch"), because the watch may have crashed or the player left the workout. A watch result that is partial or unrated (a crashed or abandoned attempt; `ActivityLogEntry.isWatchAttempt`, logged with `fromWatch`) is not "done" for the once-a-day rule: it does not block the workout (`alreadyDone`), and a later watch result for the same workout and day replaces it when it has more of the work done (complete over partial, then more minutes, then with an effort over without; an effort the attempt was rated with is kept). "Done" on the phone and a complete rated watch result still block a second entry. A design choice, not from a study. Today's Load card lists the day's unrated guided workout with "Add effort", since an unrated entry counts in no load (`WorkoutLoad`).
+
 To check on a real watch: the app comes to the front without a tap; the first launch before Health access was granted; whether the configuration still arrives as the default one.
 
 ### 5.4 Pace taps on the watch

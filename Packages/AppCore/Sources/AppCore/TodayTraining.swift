@@ -1,0 +1,97 @@
+import Foundation
+
+// Today's training on the Today tab: what was done today (runs, gym sessions, library workouts, mobility) and what the
+// plan still has for today, each with the place it opens. The watch's run is in the activity log and in the run log; the
+// gym session is in the diary and in the activity log: each shows once.
+
+/// Where a planned session is started.
+public enum ActivityStart: Sendable, Hashable {
+    /// The library workout's page: the details and Start on watch.
+    case workout(WorkoutID)
+    case gym
+    case mobility
+}
+
+extension ActivitySuggestion {
+    /// The place to start it: the plan's own library card, else the card its kind stands for (as `ActivityKind.regions`).
+    public var start: ActivityStart {
+        if let workout { return .workout(workout) }
+        switch kind {
+        case .gymStrength, .gymUpperCore: return .gym
+        case .mobility: return .mobility
+        case .swimming: return .workout(.easySwim)
+        case .cycling: return .workout(.easySpin)
+        case .easyRun: return .workout(.easyRun)
+        case .intervals: return .workout(.fourByFour)
+        }
+    }
+}
+
+/// One finished training of the day.
+public enum TodayDone: Sendable, Hashable, Identifiable {
+    case run(GuidedRunRecord)
+    case gym(GymSessionLog)
+    case entry(ActivityLogEntry)
+
+    public var id: String {
+        switch self {
+        case .run(let run): "run-\(run.id)"
+        case .gym(let session): "gym-\(session.id)"
+        case .entry(let entry): "entry-\(entry.day.timeIntervalSince1970)-\(entry.kind.rawValue)-\(entry.workout?.rawValue ?? "")"
+        }
+    }
+
+    public var date: Date {
+        switch self {
+        case .run(let run): run.start
+        case .gym(let session): session.date
+        case .entry(let entry): entry.day
+        }
+    }
+}
+
+public enum TodayTraining {
+    /// The day's finished trainings, oldest first. An entry the run log or the gym diary already shows is left out, and so are
+    /// dismissed suggestions.
+    public static func done(log: [ActivityLogEntry], runs: GuidedRunLog, gym: GymLog, on day: Date,
+                            calendar: Calendar = .current) -> [TodayDone] {
+        let todayRuns = runs.runs.filter { calendar.isDate($0.start, inSameDayAs: day) }
+        let todayGym = gym.sessions.filter { calendar.isDate($0.date, inSameDayAs: day) }
+        let entries = log.filter { entry in
+            guard entry.done, calendar.isDate(entry.day(in: calendar), inSameDayAs: day) else { return false }
+            if entry.gym != nil && !todayGym.isEmpty { return false }
+            if entry.fromWatch == true, let workout = entry.workout, todayRuns.contains(where: { $0.workout == workout }) { return false }
+            return true
+        }
+        let items = todayRuns.map(TodayDone.run) + todayGym.map(TodayDone.gym) + entries.map(TodayDone.entry)
+        return items.sorted { $0.date < $1.date }
+    }
+
+    /// The suggestions for the day that nothing finished today covers: same library card, or same kind.
+    public static func planned(_ suggestions: [ActivitySuggestion], done: [TodayDone]) -> [ActivitySuggestion] {
+        suggestions.filter { suggestion in
+            !done.contains { item in
+                switch item {
+                case .run(let run): suggestion.workout.map { run.workout == $0 } ?? (run.workout.workout.logKind == suggestion.kind)
+                case .gym: suggestion.kind == .gymStrength || suggestion.kind == .gymUpperCore
+                case .entry(let entry):
+                    !entry.isWatchAttempt && (suggestion.workout.map { entry.workout == $0 } ?? (entry.kind == suggestion.kind))
+                }
+            }
+        }
+    }
+
+    /// The day's latest guided workout that still has no effort, so it is in no load: the Load card offers to rate it.
+    public static func awaitingEffort(log: [ActivityLogEntry], on day: Date, calendar: Calendar = .current) -> ActivityLogEntry? {
+        log.last { $0.awaitsEffort && calendar.isDate($0.day(in: calendar), inSameDayAs: day) }
+    }
+
+    /// The finished work that closes the day for another extra: PLANNING.md L21 (decided 4 Dec 2026), the rule the week plan
+    /// already applies (`ActivitySuggester`): a day with an extra done gets no other one, whether or not the effort is rated
+    /// yet. A short mobility set or breathing aside does not close it (`countsTowardWeeklyLimits`), so it stays offered.
+    public static func closing(_ done: [TodayDone]) -> [TodayDone] {
+        done.filter { item in
+            if case .entry(let entry) = item { entry.countsTowardWeeklyLimits } else { true }
+        }
+    }
+}

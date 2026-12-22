@@ -107,7 +107,7 @@ public enum MobilityRules {
             let done = history.count(.recovery)
             if done >= WorkoutRules.recoveryWeeklyMax { return .blocked(.weeklyLimit(done)) }
         }
-        if history.today.contains(where: { $0.mobility?.set == id }) { return .blocked(.alreadyDone) }
+        if history.today.contains(where: { $0.mobility?.set == id && !$0.isWatchAttempt }) { return .blocked(.alreadyDone) }
 
         if c.teamSession && !set.isDynamicOnly && !set.isBreathing { notes.append(.afterTeam) }
         if id == .preTraining { notes.append(.teamWarmUp) }

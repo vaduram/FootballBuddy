@@ -291,14 +291,22 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public var logEntry: ActivityLogEntry {
         ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
                          minutes: minutes, effort: Self.effort(effort, mobility: mobility),
-                         partial: completedWork < totalWork ? true : nil, mobility: mobility)
+                         partial: completedWork < totalWork ? true : nil, mobility: mobility, fromWatch: true)
     }
 
     /// The log with this result in it. A second delivery changes nothing, and neither does a result for a workout
-    /// already logged as done that day ("Done" on the phone): the rules allow each workout and each set once a day.
+    /// already logged as done that day ("Done" on the phone, a complete rated watch result): the rules allow each workout
+    /// and each set once a day. A partial or unrated watch entry of that day (a crashed or abandoned attempt) is not such a
+    /// log: the better of the two stays (`ActivityLogEntry.isBetterAttempt`), keeping an effort the attempt was rated with.
     public func adding(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
-        let entry = logEntry
-        return entry.isAlreadyLogged(in: log, calendar: calendar) ? log : log + [entry]
+        var entry = logEntry
+        guard let index = entry.indexOfSameDone(in: log, calendar: calendar) else { return log + [entry] }
+        let attempt = log[index]
+        guard attempt.isWatchAttempt, entry.isBetterAttempt(than: attempt) else { return log }
+        entry.effort = entry.effort ?? attempt.effort
+        var updated = log
+        updated[index] = entry
+        return updated
     }
 
     /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question, the
@@ -355,9 +363,15 @@ extension ActivityLogEntry {
 
     /// "Done" on a library workout's page. The watch's result for it may have come in while the Done sheet was open:
     /// the day keeps that one entry, so the workout counts once, and takes the effort given here when the watch sent
-    /// none (a skipped question), so it counts at all.
+    /// none (a skipped question), so it counts at all. A partial watch entry that already has an effort (a rated attempt, a
+    /// mobility set) gives way to it: the player did the workout without the watch.
     public func addingDone(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
-        guard let index = log.firstIndex(where: { isSameDone(as: $0, calendar: calendar) }) else { return log + [self] }
+        guard let index = indexOfSameDone(in: log, calendar: calendar) else { return log + [self] }
+        if log[index].isWatchAttempt && log[index].partial == true && log[index].effort != nil {
+            var updated = log
+            updated[index] = self
+            return updated
+        }
         guard log[index].effort == nil, let effort else { return log }
         var updated = log
         updated[index].effort = effort
@@ -380,6 +394,23 @@ extension ActivityLogEntry {
         updated[index].effort = min(10, max(0, effort))
         updated[index].minutes = max(1, minutes)
         return updated
+    }
+
+    /// A watch entry that is partial or unrated: a crashed, abandoned or unrated attempt. It counts in the load when it has an
+    /// effort, but it neither blocks the same workout later that day (`WorkoutRules`) nor keeps a better result out.
+    public var isWatchAttempt: Bool { done && fromWatch == true && (partial == true || effort == nil) }
+
+    /// More of the workout done: a whole one over a partial one, then more minutes, then one with an effort over one without.
+    func isBetterAttempt(than other: ActivityLogEntry) -> Bool {
+        let whole = partial != true, otherWhole = other.partial != true
+        if whole != otherWhole { return whole }
+        let minutes = minutes ?? 0, otherMinutes = other.minutes ?? 0
+        if minutes != otherMinutes { return minutes > otherMinutes }
+        return effort != nil && other.effort == nil
+    }
+
+    func indexOfSameDone(in log: [ActivityLogEntry], calendar: Calendar) -> Int? {
+        log.firstIndex { isSameDone(as: $0, calendar: calendar) }
     }
 
     private func isSameDone(as logged: ActivityLogEntry, calendar: Calendar) -> Bool {

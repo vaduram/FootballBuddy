@@ -3,6 +3,7 @@ import Foundation
 extension GuidedStrings {
     static let en = GuidedStrings(
         startOnWatch: "Start on watch",
+        startAgainOnWatch: "Start again on watch",
         sentToWatch: "Sent to your watch. Open Football Buddy there and tap Start.",
         watchAppMissing: "Football Buddy isn't on your Apple Watch.",
         openingOnWatch: "Opening Football Buddy on your watch…",

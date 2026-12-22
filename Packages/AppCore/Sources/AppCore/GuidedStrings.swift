@@ -22,6 +22,8 @@ extension L10n {
 public struct GuidedStrings: Sendable {
     // iPhone
     public let startOnWatch: String
+    /// The same button after the workout was sent, or tried, before.
+    public let startAgainOnWatch: String
     public let sentToWatch: String
     public let watchAppMissing: String
     /// While the phone waits for the watch app to open (`GuidedLaunchOutcome`).

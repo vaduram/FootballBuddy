@@ -68,9 +68,12 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     public var gym: GymEntryTag?
     /// The mobility or yoga set, when the player logged one (Mobility.swift); `workout` is then `nil`.
     public var mobility: MobilitySetKey?
+    /// The watch's guided result logged it, not "Done" on the phone; `nil` for everything else and for entries from before
+    /// the field existed. A partial or unrated watch entry is an attempt a later result replaces (`isWatchAttempt`).
+    public var fromWatch: Bool?
 
     public init(day: Date, kind: ActivityKind, done: Bool, workout: WorkoutID? = nil, minutes: Int? = nil, effort: Int? = nil,
-                partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil) {
+                partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil, fromWatch: Bool? = nil) {
         self.day = day
         self.kind = kind
         self.done = done
@@ -80,6 +83,7 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
         self.partial = partial
         self.gym = gym
         self.mobility = mobility
+        self.fromWatch = fromWatch
     }
 
     /// Counts as this library workout: logged from it, or a gym set evaluated as it or containing it

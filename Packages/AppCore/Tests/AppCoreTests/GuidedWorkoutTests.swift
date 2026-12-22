@@ -520,7 +520,8 @@ struct GuidedWorkoutTests {
                                   effort: 8, completedWork: 4, totalWork: 4)
         #expect(result.minutes == 38)
         let log = result.adding(to: [])
-        let expected = ActivityLogEntry(day: end, kind: .intervals, done: true, workout: .fourByFour, minutes: 38, effort: 8)
+        let expected = ActivityLogEntry(day: end, kind: .intervals, done: true, workout: .fourByFour, minutes: 38, effort: 8,
+                                       fromWatch: true)
         #expect(log == [expected])
         #expect(result.adding(to: log) == log)
         let loads = WorkoutLoad.sessionLoads(log)

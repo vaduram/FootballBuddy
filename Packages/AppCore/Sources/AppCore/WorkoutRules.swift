@@ -513,7 +513,7 @@ public enum WorkoutRules {
             if (to ?? 99) < 4 { return .blocked(.newExercise) }
             permit.notes.append(.firstSessions)
         }
-        if history.today.contains(where: { $0.counts(as: workout.id) }) { return .blocked(.alreadyDone) }
+        if history.today.contains(where: { $0.counts(as: workout.id) && !$0.isWatchAttempt }) { return .blocked(.alreadyDone) }
         if workout.activity == .running && hardLike && history.lastDay.contains(where: { WorkoutHistory.category($0) == .lowerStrength }) {
             permit.notes.append(.considerBike)
         }
