@@ -58,7 +58,7 @@ struct GymSessionRow: View {
     var isSelected = false
 
     var body: some View {
-        let name = session.request.part.title() + " · " + session.request.variant.title()
+        let name = session.request.partsTitle() + " · " + session.request.variant.title()
         let line = session.minutes.map { String(localized: "\($0) min") } ?? session.date.formatted(date: .abbreviated, time: .omitted)
         SessionRowCard(date: session.date, name: name, line: line,
                        spokenLine: session.date.formatted(.dateTime.weekday(.wide).day().month(.wide)) + ", " + line,
