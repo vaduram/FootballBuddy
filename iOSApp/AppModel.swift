@@ -90,6 +90,8 @@ final class AppModel {
     private(set) var summaries: [SessionSummary] = []
     private(set) var wellness: [WellnessEntry] = []
     private(set) var sleepNights: [SleepNight] = []
+    /// This morning's stages over time; `nil` when the night has none (Today then draws the stage bar). Held in memory only.
+    private(set) var sleepHypnogram: SleepHypnogram?
     private(set) var restingHeartRate: [DailyValue] = []
     /// Raw Health samples from every writer; the settings decide which one each night or day uses.
     @ObservationIgnored private var healthSleepSamples: [HealthSleepSample] = []
@@ -420,6 +422,7 @@ final class AppModel {
                 wellness = DemoData.wellness(now: now).filter { !["checkin", "evening"].contains(screen) || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
                 if screen == "matchmorning", !sleepNights.isEmpty { sleepNights[0].asleepSeconds = 5.2 * 3600 }
+                sleepHypnogram = sleepNights.first { Calendar.current.isDate($0.day, inSameDayAs: now) }.flatMap(DemoData.hypnogram(of:))
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 sleepMeasurements = DemoData.sleepMeasurements(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
@@ -539,6 +542,8 @@ final class AppModel {
     func applyHealthSources() {
         guard !demo else { return }
         sleepNights = HealthSourceSelector.sleepNights(healthSleepSamples, choice: settings.sleepSource, calendar: .current)
+        sleepHypnogram = sleepNights.first { Calendar.current.isDateInToday($0.day) }
+            .flatMap { SleepHypnogram.lastNight(samples: healthSleepSamples, night: $0) }
         restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
                                                                  calendar: .current)
         library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: Date())

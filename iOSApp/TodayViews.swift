@@ -15,17 +15,8 @@ struct TodayView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         let part = model.dayPart(at: orderedAt)
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 10) {
-                                dateLine
-                                DayPartChip(part: part)
-                            }
-                            VStack(alignment: .leading, spacing: 6) {
-                                dateLine
-                                DayPartChip(part: part)
-                            }
-                        }
-                        .id("todayTop")
+                        header(part)
+                            .id("todayTop")
                         let order = TodayLayout.order(part, painLogged: !model.painAssessments.isEmpty || !model.stalePainEntries.isEmpty)
                         if sizeClass == .regular {
                             AdaptiveColumns {
@@ -55,6 +46,7 @@ struct TodayView: View {
                 }
                 .background(Theme.background)
                 .navigationTitle("Today")
+                .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 .refreshable {
                     await model.refreshHealth()
@@ -121,6 +113,26 @@ struct TodayView: View {
         Text(model.shownDay.formatted(.dateTime.weekday(.wide).day().month(.wide)))
             .font(.subheadline)
             .foregroundStyle(Theme.secondary)
+    }
+
+    /// The date small above the big title, the day part on the title's right; under it at the largest text sizes.
+    private func header(_ part: DayPart) -> some View {
+        let title = Text("Today").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
+        return VStack(alignment: .leading, spacing: 2) {
+            dateLine
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    title
+                    Spacer(minLength: 8)
+                    DayPartChip(part: part)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    title
+                    DayPartChip(part: part)
+                }
+            }
+        }
+        .padding(.top, 8)
     }
 
     private func cards(_ ids: [TodayCardID]) -> some View {
@@ -338,12 +350,16 @@ struct DayPartChip: View {
     let part: DayPart
 
     var body: some View {
-        Label(part.title, systemImage: part.symbol)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(part.tint)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(part.tint.opacity(0.16), in: Capsule())
+        Label {
+            Text(part.title).foregroundStyle(Theme.text)
+        } icon: {
+            Image(systemName: part.symbol).foregroundStyle(part.tint)
+        }
+        .font(.footnote.weight(.semibold))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Theme.card, in: Capsule())
+        .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
     }
 }
 

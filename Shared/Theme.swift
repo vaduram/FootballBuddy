@@ -43,6 +43,18 @@ enum Theme {
     static let sleepREM = adaptive(dark: 0x7CC6F5, light: 0x2A8BD0)
     static let sleepCore = adaptive(dark: 0x4C7EE8, light: 0x2E5BC4)
     static let sleepDeep = adaptive(dark: 0x7A62E0, light: 0x4B37A8)
+    /// The sleep card's navy and the recovery card's warm brown on Today, with their borders and what is drawn on them.
+    /// Text on them keeps 4.5:1: `secondary` and `text` on the tints, `accentOnTint` and `heartOnTint` for coloured text.
+    static let sleepTint = adaptive(dark: 0x141A2E, light: 0xEAEEFA)
+    static let sleepTintBorder = adaptive(dark: 0x27325C, light: 0xC6D1EE)
+    static let sleepLink = adaptive(dark: 0x3A4672, light: 0x9AA6D0)
+    static let sleepGuide = adaptive(dark: 0x6B76A8, light: 0x5C6796)
+    static let recoveryTint = adaptive(dark: 0x211812, light: 0xFBEFE5)
+    static let recoveryTintBorder = adaptive(dark: 0x40291B, light: 0xEBCDB4)
+    static let recoveryTrack = adaptive(dark: 0x33231A, light: 0xF0D9C5)
+    static let recoveryBand = adaptive(dark: 0x6B4027, light: 0xDDA97C)
+    static let accentOnTint = adaptive(dark: 0xD4F55A, light: 0x3F6A0A)
+    static let heartOnTint = adaptive(dark: 0xFF8A4C, light: 0xA8370A)
 
     private static func ramp(dark: [UInt32], light: [UInt32]) -> [Color] {
         zip(dark, light).map { adaptive(dark: $0, light: $1) }
