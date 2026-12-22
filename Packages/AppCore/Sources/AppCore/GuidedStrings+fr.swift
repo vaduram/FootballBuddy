@@ -199,5 +199,11 @@ private let frenchShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .lateralRaise: "Élévations latérales"
     case .facePull: "Face pull"
     case .bandPullApart: "Écartement élastique"
+    case .underhandChinUp: "Tractions supination"
+    case .closeGripPushUp: "Pompes serrées"
+    case .bicepsCurl: "Curl biceps"
+    case .hammerCurl: "Curl marteau"
+    case .tricepsPushdown: "Extension triceps"
+    case .overheadTricepsExtension: "Extension nuque"
     }
 }
