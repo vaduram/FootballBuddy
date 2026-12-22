@@ -150,6 +150,9 @@ struct PitchMarkingView: View {
                     Text("Pitch saved").font(.headline)
                     Text("\(Int(pitch.size.length.rounded())) × \(Int(pitch.size.width.rounded())) m · sent to iPhone")
                         .font(.caption2).foregroundStyle(Theme.secondary)
+                    if let line = controller.markedResultLine {
+                        Text(verbatim: line).font(.caption2).foregroundStyle(Theme.secondary)
+                    }
                     Button("Done") { controller.closeMarking() }
                 } else if let marking = controller.marking {
                     HStack {
@@ -161,6 +164,9 @@ struct PitchMarkingView: View {
                     Text(marking.nextCornerIndex == 0
                          ? "Stand on any corner flag. Then go around the pitch in order."
                          : "Walk to the next corner flag along the line.")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.secondary)
+                    Text(verbatim: PitchStrings.current.markingHint)
                         .font(.caption2)
                         .foregroundStyle(Theme.secondary)
                     ProgressView(value: Double(min(marking.current.fixes.count, marking.current.requiredFixes)),

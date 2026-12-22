@@ -137,8 +137,8 @@ struct ExerciseAnimationTests {
             for phase in animation.phases {
                 if let cue = phase.cue { used.insert(cue) }
             }
-            let lowering = animation.phases.first { $0.kind == .lower || $0.kind == .shift }
-            #expect(lowering?.cue != nil, "\(animation.id) needs a cue for the main movement")
+            let moving = animation.phases.first { $0.isMovement }
+            #expect(moving?.cue != nil, "\(animation.id) needs a cue for the first movement")
             #expect(!animation.sources.isEmpty)
             #expect(animation.keyframes.indices.contains(animation.keyPose))
         }
@@ -217,7 +217,6 @@ struct ExerciseAnimationTests {
         #expect(ExerciseAnimationID(exercise: .gluteBridge) == .gluteBridge)
         #expect(ExerciseAnimationID(exercise: .hipStretches) == .hipFlexorStretch)
         #expect(ExerciseAnimationID(exercise: .copenhagenLong) == nil)
-        #expect(ExerciseAnimationID(exercise: .singleLegDeadlift) == nil)
         // The gym session's technique row.
         #expect(ExerciseAnimationID(exercise: .backSquat) == .backSquat)
         #expect(ExerciseAnimationID(exercise: .romanianDeadlift) == .romanianDeadlift)
@@ -225,6 +224,35 @@ struct ExerciseAnimationTests {
         #expect(ExerciseAnimationID(exercise: .pushUp) == .pushUp)
         let drawn = Set(Exercise.allCases.compactMap(ExerciseAnimationID.init(exercise:)))
         #expect(drawn == Set(ExerciseAnimationID.allCases))
+    }
+
+    /// Every exercise of the gym catalogue shows the technique row on the phone.
+    @Test func everyGymExerciseHasADrawing() {
+        let missing = GymCatalog.all.map(\.exercise).filter { ExerciseAnimationID(exercise: $0) == nil }
+        #expect(missing.isEmpty, "no drawing for \(missing.map(\.rawValue))")
+        #expect(ExerciseAnimationID(exercise: .copenhagenHold) == .copenhagenPlank)
+        #expect(ExerciseAnimationID(exercise: .splitSquatHold) == .splitSquat)
+        #expect(ExerciseAnimationID(exercise: .calfRaiseHold) == .standingCalfRaise)
+        #expect(ExerciseAnimationID(exercise: .pushUpHold) == .pushUp)
+        #expect(ExerciseAnimationID(exercise: .chinUpHold) == .pullUp)
+        #expect(ExerciseAnimationID(exercise: .pallofHold) == .pallofPress)
+    }
+
+    /// Key positions of a few of the new drawings, not only the generic checks.
+    @Test func gymDrawingsReachTheirKeyPositions() {
+        let squat = ExerciseAnimationID.gobletSquat.animation.keyframes[ExerciseAnimationID.gobletSquat.animation.keyPose]
+        #expect(abs(squat[.rightHip].y - squat[.rightKnee].y) < 0.03, "goblet squat: thighs level")
+        let press = ExerciseAnimationID.overheadPress.animation
+        #expect(press.keyframes[press.keyPose][.rightWrist].y > press.keyframes[press.keyPose][.head].y + 0.1, "overhead press: bar above the head")
+        let pull = ExerciseAnimationID.pullUp.animation
+        let top = pull.keyframes[pull.keyPose]
+        #expect(top[.head].y - FigureSkeleton.headRadius > top[.rightWrist].y - 0.03, "pull-up: chin over the bar")
+        let bench = ExerciseAnimationID.barbellBenchPress.animation
+        #expect(bench.keyframes[0][.rightWrist].y > bench.keyframes[bench.keyPose][.rightWrist].y + 0.15, "bench press: bar goes up")
+        let broad = ExerciseAnimationID.broadJump.animation
+        #expect(broad.keyframes[6][.rightAnkle].x > broad.keyframes[0][.rightAnkle].x + 0.5, "broad jump: lands well ahead")
+        let plank = ExerciseAnimationID.frontPlank.animation.keyframes[1]
+        #expect(abs(plank[.pelvis].y - (plank[.neck].y + plank[.rightAnkle].y) / 2) < 0.04, "front plank: hips on the line")
     }
 
     /// The workout page offers the drawing on the lines that have one.

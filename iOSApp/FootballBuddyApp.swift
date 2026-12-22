@@ -139,11 +139,13 @@ struct RootView: View {
 
 /// Every pushed screen, reachable from any tab's navigation stack.
 struct RouteView: View {
+    @Environment(AppModel.self) private var model
     let route: Route
 
     var body: some View {
         switch route {
-        case .summary(let id): SessionSummaryView(id: id)
+        case .summary(let id):
+            if model.guidedRun(id) != nil { RunDetailView(id: id) } else { SessionSummaryView(id: id) }
         case .afterTraining(let id): AfterTrainingView(id: id)
         case .pitch(let id): PitchView(id: id)
         case .sprints(let id): SprintsView(id: id)
@@ -204,7 +206,7 @@ struct RouteView: View {
 
 struct SessionsView: View {
     @Environment(AppModel.self) private var model
-    @State private var filter: SessionKind?
+    @State private var filter = SessionFilter.all
     @State private var importing = false
     @State private var pickedFile: URL?
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -268,10 +270,8 @@ struct SessionsView: View {
         .navigationSplitViewStyle(.balanced)
     }
 
-    private var selectedSession: UUID? {
-        if case .summary(let id) = model.sessionsPath.first { return id }
-        return nil
-    }
+    private var runs: [GuidedRunRecord] { model.guidedRuns.runs }
+    private var gymSessions: [GymSessionLog] { model.gymLog.sessions }
 
     /// The detail column shows what was pushed after the selected summary (or the fixtures or the weekly review).
     private var detailPath: Binding<[Route]> {
@@ -283,7 +283,7 @@ struct SessionsView: View {
 
     private func sessionsContent(selectable: Bool) -> some View {
         Group {
-            if model.summaries.isEmpty {
+            if model.summaries.isEmpty && runs.isEmpty && gymSessions.isEmpty {
                 VStack(spacing: 12) {
                     EmptySessionsView()
                     moreRows(selectable: selectable)
@@ -312,14 +312,14 @@ struct SessionsView: View {
     }
 
     private func list(selectable: Bool) -> some View {
-        let shown = model.summaries.filter { filter == nil || $0.kind == filter }
+        let shown = SessionListing.items(summaries: model.summaries, runs: runs, gym: gymSessions, filter: filter)
         return ScrollView {
             VStack(spacing: 12) {
                 if model.isReindexing {
                     ReindexingLine()
                 }
                 // At accessibility sizes the chips keep whole words and scroll sideways.
-                if typeSize.isAccessibilitySize {
+                if typeSize.isAccessibilitySize || SessionListing.filters(runs: runs, gym: gymSessions).count > 3 {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) { filterChips }
                     }
@@ -331,18 +331,19 @@ struct SessionsView: View {
                 }
                 WeeklyDistanceCard(weeks: model.weekly(weeks: 8) { $0.meters / 1000 })
                 SectionLabel(text: "Recent")
-                ForEach(shown) { summary in
+                ForEach(shown) { item in
+                    let route = item.route
                     if selectable {
                         Button {
-                            model.sessionsPath = [.summary(summary.id)]
+                            model.sessionsPath = [route]
                         } label: {
-                            SessionRow(summary: summary, isSelected: selectedSession == summary.id)
+                            itemRow(item, isSelected: model.sessionsPath.first == route)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(selectedSession == summary.id ? .isSelected : [])
+                        .accessibilityAddTraits(model.sessionsPath.first == route ? .isSelected : [])
                     } else {
-                        NavigationLink(value: Route.summary(summary.id)) {
-                            SessionRow(summary: summary)
+                        NavigationLink(value: route) {
+                            itemRow(item)
                         }
                         .buttonStyle(.plain)
                     }
@@ -389,9 +390,18 @@ extension SessionsView {
 
     @ViewBuilder
     private var filterChips: some View {
-        FilterChip(title: "All", selected: filter == nil) { filter = nil }
-        FilterChip(title: "Matches", selected: filter == .match) { filter = .match }
-        FilterChip(title: "Training", selected: filter == .training) { filter = .training }
+        ForEach(SessionListing.filters(runs: runs, gym: gymSessions), id: \.self) { option in
+            FilterChip(title: option.chipTitle, selected: filter == option) { filter = option }
+        }
+    }
+
+    @ViewBuilder
+    private func itemRow(_ item: SessionListItem, isSelected: Bool = false) -> some View {
+        switch item {
+        case .summary(let summary): SessionRow(summary: summary, isSelected: isSelected)
+        case .run(let run): RunRow(run: run, isSelected: isSelected)
+        case .gym(let session): GymSessionRow(session: session, isSelected: isSelected)
+        }
     }
 }
 
@@ -442,53 +452,10 @@ private struct ReindexingLine: View {
 struct SessionRow: View {
     let summary: SessionSummary
     var isSelected = false
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
-            if typeSize.isAccessibilitySize {
-                // The date column and the chip beside the name would break words apart: stack them.
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(summary.startDate.formatted(.dateTime.day().month(.abbreviated)))
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
-                    Text(summary.name).font(.headline)
-                    if summary.kind == .match { KindChip(kind: .match) }
-                    if let score { Text(verbatim: score).font(.headline).monospacedDigit() }
-                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
-                }
-                .padding(.vertical, 10)
-            } else {
-                VStack(spacing: 0) {
-                    Text(summary.startDate.formatted(.dateTime.day())).font(.title3.bold())
-                    Text(summary.startDate.formatted(.dateTime.month(.abbreviated)).uppercased())
-                        .font(.caption2).foregroundStyle(Theme.secondary)
-                }
-                .fixedSize()
-                .frame(minWidth: 40)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Text(summary.name).font(.headline)
-                        if summary.kind == .match { KindChip(kind: .match) }
-                    }
-                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
-                }
-            }
-            Spacer()
-            if let score, !typeSize.isAccessibilitySize {
-                Text(verbatim: score).font(.headline).monospacedDigit()
-            }
-            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 64)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: summary.kind == .match ? "\(summary.name), \(summary.kind.title)" : summary.name))
-        .accessibilityValue(Text(verbatim: spokenLine))
+        SessionRowCard(date: summary.startDate, name: summary.name, isMatch: summary.kind == .match, score: score, line: line,
+                       spokenLine: spokenLine, isSelected: isSelected)
     }
 
     /// A match's result, when the player entered it.
@@ -515,6 +482,75 @@ struct SessionRow: View {
             parts.append(String(localized: "\(Int(hr.rounded())) bpm"))
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// One row of the Sessions list; a session, a guided run and a gym session look the same.
+struct SessionRowCard: View {
+    let date: Date
+    let name: String
+    var isMatch = false
+    var score: String?
+    let line: String
+    let spokenLine: String
+    var isSelected = false
+    /// A run or gym row's small mark beside the name, in its colour.
+    var symbol: (name: String, tint: Color)?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if typeSize.isAccessibilitySize {
+                // The date column and the chip beside the name would break words apart: stack them.
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(date.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    Text(name).font(.headline)
+                    if isMatch { KindChip(kind: .match) }
+                    kindMark
+                    if let score { Text(verbatim: score).font(.headline).monospacedDigit() }
+                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+                .padding(.vertical, 10)
+            } else {
+                VStack(spacing: 0) {
+                    Text(date.formatted(.dateTime.day())).font(.title3.bold())
+                    Text(date.formatted(.dateTime.month(.abbreviated)).uppercased())
+                        .font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                .fixedSize()
+                .frame(minWidth: 40)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(name).font(.headline)
+                        if isMatch { KindChip(kind: .match) }
+                        kindMark
+                    }
+                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+            }
+            Spacer()
+            if let score, !typeSize.isAccessibilitySize {
+                Text(verbatim: score).font(.headline).monospacedDigit()
+            }
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 64)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: isMatch ? "\(name), \(SessionKind.match.title)" : name))
+        .accessibilityValue(Text(verbatim: spokenLine))
+    }
+
+    @ViewBuilder private var kindMark: some View {
+        if let symbol {
+            Image(systemName: symbol.name).font(.footnote.weight(.semibold)).foregroundStyle(symbol.tint).accessibilityHidden(true)
+        }
     }
 }
 

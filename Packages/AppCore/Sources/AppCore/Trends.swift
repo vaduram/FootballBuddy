@@ -90,7 +90,11 @@ public enum Trends {
         }
     }
 
-    public static func records(_ summaries: [SessionSummary], calendar: Calendar = Trends.weekCalendar()) -> [PersonalRecord] {
+    /// The guided runs add three records (design choices, docs/RUN_LOG.md): the longest run, the fastest 1 km inside a run, and
+    /// their top speed (2 s held, like a match's) when it beats the football best. Run distance stays out of "Longest distance":
+    /// a 15 km run would bury every match there. The runs never move the personal sprint speed (`PersonalSpeeds`).
+    public static func records(_ summaries: [SessionSummary], runs: [GuidedRunRecord] = [],
+                               calendar: Calendar = Trends.weekCalendar()) -> [PersonalRecord] {
         func best(_ id: String, _ title: String, _ unit: String, _ digits: Int,
                   _ value: (SessionSummary) -> Double?) -> PersonalRecord? {
             let candidates = summaries.compactMap { s in value(s).map { (s, $0) } }.filter { $0.1 > 0 }
@@ -106,6 +110,28 @@ public enum Trends {
             best("highSpeed", L10n.s.recordMostHighSpeed, "km", 2) { $0.highSpeedMeters / 1000 },
             best("longestSprint", L10n.s.recordLongestSprint, "m", 0) { $0.longestSprintMeters },
         ].compactMap { $0 }
+
+        let strings = RunStrings.current
+        if let run = runs.filter({ ($0.topSpeedKmh ?? 0) > 0 }).max(by: { ($0.topSpeedKmh ?? 0) < ($1.topSpeedKmh ?? 0) }),
+           let speed = run.topSpeedKmh {
+            let record = PersonalRecord(id: "topSpeed", title: L10n.s.recordTopSpeed, value: speed, unit: "km/h", digits: 1,
+                                        date: run.start, sessionID: run.id, detail: run.title)
+            if let index = result.firstIndex(where: { $0.id == "topSpeed" }) {
+                if speed > result[index].value { result[index] = record }
+            } else {
+                result.append(record)
+            }
+        }
+        if let run = runs.filter({ ($0.meters ?? 0) > 0 }).max(by: { ($0.meters ?? 0) < ($1.meters ?? 0) }), let meters = run.meters {
+            result.append(PersonalRecord(id: "longestRun", title: strings.recordLongestRun, value: meters / 1000, unit: "km", digits: 2,
+                                         date: run.start, sessionID: run.id, detail: run.title))
+        }
+        if let run = runs.filter({ ($0.fastestKilometerKmh ?? 0) > 0 }).max(by: { ($0.fastestKilometerKmh ?? 0) < ($1.fastestKilometerKmh ?? 0) }),
+           let kmh = run.fastestKilometerKmh, let pace = RunFormat.paceSeconds(kmh: kmh) {
+            result.append(PersonalRecord(id: "fastestKilometer", title: strings.recordFastestKilometer, value: kmh, unit: "km/h", digits: 1,
+                                         date: run.start, sessionID: run.id,
+                                         detail: RunFormat.pace(secondsPerKilometer: pace) + " /km"))
+        }
 
         var weeklyLoad: [Date: (load: Double, sessions: Int)] = [:]
         for summary in summaries {

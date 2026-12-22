@@ -14,7 +14,7 @@ extension LocalizationAuditTests {
             "eachSide": probe(s.eachSide), "play": probe(s.play), "pause": probe(s.pause), "speed": probe(s.speed),
             "otherSide": probe(s.otherSide), "scrub": probe(s.scrub), "stillNote": probe(s.stillNote), "howTo": probe(s.howTo),
             "sourcesTitle": probe(s.sourcesTitle), "drawingNote": probe(s.drawingNote), "done": probe(s.done),
-            "seconds": probe(s.seconds),
+            "seconds": probe(s.seconds), "language": probe(s.language.rawValue),
             "phaseLower": probe(s.phaseLower), "phaseRise": probe(s.phaseRise), "phaseHold": probe(s.phaseHold),
             "phasePause": probe(s.phasePause), "phaseStepBack": probe(s.phaseStepBack), "phaseStepIn": probe(s.phaseStepIn),
             "phaseCatch": probe(s.phaseCatch), "phasePushBack": probe(s.phasePushBack), "phaseShift": probe(s.phaseShift),
@@ -65,6 +65,23 @@ struct ExerciseAnimationLocalizationTests {
             #expect(Set(MovementPhase.allCases.map(s.phase)).count == MovementPhase.allCases.count, "\(language)")
             #expect(Set(ExerciseAnimationID.allCases.map(s.title)).count == ExerciseAnimationID.allCases.count, "\(language)")
             #expect(Set(ExerciseCue.allCases.map(s.cue)).count == ExerciseCue.allCases.count, "\(language)")
+        }
+    }
+
+    @Test func everyDrawingHasItsTextsInEveryLanguage() {
+        for language in AppLanguage.allCases {
+            let s = L10n.exerciseAnimation(language)
+            for id in ExerciseAnimationID.allCases {
+                #expect(!s.title(id).isEmpty && !s.description(id).isEmpty, "\(language) \(id)")
+            }
+            for cue in ExerciseCue.allCases { #expect(!s.cue(cue).isEmpty, "\(language) \(cue)") }
+            for kind in MovementPhase.allCases { #expect(!s.phase(kind).isEmpty, "\(language) \(kind)") }
+        }
+        // A translation is not the English text left in place.
+        for (cue, text) in GymAnimationTexts.cues {
+            for language in AppLanguage.allCases where language != .en {
+                #expect(text.text(language) != text.en, "\(language) \(cue)")
+            }
         }
     }
 
