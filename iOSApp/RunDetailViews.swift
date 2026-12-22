@@ -5,11 +5,13 @@ import SwiftUI
 
 extension SessionListItem {
     /// Runs open through `.summary` too: `RouteView` shows the run where the id belongs to one.
-    var route: Route {
+    var route: Route? {
         switch self {
         case .summary(let summary): .summary(summary.id)
         case .run(let run): .summary(run.id)
         case .gym(let session): .gymSummary(session.id)
+        case .other(let activity):
+            if let workout = activity.entry.workout { .workout(workout) } else if let set = activity.entry.mobility { .mobilitySet(set.set) } else { nil }
         }
     }
 }
@@ -22,6 +24,7 @@ extension SessionFilter {
         case .training: "Training"
         case .run: "Run"
         case .gym: "Gym"
+        case .other: "Other"
         }
     }
 }
@@ -49,6 +52,33 @@ struct RunRow: View {
         if let meters = run.meters { parts.append(Spoken.km(meters)) }
         if let hr = run.averageHeartRate { parts.append(Spoken.bpm(hr)) }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// Another logged activity in the Sessions list (a library workout, a mobility set, swimming, cycling): the entry's own numbers.
+struct OtherActivityRow: View {
+    let activity: OtherActivity
+    var isSelected = false
+
+    private var line: String {
+        let entry = activity.entry
+        var parts: [String] = []
+        if let minutes = entry.minutes { parts.append(String(localized: "\(minutes) min")) }
+        if let effort = entry.effort {
+            if let load = activity.load {
+                parts.append(String(localized: "Effort \(effort) · load \(Int(load.rounded()))"))
+            } else {
+                parts.append(String(localized: "Effort \(effort)"))
+            }
+        }
+        return parts.isEmpty ? entry.day.formatted(date: .abbreviated, time: .omitted) : parts.joined(separator: " · ")
+    }
+
+    var body: some View {
+        let day = activity.entry.day
+        SessionRowCard(date: day, name: activity.title, line: line,
+                       spokenLine: day.formatted(.dateTime.weekday(.wide).day().month(.wide)) + ", " + line,
+                       isSelected: isSelected, symbol: (activity.family.symbol, Theme.accent))
     }
 }
 
@@ -92,7 +122,11 @@ struct RunDetailView: View {
         .confirmationDialog("Delete this run?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete run", role: .destructive) { model.deleteGuidedRun(id) }
         } message: {
-            Text("Its numbers and route leave this iPhone. The effort stays in your training load.")
+            if model.guidedRun(id)?.isFromHealth == true {
+                Text("It leaves this list and is not read again. The workout stays in Apple Health.")
+            } else {
+                Text("Its numbers and route leave this iPhone. The effort stays in your training load.")
+            }
         }
     }
 
@@ -102,6 +136,13 @@ struct RunDetailView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(Fmt.day(run.start) + " · " + Format.duration(run.seconds)).font(.footnote).foregroundStyle(Theme.secondary)
                     Text(run.title).font(.largeTitle.bold())
+                    if let source = run.healthSource {
+                        HStack(spacing: 4) {
+                            Image(systemName: "heart.text.square").accessibilityHidden(true)
+                            Text("From Apple Health") + Text(verbatim: source.isEmpty ? "" : " · " + source)
+                        }
+                        .font(.footnote).foregroundStyle(Theme.secondary)
+                    }
                     if let effort = model.effort(of: run) {
                         Text("Effort \(effort) · load \(Int((Double(effort) * run.seconds / 60).rounded()))")
                             .font(.subheadline).foregroundStyle(Theme.secondary)
@@ -128,12 +169,17 @@ struct RunDetailView: View {
                 }
 
                 if !run.reps.isEmpty { repsCard(run) }
+                if let zones = run.speedZones { speedZonesCard(zones) }
                 if run.maxHeartRate != nil { heartRateCard(run) }
                 if run.route.count >= 2 {
                     Card {
                         CardHeader(title: "Route")
                         RunRouteMap(route: run.route)
                     }
+                }
+                if run.isFromHealth, run.workout == nil {
+                    Text("A run from Apple Health has no effort rating and is not part of your training load.")
+                        .font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
             .padding(.horizontal, 20)
@@ -221,6 +267,25 @@ struct RunDetailView: View {
 
     private static func distance(_ meters: Double) -> String {
         meters < 1000 ? "\(Int(meters.rounded())) m" : Fmt.km(meters) + " km"
+    }
+
+    /// Seconds and metres per football speed zone, drawn like a session's.
+    private func speedZonesCard(_ zones: RunSpeedZones) -> some View {
+        let totals = zones.totals
+        let bands = totals.map(\.band)
+        return Card {
+            CardHeader(title: "Speed zones", trailing: "distance · time")
+            StackedBar(segments: totals.enumerated().map { ($1.meters, Theme.speedZones[$0 % 5]) })
+            VStack(spacing: 4) {
+                ForEach(Array(totals.enumerated()), id: \.offset) { index, zone in
+                    LegendRow(color: Theme.speedZones[index % 5], title: zone.band.title,
+                              detail: Fmt.range(bands, index: index) + (index == 0 ? " km/h" : ""),
+                              value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds),
+                              spoken: [Fmt.spokenRange(bands, index: index, unit: Spoken.kmhUnit), Spoken.km(zone.meters),
+                                       Spoken.duration(zone.seconds)].joined(separator: ", "))
+                }
+            }
+        }
     }
 
     private func heartRateCard(_ run: GuidedRunRecord) -> some View {

@@ -14,7 +14,8 @@ struct WeeklyDistanceCard: View {
         let recorded = weeks.drop { $0.total == 0 }
         let average = recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + $1.total } / Double(recorded.count)
         let shown = recorded.count >= 4 ? Array(recorded) : Array(weeks.suffix(4))
-        let training = String(localized: "Training"), match = String(localized: "Match")
+        let training = String(localized: "Training"), match = String(localized: "Match"), run = String(localized: "Run")
+        let hasRuns = shown.contains { $0.run > 0 }
         let weekCalendar = Trends.chartCalendar(device: calendar)
         Card {
             CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km",
@@ -32,6 +33,13 @@ struct WeeklyDistanceCard: View {
                         .cornerRadius(3)
                         .accessibilityLabel(Text(verbatim: weekName))
                         .accessibilityValue(Text(verbatim: "\(match) \(Spoken.measurement(week.match, UnitLength.kilometers, digits: 1))"))
+                    if hasRuns {
+                        BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.run))
+                            .foregroundStyle(by: .value("Kind", run))
+                            .cornerRadius(3)
+                            .accessibilityLabel(Text(verbatim: weekName))
+                            .accessibilityValue(Text(verbatim: "\(run) \(Spoken.measurement(week.run, UnitLength.kilometers, digits: 1))"))
+                    }
                 }
                 // The average from the header, as a line across the weeks; VoiceOver already has it in the header.
                 if average > 0 {
@@ -41,7 +49,7 @@ struct WeeklyDistanceCard: View {
                         .accessibilityHidden(true)
                 }
             }
-            .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
+            .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB, run: Theme.heart])
             .chartLegend(position: .top, alignment: .leading)
             .chartXAxis {
                 // At accessibility sizes only the first and the last week, in digits and inside the chart: a date
