@@ -70,6 +70,12 @@ public struct SessionAnalysis: Sendable {
     public var standardHighSpeedMeters: Double
     public var standardSprintMeters: Double
     public var standardSprints: Int
+    /// The same three numbers on the women's standard bands (19.0 and 23.0 km/h) for the player's own screens; `nil` unless
+    /// the player chose women's values (`ReferenceValues`). What is shared and what the load model reads stays on the men's
+    /// numbers above.
+    public var womenStandardHighSpeedMeters: Double?
+    public var womenStandardSprintMeters: Double?
+    public var womenStandardSprints: Int?
     /// Time at or above 85 % and 90 % of maximum heart rate; `nil` without heart rate.
     public var secondsAbove85: Double?
     public var secondsAbove90: Double?
@@ -180,6 +186,26 @@ public struct SessionAnalysis: Sendable {
         standardSprintMeters = standard.zones.filter { $0.band.id == ZoneBand.sprintID }.reduce(0) { $0 + $1.meters }
         standardSprints = standard.sprints.filter { $0.duration >= Self.standardSprintMinDuration }.count
 
+        if settings.referenceValues == .women {
+            let womenStandard = SpeedThresholds.standard(for: .women)
+            let own = thresholds == womenStandard && settings.sprintMinDuration == Self.standardSprintMinDuration
+                ? report.movement
+                : MovementAnalyzer.summarize(MovementAnalyzer.segments(record.locations, within: record.intervals, filter: filter),
+                                             zones: ZoneScale.speed(womenStandard),
+                                             sprint: SprintRule(thresholdKmh: womenStandard.sprintKmh,
+                                                                minDuration: Self.standardSprintMinDuration),
+                                             speedChange: speedChange)
+            womenStandardHighSpeedMeters = own.zones
+                .filter { $0.band.id == ZoneBand.highSpeedID || $0.band.id == ZoneBand.sprintID }
+                .reduce(0) { $0 + $1.meters }
+            womenStandardSprintMeters = own.zones.filter { $0.band.id == ZoneBand.sprintID }.reduce(0) { $0 + $1.meters }
+            womenStandardSprints = own.sprints.filter { $0.duration >= Self.standardSprintMinDuration }.count
+        } else {
+            womenStandardHighSpeedMeters = nil
+            womenStandardSprintMeters = nil
+            womenStandardSprints = nil
+        }
+
         if playedHeartRates.isEmpty {
             secondsAbove85 = nil
             secondsAbove90 = nil
@@ -231,6 +257,10 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var standardHighSpeedMeters: Double?
     public var standardSprintMeters: Double?
     public var standardSprints: Int?
+    /// The same on the women's standard bands, only with women's values chosen (`SessionAnalysis.womenStandardHighSpeedMeters`).
+    public var womenStandardHighSpeedMeters: Double?
+    public var womenStandardSprintMeters: Double?
+    public var womenStandardSprints: Int?
     /// The high-speed and sprint entries `highSpeedMeters` and `sprints` used.
     public var speedThresholds: SpeedThresholds?
     /// Time at or above 85 % and 90 % of the maximum heart rate used.
@@ -329,6 +359,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         standardHighSpeedMeters = analysis.standardHighSpeedMeters
         standardSprintMeters = analysis.standardSprintMeters
         standardSprints = analysis.standardSprints
+        womenStandardHighSpeedMeters = analysis.womenStandardHighSpeedMeters
+        womenStandardSprintMeters = analysis.womenStandardSprintMeters
+        womenStandardSprints = analysis.womenStandardSprints
         speedThresholds = analysis.thresholds
         secondsAbove85 = analysis.secondsAbove85
         secondsAbove90 = analysis.secondsAbove90

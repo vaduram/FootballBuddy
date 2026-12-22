@@ -114,6 +114,15 @@ extension MetricStrings {
                                                                    Self.wholeOrTenth(thresholds.sprintKmh, language))
     }
 
+    /// The footer under the zones: with women's values the card and the season use the women's standard zones, and what is shared
+    /// with other players stays on the men's.
+    public func standardComparisonText(for values: ReferenceValues, language: AppLanguage = .current) -> String {
+        guard values == .women else { return standardComparison }
+        return ValuesStrings.strings(language).standardComparisonWomen(
+            Self.wholeOrTenth(values.standardHighSpeedKmh, language), Self.wholeOrTenth(values.standardSprintKmh, language),
+            Self.wholeOrTenth(SpeedThresholds.standardHighSpeedKmh, language), Self.wholeOrTenth(SpeedThresholds.standardSprintKmh, language))
+    }
+
     /// The tables print the men's standard entries (19.8 and 25.2 km/h); a text that names one prints the entry in use instead.
     private func standardEntries(_ text: String, _ thresholds: SpeedThresholds, _ language: AppLanguage) -> String {
         func replace(_ text: String, men: Double, inUse: Double) -> String {
@@ -172,7 +181,7 @@ extension MetricStrings {
                              String(Int((rule.reachShare * 100).rounded())))
     }
 
-    private static func wholeOrTenth(_ value: Double, _ language: AppLanguage) -> String {
+    static func wholeOrTenth(_ value: Double, _ language: AppLanguage) -> String {
         abs(value - value.rounded()) < 0.05 ? String(Int(value.rounded())) : Format.number(value, digits: 1, language: language)
     }
 

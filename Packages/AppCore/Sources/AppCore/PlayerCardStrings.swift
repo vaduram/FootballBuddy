@@ -46,6 +46,17 @@ public struct PlayerCardStrings: Sendable {
     public func name(_ attribute: CardAttribute) -> String { names[attribute] ?? attribute.rawValue }
     public func explanation(_ attribute: CardAttribute) -> String { explanations[attribute] ?? "" }
 
+    /// The explanation with the standard entries of `values` in place of the men's ones the tables print.
+    public func explanation(_ attribute: CardAttribute, values: ReferenceValues, language: AppLanguage = .current) -> String {
+        let text = explanation(attribute)
+        guard values == .women else { return text }
+        func shown(_ value: Double) -> String { MetricStrings.wholeOrTenth(value, language) }
+        func men(_ value: Double) -> String { Format.number(value, digits: 1, language: language) }
+        return text
+            .replacingOccurrences(of: men(SpeedThresholds.standardHighSpeedKmh), with: shown(values.standardHighSpeedKmh))
+            .replacingOccurrences(of: men(SpeedThresholds.standardSprintKmh), with: shown(values.standardSprintKmh))
+    }
+
     /// What the numbers are compared with: the position's players, all outfield players for a goalkeeper,
     /// or all outfield players until a position is chosen.
     public func reference(for position: PlayingPosition?, language: AppLanguage = .current) -> String {
