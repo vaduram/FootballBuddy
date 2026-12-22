@@ -289,7 +289,10 @@ public enum ExerciseAnimationID: String, Codable, Sendable, CaseIterable, Identi
     /// The drawing for an exercise of the workout library, when there is one.
     public init?(exercise: Exercise) {
         switch exercise {
-        case .squat: self = .backSquat
+        case .squat, .backSquat: self = .backSquat
+        case .romanianDeadlift: self = .romanianDeadlift
+        case .reverseLunge: self = .reverseLunge
+        case .pushUp: self = .pushUp
         case .nordic: self = .nordicCurl
         case .copenhagenShort: self = .copenhagenPlank
         case .gluteBridge: self = .gluteBridge

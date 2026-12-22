@@ -603,6 +603,20 @@ struct GymTests {
         #expect(log.past(.splitSquatRearFoot).count == 1)
     }
 
+    /// The session goes exercise by exercise; taking a set back returns to its exercise.
+    @Test func undoingASetReturnsToItsExercise() {
+        var state = GymSessionState(plan: plan(.legs), started: day(0, hour: 18))
+        let sets = state.logs[0].prescription.sets
+        for _ in 0..<sets {
+            state.log(GymSetLog(load: 60, reps: 4, rating: .right, suggested: 60, target: 4), at: 0)
+        }
+        #expect(state.current == 1)
+        state.removeLastSet(at: 0)
+        #expect(state.current == 0 && state.logs[0].sets.count == sets - 1)
+        state.log(GymSetLog(load: 60, reps: 4, rating: .right, suggested: 60, target: 4), at: 0)
+        #expect(state.current == 1)
+    }
+
     /// The app stores the session in progress; Finish tapped the next morning still dates it at the last set.
     @Test func aSessionInProgressIsStoredAndEndsAtItsLastSet() throws {
         let start = day(0, hour: 18)

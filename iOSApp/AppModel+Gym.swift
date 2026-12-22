@@ -4,7 +4,8 @@ import Foundation
 /// The gym section (docs/research/GYM.md, docs/research/algorithms/GYM_IMPLEMENTED.md): the builder's set, the set
 /// in progress and the diary. The rules, the generator and the load engine live in AppCore.
 extension AppModel {
-    static let gymDemoScreens: Set<String> = ["gym", "gymswap", "gymsession", "gymsummary", "gymhistory", "gymparts", "gympartsset"]
+    static let gymDemoScreens: Set<String> = ["gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory", "gymparts",
+                                              "gympartsset"]
 
     func saveGymLog(_ log: GymLog) {
         gymLog = log
@@ -97,12 +98,6 @@ extension AppModel {
         saveGymSession(running)
     }
 
-    func selectGymExercise(_ index: Int) {
-        guard var running = gymSession else { return }
-        running.current = index
-        saveGymSession(running)
-    }
-
     /// The finished set goes to the diary and to the activity log, where it counts for load, fatigue and the caps.
     /// It is dated at its last set, so a Finish tapped hours later does not move it to another day.
     @discardableResult
@@ -142,6 +137,25 @@ extension AppModel {
                 guard let suggestion = running.suggestion(0, log: gymLog) else { break }
                 running.log(GymSetLog(load: suggestion.load, reps: suggestion.reps, rating: rating, suggested: suggestion.load,
                                       target: suggestion.reps), at: 0)
+            }
+            gymSession = running
+            todayPath.append(.gymSession)
+        case "gymrest", "gymdone":
+            // The rest after the first exercise, with a drawn exercise next; or every set logged.
+            var plan = gymPlan
+            if screen == "gymrest", plan.exercises.count > 1 {
+                plan = GymGenerator.swap(plan, replacing: plan.exercises[1].exercise, with: .reverseLunge, progress: gymProgress)
+            }
+            var running = GymSessionState(plan: plan, started: Date().addingTimeInterval(-(screen == "gymdone" ? 48 : 12) * 60))
+            for index in running.logs.indices where index == 0 || screen == "gymdone" {
+                while !running.isDone(index) {
+                    let suggestion = running.suggestion(index, log: gymLog)
+                    let prescription = running.logs[index].prescription
+                    let reps = suggestion?.reps ?? prescription.reps
+                    let seconds = reps == nil ? suggestion?.seconds ?? prescription.seconds : nil
+                    running.log(GymSetLog(load: prescription.usesLoad ? suggestion?.load : nil, reps: reps, seconds: seconds,
+                                          rating: .right, suggested: suggestion?.load, target: reps ?? seconds), at: index)
+                }
             }
             gymSession = running
             todayPath.append(.gymSession)
