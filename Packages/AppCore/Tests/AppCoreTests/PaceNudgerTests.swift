@@ -13,8 +13,8 @@ struct PaceNudgerTests {
         var out: [Tap] = []
         for tick in 0...(seconds * 5) {
             let t = Double(tick) / 5
-            if let cue = nudger.check(speed(t), target: target, elapsedInBlock: t, blockSeconds: seconds, now: start + t) {
-                out.append((t, cue))
+            if let tap = nudger.check(speed(t), target: target, elapsedInBlock: t, blockSeconds: seconds, now: start + t) {
+                out.append((t, tap.cue))
             }
         }
         return out
@@ -31,8 +31,8 @@ struct PaceNudgerTests {
         // 9 km/h: the band is 8.5–9.5, off means past 8.0 or 10.0.
         #expect(taps(1800) { _ in 9 }.isEmpty)
         #expect(taps(1800) { t in Int(t) % 2 == 0 ? 8.3 : 9.7 }.isEmpty)
-        // Past the margin for 25 s at a time: never held long enough.
-        #expect(taps(1800) { t in Int(t) % 60 < 25 ? 7.5 : 9 }.isEmpty)
+        // Past the margin for 15 s at a time: never held long enough.
+        #expect(taps(1800) { t in Int(t) % 60 < 15 ? 7.5 : 9 }.isEmpty)
     }
 
     @Test func slowerTapsSpeedUpFasterTapsSlowDown() {
@@ -40,7 +40,7 @@ struct PaceNudgerTests {
         let firstTap: Double? = PaceNudger.settleSeconds
         #expect(slow.first?.time == firstTap)
         #expect(slow.allSatisfy { $0.cue == .speedUp })
-        // The same direction again every minute while the player stays slow.
+        // The same direction again every minute while the player stays slow (Martin: once a minute or two).
         #expect(zip(slow, slow.dropFirst()).allSatisfy { $1.time - $0.time >= PaceNudger.repeatSeconds })
         let fast = taps(600) { _ in 10.4 }
         #expect(fast.first?.cue == .slowDown)
@@ -68,17 +68,17 @@ struct PaceNudgerTests {
         // A tunnel from 100 to 160 s in a slow run: nothing inside it, and the excursion starts again after it.
         let tunnel = taps(400) { t in t >= 100 && t < 160 ? nil : 7.5 }
         #expect(tunnel.allSatisfy { $0.time < 100 || $0.time >= 160 + PaceNudger.holdSeconds })
-        #expect(tunnel.map(\.time) == [30, 90, 190, 250, 310, 370])
+        #expect(tunnel.map(\.time) == [30, 90, 180, 240, 300, 360])
     }
 
     @Test func backOnPaceReArmsTheTapButKeepsTheGap() {
         // Slow, back on pace from 50 to 70 s, slow again: the tap after it needs only the 30-s gap and its own hold.
         let back = taps(300) { t in t >= 50 && t < 70 ? 9 : 7.5 }
-        #expect(back.map(\.time) == [30, 100, 160, 220, 280])
+        #expect(back.map(\.time) == [30, 90, 150, 210, 270])
         // Too slow, then too fast at 60 s: the other direction after the hold.
         let flip = taps(300) { t in t < 60 ? 7.5 : 10.5 }
         #expect(flip.map(\.cue) == [.speedUp, .slowDown, .slowDown, .slowDown, .slowDown])
-        #expect(flip.map(\.time) == [30, 90, 150, 210, 270])
+        #expect(flip.map(\.time) == [30, 80, 140, 200, 260])
     }
 
     @Test func everyBlockSettlesOnItsOwn() {
@@ -104,8 +104,8 @@ struct PaceNudgerTests {
                 let t = Double(tick) / 5
                 if tick == 100 * 5 { nudger.resume() }
                 let speed = t < 80 ? 9 : t < 100 ? 7.5 : after(t)
-                if let cue = nudger.check(speed, target: 9...9, elapsedInBlock: t, blockSeconds: 300, now: t) {
-                    out.append((t, cue))
+                if let tap = nudger.check(speed, target: 9...9, elapsedInBlock: t, blockSeconds: 300, now: t) {
+                    out.append((t, tap.cue))
                 }
             }
             return out
@@ -113,7 +113,7 @@ struct PaceNudgerTests {
         // Getting going again for 15 s, then on pace: the 20 s before the pause do not add up to a tap.
         #expect(pausedRun { $0 < 115 ? 5 : 9 }.isEmpty)
         // Still slow after the pause: the first tap after a full hold from the restart, then every minute.
-        #expect(pausedRun { _ in 7.5 }.map(\.time) == [130, 190, 250])
+        #expect(pausedRun { _ in 7.5 }.map(\.time) == [120, 180, 240])
     }
 
     /// Random smoothed speeds over many blocks: the rule's promises hold whatever the GPS does.
@@ -172,35 +172,86 @@ struct PaceNudgerTests {
 
     // MARK: Haptic patterns
 
-    /// H2: "speed up" is the gap table, the taps coming closer; "slow down" the same gaps the other way round.
-    @Test func rhythmsAreTheGapTableForwardAndBackward() {
-        func ms(_ offsets: [Double]) -> [Int] { offsets.map { Int(($0 * 1000).rounded()) } }
-        #expect(ms(PaceHaptics.offsets(.speedUp)) == [0, 550, 1000, 1370, 1670])
-        #expect(ms(PaceHaptics.offsets(.slowDown)) == [0, 300, 670, 1120, 1670])
-        let up = PaceHaptics.pattern(.speedUp, style: .rhythm)
-        #expect(up.map(\.offset) == PaceHaptics.offsets(.speedUp))
-        #expect(up.allSatisfy { $0.atom == PaceHaptics.atom })
-        #expect(PaceHaptics.pattern(.slowDown, style: .off).isEmpty)
-        let gaps = zip(PaceHaptics.speedUpGaps, PaceHaptics.speedUpGaps.dropFirst())
-        #expect(gaps.allSatisfy { $0 > $1 })
-        // Apple: a haptic called while one plays is cut and the next waits 100 ms; the shortest gap is three times that.
-        #expect(PaceHaptics.speedUpGaps.allSatisfy { $0 >= 0.3 })
-        #expect(PaceHaptics.duration >= 1 && PaceHaptics.duration <= 2)
+    func ms(_ steps: [HapticStep]) -> [Int] { steps.map { Int(($0.offset * 1000).rounded()) } }
+
+    /// Too fast: a buzz of one strong tap every 0.2 s, 3 s, 2 s, then 1 s of clicks.
+    @Test func slowDownIsABuzzThatShrinksAsTheRunnerNearsTheBand() {
+        let far = PaceHaptics.pattern(.slowDown, level: 3)
+        #expect(far.count == 16)
+        #expect(ms(far).last == 3000)
+        #expect(far.allSatisfy { $0.atom == .strong })
+        let middle = PaceHaptics.pattern(.slowDown, level: 2)
+        #expect(middle.count == 11)
+        #expect(middle.allSatisfy { $0.atom == .strong })
+        let near = PaceHaptics.pattern(.slowDown, level: 1)
+        #expect(near.count == 6)
+        #expect(ms(near).last == 1000)
+        #expect(near.allSatisfy { $0.atom == .light })
+        #expect(zip(ms(far), ms(far).dropFirst()).allSatisfy { $1 - $0 == 200 })
     }
 
-    /// H2: a rhythm is over long before anything else can tap: no pace tap within 30 s of another, none in a block's last
-    /// 10 s (where the block's own haptic comes).
-    @Test func aRhythmEndsBeforeTheNextHapticCanCome() {
-        #expect(PaceHaptics.duration < PaceNudger.quietEndSeconds)
+    /// Too slow: double taps 0.18 s apart, a pair every 0.7 s: 3 strong, 2 strong, 1 light.
+    @Test func speedUpIsDoubleTapsThatShrinkAsTheRunnerNearsTheBand() {
+        #expect(ms(PaceHaptics.pattern(.speedUp, level: 3)) == [0, 180, 700, 880, 1400, 1580])
+        #expect(ms(PaceHaptics.pattern(.speedUp, level: 2)) == [0, 180, 700, 880])
+        let near = PaceHaptics.pattern(.speedUp, level: 1)
+        #expect(ms(near) == [0, 180])
+        #expect(near.allSatisfy { $0.atom == .light })
+        #expect(PaceHaptics.pattern(.speedUp, level: 3).allSatisfy { $0.atom == .strong })
+        // Out of range levels clamp.
+        #expect(PaceHaptics.pattern(.speedUp, level: 9) == PaceHaptics.pattern(.speedUp, level: 3))
+        #expect(PaceHaptics.pattern(.slowDown, level: 0) == PaceHaptics.pattern(.slowDown, level: 1))
+    }
+
+    @Test func screenOnlyPlaysNothing() {
+        #expect(PaceHaptics.pattern(.slowDown, level: 3, style: .off).isEmpty)
+        #expect(!PaceHaptics.pattern(.slowDown, level: 3, style: .taps).isEmpty)
+    }
+
+    /// The level follows how far beyond the band edge the runner is (D): 2 and 1 km/h, 15 and 8 bpm.
+    @Test func theLevelFollowsTheDistanceBeyondTheBand() {
+        #expect(PaceHaptics.level(kmhBeyondBand: 0.5) == 1)
+        #expect(PaceHaptics.level(kmhBeyondBand: 0.99) == 1)
+        #expect(PaceHaptics.level(kmhBeyondBand: 1.0) == 2)
+        #expect(PaceHaptics.level(kmhBeyondBand: 1.99) == 2)
+        #expect(PaceHaptics.level(kmhBeyondBand: 2.0) == 3)
+        #expect(PaceHaptics.level(bpmBeyondBand: 7.9) == 1)
+        #expect(PaceHaptics.level(bpmBeyondBand: 8) == 2)
+        #expect(PaceHaptics.level(bpmBeyondBand: 14.9) == 2)
+        #expect(PaceHaptics.level(bpmBeyondBand: 15) == 3)
+    }
+
+    @Test func aTapCarriesTheLevelOfItsMoment() {
+        // 9 km/h, band 8.5-9.5: 7.4 is 1.1 under the band, 6.4 is 2.1 under, 10.7 is 1.2 over.
+        func tap(_ speed: Double) -> PaceTap? {
+            var nudger = PaceNudger()
+            _ = nudger.check(speed, target: 9...9, elapsedInBlock: 100, blockSeconds: 600, now: 1000)
+            return nudger.check(speed, target: 9...9, elapsedInBlock: 100, blockSeconds: 600, now: 1020)
+        }
+        #expect(tap(7.9) == PaceTap(cue: .speedUp, level: 1))
+        #expect(tap(7.4) == PaceTap(cue: .speedUp, level: 2))
+        #expect(tap(6.4) == PaceTap(cue: .speedUp, level: 3))
+        #expect(tap(10.7) == PaceTap(cue: .slowDown, level: 2))
+    }
+
+    /// Whatever the level, a pattern is over long before anything else can tap: no pace tap within 30 s of another, none in a
+    /// block's last 10 s (where the block's own haptic comes).
+    @Test func aPatternEndsBeforeTheNextHapticCanCome() {
+        for cue in [PaceCue.slowDown, .speedUp] {
+            for level in PaceHaptics.levels {
+                #expect(PaceHaptics.duration(cue, level: level) < PaceNudger.quietEndSeconds)
+            }
+        }
         #expect(PaceNudger.quietEndSeconds < PaceNudger.minimumGapSeconds)
+        #expect(PaceNudger.repeatSeconds == 60)
     }
 
-    /// H2: the 1×/2× style is gone; a stored one reads as nothing (GuidedOptions then takes the default, off).
-    @Test func onlyTheRhythmAndScreenOnlyRemain() {
-        #expect(PaceHapticStyle.allCases == [.rhythm, .off])
-        let count = try? JSONDecoder().decode(PaceHapticStyle.self, from: Data(#""count""#.utf8))
+    /// The old rhythm style is gone: a stored one reads as nothing (GuidedOptions then takes the default, on).
+    @Test func onlyTapsAndScreenOnlyRemain() {
+        #expect(PaceHapticStyle.allCases == [.taps, .off])
+        let old = try? JSONDecoder().decode(PaceHapticStyle.self, from: Data(#""rhythm""#.utf8))
         let none: PaceHapticStyle? = nil
-        #expect(count == none)
+        #expect(old == none)
     }
 
     // MARK: GPS tracks
@@ -238,18 +289,23 @@ struct PaceNudgerTests {
             let t = Double(tick) / 5
             while seen < fixes.count && fixes[seen].time <= t { seen += 1 }
             let speed = PaceGuide.steadySpeedKmh(Array(fixes[max(0, seen - 40)..<seen]), now: t)
-            if let cue = nudger.check(speed, target: target, elapsedInBlock: t, blockSeconds: seconds, now: t) {
-                out.append((t, cue))
+            if let tap = nudger.check(speed, target: target, elapsedInBlock: t, blockSeconds: seconds, now: t) {
+                out.append((t, tap.cue))
             }
         }
         return out
     }
 
-    @Test func aSteadyRunnerOnATrackWithGPSNoiseIsNeverTapped() {
-        for seed in UInt64(1)...5 {
-            let fixes = track(seconds: 1800, speed: { _ in 2.5 }, seed: seed)
-            #expect(taps(fixes, seconds: 1800, target: 9...9).isEmpty, "seed \(seed)")
+    /// With the 20-s hold of 22 Dec 2026 a steady runner on the synthetic track is tapped now and then: a diagnostic run
+    /// counted 5 first taps in 6 h of steady running with this noise (0 with the 30-s hold before), 41 in 6 h with heavier noise
+    /// (3.5-m drift, 1-m jitter). Bound: at most 8 in 6 h (the seeds 1 to 12).
+    @Test func aSteadyRunnerOnATrackWithGPSNoiseIsRarelyTapped() {
+        var total = 0
+        for seed in UInt64(1)...12 {
+            let found = taps(track(seconds: 1800, speed: { _ in 2.5 }, seed: seed), seconds: 1800, target: 9...9)
+            total += found.count
         }
+        #expect(total <= 8, "\(total) taps in 6 h of steady running")
         // The smoothed speed is centred on 9 km/h, bends included, and mostly within 0.8 km/h of it.
         let fixes = track(seconds: 600, speed: { _ in 2.5 })
         let speeds = stride(from: 30.0, through: 600, by: 5).compactMap { PaceGuide.steadySpeedKmh(fixes, now: $0) }
@@ -276,7 +332,7 @@ struct PaceNudgerTests {
         let first = found.first
         #expect(first?.cue == .speedUp)
         let delay = (first?.time ?? 0) - 400
-        #expect(delay > 30 && delay < 120)
+        #expect(delay > 20 && delay < 120)
     }
 
     @Test func dropOutsATunnelAndBadFixesGiveNoSpeedAndNoTap() {

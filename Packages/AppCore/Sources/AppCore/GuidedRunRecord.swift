@@ -83,9 +83,11 @@ public struct GuidedRunRecording: Codable, Sendable, Hashable, Identifiable {
     public var locations: [LocationSample]
     public var heartRates: [HeartRateSample]
     public var blocks: [GuidedBlockMark]
+    /// Steps HealthKit counted during the workout; `nil` from a watch that did not count them (older recordings).
+    public var steps: Int?
 
     public init(id: UUID = UUID(), planID: UUID, workout: WorkoutID, start: Date, seconds: Double, effort: Int?,
-                locations: [LocationSample], heartRates: [HeartRateSample], blocks: [GuidedBlockMark]) {
+                locations: [LocationSample], heartRates: [HeartRateSample], blocks: [GuidedBlockMark], steps: Int? = nil) {
         self.id = id
         self.planID = planID
         self.workout = workout
@@ -95,6 +97,7 @@ public struct GuidedRunRecording: Codable, Sendable, Hashable, Identifiable {
         self.locations = locations
         self.heartRates = heartRates
         self.blocks = blocks
+        self.steps = steps
     }
 
     public func encoded() throws -> Data { try JSONEncoder().encode(self) }
@@ -195,6 +198,8 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
     public var route: [GeoCoordinate]
     /// Heart rate averaged per 10 s, for the chart: seconds since the start.
     public var heartLine: [HeartRateSample]
+    /// Steps per minute over the seconds the track covers (the whole run when it has no track); `nil` without a step count.
+    public var averageCadence: Double?
     /// Seconds and metres per football speed zone of the track; `nil` for a run kept before the zones were added or without a track.
     public var speedZones: RunSpeedZones?
     /// The name of the app that saved the run to Apple Health; `nil` for a run recorded by this app. Empty when Health gives none.
@@ -204,7 +209,7 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
                 averageSpeedKmh: Double? = nil, topSpeedKmh: Double? = nil, fastestKilometerSeconds: Double? = nil,
                 averageHeartRate: Double? = nil, maxHeartRate: Double? = nil, zoneBounds: [Double] = [], zoneSeconds: [Double] = [],
                 reps: [GuidedRunRep] = [], route: [GeoCoordinate] = [], heartLine: [HeartRateSample] = [],
-                speedZones: RunSpeedZones? = nil, healthSource: String? = nil) {
+                averageCadence: Double? = nil, speedZones: RunSpeedZones? = nil, healthSource: String? = nil) {
         self.id = id
         self.planID = planID
         self.workout = workout
@@ -222,6 +227,7 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
         self.reps = reps
         self.route = route
         self.heartLine = heartLine
+        self.averageCadence = averageCadence
         self.speedZones = speedZones
         self.healthSource = healthSource
     }
@@ -235,6 +241,12 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
     }
 
     public var title: String { workout?.title() ?? RunStrings.current.healthRunTitle }
+
+    /// Reps that kept their target and reps that had one the data can judge; `nil` when none had.
+    public var repsOnTarget: (met: Int, judged: Int)? {
+        let judged = reps.compactMap(\.targetMet)
+        return judged.isEmpty ? nil : (judged.filter { $0 }.count, judged.count)
+    }
 
     /// Seconds per kilometre at the average speed.
     public var averagePaceSeconds: Double? { averageSpeedKmh.flatMap { $0 > 0 ? 3600 / $0 : nil } }
@@ -337,9 +349,13 @@ public enum GuidedRunBuilder {
                              speedZones: ZoneScale = .footballSpeedKmh) -> GuidedRunRecord {
         var run = GuidedRunRecord(id: recording.id, planID: recording.planID, workout: recording.workout, start: recording.start,
                                   seconds: recording.seconds, effort: recording.effort)
-        let heartRates = measure(&run, locations: recording.locations, heartRates: recording.heartRates, heartZones: heartZones,
-                                 speedZones: speedZones)
-        run.reps = reps(recording, heartRates: heartRates)
+        let measured = measure(&run, locations: recording.locations, heartRates: recording.heartRates, heartZones: heartZones,
+                               speedZones: speedZones)
+        if let steps = recording.steps, steps > 0 {
+            let moving = measured.trackedSeconds ?? recording.seconds
+            run.averageCadence = moving > 0 ? Double(steps) / moving * 60 : nil
+        }
+        run.reps = reps(recording, heartRates: measured.heartRates)
         return run
     }
 
@@ -357,9 +373,10 @@ public enum GuidedRunBuilder {
         return run
     }
 
+    /// The cleaned heart rate, and the seconds the track covers (`nil` without a track).
     @discardableResult
     private static func measure(_ run: inout GuidedRunRecord, locations: [LocationSample], heartRates rawHeartRates: [HeartRateSample],
-                                heartZones: ZoneScale, speedZones: ZoneScale) -> [HeartRateSample] {
+                                heartZones: ZoneScale, speedZones: ZoneScale) -> (heartRates: [HeartRateSample], trackedSeconds: Double?) {
         let segments = MovementAnalyzer.segments(locations)
         let movement = MovementAnalyzer.summarize(segments, zones: speedZones)
         let hasTrack = !segments.isEmpty && movement.trackedSeconds > 0
@@ -381,7 +398,7 @@ public enum GuidedRunBuilder {
         }
         run.route = route(locations)
         run.heartLine = heartLine(heartRates)
-        return heartRates
+        return (heartRates, hasTrack ? movement.trackedSeconds : nil)
     }
 
     /// The least seconds the track needs for 1000 m, from the segments (a gap in the track adds time, never distance).

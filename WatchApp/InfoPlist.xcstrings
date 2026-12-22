@@ -48,37 +48,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy reads your heart rate during training and matches."
+            "value" : "Football Buddy reads your heart rate during training and matches, and your steps during a guided run to show your cadence."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy čte tvůj tep během tréninků a zápasů."
+            "value" : "Football Buddy čte tvůj tep během tréninků a zápasů a tvoje kroky při vedeném běhu, aby ukázal tvůj krokový rytmus."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy liest deinen Puls während Training und Spielen."
+            "value" : "Football Buddy liest deinen Puls während Training und Spielen und deine Schritte bei einem geführten Lauf, um deine Schrittfrequenz zu zeigen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy lit ta fréquence cardiaque pendant les entraînements et les matchs."
+            "value" : "Football Buddy lit ta fréquence cardiaque pendant les entraînements et les matchs, et tes pas pendant une course guidée pour afficher ta cadence."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy lee tu pulso durante entrenamientos y partidos."
+            "value" : "Football Buddy lee tu pulso durante entrenamientos y partidos, y tus pasos durante una carrera guiada para mostrar tu cadencia."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy odczytuje tętno podczas treningów i meczów."
+            "value" : "Football Buddy odczytuje tętno podczas treningów i meczów oraz kroki podczas biegu z planem, aby pokazać twoją kadencję."
           }
         }
       }
