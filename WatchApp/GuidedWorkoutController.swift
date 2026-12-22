@@ -90,6 +90,16 @@ final class GuidedWorkoutController {
     var savedOnLowBattery = false
     var batteryWarning = false
     var heartRateSource: FitnessHeartRateSource?
+    /// "2,34 km" of a GPS run so far; changes only when the shown text does.
+    private(set) var distanceText: String?
+    /// A GPS run's plan is done and the workout goes on until End: the free phase.
+    private(set) var isFreePhase = false
+    /// Active seconds (the clock of `now`) at which the plan ended.
+    private(set) var freeStart = 0.0
+    /// The run's numbers for the summary after End; built from the recording, so they equal the phone's.
+    private(set) var runSummary: GuidedRunRecord?
+    /// Metres run after the plan ended, for the summary.
+    private(set) var freeMeters: Double?
     var errorMessage: String?
     /// H17: the phone sent a plan this app cannot read.
     var updateNote: GuidedPlanUpdateNote?
@@ -147,6 +157,10 @@ final class GuidedWorkoutController {
     @ObservationIgnored private var runHeartRates: [HeartRateSample] = []
     @ObservationIgnored private var runBlocks: [GuidedBlockMark] = []
     @ObservationIgnored private var runID = UUID()
+    @ObservationIgnored private var distance = RunDistanceTracker()
+    @ObservationIgnored private var distanceAtPlanEnd = 0.0
+    /// Steps HealthKit counted since the start.
+    @ObservationIgnored private var stepTotal: Int?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var nudger = GuidedNudger()
     @ObservationIgnored private var paceNudger = PaceNudger()
@@ -186,6 +200,9 @@ final class GuidedWorkoutController {
         Task { @MainActor [weak self] in self?.launchFromPhone() }
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
+        }
+        health.onSteps = { [weak self] total in
+            Task { @MainActor in self?.stepTotal = Int(total.rounded()) }
         }
         health.onSessionLost = { [weak self] in
             guard let self, self.screen == .running else { return }
@@ -262,13 +279,13 @@ final class GuidedWorkoutController {
         updateOptions { $0.setPace(kmh, for: plan.workout) }
     }
 
-    /// Rhythm or screen only, in turn; the rhythm is felt at once (speed up, then slow down).
+    /// Taps or screen only, in turn; turning the taps on plays them at once: "slow down" (far off), then "speed up".
     func cyclePaceHaptics() {
         let all = PaceHapticStyle.allCases
         let next = all[((all.firstIndex(of: options.paceHaptics) ?? 0) + 1) % all.count]
         updateOptions { $0.paceHaptics = next }
         guard !demo, next != .off else { return }
-        haptics.play(PaceHaptics.pattern(.speedUp, style: next), then: PaceHaptics.pattern(.slowDown, style: next),
+        haptics.play(PaceHaptics.pattern(.slowDown, level: 3, style: next), then: PaceHaptics.pattern(.speedUp, level: 3, style: next),
                      after: Self.previewPauseSeconds)
     }
 
@@ -413,6 +430,14 @@ final class GuidedWorkoutController {
         speedKmh = nil
         speed = nil
         lastRepMeters = nil
+        distance = RunDistanceTracker()
+        distanceAtPlanEnd = 0
+        distanceText = plan.usesGPS ? RunDistanceFormat.text(meters: 0) : nil
+        isFreePhase = false
+        freeStart = 0
+        runSummary = nil
+        freeMeters = nil
+        stepTotal = nil
         nudger = GuidedNudger()
         paceNudger = PaceNudger()
         paceFallback = PaceFallback()
@@ -439,7 +464,8 @@ final class GuidedWorkoutController {
         Task {
             do {
                 try await health.requestAuthorization()
-                try await health.start(at: sessionStart, activity: configuration.activityType, location: configuration.locationType)
+                try await health.start(at: sessionStart, activity: configuration.activityType, location: configuration.locationType,
+                                       collectsSteps: plan.usesGPS)
             } catch {
                 // Without HealthKit there is no heart rate, but the timeline still runs.
                 errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
@@ -468,6 +494,10 @@ final class GuidedWorkoutController {
         }
         guard !isPaused else { return }
         let time = activeTime(at: date)
+        if isFreePhase {
+            guideFree(at: time, wall: wall)
+            return
+        }
         let before = run.index
         let completedBefore = run.completedWork
         let events = storedRun.tick(at: time)
@@ -479,10 +509,31 @@ final class GuidedWorkoutController {
         followReps(events, from: before, completedBefore: completedBefore)
         cue(events)
         if run.isFinished {
-            finish(lowBattery: false)
+            planEnded(at: time)
             return
         }
         guide(at: time, wall: wall)
+    }
+
+    /// The last block ended. A GPS run goes on recording until the player says End (the finish haptic has played); the other
+    /// workouts finish.
+    private func planEnded(at time: Double) {
+        guard plan?.usesGPS == true else {
+            finish(lowBattery: false)
+            return
+        }
+        isFreePhase = true
+        freeStart = time
+        distanceAtPlanEnd = distance.meters
+        speed = nil
+        saveCheckpoint(at: Date())
+    }
+
+    /// After the plan: the clock, the speed and the distance go on, no taps.
+    private func guideFree(at time: Double, wall: Double) {
+        publishNow(time, force: false)
+        speed = PaceGuide.speedKmh(locations, now: wall, window: PaceGuide.windowSeconds)
+        if !ShownSpeed.isSame(speedKmh, speed) { speedKmh = speed }
     }
 
     /// The views read whole seconds of the block clock; a block change or a cue always goes through.
@@ -509,14 +560,14 @@ final class GuidedWorkoutController {
             && !paceFallback.usesHeartRate(speedKmh: speed, elapsedInBlock: elapsed)
         switch block.kind {
         case .work where paceTaps:
-            if let cue = paceNudger.check(speed, target: pace, elapsedInBlock: elapsed, blockSeconds: block.seconds, now: time) {
-                haptics.play(PaceHaptics.pattern(cue, style: options.paceHaptics))
+            if let tap = paceNudger.check(speed, target: pace, elapsedInBlock: elapsed, blockSeconds: block.seconds, now: time) {
+                haptics.play(PaceHaptics.pattern(tap.cue, level: tap.level, style: options.paceHaptics))
             }
         case .work:
-            if let nudge = nudger.check(heartRate, target: step.heartRate, elapsedInBlock: elapsed, blockSeconds: block.seconds,
-                                        now: time), let haptic = GuidedHaptic(nudge) {
-                // Apple's meaning (decision C22): Up = rose above a threshold, Down = fell below it; the screen says what to do.
-                play(haptic == .up ? .directionUp : .directionDown)
+            // Same two taps as for a pace: a buzz above the band (slow down), double taps below it (speed up).
+            if let tap = nudger.check(heartRate, target: step.heartRate, elapsedInBlock: elapsed, blockSeconds: block.seconds,
+                                      now: time), let cue = tap.cue {
+                haptics.play(PaceHaptics.pattern(cue, level: tap.level, style: options.paceHaptics))
             }
         case .rest:
             // Plain rests only show their band.
@@ -566,12 +617,7 @@ final class GuidedWorkoutController {
     private func cue(_ events: [GuidedEvent]) {
         // Several blocks can pass in one tick after a suspension: only the last cue is felt.
         guard let event = events.last else { return }
-        switch event {
-        case .countdown: play(.click)
-        case .started(.work): play(.start)
-        case .started(.rest): play(.stop)
-        case .finished: play(.success)
-        }
+        haptics.play(GuidedHaptics.pattern(event, calm: plan?.mobility != nil))
     }
 
     private func play(_ type: WKHapticType) {
@@ -589,7 +635,7 @@ final class GuidedWorkoutController {
     }
 
     private func perform(_ action: (inout GuidedRun, Double) -> [GuidedEvent]) {
-        guard screen == .running, !isPaused else { return }
+        guard screen == .running, !isPaused, !isFreePhase else { return }
         guard !demo else {
             _ = action(&run, now)
             if run.isFinished { screen = .effort }
@@ -606,7 +652,7 @@ final class GuidedWorkoutController {
         }
         followReps(events, from: before, completedBefore: completedBefore)
         cue(events)
-        if run.isFinished { finish(lowBattery: false) }
+        if run.isFinished { planEnded(at: time) }
     }
 
     func togglePause() {
@@ -642,10 +688,11 @@ final class GuidedWorkoutController {
         screen = .closed
     }
 
-    private func stopSensors() {
+    /// `keepHaptics`: the finish pattern of a plan that ran out plays on.
+    private func stopSensors(keepHaptics: Bool = false) {
         ticker?.cancel()
         ticker = nil
-        haptics.cancel()
+        if !keepHaptics { haptics.cancel() }
         if !demo {
             locationFeed.stop()
             battery.stop()
@@ -655,7 +702,7 @@ final class GuidedWorkoutController {
     /// Battery at 5 %: the result goes out at once, without asking for the effort.
     private func finish(lowBattery: Bool) {
         guard screen == .running, let plan else { return }
-        stopSensors()
+        stopSensors(keepHaptics: !lowBattery && run.isFinished && !isFreePhase)
         if let pausedAt {
             pausedTotal += Date().timeIntervalSince(pausedAt)
             self.pausedAt = nil
@@ -665,6 +712,7 @@ final class GuidedWorkoutController {
         let recorded = demo ? now : recordedTime(at: end)
         if !demo, !run.isFinished { markBlock(run.index, until: recordedTime(at: end)) }
         heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
+        if !demo, plan.usesGPS { buildSummary(plan, end: end) }
         let finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end,
                                     minutes: GuidedResult.minutes(activeSeconds: max(0, recorded)), effort: nil,
                                     completedWork: run.completedWork, totalWork: run.totalWork, mobility: plan.mobility)
@@ -683,6 +731,20 @@ final class GuidedWorkoutController {
             // The picker starts where a free session's does: a planned target would anchor the rating (decision P12).
             effort = 5
             screen = .effort
+        }
+    }
+
+    /// The run's numbers for the watch's summary, from the same recording and builder as the phone's run detail.
+    private func buildSummary(_ plan: GuidedPlan, end: Date) {
+        freeMeters = isFreePhase ? max(0, distance.meters - distanceAtPlanEnd) : nil
+        let recording = GuidedRunRecording(
+            id: runID, planID: plan.id, workout: plan.workout, start: sessionStart,
+            seconds: max(0, end.timeIntervalSince(sessionStart)), effort: nil,
+            locations: runLocations, heartRates: runHeartRates, blocks: runBlocks, steps: stepTotal)
+        let zones = ZoneScale.heartRate(maxHeartRate: plan.maxHeartRate ?? watchMaxHeartRate?() ?? AppSettings.fallbackMaxHeartRate)
+        Task { @MainActor [weak self] in
+            let record = await Task.detached { GuidedRunBuilder.build(recording, heartZones: zones) }.value
+            self?.runSummary = record
         }
     }
 
@@ -720,7 +782,7 @@ final class GuidedWorkoutController {
         sync.sendGuidedRun(GuidedRunRecording(
             id: runID, planID: plan.id, workout: plan.workout, start: sessionStart,
             seconds: max(0, finished.end.timeIntervalSince(sessionStart)), effort: finished.effort,
-            locations: runLocations, heartRates: runHeartRates, blocks: runBlocks))
+            locations: runLocations, heartRates: runHeartRates, blocks: runBlocks, steps: stepTotal))
         runLocations = []
         runHeartRates = []
         runBlocks = []
@@ -809,7 +871,10 @@ final class GuidedWorkoutController {
             )
             locations.append(sample)
             runLocations.append(LocationSample(time: sample.time, coordinate: sample.coordinate, horizontalAccuracy: sample.horizontalAccuracy))
+            distance.add(sample)
         }
+        let text = RunDistanceFormat.text(meters: distance.meters)
+        if text != distanceText { distanceText = text }
         // Speed and the last run's distance need only the last minutes.
         if let last = locations.last?.time, locations.count > 600 {
             locations.removeAll { $0.time < last - 300 }
@@ -860,11 +925,13 @@ final class GuidedWorkoutController {
             show(fourByFour, block: mainWork(fourByFour, 1), into: 107)
             heartRate = 176
             speedKmh = 13.4
+            distanceText = RunDistanceFormat.text(meters: 2_340)
         case "guidedrest":
             let fifteen = make(.fifteenFifteen, level: 0, minutesAgo: 10)
             show(fifteen, block: mainWork(fifteen, 7) + 1, into: 6)
             heartRate = 168
             lastRepMeters = 73
+            distanceText = RunDistanceFormat.text(meters: 5_870)
         case "guidedstrength":
             let legs = plans[1]
             show(legs, block: mainWork(legs, 1), into: 20)
@@ -897,6 +964,29 @@ final class GuidedWorkoutController {
             show(easy, block: mainWork(easy, 0), into: 400)
             heartRate = 141
             speedKmh = 7.9
+            distanceText = RunDistanceFormat.text(meters: 1_080)
+        case "guidedfree":
+            let easy = make(.easyRun, level: 1, minutesAgo: 5)
+            show(easy, block: easy.blocks.count - 1, into: 10)
+            isFreePhase = true
+            freeStart = now - 754
+            heartRate = 148
+            speedKmh = 9.2
+            distanceText = RunDistanceFormat.text(meters: 7_860)
+        case "guidedsummary":
+            let easy = make(.easyRun, level: 1, minutesAgo: 5)
+            plan = easy
+            result = GuidedResult(planID: easy.id, workout: .easyRun, end: Date(), minutes: 52, effort: 6,
+                                  completedWork: easy.workBlockCount, totalWork: easy.workBlockCount)
+            var record = GuidedRunRecord(id: UUID(), planID: easy.id, workout: .easyRun, start: Date(), seconds: 3_130, effort: 6,
+                                         meters: 8_320, averageSpeedKmh: 9.6, topSpeedKmh: 12.4, fastestKilometerSeconds: 348,
+                                         averageHeartRate: 152, maxHeartRate: 178, averageCadence: 168)
+            record.reps = [GuidedRunRep(seconds: 600, targetMet: true), GuidedRunRep(seconds: 600, targetMet: true),
+                           GuidedRunRep(seconds: 600, targetMet: false), GuidedRunRep(seconds: 600, targetMet: true)]
+            runSummary = record
+            freeMeters = 1_220
+            heartRateSource = .watch
+            screen = .finished
         case "guidedhrrest":
             options.restByHeartRate = true
             let sprints = make(.maxSpeed, level: 1, minutesAgo: 5)
@@ -967,6 +1057,10 @@ extension HapticAtom {
         switch self {
         case .strong: .start
         case .light: .click
+        case .stop: .stop
+        case .notification: .notification
+        case .directionDown: .directionDown
+        case .success: .success
         }
     }
 }

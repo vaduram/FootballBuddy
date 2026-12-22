@@ -209,6 +209,7 @@ jobs:
           ALL_IOS="$ALL_IOS gymparts gympartsset"
           ALL_IOS="$ALL_IOS breakgoals breakplangoals"
           ALL_WATCH="$ALL_WATCH pitchstart pitchdone"
+          ALL_WATCH="$ALL_WATCH guidedfree guidedsummary"
           ALL_IOS="$ALL_IOS sessionsruns rundetail"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;

@@ -263,7 +263,7 @@ private struct GuidedPaceOptions: View {
 
     private func style(_ style: PaceHapticStyle, _ s: GuidedStrings) -> String {
         switch style {
-        case .rhythm: s.paceStyleRhythm
+        case .taps: s.paceStyleTaps
         case .off: s.paceStyleOff
         }
     }
@@ -320,7 +320,9 @@ struct GuidedLiveView: View {
         let run = guided.run
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                if run.isCountingDown(at: guided.now) {
+                if guided.isFreePhase {
+                    GuidedFreeContent()
+                } else if run.isCountingDown(at: guided.now) {
                     GuidedCountdown()
                 } else if let block = run.current, guided.plan?.mobility != nil {
                     MobilityLiveContent(block: block)
@@ -333,12 +335,15 @@ struct GuidedLiveView: View {
                 } else {
                     ProgressView()
                 }
-                GuidedControls()
+                GuidedControls(showsSkip: !guided.isFreePhase)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
         }
         .onChange(of: stepKey) { announceStep() }
+        .onChange(of: guided.isFreePhase) {
+            if guided.isFreePhase { AccessibilityNotification.Announcement(guided.strings.planDone).post() }
+        }
     }
 
     /// The block on screen; -1 during the countdown.
@@ -424,6 +429,7 @@ private struct GuidedTimedContent: View {
             if let pace = guided.paceTarget(for: block) {
                 GuidedPaceRow(speedKmh: guided.speedKmh, target: pace)
             }
+            GuidedDistanceRow()
             // The rows above already show the heart rate and pace targets.
             let shown = [step.heartRate.map { GuidedFormat.heartRate($0) }, step.paceKmh.map { GuidedFormat.pace($0) }]
             ForEach(GuidedFormat.intensity(step).filter { !shown.contains($0) }, id: \.self) { line in
@@ -461,6 +467,7 @@ private struct GuidedManualContent: View {
                     }
                 }
             }
+            GuidedDistanceRow()
             ForEach(GuidedFormat.intensity(step), id: \.self) { line in
                 Text(verbatim: line).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
             }
@@ -511,6 +518,7 @@ private struct GuidedRestContent: View {
                             spoken: Spoken.duration(guided.run.remaining(at: guided.now) ?? 0))
             GuidedHeartRow(bpm: guided.heartRate, target: block.restHeartRate, rising: false)
         }
+        GuidedDistanceRow()
         if let meters = guided.lastRepMeters {
             Text(verbatim: s.lastRep(meters)).font(.caption2).foregroundStyle(Theme.secondary)
         }
@@ -619,6 +627,65 @@ private struct GuidedHeartRow: View {
     }
 }
 
+/// The workout's GPS distance so far, on every running screen of a GPS plan.
+private struct GuidedDistanceRow: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        if let text = guided.distanceText {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                    .foregroundStyle(Theme.seriesB)
+                    .font(.caption)
+                    .accessibilityHidden(true)
+                Text(verbatim: text)
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// After the last block of a GPS run: the run goes on until End. Time since the plan ended, distance, heart rate, pace.
+private struct GuidedFreeContent: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let s = guided.strings
+        HStack(alignment: .firstTextBaseline) {
+            Label { Text(verbatim: s.planDone) } icon: { Image(systemName: "checkmark.circle.fill") }
+                .foregroundStyle(Theme.accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            if guided.isPaused {
+                Text(verbatim: s.paused).foregroundStyle(Theme.pause)
+            }
+        }
+        .font(.caption.weight(.semibold))
+        let since = max(0, guided.now - guided.freeStart)
+        GuidedBigNumber(text: Format.duration(since), color: guided.isPaused ? Theme.pause : Theme.accent,
+                        spoken: Spoken.duration(since))
+        GuidedDistanceRow()
+        GuidedHeartRow(bpm: guided.heartRate, target: nil, rising: false)
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Image(systemName: "speedometer").foregroundStyle(Theme.pause).font(.caption).accessibilityHidden(true)
+            Text(verbatim: guided.speedKmh.map { Format.number($0, digits: 1) } ?? "--")
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityLabel(Text(verbatim: guided.speedKmh.map { Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: 1) } ?? "--"))
+            Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary).fixedSize().accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+        Text(verbatim: s.freeRunHint).font(.caption2).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// GPS speed against the target pace of a straight-line run.
 private struct GuidedPaceRow: View {
     let speedKmh: Double?
@@ -659,6 +726,7 @@ private struct GuidedPaceRow: View {
 private struct GuidedControls: View {
     @Environment(GuidedWorkoutController.self) private var guided
     @State private var confirmEnd = false
+    var showsSkip = true
 
     var body: some View {
         let s = guided.strings
@@ -667,8 +735,10 @@ private struct GuidedControls: View {
                                 title: guided.isPaused ? s.resume : s.pause, color: Theme.pause) {
                 guided.togglePause()
             }
-            GuidedControlButton(symbol: "forward.end.fill", title: s.skip, color: Theme.secondary) {
-                guided.skip()
+            if showsSkip {
+                GuidedControlButton(symbol: "forward.end.fill", title: s.skip, color: Theme.secondary) {
+                    guided.skip()
+                }
             }
             GuidedControlButton(symbol: "xmark", title: s.end, color: Theme.heart) {
                 confirmEnd = true
@@ -735,6 +805,9 @@ struct GuidedSummaryView: View {
                 if let plan = guided.plan {
                     Text(verbatim: GuidedFormat.title(plan)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
+                if let run = guided.runSummary {
+                    GuidedRunNumbers(run: run, freeMeters: guided.freeMeters)
+                }
                 if let result = guided.result {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(verbatim: L10n.workouts.duration("\(result.minutes)"))
@@ -776,6 +849,79 @@ struct GuidedSummaryView: View {
                 .doubleTapPrimaryAction()
                 .padding(.top, 4)
             }
+        }
+    }
+}
+
+/// The numbers of a finished GPS run, as big numbers with an icon each: what the phone's run detail shows, for a look at the wrist.
+private struct GuidedRunNumbers: View {
+    let run: GuidedRunRecord
+    let freeMeters: Double?
+
+    var body: some View {
+        let s = L10n.guided
+        VStack(alignment: .leading, spacing: 8) {
+            if let meters = run.meters {
+                NumberRow(symbol: "point.topleft.down.to.point.bottomright.curvepath", color: Theme.seriesB,
+                          value: RunDistanceFormat.text(meters: meters), big: true)
+            }
+            NumberRow(symbol: "timer", color: Theme.accent, value: Format.duration(run.seconds), spoken: Spoken.duration(run.seconds))
+            if let pace = run.averagePaceSeconds, let speed = run.averageSpeedKmh {
+                NumberRow(symbol: "speedometer", color: Theme.pause, value: "\(RunFormat.pace(secondsPerKilometer: pace)) /km",
+                          detail: "\(Format.number(speed, digits: 1)) km/h")
+            }
+            if let average = run.averageHeartRate {
+                NumberRow(symbol: "heart.fill", color: Theme.heart, value: "\(Int(average.rounded())) \(s.summaryAverage)",
+                          detail: run.maxHeartRate.map { "\(Int($0.rounded())) \(s.summaryMaximum)" }, spoken: Spoken.bpm(average))
+            }
+            if let cadence = run.averageCadence {
+                NumberRow(symbol: "shoeprints.fill", color: Theme.warningFill, value: "\(Int(cadence.rounded())) spm")
+            }
+            if let fastest = run.fastestKilometerSeconds {
+                NumberRow(symbol: "bolt.fill", color: Theme.accent, value: "\(RunFormat.pace(secondsPerKilometer: fastest)) /km",
+                          detail: s.summaryFastestKm)
+            }
+            if let counted = run.repsOnTarget {
+                NumberRow(symbol: "target", color: Theme.accent, value: s.summaryOnTarget(counted.met, counted.judged))
+            }
+            if let free = freeMeters, free > 0 {
+                NumberRow(symbol: "flag.checkered", color: Theme.secondary, value: s.summaryFreePart(RunDistanceFormat.text(meters: free)))
+            }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private struct NumberRow: View {
+        let symbol: String
+        let color: Color
+        let value: String
+        var detail: String?
+        var big = false
+        var spoken: String?
+
+        var body: some View {
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.footnote)
+                    .foregroundStyle(color)
+                    .frame(width: 28, height: 28)
+                    .background(color.opacity(0.2), in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: value)
+                        .font(.system(size: big ? 24 : 18, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .accessibilityLabel(Text(verbatim: spoken ?? value))
+                    if let detail {
+                        Text(verbatim: detail).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 }
