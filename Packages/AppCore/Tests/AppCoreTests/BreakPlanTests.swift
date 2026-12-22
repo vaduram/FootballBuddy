@@ -136,6 +136,84 @@ struct BreakPlanTests {
         #expect(forced.map(\.slots) == [[.intense], [.easy], [.strength]])
     }
 
+    // MARK: Several goals (22 Dec 2026)
+
+    var twoGoals: BreakPlanSetup {
+        var setup = BreakPlanSetup()
+        setup.goal = .improve
+        setup.focus = .speed
+        setup.moreFocus = [.endurance]
+        return setup
+    }
+
+    @Test func goalsComeInTheirOrderAndToggle() {
+        #expect(twoGoals.effectiveFocuses == [.endurance, .speed])
+        var maintain = twoGoals
+        maintain.goal = .maintain
+        #expect(maintain.effectiveFocuses.isEmpty)
+        var setup = BreakPlanSetup()
+        setup.toggleFocus(.strength)
+        setup.toggleFocus(.speed)
+        setup.toggleFocus(.endurance)
+        #expect(setup.focus == .strength && setup.moreFocus == [.speed, .endurance])
+        setup.toggleFocus(.strength)
+        #expect(setup.focus == .speed && setup.moreFocus == [.endurance])
+        setup.toggleFocus(.speed)
+        setup.toggleFocus(.endurance)
+        #expect(setup.focus == .endurance && setup.moreFocus.isEmpty)
+    }
+
+    /// "Within each week": the base weeks first, speed from the second half of the middle weeks.
+    @Test func severalGoalsShareEachWeekWithSpeedLater() throws {
+        let phases = BreakPlanner.phases(weeks: 9, breakLength: 9)
+        #expect(phases.compactMap(\.middleWeek) == [1, 2, 3, 4, 5] && phases.compactMap(\.middleWeeks).allSatisfy { $0 == 5 })
+        let first = try #require(phases.first { $0.middleWeek == 1 })
+        let late = try #require(phases.first { $0.middleWeek == 4 })
+        #expect(BreakPlanner.weekFocuses(first, setup: twoGoals) == [.endurance])
+        #expect(BreakPlanner.weekFocuses(late, setup: twoGoals) == [.endurance, .speed])
+        let early = BreakPlanner.slots(first, setup: twoGoals, days: 3).flatMap { $0 }
+        let later = BreakPlanner.slots(late, setup: twoGoals, days: 3).flatMap { $0 }
+        #expect(!early.contains(.speed) && later.contains(.speed) && later.filter { $0 == .intense }.count == 2)
+    }
+
+    /// "One after another": endurance first, speed last; three goals in five weeks are too many for runs of two.
+    @Test func goalsOneAfterAnotherFollowTheOrder() throws {
+        var setup = twoGoals
+        setup.mix = .blocks
+        let phases = BreakPlanner.phases(weeks: 9, breakLength: 9)
+        let order = phases.filter { $0.middleWeek != nil }.map { BreakPlanner.weekFocuses($0, setup: setup) }
+        #expect(order == [[.endurance], [.endurance], [.endurance], [.speed], [.speed]])
+        let last = try #require(phases.first { $0.middleWeek == 5 })
+        #expect(BreakPlanner.slots(last, setup: setup, days: 3) == BreakPlanner.layout(.speed, days: 3))
+        setup.moreFocus = [.endurance, .strength]
+        let three = phases.filter { $0.middleWeek != nil }.map { BreakPlanner.weekFocuses($0, setup: setup) }
+        #expect(three.first == [.endurance, .strength] && three.last == [.endurance, .strength, .speed])
+    }
+
+    /// Speed never shares a day with a run, in every combination and number of days.
+    @Test func combinedWeeksKeepSpeedOffTheRunningDays() {
+        let combos: [[BreakFocus]] = [[.endurance, .strength], [.endurance, .speed], [.strength, .speed], [.endurance, .strength, .speed]]
+        for combo in combos {
+            for days in BreakPlanSetup.days {
+                let rows = BreakPlanner.layout(combo, days: days)
+                #expect(rows.count == days, "\(combo) \(days)")
+                #expect(rows.allSatisfy { !$0.contains(.speed) || !($0.contains(.intense) || $0.contains(.easy)) }, "\(combo) \(days)")
+                for focus in combo {
+                    let own: BreakSlot = focus == .endurance ? .intense : focus == .speed ? .speed : .strength
+                    #expect(rows.flatMap { $0 }.contains(own), "\(combo) \(days) \(focus)")
+                }
+            }
+        }
+    }
+
+    @Test func setupsFromBeforeSeveralGoalsStillLoad() throws {
+        let old = #"{"goal":"improve","focus":"strength","daysPerWeek":3}"#
+        let setup = try JSONDecoder().decode(BreakPlanSetup.self, from: Data(old.utf8))
+        #expect(setup.effectiveFocuses == [.strength] && setup.mix == .week)
+        let round = try JSONDecoder().decode(BreakPlanSetup.self, from: JSONEncoder().encode(twoGoals))
+        #expect(round == twoGoals)
+    }
+
     @Test func workoutsComeFromTheLibraryAndThePlaces() {
         var setup = BreakPlanSetup()
         let week = BreakPhaseWeek(phase: .block, blockWeek: 1)
@@ -449,12 +527,15 @@ struct BreakPlanTests {
     @Test func everyTextIsThereAndMakesNoClaims() {
         for language in AppLanguage.allCases {
             let s = BreakStrings.strings(language)
-            let all = BreakGoal.allCases.flatMap { [s.goalTitle($0), s.goalDetail($0)] }
-                + BreakFocus.allCases.flatMap { [s.focusTitle($0), s.focusDetail($0)] }
-                + BreakPhase.allCases.flatMap { [s.phaseTitle($0), s.phaseNote($0, 2)] }
-                + BreakSlot.allCases.flatMap { [s.slotTitle($0), s.reason($0)] }
-                + BreakTest.allCases.map(s.testTitle) + BreakPlace.allCases.map(s.placeTitle) + BreakSport.allCases.map(s.sportTitle)
-                + [s.offerLighter, s.basis, s.sportFooter, s.datesFooter, s.reasonTeamPreseason(8), s.weekGoesOn(40)]
+            var all: [String] = BreakGoal.allCases.flatMap { [s.goalTitle($0), s.goalDetail($0)] }
+            all += BreakFocus.allCases.flatMap { [s.focusTitle($0), s.focusDetail($0)] }
+            all += BreakMix.allCases.flatMap { [s.mixTitle($0), s.mixDetail($0)] }
+            all += [s.focusHint, s.mixQuestion]
+            all += BreakPhase.allCases.flatMap { [s.phaseTitle($0), s.phaseNote($0, 2)] }
+            all += BreakSlot.allCases.flatMap { [s.slotTitle($0), s.reason($0)] }
+            all += BreakTest.allCases.map(s.testTitle) + BreakPlace.allCases.map(s.placeTitle)
+            all += BreakSport.allCases.map(s.sportTitle)
+            all += [s.offerLighter, s.basis, s.sportFooter, s.datesFooter, s.reasonTeamPreseason(8), s.weekGoesOn(40)]
             #expect(all.allSatisfy { !$0.isEmpty })
             let text = all.joined(separator: " ").lowercased()
             for phrase in forbiddenClaimPhrases[language] ?? [] {

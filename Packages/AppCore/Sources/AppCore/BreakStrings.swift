@@ -19,6 +19,11 @@ public struct BreakStrings: Sendable {
     public let focusQuestion: String
     public let focusTitle: @Sendable (BreakFocus) -> String
     public let focusDetail: @Sendable (BreakFocus) -> String
+    /// Several goals (22 Dec 2026): the hint under the goals, and how they take turns.
+    public let focusHint: String
+    public let mixQuestion: String
+    public let mixTitle: @Sendable (BreakMix) -> String
+    public let mixDetail: @Sendable (BreakMix) -> String
     public let weakerFoot: String
     public let weakerFootDetail: String
     public let daysQuestion: String
@@ -130,6 +135,20 @@ extension BreakStrings {
             case .endurance: "Two interval sessions a week raised aerobic fitness by about 10 % in 8 weeks in young elite players (Helgerud 2001)."
             case .speed: "Sprints, hills and jumps with leg strength; for starts, sprinting alone helps less than adding strength and jumps."
             case .strength: "Heavy legs twice a week, the hard cardio on the bike, which gets in the way of strength less than running."
+            }
+        },
+        focusHint: "Pick one or more. More goals means slower progress in each.",
+        mixQuestion: "How should the goals take turns?",
+        mixTitle: { mix in
+            switch mix {
+            case .week: "Within each week"
+            case .blocks: "One after another"
+            }
+        },
+        mixDetail: { mix in
+            switch mix {
+            case .week: "Every week has a bit of each; speed joins in the second half, the base comes first."
+            case .blocks: "Endurance and strength first, speed last, closest to pre-season. Needs at least two weeks per goal."
             }
         },
         weakerFoot: "Add weaker foot and technique",
@@ -285,6 +304,20 @@ extension BreakStrings {
             case .strength: "Dvakrát týdně těžký trénink nohou, náročné kardio na kole, které brzdí nárůst síly méně než běh."
             }
         },
+        focusHint: "Vyber jeden nebo víc. Víc cílů znamená pomalejší pokrok v každém z nich.",
+        mixQuestion: "Jak cíle střídat?",
+        mixTitle: { mix in
+            switch mix {
+            case .week: "V každém týdnu"
+            case .blocks: "Jeden po druhém"
+            }
+        },
+        mixDetail: { mix in
+            switch mix {
+            case .week: "Každý týden trochu od všeho; rychlost přibude ve druhé polovině, základ má přednost."
+            case .blocks: "Nejdřív vytrvalost a síla, rychlost nakonec, nejblíž přípravě. Potřebuje aspoň dva týdny na cíl."
+            }
+        },
         weakerFoot: "Přidat slabší nohu a techniku",
         weakerFootDetail: "15 minut s míčem dvakrát až třikrát týdně. Lehké: nikdy se nepočítá jako těžký den.",
         daysQuestion: "Kolik dní v týdnu můžeš trénovat?",
@@ -436,6 +469,20 @@ extension BreakStrings {
             case .endurance: "Zwei Intervalleinheiten pro Woche steigerten bei jungen Elitespielern die aerobe Fitness in 8 Wochen um etwa 10 % (Helgerud 2001)."
             case .speed: "Sprints, Hügel und Sprünge mit Beinkraft; für den Antritt helfen Sprints allein weniger als zusätzliche Kraft und Sprünge."
             case .strength: "Schweres Beintraining zweimal pro Woche, die harte Ausdauer auf dem Rad, das der Kraft weniger im Weg steht als Laufen."
+            }
+        },
+        focusHint: "Wähle eins oder mehrere. Mehr Ziele heißt langsamerer Fortschritt bei jedem.",
+        mixQuestion: "Wie sollen sich die Ziele abwechseln?",
+        mixTitle: { mix in
+            switch mix {
+            case .week: "In jeder Woche"
+            case .blocks: "Eins nach dem anderen"
+            }
+        },
+        mixDetail: { mix in
+            switch mix {
+            case .week: "Jede Woche ein bisschen von allem; Schnelligkeit kommt in der zweiten Hälfte dazu, die Grundlage geht vor."
+            case .blocks: "Erst Ausdauer und Kraft, Schnelligkeit zuletzt, am nächsten an der Vorbereitung. Braucht mindestens zwei Wochen pro Ziel."
             }
         },
         weakerFoot: "Schwächeren Fuß und Technik dazunehmen",
@@ -591,6 +638,20 @@ extension BreakStrings {
             case .strength: "Musculation lourde des jambes deux fois par semaine, le cardio intense à vélo, qui freine moins la force que la course."
             }
         },
+        focusHint: "Choisis-en un ou plusieurs. Plus d’objectifs, c’est des progrès plus lents dans chacun.",
+        mixQuestion: "Comment alterner les objectifs ?",
+        mixTitle: { mix in
+            switch mix {
+            case .week: "Chaque semaine"
+            case .blocks: "L’un après l’autre"
+            }
+        },
+        mixDetail: { mix in
+            switch mix {
+            case .week: "Chaque semaine un peu de tout ; la vitesse arrive dans la seconde moitié, la base passe d’abord."
+            case .blocks: "D’abord l’endurance et la force, la vitesse en dernier, au plus près de la préparation. Il faut au moins deux semaines par objectif."
+            }
+        },
         weakerFoot: "Ajouter le pied faible et la technique",
         weakerFootDetail: "15 minutes avec un ballon deux ou trois fois par semaine. Léger : ne compte jamais comme une journée dure.",
         daysQuestion: "Combien de jours par semaine peux-tu t’entraîner ?",
@@ -744,6 +805,20 @@ extension BreakStrings {
             case .strength: "Trabajo pesado de piernas dos veces por semana y el cardio intenso en bici, que estorba menos a la fuerza que correr."
             }
         },
+        focusHint: "Elige uno o varios. Más objetivos significa un progreso más lento en cada uno.",
+        mixQuestion: "¿Cómo alternar los objetivos?",
+        mixTitle: { mix in
+            switch mix {
+            case .week: "Cada semana"
+            case .blocks: "Uno tras otro"
+            }
+        },
+        mixDetail: { mix in
+            switch mix {
+            case .week: "Cada semana un poco de todo; la velocidad entra en la segunda mitad, la base va primero."
+            case .blocks: "Primero resistencia y fuerza, la velocidad al final, lo más cerca de la pretemporada. Necesita al menos dos semanas por objetivo."
+            }
+        },
         weakerFoot: "Añadir pierna débil y técnica",
         weakerFootDetail: "15 minutos con balón dos o tres veces por semana. Ligero: nunca cuenta como día duro.",
         daysQuestion: "¿Cuántos días por semana puedes entrenar?",
@@ -895,6 +970,20 @@ extension BreakStrings {
             case .endurance: "Dwa treningi interwałowe w tygodniu poprawiły młodym elitarnym zawodnikom wydolność tlenową o około 10 % w 8 tygodni (Helgerud 2001)."
             case .speed: "Sprinty, podbiegi i skoki z siłą nóg; przy startach same sprinty pomagają mniej niż dodatkowa siła i skoki."
             case .strength: "Ciężki trening nóg dwa razy w tygodniu, mocne cardio na rowerze, który mniej przeszkadza sile niż bieganie."
+            }
+        },
+        focusHint: "Wybierz jeden lub kilka. Więcej celów to wolniejsze postępy w każdym.",
+        mixQuestion: "Jak przeplatać cele?",
+        mixTitle: { mix in
+            switch mix {
+            case .week: "W każdym tygodniu"
+            case .blocks: "Jeden po drugim"
+            }
+        },
+        mixDetail: { mix in
+            switch mix {
+            case .week: "Co tydzień trochę wszystkiego; szybkość dochodzi w drugiej połowie, najpierw baza."
+            case .blocks: "Najpierw wytrzymałość i siła, szybkość na koniec, najbliżej okresu przygotowawczego. Potrzeba co najmniej dwóch tygodni na cel."
             }
         },
         weakerFoot: "Dodaj słabszą nogę i technikę",

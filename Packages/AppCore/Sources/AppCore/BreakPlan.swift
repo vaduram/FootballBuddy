@@ -13,9 +13,27 @@ public enum BreakGoal: String, Codable, Sendable, CaseIterable, Identifiable {
     public var id: String { rawValue }
 }
 
-/// Question 3: one main goal (decision 4.5 #7). The body goal is withdrawn (decision C17); a plan saved with it loads as strength.
+/// Question 3: one goal or more (decision 4.5 #7 was one; Martin asked for several, 22 Dec 2026). The body goal is
+/// withdrawn (decision C17); a plan saved with it loads as strength.
 public enum BreakFocus: String, Codable, Sendable, CaseIterable, Identifiable {
     case endurance, speed, strength
+
+    public var id: String { rawValue }
+
+    /// The order the goals come in: the aerobic and strength base first, speed last, nearest the team's start
+    /// (Issurin 2010: accumulation, then transmutation, then realization).
+    public var sequence: Int {
+        switch self {
+        case .endurance: 0
+        case .strength: 1
+        case .speed: 2
+        }
+    }
+}
+
+/// Question 3b, with two goals or more: every week holds each goal, or the goals follow each other.
+public enum BreakMix: String, Codable, Sendable, CaseIterable, Identifiable {
+    case week, blocks
 
     public var id: String { rawValue }
 }
@@ -83,6 +101,9 @@ public struct BreakPlanSetup: Codable, Sendable, Hashable {
     public var firstMatch: Date?
     public var goal: BreakGoal = .maintain
     public var focus: BreakFocus?
+    /// Further goals, in the order picked.
+    public var moreFocus: [BreakFocus] = []
+    public var mix: BreakMix = .week
     public var weakerFoot = false
     public var daysPerWeek = 3
     /// `Calendar` weekdays (1 = Sunday); empty lets the app spread the days.
@@ -111,6 +132,8 @@ public struct BreakPlanSetup: Codable, Sendable, Hashable {
         goal = (try? c.decodeIfPresent(BreakGoal.self, forKey: .goal)) ?? d.goal
         let storedFocus = try? c.decodeIfPresent(String.self, forKey: .focus)
         focus = storedFocus.flatMap { $0 == "body" ? BreakFocus.strength : BreakFocus(rawValue: $0) }
+        moreFocus = ((try? c.decodeIfPresent([String].self, forKey: .moreFocus)) ?? nil)?.compactMap(BreakFocus.init(rawValue:)) ?? []
+        mix = (try? c.decodeIfPresent(BreakMix.self, forKey: .mix)) ?? d.mix
         weakerFoot = (try? c.decodeIfPresent(Bool.self, forKey: .weakerFoot)) ?? d.weakerFoot
         daysPerWeek = (try? c.decodeIfPresent(Int.self, forKey: .daysPerWeek)) ?? d.daysPerWeek
         weekdays = (try? c.decodeIfPresent([Int].self, forKey: .weekdays)) ?? d.weekdays
@@ -125,6 +148,27 @@ public struct BreakPlanSetup: Codable, Sendable, Hashable {
 
     /// The main goal that counts: none while maintaining.
     public var effectiveFocus: BreakFocus? { goal == .improve ? focus : nil }
+
+    /// Every goal that counts, each once, in their order (`BreakFocus.sequence`): none while maintaining.
+    public var effectiveFocuses: [BreakFocus] {
+        guard goal == .improve, let focus else { return [] }
+        return Array(Set([focus] + moreFocus)).sorted { $0.sequence < $1.sequence }
+    }
+
+    /// A tap on a goal: adds it or takes it away, keeping one.
+    public mutating func toggleFocus(_ tapped: BreakFocus) {
+        let current = focus.map { main in [main] + moreFocus.filter { other in other != main } } ?? []
+        if current.contains(tapped) {
+            let rest = current.filter { $0 != tapped }
+            guard let first = rest.first else { return }
+            focus = first
+            moreFocus = Array(rest.dropFirst())
+        } else if current.isEmpty {
+            focus = tapped
+        } else {
+            moreFocus = Array(current.dropFirst()) + [tapped]
+        }
+    }
 
     /// The dates at local noon, so a trip a few time zones west or east keeps them on the same day and week.
     func atNoon(_ calendar: Calendar) -> BreakPlanSetup {
@@ -142,6 +186,8 @@ public struct BreakPlanSetup: Codable, Sendable, Hashable {
         var fresh = BreakPlanSetup()
         fresh.goal = goal
         fresh.focus = focus
+        fresh.moreFocus = moreFocus
+        fresh.mix = mix
         fresh.weakerFoot = weakerFoot
         fresh.daysPerWeek = daysPerWeek
         fresh.weekdays = weekdays
@@ -187,6 +233,9 @@ public struct BreakPhaseWeek: Sendable, Hashable {
     /// 1-based week of the bridge and the bridge's length.
     public var bridgeWeek: Int?
     public var bridgeWeeks: Int?
+    /// 1-based week among the block, lighter and keep-fit weeks, and their count; `nil` in an open-ended plan.
+    public var middleWeek: Int?
+    public var middleWeeks: Int?
 }
 
 /// What a session in the off-season week trains (§3.2 table): H, E, S, P, U, B and mobility.
@@ -385,6 +434,12 @@ public enum BreakPlanner {
             }
         }
         for i in 0..<n { result[i].phase = phase[i] ?? .maintain }
+        if weeks != nil {
+            for (k, i) in middle.enumerated() {
+                result[i].middleWeek = k + 1
+                result[i].middleWeeks = middle.count
+            }
+        }
         return result
     }
 
@@ -414,6 +469,39 @@ public enum BreakPlanner {
         case .strength?: rows = [[[s], [s, h]], [[s], [s], [h]], [[s], [s], [h], [u]], [[s], [s], [h], [u], [e]]]
         }
         return rows[min(max(days, BreakPlanSetup.days.lowerBound), BreakPlanSetup.days.upperBound) - BreakPlanSetup.days.lowerBound]
+    }
+
+    /// Two or three goals in one week (22 Dec 2026, app design): each goal's sessions from the §3.2 rows, speed apart from
+    /// the running days and paired with strength ("X + Y" is one day, strength or speed first). Speed and explosive
+    /// strength suffer most when endurance shares the session (Schumann 2022), so speed never shares a day with a run.
+    public static func layout(_ focuses: [BreakFocus], days: Int) -> [[BreakSlot]] {
+        guard focuses.count > 1 else { return layout(focuses.first, days: days) }
+        let (h, e, s, p, u): (BreakSlot, BreakSlot, BreakSlot, BreakSlot, BreakSlot) = (.intense, .easy, .strength, .speed, .upperCore)
+        let set = Set(focuses)
+        let rows: [[[BreakSlot]]]
+        if set == [.endurance, .strength] {
+            rows = [[[s, h], [s, h]], [[h], [s], [s, h]], [[h], [s], [h], [s]], [[h], [s], [h], [s], [e]]]
+        } else if set == [.endurance, .speed] {
+            rows = [[[p, s], [h]], [[p, s], [h], [h]], [[p, s], [h], [p], [h]], [[p, s], [h], [p], [h], [e]]]
+        } else if set == [.strength, .speed] {
+            rows = [[[p, s], [s, h]], [[p, s], [h], [s]], [[p, s], [s], [h], [p]], [[p, s], [s], [h], [p], [u]]]
+        } else {
+            rows = [[[p, s], [s, h]], [[p, s], [h], [s, h]], [[p, s], [h], [s], [h]], [[p, s], [h], [s], [h], [e]]]
+        }
+        return rows[min(max(days, BreakPlanSetup.days.lowerBound), BreakPlanSetup.days.upperBound) - BreakPlanSetup.days.lowerBound]
+    }
+
+    /// The goals one plan week trains. One goal: that one. "Within each week": all of them, but speed only from the
+    /// second half of the middle weeks (base first; the bridge brings speed anyway). "One after another": the middle
+    /// weeks split into equal runs in goal order, when each run gets two weeks or more; otherwise as "within each week".
+    public static func weekFocuses(_ week: BreakPhaseWeek, setup: BreakPlanSetup) -> [BreakFocus] {
+        let all = setup.effectiveFocuses
+        guard all.count > 1, let n = week.middleWeek, let total = week.middleWeeks, total > 0 else { return all }
+        if setup.mix == .blocks, total / all.count >= 2 {
+            return [all[min(all.count - 1, (n - 1) * all.count / total)]]
+        }
+        let base = all.filter { $0 != .speed }
+        return n * 2 > total || base.isEmpty ? all : base
     }
 
     /// The bridge (§2.5): changes of direction, sprints and small games, with the minimum strength.
@@ -475,7 +563,7 @@ public enum BreakPlanner {
         case .bridge:
             return withSport(bridgeLayout(days: days), setup: setup)
         case .block, .deload, .maintain:
-            return withSport(layout(setup.effectiveFocus, days: days), setup: setup)
+            return withSport(layout(weekFocuses(week, setup: setup), days: days), setup: setup)
         }
     }
 
@@ -581,9 +669,9 @@ public enum BreakPlanner {
     /// when there is one; running and body-weight cards need nothing. A card logged as a kind the day already has comes
     /// last: the log keeps one entry per kind and day, so a second one could never be marked done.
     static func pick(_ slot: BreakSlot, setup: BreakPlanSetup, phase: BreakPhase, used: [WorkoutID],
-                     dayKinds: Set<ActivityKind> = []) -> WorkoutID? {
+                     dayKinds: Set<ActivityKind> = [], focus: BreakFocus?? = nil) -> WorkoutID? {
         let equipment = setup.places.reduce(into: Set<WorkoutEquipment>()) { $0.formUnion($1.equipment) }
-        let allowed = candidates(slot, focus: setup.effectiveFocus, phase: phase, minutes: setup.minutes)
+        let allowed = candidates(slot, focus: focus ?? setup.effectiveFocus, phase: phase, minutes: setup.minutes)
             .filter { $0.workout.equipment.isSubset(of: equipment) }
         let fitting = allowed.filter { !dayKinds.contains($0.workout.logKind) }
         return fitting.first { !used.contains($0) } ?? fitting.first ?? allowed.first { !used.contains($0) } ?? allowed.first
@@ -599,6 +687,9 @@ public enum BreakPlanner {
     public static func days(_ week: BreakPhaseWeek, setup: BreakPlanSetup) -> [BreakDay] {
         let dayList = Self.weekdays(setup)
         let arranged = arrange(slots(week, setup: setup, days: dayList.count), on: dayList)
+        // The hard cardio goes on the bike only when strength leads the week without endurance.
+        let focuses = weekFocuses(week, setup: setup)
+        let cardioFocus: BreakFocus? = focuses.contains(.endurance) ? .endurance : focuses.first
         // Days with two sessions pick first and strength first inside a day, so a speed day's sprint card is not plyometrics
         // (logged as gym strength like the strength card beside it); plyometrics goes to a speed day of its own.
         let order: [Int] = arranged.indices.filter { arranged[$0].slots.count > 1 } + arranged.indices.filter { arranged[$0].slots.count <= 1 }
@@ -610,7 +701,8 @@ public enum BreakPlanner {
             var kinds: Set<ActivityKind> = []
             let slotOrder: [Int] = slots.indices.filter { slots[$0] == .strength } + slots.indices.filter { slots[$0] != .strength }
             for k in slotOrder {
-                guard let workout = pick(slots[k], setup: setup, phase: week.phase, used: used, dayKinds: kinds) else { continue }
+                guard let workout = pick(slots[k], setup: setup, phase: week.phase, used: used, dayKinds: kinds, focus: .some(cardioFocus))
+                else { continue }
                 used.append(workout)
                 kinds.insert(workout.workout.logKind)
                 sessions[k] = BreakSession(slot: slots[k], workout: workout, minutes: minutes(workout, answer: setup.minutes))
@@ -684,7 +776,7 @@ public enum BreakPlanner {
                 } else if week.phase == .deload {
                     add(i, .submax)
                 } else if week.phase == .bridge && week.bridgeWeek == 1 {
-                    add(i, mainTest(setup.effectiveFocus))
+                    add(i, mainTest(setup.effectiveFocuses.last))
                 }
             }
         }
