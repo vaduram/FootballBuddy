@@ -1927,6 +1927,15 @@ extension LocalizationAuditTests {
             "summaryFastestKm": probe(s.summaryFastestKm),
             "summaryOnTarget": probe(s.summaryOnTarget),
             "summaryFreePart": probe(s.summaryFreePart),
+            "combineTitle": probe(s.combineTitle),
+            "addPart": probe(s.addPart),
+            "removePart": probe(s.removePart),
+            "partsRule": probe(s.partsRule),
+            "speedFirst": probe(s.speedFirst),
+            "swapOrder": probe(s.swapOrder),
+            "nothingToAdd": probe(s.nothingToAdd),
+            "moveUp": probe(s.moveUp),
+            "moveDown": probe(s.moveDown),
         ]
     }
 }
