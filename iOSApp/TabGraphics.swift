@@ -95,20 +95,22 @@ struct WeekStrip: View {
     }
 }
 
-/// The last eight weeks of load (training green, matches orange) against the usual week as a dashed line.
+/// The last eight weeks of load in the Sessions chart's colours (training green, matches blue) against the usual week
+/// as a dashed line.
 struct EightWeekLoad: View {
     let weeks: [WeekTotal]
     let usual: Double?
 
     var body: some View {
         let calendar = Trends.weekCalendar()
+        let training = String(localized: "Training"), match = String(localized: "Match")
         VStack(spacing: 6) {
         Chart {
             ForEach(weeks, id: \.start) { week in
                 BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: calendar), y: .value("Load", week.training))
-                    .foregroundStyle(Theme.seriesA)
+                    .foregroundStyle(by: .value("Kind", training))
                 BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: calendar), y: .value("Load", week.match))
-                    .foregroundStyle(Theme.heart)
+                    .foregroundStyle(by: .value("Kind", match))
             }
             if let usual {
                 RuleMark(y: .value("Usual", usual))
@@ -116,10 +118,12 @@ struct EightWeekLoad: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
             }
         }
+        .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
+        .chartLegend(position: .top, alignment: .leading)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .environment(\.calendar, calendar)
-        .frame(height: 84)
+        .frame(height: 104)
         .accessibilityLabel(Text("Weekly load"))
         .accessibilityValue(Text(verbatim: weeks.map { String(Int($0.total.rounded())) }.joined(separator: ", ")))
         HStack {

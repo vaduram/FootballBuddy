@@ -345,6 +345,8 @@ final class AppModel {
                 if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }
             }
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
+            // `trainingbreak`: the season is over, so no match is on the calendar.
+            if screen == "trainingbreak" { fixtures = [] }
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
@@ -354,6 +356,8 @@ final class AppModel {
                 for var record in records {
                     // The match-day screens show the hours before today's match, so it is not recorded yet.
                     if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
+                    // `trainingbreak`: nothing recorded since the last match of the season, 24 days ago (`demoBreakSetup`).
+                    if screen == "trainingbreak", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
                     if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
