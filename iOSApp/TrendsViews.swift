@@ -15,12 +15,9 @@ struct TrendsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     AdaptiveColumns {
                         SeasonCompactCard()
-                        TrainingStatusCard(status: model.trainingStatus)
-                        TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
-                                   subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
-                                       String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
-                                   })
-                        TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
+                        TrainingStatusCard(status: model.trainingStatus, weeks: model.weekly(weeks: 8) { $0.load }, usual: model.loadTrend.usual)
+                        recordsLink
+                        recoveryLink
                         if model.settings.body.enabled {
                             TrendsLink(route: .body, symbol: "scalemass", title: "Body", subtitle: model.bodyTrendsSubtitle)
                         }
@@ -44,6 +41,22 @@ struct TrendsView: View {
             .background(Theme.background)
             .navigationTitle("Form")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+    }
+
+    @ViewBuilder private var recordsLink: some View {
+        if model.records.isEmpty {
+            TrendsLink(route: .records, symbol: "trophy", title: "Personal records", subtitle: nil)
+        } else {
+            RecordsTilesLink(records: model.records)
+        }
+    }
+
+    @ViewBuilder private var recoveryLink: some View {
+        if let sleep = model.recoverySeries("sleep"), let heart = model.recoverySeries("restingHR"), !sleep.points.isEmpty, !heart.points.isEmpty {
+            RecoveryTrendsLink(sleep: sleep, heart: heart, subtitle: recoverySubtitle)
+        } else {
+            TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
         }
     }
 
@@ -231,10 +244,12 @@ struct TrendsLink: View {
     let symbol: String
     let title: LocalizedStringKey
     let subtitle: String?
+    var spark: [Double] = []
+    var sparkTint: Color = Theme.accent
 
     var body: some View {
         NavigationLink(value: route) {
-            LinkRowLabel(symbol: symbol, title: title, subtitle: subtitle)
+            LinkRowLabel(symbol: symbol, title: title, subtitle: subtitle, spark: spark, sparkTint: sparkTint)
         }
         .buttonStyle(.plain)
     }
@@ -245,6 +260,8 @@ struct LinkRowLabel: View {
     let symbol: String
     let title: LocalizedStringKey
     let subtitle: String?
+    var spark: [Double] = []
+    var sparkTint: Color = Theme.accent
 
     var body: some View {
         HStack(spacing: 12) {
@@ -257,6 +274,9 @@ struct LinkRowLabel: View {
                 }
             }
             Spacer()
+            if spark.count >= 2 {
+                Sparkline(values: spark, tint: sparkTint).frame(width: 56, height: 28)
+            }
             Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
                 .accessibilityHidden(true)
         }

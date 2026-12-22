@@ -305,7 +305,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = ["breakplan", "breakplangoals"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = ["breakplan", "breakplangoals", "trainingbreak"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -345,6 +345,11 @@ final class AppModel {
                 if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }
             }
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
+            // `trainingbreak`: the season is over, so no match is on the calendar.
+            if screen == "trainingbreak" {
+                fixtures = []
+                settings.nextMatchDate = nil
+            }
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
@@ -354,6 +359,8 @@ final class AppModel {
                 for var record in records {
                     // The match-day screens show the hours before today's match, so it is not recorded yet.
                     if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
+                    // `trainingbreak`: nothing recorded since the last match of the season, 24 days ago (`demoBreakSetup`).
+                    if screen == "trainingbreak", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
                     if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
@@ -2499,7 +2506,7 @@ final class AppModel {
         case "friends": tab = .me; mePath = [.community, .friends]
         case "playercard", "cardgk", "cardfun": tab = .me; showCardEditor = true
         case "me": tab = .me
-        case "training": tab = .training
+        case "training", "trainingbreak": tab = .training
         case "trainingstart": tab = .training; showTrainingStart = true
         case "backup":
             tab = .me
