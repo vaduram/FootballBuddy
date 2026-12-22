@@ -210,7 +210,7 @@ jobs:
           ALL_IOS="$ALL_IOS breakgoals breakplangoals"
           ALL_WATCH="$ALL_WATCH pitchstart pitchdone"
           ALL_IOS="$ALL_IOS sessionsruns rundetail"
-          ALL_IOS="$ALL_IOS valuessettings valueszones valuescard valuessummary"
+          ALL_IOS="$ALL_IOS valuessettings valueszones valuescard valuessummary valuesseason"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

@@ -35,10 +35,10 @@ public struct Season: Hashable, Sendable {
 
 /// Totals per 90 minutes played in matches (FITNESS.md §2.10): pooled Σ value / Σ minutes × 90
 /// over appearances of at least 30 minutes. High-speed running and sprints use the standard bands
-/// (19.8 and 25.2 km/h), so the numbers compare with other players and with studies.
+/// (19.8 and 25.2 km/h; 19.0 and 23.0 with women's values chosen), so the numbers compare with other players and with studies.
 public struct Per90: Hashable, Sendable {
     public var kilometres: Double
-    /// Metres at or above 19.8 km/h.
+    /// Metres at or above the standard fast-running entry (19.8 km/h; 19.0 with women's values).
     public var highSpeedMeters: Double
     /// Sprints at or above 25.2 km/h held for 2 s.
     public var sprints: Double
@@ -253,6 +253,12 @@ public enum SeasonCalculator {
     static func sprints(_ s: SessionSummary) -> Double { Double(s.standardSprints ?? s.sprints) }
     static func sprintMeters(_ s: SessionSummary) -> Double { s.standardSprintMeters ?? 0 }
 
+    /// What the player's own screens (card, season per 90, running trends) read: the women's standard bands when the player
+    /// chose women's values, otherwise the men's ones above. What is shared and the load model keep reading the men's numbers.
+    static func ownHighSpeed(_ s: SessionSummary) -> Double { s.womenStandardHighSpeedMeters ?? highSpeed(s) }
+    static func ownSprints(_ s: SessionSummary) -> Double { s.womenStandardSprints.map(Double.init) ?? sprints(s) }
+    static func ownSprintMeters(_ s: SessionSummary) -> Double { s.womenStandardSprintMeters ?? sprintMeters(s) }
+
     /// Pooled per-90 values of the given sessions (pass `qualifyingMatches`); `nil` when they add
     /// up to less than `minimumMatchMinutes`.
     public static func per90(_ sessions: [SessionSummary]) -> Per90? {
@@ -276,17 +282,17 @@ public enum SeasonCalculator {
         let accelerations: (SessionSummary) -> Double = { Double($0.accelerations ?? 0) }
         return Per90(
             kilometres: pooled(sessions, km) ?? 0,
-            highSpeedMeters: pooled(sessions, highSpeed) ?? 0,
-            sprints: pooled(sessions, sprints) ?? 0,
+            highSpeedMeters: pooled(sessions, ownHighSpeed) ?? 0,
+            sprints: pooled(sessions, ownSprints) ?? 0,
             accelerations: pooled(withAccelerations, accelerations),
-            sprintMeters: pooled(sessions, sprintMeters) ?? 0,
+            sprintMeters: pooled(sessions, ownSprintMeters) ?? 0,
             appearances: sessions.count,
             minutes: total,
             margin: sessions.count >= 2 ? Per90Margin(
                 kilometres: margin(sessions, km) ?? 0,
-                highSpeedMeters: margin(sessions, highSpeed) ?? 0,
-                sprints: margin(sessions, sprints) ?? 0,
-                sprintMeters: margin(sessions, sprintMeters) ?? 0,
+                highSpeedMeters: margin(sessions, ownHighSpeed) ?? 0,
+                sprints: margin(sessions, ownSprints) ?? 0,
+                sprintMeters: margin(sessions, ownSprintMeters) ?? 0,
                 accelerations: margin(withAccelerations, accelerations)
             ) : nil
         )
