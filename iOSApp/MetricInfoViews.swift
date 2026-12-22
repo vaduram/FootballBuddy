@@ -53,6 +53,7 @@ struct MetricInfoView: View {
                         if explanation.id == "sleep" {
                             SleepRegularitySection()
                             sleepStages
+                            SleepDetailChartsSection()
                         }
                         DisclosureGroup(isExpanded: $showsGeneral) {
                             general
@@ -71,10 +72,12 @@ struct MetricInfoView: View {
                 .readableWidth()
             }
             .task {
-                guard explanation.id == "sleep", model.scrollToSleepStages else { return }
+                guard explanation.id == "sleep", model.scrollToSleepStages || model.scrollToSleepCharts else { return }
+                let target = model.scrollToSleepCharts ? "sleepCharts" : "sleepStages"
                 model.scrollToSleepStages = false
+                model.scrollToSleepCharts = false
                 try? await Task.sleep(for: .milliseconds(400))
-                withAnimation { proxy.scrollTo("sleepStages", anchor: .top) }
+                withAnimation { proxy.scrollTo(target, anchor: .top) }
             }
         }
         .background(Theme.background)
