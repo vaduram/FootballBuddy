@@ -932,6 +932,8 @@ extension LocalizationAuditTests {
         [
             "pitchAt": probe(s.pitchAt),
             "numbered": probe(s.numbered),
+            "markingHint": probe(s.markingHint),
+            "markingResult": probe(s.markingResult),
         ]
     }
 
