@@ -246,7 +246,9 @@ struct OnboardingView: View {
                 }
             }
             primary("Done") {
+                let showTour = !model.settings.tourSeen
                 model.update { $0.onboardingDone = true }
+                model.showTour = showTour
             }
         }
     }

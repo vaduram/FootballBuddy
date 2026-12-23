@@ -49,6 +49,8 @@ public enum SpeedZoneMode: String, Codable, Sendable, CaseIterable {
 
 public struct AppSettings: Codable, Sendable, Hashable {
     public var onboardingDone = false
+    /// The app tour was shown; it opens by itself only right after the onboarding.
+    public var tourSeen = false
     public var birthYear: Int?
     public var position: PlayingPosition?
     public var foot: Foot?
@@ -218,6 +220,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = AppSettings()
         onboardingDone = try c.decodeIfPresent(Bool.self, forKey: .onboardingDone) ?? d.onboardingDone
+        tourSeen = (try? c.decodeIfPresent(Bool.self, forKey: .tourSeen)) ?? d.tourSeen
         birthYear = try c.decodeIfPresent(Int.self, forKey: .birthYear)
         position = decoder.tolerant(PlayingPosition.self, c, .position)
         foot = decoder.tolerant(Foot.self, c, .foot)
