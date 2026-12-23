@@ -461,6 +461,7 @@ struct SettingsGroupView: View {
             } label: {
                 Text("How readiness and load work")
             }
+            Button(TourStrings.current.openRow) { model.showTour = true }
             NavigationLink(value: Route.safetyCards) {
                 Text(verbatim: L10n.safety.libraryTitle)
             }
