@@ -10,7 +10,7 @@ public enum KickDrill: String, Codable, Sendable, CaseIterable, Identifiable {
 }
 
 /// Three minutes of one kind of kick, the wrist's motion without gaps, with the number of kicks the player counted. Made only
-/// with "Collect kick data" on; no heart rate and no place. It stays on the watch and the iPhone until the player shares it.
+/// with "Collect kick data" on; no heart rate and no place. It stays on the watch and the iPhone until the player shares it or chooses a folder for it (`KickFolder.swift`).
 public struct KickRecording: Codable, Sendable, Hashable, Identifiable {
     /// WatchConnectivity file metadata `type`.
     public static let transferType = "kickRecording"

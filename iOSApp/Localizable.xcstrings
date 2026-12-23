@@ -2287,40 +2287,6 @@
       }
     },
     "Apple Watch": {},
-    "Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match) for the coming shot and pass detection. Nothing to tap during play. Uses more battery.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Watch Series 8, Ultra nebo novější ukládají 2sekundové úseky pohybu zápěstí kolem možných kopů (asi 1 MB za zápas) pro připravované rozpoznávání střel a přihrávek. Během hry nic neťukáš. Spotřebuje víc baterie."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Watch Series 8, Ultra oder neuer speichert 2-Sekunden-Abschnitte der Handgelenkbewegung um mögliche Schüsse (etwa 1 MB pro Spiel) für die kommende Schuss- und Passerkennung. Während des Spiels musst du nichts antippen. Verbraucht mehr Akku."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'Apple Watch Series 8, Ultra ou plus récente conserve des extraits de 2 secondes du mouvement du poignet autour des frappes possibles (environ 1 Mo par match) pour la future détection des tirs et des passes. Rien à toucher pendant le jeu. Consomme plus de batterie."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Apple Watch Series 8, Ultra o posterior guarda fragmentos de 2 segundos del movimiento de la muñeca alrededor de posibles golpeos (aprox. 1 MB por partido) para la futura detección de tiros y pases. No hay que tocar nada durante el juego. Consume más batería."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Watch Series 8, Ultra lub nowszy zapisuje 2-sekundowe fragmenty ruchu nadgarstka wokół możliwych strzałów (ok. 1 MB na mecz) na potrzeby przyszłego wykrywania strzałów i podań. W trakcie gry niczego nie dotykasz. Zużywa więcej baterii."
-          }
-        }
-      }
-    },
     "Apple Watch paired": {
       "localizations": {
         "cs": {

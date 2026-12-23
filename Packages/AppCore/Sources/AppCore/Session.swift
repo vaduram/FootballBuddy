@@ -143,6 +143,10 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Times of the strong kicks `StrongKickDetector` found while the watch recorded with kick data on; empty when it listened and
     /// found none, `nil` when it did not listen. Optional so older records still decode.
     public var strongKicks: [Double]?
+    /// The 2 s of wrist motion around strong kicks that no window of `motionWindows` already holds (`KickData.swift`).
+    public var strongKickWindows: [MotionWindow]?
+    /// The wrist the watch was on, "left" or "right"; set only with kick data on.
+    public var wrist: String?
     /// Set when the session is a guided fitness test (optional for the same reason).
     public var fitnessTest: FitnessTestRecord?
     /// Set by the importers of another device's file (GPX, TCX, FIT); the card, the per-90 numbers and the trends leave
@@ -172,7 +176,7 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
 
     /// What the "Full recording for analysis" file holds: the record without the receiver data, without the match format,
     /// type and enjoyment answer, without the three counters and the two reflection answers (package D7a), without the AED answer
-    /// and note of a pitch outline, without the strong kicks and without the watch's own stretches of an edited recording, which stay on the device and in the player's own backup (packages B7a, B9 and D1: nothing
+    /// and note of a pitch outline, without the strong kicks, their windows and the wrist, and without the watch's own stretches of an edited recording, which stay on the device and in the player's own backup (packages B7a, B9 and D1: nothing
     /// new leaves the device without a decision). The shared file carries the edited stretches, what the player sees.
     public var forSharing: SessionRecord {
         var copy = withoutReceiverData
@@ -187,6 +191,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
         copy.details.pitchOverride?.setAED(answer: nil, note: nil)
         copy.watchIntervals = nil
         copy.strongKicks = nil
+        copy.strongKickWindows = nil
+        copy.wrist = nil
         return copy
     }
 

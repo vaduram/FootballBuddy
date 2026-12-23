@@ -80,8 +80,13 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var lookupConsentAnswered: Date?
     /// The next match the player told the app about; drives the day advice.
     public var nextMatchDate: Date?
-    /// Collect accelerometer windows for kick detection (beta, Series 8 and newer).
-    public var collectKickData = false
+    /// The player's own choice about collecting kick data (beta, Series 8 and newer); `nil` follows `kickDataDefault`. An
+    /// explicit choice is never overwritten by the default. Read through `collectKickData`.
+    public var kickDataChoice: Bool?
+    /// When the player answered the card that says what is collected; `nil` = not yet, and the default is not in effect.
+    public var kickNoticeAnswered: Date?
+    /// Marks this player's shared kick data: random, made at the first share and derived from nothing.
+    public var kickPlayerNumber: Int?
     /// Keep the wrist motion of counted strength sets with the confirmed count, to tune rep counting (beta). Off by
     /// default: storing it waits for Martin's decision 10 in GYM.md §6.6. Stays on the watch and iPhone.
     public var collectRepMotion = false
@@ -219,6 +224,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
 
     public init() {}
 
+    private enum LegacyKeys: String, CodingKey { case collectKickData }
+
     /// Missing keys keep their defaults, so settings saved by an older version still load.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -246,7 +253,14 @@ public struct AppSettings: Codable, Sendable, Hashable {
         automaticWeather = try c.decodeIfPresent(Bool.self, forKey: .automaticWeather) ?? d.automaticWeather
         lookupConsentAnswered = try? c.decodeIfPresent(Date.self, forKey: .lookupConsentAnswered)
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
-        collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
+        kickDataChoice = try c.decodeIfPresent(Bool.self, forKey: .kickDataChoice)
+        // Settings saved before the choice existed: collection was off unless the player turned it on, so only "on" is theirs.
+        if kickDataChoice == nil,
+           try decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(Bool.self, forKey: .collectKickData) == true {
+            kickDataChoice = true
+        }
+        kickNoticeAnswered = try? c.decodeIfPresent(Date.self, forKey: .kickNoticeAnswered)
+        kickPlayerNumber = try? c.decodeIfPresent(Int.self, forKey: .kickPlayerNumber)
         collectRepMotion = try c.decodeIfPresent(Bool.self, forKey: .collectRepMotion) ?? d.collectRepMotion
         waterLockInMatch = try c.decodeIfPresent(Bool.self, forKey: .waterLockInMatch) ?? d.waterLockInMatch
         halfTimeTips = try c.decodeIfPresent(Bool.self, forKey: .halfTimeTips) ?? d.halfTimeTips

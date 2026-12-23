@@ -212,8 +212,12 @@ final class WorkoutController {
     }
 
     private func addStrongKicks() {
-        guard let kicks = motion.takeStrongKicks(), recorder?.add(strongKicks: kicks) == true else { return }
-        log([.strongKicks(kicks)])
+        guard let kicks = motion.takeStrongKicks(), recorder?.add(strongKicks: kicks.map(\.time)) == true else { return }
+        log([.strongKicks(kicks.map(\.time))])
+        for kick in kicks {
+            guard let window = kick.window, recorder?.add(strongKickWindow: window, kickAt: kick.time) == true else { continue }
+            log([.strongKickWindow(window, kickTime: kick.time)])
+        }
     }
 
     // MARK: Heart rate strap
@@ -602,6 +606,7 @@ final class WorkoutController {
             plannedPeriodMinutes: kind == .match ? halfMinutes : nil,
             capabilities: capabilities,
             watchModel: HardwareProbe.model(),
+            wrist: collectMotion ? (WKInterfaceDevice.current().wristLocation == .left ? "left" : "right") : nil,
             sprintRule: liveSprintRule
         )
         recorder.start(at: 0)

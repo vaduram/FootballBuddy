@@ -51,6 +51,7 @@ public struct SessionRecorder: Sendable {
         plannedPeriodMinutes: Int? = nil,
         capabilities: DeviceCapabilities? = nil,
         watchModel: String? = nil,
+        wrist: String? = nil,
         filter: TrackFilter = TrackFilter(),
         sprintRule: SprintRule = SprintRule()
     ) {
@@ -59,6 +60,7 @@ public struct SessionRecorder: Sendable {
             plannedPeriodMinutes: plannedPeriodMinutes, capabilities: capabilities
         )
         record.watchModel = watchModel
+        record.wrist = wrist
         segmenter = TrackSegmenter(filter: filter)
         sprints = LiveSprintCounter(rule: sprintRule, filter: filter)
     }
@@ -157,7 +159,14 @@ public struct SessionRecorder: Sendable {
     /// 2-s window (STORAGE_TRANSFER_BATTERY.md §3.5). Design choice; window size and count to measure on a watch.
     public static let maxMotionWindows = 500
 
-    /// The recording holds `maxMotionWindows`: the watch stops the 800 Hz stream.
+    /// Running alone fills the whole cap in about a quarter of an hour, so each 5 minutes of the session get at most this many:
+    /// 500 windows then cover at least 100 minutes of play, where a match has 90. Design choice.
+    public static let maxWindowsPerBlock = 25
+    public static let windowBlockSeconds = 300.0
+    /// Room of its own for the windows around strong kicks. Design choice.
+    public static let maxStrongKickWindows = 300
+
+    /// The recording holds `maxMotionWindows`: no more general windows are taken.
     public var motionWindowsFull: Bool { (record.motionWindows?.count ?? 0) >= Self.maxMotionWindows }
 
     /// `false` when the window is not kept: not recording, or the recording is full. The journal replay goes through here,
@@ -165,6 +174,9 @@ public struct SessionRecorder: Sendable {
     @discardableResult
     public mutating func add(motionWindow: MotionWindow) -> Bool {
         guard isRecording, !motionWindowsFull else { return false }
+        let block = (motionWindow.start / Self.windowBlockSeconds).rounded(.down)
+        let inBlock = record.motionWindows?.count { ($0.start / Self.windowBlockSeconds).rounded(.down) == block } ?? 0
+        guard inBlock < Self.maxWindowsPerBlock else { return false }
         if record.motionWindows == nil { record.motionWindows = [] }
         record.motionWindows?.append(motionWindow)
         return true
@@ -175,11 +187,22 @@ public struct SessionRecorder: Sendable {
     @discardableResult
     public mutating func add(strongKicks times: [Double]) -> Bool {
         guard state != .ready else { return false }
-        let played = times.filter { time in
-            openIntervalStart.map { time >= $0 } == true || record.intervals.contains { $0.contains(time) }
-        }
-        record.strongKicks = (record.strongKicks ?? []) + played
+        record.strongKicks = (record.strongKicks ?? []) + times.filter(wasPlayed)
         return true
+    }
+
+    /// Keeps the window around a strong kick at `time`, unless a general window already holds those seconds. Accepted by the
+    /// kick's own time, like the kick.
+    @discardableResult
+    public mutating func add(strongKickWindow window: MotionWindow, kickAt time: Double) -> Bool {
+        guard state != .ready, wasPlayed(time), (record.strongKickWindows?.count ?? 0) < Self.maxStrongKickWindows,
+              !(record.motionWindows ?? []).contains(where: { $0.holds(kickAt: time) }) else { return false }
+        record.strongKickWindows = (record.strongKickWindows ?? []) + [window]
+        return true
+    }
+
+    private func wasPlayed(_ time: Double) -> Bool {
+        openIntervalStart.map { time >= $0 } == true || record.intervals.contains { $0.contains(time) }
     }
 
     public mutating func mark(_ kind: MarkKind, at time: Double) {
@@ -220,6 +243,7 @@ public struct SessionRecorder: Sendable {
         record.intervals.append(ActiveInterval(period: period, start: start, end: max(start, time)))
         // A break or end dated back takes the kicks after it along.
         record.strongKicks?.removeAll { $0 > max(start, time) }
+        record.strongKickWindows?.removeAll { $0.start + KickWindows.halfSeconds > max(start, time) }
         openIntervalStart = nil
         sprints.endInterval()
     }

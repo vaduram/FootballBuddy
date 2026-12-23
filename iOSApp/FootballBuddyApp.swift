@@ -111,6 +111,8 @@ struct RootView: View {
                     model.syncWatchSettings()
                     model.publishWidgetSnapshot()
                     model.flushPendingEfforts()
+                    model.offerKickNotice()
+                    model.sendKickFolder()
                     Task { await model.refreshFixtures() }
                     Task { await model.fillPendingWeather() }
                     Task { await model.retryPendingPitchLookups() }
@@ -125,6 +127,16 @@ struct RootView: View {
                     model.publishWidgetSnapshot()
                 }
             }
+            // A new player gets the card when the tour that follows the onboarding closes; a cover that is still
+            // closing would swallow the sheet.
+            .onChange(of: model.showTour) { _, shown in
+                guard !shown else { return }
+                Task {
+                    try? await Task.sleep(for: .seconds(1))
+                    model.offerKickNotice()
+                }
+            }
+            .sheet(isPresented: $model.showKickNotice) { KickNoticeSheet() }
             // Midnight with the app open: nothing else changes, so Today would keep yesterday's cards.
             .task {
                 for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
