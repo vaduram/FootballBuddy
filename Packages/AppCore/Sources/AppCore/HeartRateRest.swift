@@ -45,7 +45,7 @@ extension GuidedPlan {
     public func allowsHeartRateRest(_ block: GuidedBlock) -> Bool {
         guard block.kind == .rest, block.part == .main, activity == .running || activity == .cycling,
               let seconds = block.seconds, seconds >= Self.heartRateRestMinimumSeconds, block.restHeartRate == nil,
-              let role = block.restRole, role != .circuit else { return false }
+              let role = block.restRole, role == .bouts || role == .sets else { return false }
         if Self.isAllOut(steps[block.step]) { return true }
         return role == .sets && seconds >= Self.heartRateRestSeriesSeconds
     }
