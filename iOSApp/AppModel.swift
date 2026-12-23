@@ -348,10 +348,10 @@ final class AppModel {
                                                     effort: 6, effortEstimated: true))
             }
             if screen == "workoutretry" {
-                // A guided easy run the watch lost after 12 minutes: partial, no effort, logged an hour ago.
-                activityLog.append(ActivityLogEntry(day: now.addingTimeInterval(-3600), kind: WorkoutID.easyRun.workout.logKind, done: true,
+                // A guided easy run the watch lost after 12 minutes: partial, no effort, logged today at any hour of the shot.
+                let early = Calendar.current.startOfDay(for: now).addingTimeInterval(60)
+                activityLog.append(ActivityLogEntry(day: early, kind: WorkoutID.easyRun.workout.logKind, done: true,
                                                     workout: .easyRun, minutes: 12, partial: true, fromWatch: true))
-                sentToWatch[.easyRun] = now.addingTimeInterval(-4000)
             }
             if screen == "todaytraining" {
                 // A short mobility set is done; it does not close the day, so the planned session stays beside it.
@@ -382,7 +382,7 @@ final class AppModel {
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
             // `trainingbreak`: the season is over, so no match is on the calendar. The others need a day without one: a match
             // closes the workout (`workoutretry`) and keeps the plan card from saying the day is done (`todaydone`).
-            if ["trainingbreak", "todaytraining", "todaydone", "workoutretry"].contains(screen ?? "") {
+            if ["trainingbreak", "todaytraining", "todaydone", "workoutretry", "planstart"].contains(screen ?? "") {
                 fixtures = []
                 settings.nextMatchDate = nil
             }
@@ -1017,6 +1017,11 @@ final class AppModel {
     /// page keeps Done for the rest of the day only with a note that the watch logs it.
     func sentToWatchToday(_ id: WorkoutID) -> Bool {
         sentToWatch[id].map { Calendar.current.isDateInToday($0) } ?? false
+    }
+
+    /// A watch attempt at it is in today's log: the button says "again" also after the app was relaunched.
+    func triedOnWatchToday(_ id: WorkoutID) -> Bool {
+        activityLog.contains { $0.isWatchAttempt && $0.workout == id && Calendar.current.isDateInToday($0.day) }
     }
 
     /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue. A workout the

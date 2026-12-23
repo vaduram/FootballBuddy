@@ -361,7 +361,7 @@ struct WorkoutDetailView: View {
                     Text(verbatim: detail.safety).font(.footnote)
                 }
                 if availability.isAllowed && !logged && GuidedPlan.supports(workout) {
-                    StartOnWatchButton(sentToday: onWatch, opening: openingOnWatch, outcome: launch) {
+                    StartOnWatchButton(sentToday: onWatch, tried: model.triedOnWatchToday(id), opening: openingOnWatch, outcome: launch) {
                         openingOnWatch = true
                         Task {
                             launch = await model.sendToWatch(id, goal: goal)
@@ -441,6 +441,8 @@ struct WorkoutDetailView: View {
 struct StartOnWatchButton: View {
     /// Sent earlier today, before the page was opened again.
     let sentToday: Bool
+    /// Broken off or left unrated on the watch today.
+    var tried = false
     let opening: Bool
     let outcome: GuidedLaunchOutcome?
     let action: () -> Void
@@ -466,7 +468,7 @@ struct StartOnWatchButton: View {
                     .foregroundStyle(outcome == .notReached ? Theme.warningFill : Theme.secondary)
             }
             Button(action: action) {
-                Label(sent || outcome != nil ? g.startAgainOnWatch : g.startOnWatch, systemImage: "applewatch")
+                Label(sent || tried || outcome != nil ? g.startAgainOnWatch : g.startOnWatch, systemImage: "applewatch")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
