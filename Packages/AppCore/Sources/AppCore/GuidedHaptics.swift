@@ -25,6 +25,15 @@ public enum GuidedHaptics {
         HapticStep(offset: 1.0 + pulseGap, atom: .notification),
     ]
 
+    /// Own runs: half of the goal done (two soft pulses and one strong), and each full kilometre (one pair).
+    public static let halfway: [HapticStep] = [
+        HapticStep(offset: 0, atom: .light), HapticStep(offset: pulseGap, atom: .light),
+        HapticStep(offset: 2 * pulseGap, atom: .notification),
+    ]
+    public static let kilometer: [HapticStep] = [
+        HapticStep(offset: 0, atom: .notification), HapticStep(offset: pulseGap, atom: .light),
+    ]
+
     /// 3, 2, 1 before work starts: the strong tap, not the click.
     public static let countdownTick: [HapticStep] = [HapticStep(offset: 0, atom: .strong)]
 

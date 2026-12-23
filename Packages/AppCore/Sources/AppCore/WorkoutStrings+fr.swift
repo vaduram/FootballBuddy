@@ -381,6 +381,10 @@ private let frenchWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Dos et tronc", "Force et mobilité du tronc et des hanches.",
         "Lent et contrôlé, effort 2–4. Augmente maintiens et répétitions d’environ 20 % toutes les 2 semaines.",
         "Les revues sur les exercices pour le dos n’ont trouvé aucun type nettement meilleur qu’un autre ; ce programme reste donc court et simple.")
+    case .ownRun: WorkoutText(
+        "Course perso", "Une course que tu règles toi-même.",
+        "Comme tu l’as prévue.",
+        "C’est ton choix : elle compte comme toute course et n’est jamais bloquée.")
     }
 }
 

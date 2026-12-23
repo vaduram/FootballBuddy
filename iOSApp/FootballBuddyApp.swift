@@ -174,6 +174,7 @@ struct RouteView: View {
         case .fixtures: FixturesView()
         case .achievements: AchievementsView()
         case .challengeHistory: ChallengeHistoryView()
+        case .myRuns: MyRunsView()
         case .community: CommunityHubView()
         case .league: LeagueView()
         case .levels: LevelsView()

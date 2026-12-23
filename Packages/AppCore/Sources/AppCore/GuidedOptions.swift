@@ -100,7 +100,7 @@ extension GuidedPlan {
     /// The plan has a main-set steady run without a pace of its own, long enough for pace taps.
     public var takesPaceTarget: Bool {
         usesGPS && steps.contains { step in
-            step.part == .main && step.exercise.isSteadyRun && step.paceKmh == nil && PaceNudger.guides(blockSeconds: step.seconds)
+            step.own == nil && step.part == .main && step.exercise.isSteadyRun && step.paceKmh == nil && PaceNudger.guides(blockSeconds: step.seconds)
         }
     }
 
@@ -109,7 +109,7 @@ extension GuidedPlan {
         guard usesGPS, block.kind == .work, steps.indices.contains(block.step) else { return nil }
         let step = steps[block.step]
         if let pace = step.paceKmh { return pace }
-        guard let custom, step.part == .main, step.exercise.isSteadyRun else { return nil }
+        guard let custom, step.own == nil, step.part == .main, step.exercise.isSteadyRun else { return nil }
         return custom...custom
     }
 }

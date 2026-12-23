@@ -14,6 +14,8 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
     nonisolated(unsafe) var onHeartRate: ((Double, Date) -> Void)?
     /// The steps counted since the workout began, from the live builder; only for workouts started with `collectsSteps`.
     nonisolated(unsafe) var onSteps: ((Double) -> Void)?
+    /// Active energy (kcal) of the workout so far, as the watch estimates it; only read on the player's own runs.
+    nonisolated(unsafe) var onEnergy: ((Double) -> Void)?
     /// The session ended or failed without this class asking for it (another workout app took over, a system fault).
     var onSessionLost: (() -> Void)?
 
@@ -24,11 +26,14 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    func requestAuthorization() async throws {
+    /// `energy`: also read the active energy (the player's own runs show it and can end on it).
+    func requestAuthorization(energy: Bool = false) async throws {
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
         // Heart rate (S14, 4 Dec 2026: the app never reads active energy; the workout still saves its calories, the live data
         // source records them, check on a watch) and, since 22 Dec 2026, steps for the cadence in a guided run's summary.
-        let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.stepCount)]
+        // Active energy since 23 Dec 2026, only on the player's own runs.
+        var read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.stepCount)]
+        if energy { read.insert(HKQuantityType(.activeEnergyBurned)) }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             store.requestAuthorization(toShare: share, read: read) { _, error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
@@ -190,6 +195,10 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         let stepType = HKQuantityType(.stepCount)
         if collectedTypes.contains(stepType), let steps = workoutBuilder.statistics(for: stepType)?.sumQuantity() {
             onSteps?(steps.doubleValue(for: .count()))
+        }
+        let energyType = HKQuantityType(.activeEnergyBurned)
+        if collectedTypes.contains(energyType), let energy = workoutBuilder.statistics(for: energyType)?.sumQuantity() {
+            onEnergy?(energy.doubleValue(for: .kilocalorie()))
         }
         let heartRateType = HKQuantityType(.heartRate)
         guard collectedTypes.contains(heartRateType),
@@ -592,6 +601,28 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         }
     }
 
+    private static let pendingRunsKey = "pendingMyRuns"
+
+    /// The watch's whole "My runs" after a change made here; the phone merges it. Before the activation it waits.
+    func sendMyRuns(_ library: MyRunLibrary) {
+        guard WCSession.isSupported(), let data = library.encoded() else { return }
+        guard WCSession.default.activationState == .activated else {
+            UserDefaults.standard.set(true, forKey: Self.pendingRunsKey)
+            return
+        }
+        UserDefaults.standard.removeObject(forKey: Self.pendingRunsKey)
+        WCSession.default.transferUserInfo([MyRunLibrary.userInfoKey: data])
+    }
+
+    private func sendPendingRuns() {
+        guard UserDefaults.standard.bool(forKey: Self.pendingRunsKey) else { return }
+        sendMyRuns(MyRunStore.load())
+    }
+
+    private func receiveMyRuns(_ values: [String: Any]) {
+        if let data = values[MyRunLibrary.userInfoKey] as? Data { MyRunStore.receive(data) }
+    }
+
     private static let pendingGymKey = "pendingGymMessages"
 
     /// A gym message for the phone (a set logged, the end of the session), queued like a guided result; before the activation
@@ -622,6 +653,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             GymWatchInbox.receive(message)
             return
         }
+        receiveMyRuns(userInfo)
         switch GuidedPlanDelivery(userInfo: userInfo) {
         case .plan(let plan)?: GuidedPlanStore.receive(plan)
         case .unreadable?: GuidedPlanStore.receiveUnreadable()
@@ -631,6 +663,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let context = session.receivedApplicationContext
+        receiveMyRuns(context)
         receiveSettings(context)
         removeConfirmed(context)
         storeReadiness(context)
@@ -640,10 +673,12 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         DispatchQueue.main.async {
             self.sendPendingGuidedResults()
             self.sendPendingGym()
+            self.sendPendingRuns()
         }
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        receiveMyRuns(applicationContext)
         receiveSettings(applicationContext)
         removeConfirmed(applicationContext)
         storeReadiness(applicationContext)

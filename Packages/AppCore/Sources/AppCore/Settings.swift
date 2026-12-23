@@ -208,6 +208,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var fitnessInviteClosed: [Date] = []
     /// The player's own line for each half-season (SeasonGoal.swift). Stays on the device and in the player's own backup.
     public var seasonGoals: [SeasonGoal] = []
+    /// "My runs" and what was deleted from it (MyRun.swift), synced with the watch.
+    public var myRuns = MyRunLibrary()
     /// "Values from" in Settings (package D12b): which published values the app starts from, see `ReferenceValues`. `nil` = not
     /// chosen = men's values, as before the choice existed. Stays on the iPhone and in the player's own backup; use
     /// `referenceValues` and `setReferenceValues(_:)`.
@@ -311,6 +313,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
             let text = SeasonGoals.clipped(goal.text)
             return text.isEmpty ? nil : SeasonGoal(half: goal.half, text: text)
         }
+        myRuns = (try? c.decodeIfPresent(MyRunLibrary.self, forKey: .myRuns)) ?? d.myRuns
         valuesFrom = decoder.tolerant(ReferenceValues.self, c, .valuesFrom)
     }
 

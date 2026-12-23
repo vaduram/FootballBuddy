@@ -45,9 +45,7 @@ public enum HealthRunLoad {
                       calendar.isDate(entry.day(in: calendar), inSameDayAs: run.start),
                       OtherActivity(id: run.id, entry: entry).family == .running else { return false }
                 // The watch's own record of that workout is another run.
-                return !runs.runs.contains { record in
-                    entry.workout.map(record.workoutIDs.contains) == true && calendar.isDate(record.start, inSameDayAs: entry.day)
-                }
+                return !runs.runs.contains { $0.records(entry, calendar: calendar) }
             }
             if let other {
                 claimed.insert(other)

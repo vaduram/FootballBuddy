@@ -32,6 +32,8 @@ enum Route: Hashable {
     case fixtures
     case achievements
     case challengeHistory
+    /// Quick run goals and My runs (`MyRunsView`).
+    case myRuns
     case community
     case league
     case levels
@@ -89,7 +91,12 @@ enum AppTab: Hashable {
 @MainActor
 @Observable
 final class AppModel {
-    private(set) var settings: AppSettings
+    private(set) var settings: AppSettings {
+        // Every way My runs changes (an edit, a restore, "Delete all data", the watch) reaches the watch from here.
+        didSet { if settings.myRuns != oldValue.myRuns { receiver.myRuns = settings.myRuns.encoded() } }
+    }
+    /// The run builder's sheet on the Run screen.
+    var runEditor: RunEditorTarget?
     private(set) var summaries: [SessionSummary] = []
     private(set) var wellness: [WellnessEntry] = []
     private(set) var sleepNights: [SleepNight] = []
@@ -307,6 +314,7 @@ final class AppModel {
             // session with a typed-in maximum (the tile shows the number).
             if screen == "summarygaps" { settings.maxHeartRateSource = .estimate }
             if screen == "summarymeasured" { settings.maxHeartRateSource = .custom(190) }
+            settings.myRuns = DemoRuns.library(now: Date())
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
             if screen != "routine" {
@@ -548,6 +556,9 @@ final class AppModel {
         receiver.onGuidedResult = { [weak self] result in
             Task { @MainActor in self?.logGuidedResult(result) }
         }
+        receiver.onMyRuns = { [weak self] library in
+            Task { @MainActor in self?.receiveMyRuns(library) }
+        }
         receiver.onGym = { [weak self] message in
             Task { @MainActor in self?.receiveGym(message) }
         }
@@ -555,6 +566,7 @@ final class AppModel {
             Task { @MainActor in self?.ingestGuidedRun(data) }
         }
         receiver.isInert = demo
+        receiver.myRuns = settings.myRuns.encoded()
         receiver.watchSettings = currentWatchSettings(settings)
         if !demo { receiver.activate() }
         Self.current = self
@@ -1767,6 +1779,7 @@ final class AppModel {
         cancelRestore()
         if !demo { UserDefaults.standard.removeObject(forKey: Self.unreadableRowsKey) }
         deletePainLog()
+        updateWithoutReindex { $0.myRuns.deleteAll() }
         if !demo {
             RepRecordingFolder.deleteAll()
             KickRecordingFolder.deleteAll()
@@ -2689,13 +2702,22 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain", "myruns", "runbuilder"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
         case "pain": painSheet = .entry(.ankle)
         case "painconsent": painSheet = .entry(nil)
+        case "myruns": tab = .training; trainingPath = [.myRuns]
+        case "runbuilder":
+            tab = .training
+            trainingPath = [.myRuns]
+            // The sheet hangs on My runs, which is not on screen yet.
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                runEditor = RunEditorTarget(run: DemoRuns.intervals(now: Date()), isNew: false)
+            }
         case "painresult", "painmild": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
         case "score", "affected": todayPath = [.readiness]
@@ -2950,6 +2972,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onPitch: ((PitchCalibration) -> Void)?
     var onGuidedResult: ((GuidedResult) -> Void)?
     var onGym: ((GymWatchMessage) -> Void)?
+    var onMyRuns: ((MyRunLibrary) -> Void)?
     var onGuidedRun: ((Data) -> Void)?
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
@@ -2962,6 +2985,9 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         }
         if let message = GymWatchMessage(userInfo: userInfo) {
             onGym?(message)
+        }
+        if let library = MyRunLibrary.decode(userInfo[MyRunLibrary.userInfoKey] as? Data) {
+            onMyRuns?(library)
         }
     }
 
@@ -2983,6 +3009,29 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     private let lock = NSLock()
     private var storedWatchSettings: WatchSettings?
     private var storedReadiness: Data?
+    private var storedMyRuns: Data?
+
+    /// My runs for the watch: in the application context while they fit, else queued as a transfer of their own.
+    var myRuns: Data? {
+        get { lock.withLock { storedMyRuns } }
+        set {
+            let changed = lock.withLock { () -> Bool in
+                defer { storedMyRuns = newValue }
+                return storedMyRuns != newValue
+            }
+            guard changed else { return }
+            if let newValue, newValue.count > MyRunLibrary.contextByteLimit {
+                transfer(myRuns: newValue)
+            } else {
+                pushSettings()
+            }
+        }
+    }
+
+    private func transfer(myRuns data: Data) {
+        guard !isInert, isWatchAppInstalled else { return }
+        WCSession.default.transferUserInfo([MyRunLibrary.userInfoKey: data])
+    }
 
     /// The readiness widgets on the watch read the phone's snapshot from the application context.
     var readinessSnapshot: Data? {
@@ -3039,6 +3088,9 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
             var context = (try? storedWatchSettings?.context()) ?? [:]
             context[WatchSettings.ackedKey] = acked
             if let storedReadiness { context[ReadinessSnapshot.storageKey] = storedReadiness }
+            if let storedMyRuns, storedMyRuns.count <= MyRunLibrary.contextByteLimit {
+                context[MyRunLibrary.userInfoKey] = storedMyRuns
+            }
             try? WCSession.default.updateApplicationContext(context)
         }
     }
@@ -3059,6 +3111,8 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         pushSettings()
+        // A library too large for the context waited for the session.
+        if let data = myRuns, data.count > MyRunLibrary.contextByteLimit { transfer(myRuns: data) }
     }
 
     /// A watch paired or the watch app installed (also after a watch reset) while this app runs: a context sent before
