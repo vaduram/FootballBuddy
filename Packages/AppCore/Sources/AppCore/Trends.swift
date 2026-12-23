@@ -19,6 +19,18 @@ public struct PersonalRecord: Sendable, Hashable, Identifiable {
     public var date: Date
     public var sessionID: UUID?
     public var detail: String
+    /// The whole value as text ("5:12 /km", "1 h 25 min") where a number with a unit does not say it.
+    public var text: String?
+    /// The record this one replaced (`RecordBook`).
+    public var previous: PreviousRecord?
+    /// The exercise whose history a gym record opens.
+    public var exercise: Exercise?
+}
+
+public struct PreviousRecord: Sendable, Hashable {
+    public var value: Double
+    public var text: String?
+    public var date: Date
 }
 
 public struct ComparisonRow: Sendable, Hashable, Identifiable {
