@@ -140,6 +140,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// High-rate accelerometer bursts around possible kicks (Series 8 and newer, when enabled).
     /// Optional so sessions saved before it existed still decode.
     public var motionWindows: [MotionWindow]?
+    /// Times of the strong kicks `StrongKickDetector` found while the watch recorded with kick data on; empty when it listened and
+    /// found none, `nil` when it did not listen. Optional so older records still decode.
+    public var strongKicks: [Double]?
     /// Set when the session is a guided fitness test (optional for the same reason).
     public var fitnessTest: FitnessTestRecord?
     /// Set by the importers of another device's file (GPX, TCX, FIT); the card, the per-90 numbers and the trends leave
@@ -169,7 +172,7 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
 
     /// What the "Full recording for analysis" file holds: the record without the receiver data, without the match format,
     /// type and enjoyment answer, without the three counters and the two reflection answers (package D7a), without the AED answer
-    /// and note of a pitch outline and without the watch's own stretches of an edited recording, which stay on the device and in the player's own backup (packages B7a, B9 and D1: nothing
+    /// and note of a pitch outline, without the strong kicks and without the watch's own stretches of an edited recording, which stay on the device and in the player's own backup (packages B7a, B9 and D1: nothing
     /// new leaves the device without a decision). The shared file carries the edited stretches, what the player sees.
     public var forSharing: SessionRecord {
         var copy = withoutReceiverData
@@ -183,6 +186,7 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
         copy.details.diary?.nextTime = nil
         copy.details.pitchOverride?.setAED(answer: nil, note: nil)
         copy.watchIntervals = nil
+        copy.strongKicks = nil
         return copy
     }
 
@@ -211,6 +215,11 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
         self.marks = marks
         self.details = details ?? SessionDetails(name: kind.title)
         self.capabilities = capabilities
+    }
+
+    /// The strong kicks inside the time on the pitch, so a player's edit of that time applies to them too.
+    public var playedStrongKicks: [Double]? {
+        strongKicks?.filter { time in intervals.contains { $0.contains(time) } }
     }
 
     /// The stretches the watch recorded: the edit's way back, else the stretches as they are.

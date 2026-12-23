@@ -9,7 +9,7 @@ struct KickRecorderRootView: View {
         case .closed, .pick: KickPickView()
         case .countdown, .recording: KickLiveView()
         case .count: KickCountView()
-        case .saved: KickMessageView(text: KickStrings.current.saved, symbol: "checkmark.circle.fill", tint: Theme.accent)
+        case .saved: KickSavedView()
         case .failed: KickMessageView(text: KickStrings.current.failed, symbol: "exclamationmark.triangle.fill", tint: Theme.pause)
         }
     }
@@ -99,17 +99,36 @@ private struct KickCountView: View {
     }
 }
 
+/// The detector's count comes only after the player's own is saved, so it cannot steer it.
+private struct KickSavedView: View {
+    @Environment(KickRecorderController.self) private var kicks
+
+    var body: some View {
+        let s = KickStrings.current
+        var lines: [String] = []
+        if let found = kicks.found {
+            lines.append(s.found(found))
+            if let counted = kicks.counted { lines.append(s.yourCount(counted)) }
+        }
+        return KickMessageView(text: s.saved, symbol: "checkmark.circle.fill", tint: Theme.accent, lines: lines)
+    }
+}
+
 private struct KickMessageView: View {
     @Environment(KickRecorderController.self) private var kicks
     let text: String
     let symbol: String
     let tint: Color
+    var lines: [String] = []
 
     var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: symbol).font(.largeTitle).foregroundStyle(tint).accessibilityHidden(true)
-            Text(verbatim: text).font(.footnote).multilineTextAlignment(.center)
-            Button("OK") { kicks.again() }
+        ScrollView {
+            VStack(spacing: 10) {
+                Image(systemName: symbol).font(.largeTitle).foregroundStyle(tint).accessibilityHidden(true)
+                ForEach(lines, id: \.self) { Text(verbatim: $0).font(.headline).multilineTextAlignment(.center) }
+                Text(verbatim: text).font(.footnote).multilineTextAlignment(.center)
+                Button("OK") { kicks.again() }
+            }
         }
     }
 }

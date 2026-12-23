@@ -9,6 +9,9 @@ final class MotionCollector {
     private var task: Task<Void, Never>?
     private var taskToken: UUID?
     var onWindow: ((MotionWindow) -> Void)?
+    /// `takeStrongKicks()` has something new.
+    var onStrongKicks: (() -> Void)?
+    private var strongKicks: StrongKickStream?
 
     static var isAvailable: Bool {
         CMBatchedSensorManager.isAccelerometerSupported
@@ -24,6 +27,11 @@ final class MotionCollector {
         let boot = Date(timeIntervalSinceNow: -ProcessInfo.processInfo.systemUptime)
         let offset = boot.timeIntervalSince(sessionStart)
         let manager = manager
+        // Kept over a failed stream, so the kicks it still holds are not lost.
+        if strongKicks?.sessionStart != sessionStart || strongKicks?.isFinished == true {
+            strongKicks = StrongKickStream(sessionStart: sessionStart, sampleRate: Double(manager.accelerometerDataFrequency))
+        }
+        let strongKicks = strongKicks
         let token = UUID()
         taskToken = token
         task = Task.detached { [weak self] in
@@ -33,6 +41,7 @@ final class MotionCollector {
                 do {
                     for try await batch in manager.accelerometerUpdates() {
                         failures = 0
+                        if strongKicks?.add(batch, offset: offset) == true { self?.onStrongKicks?() }
                         for sample in batch {
                             let a = sample.acceleration
                             if let window = detector.add(time: sample.timestamp + offset, x: a.x, y: a.y, z: a.z) {
@@ -64,5 +73,63 @@ final class MotionCollector {
         task = nil
         taskToken = nil
         manager.stopAccelerometerUpdates()
+        strongKicks?.finish()
+    }
+
+    /// The kicks found since the last call, empty the first time the sensor delivers; `nil` when there is nothing new.
+    func takeStrongKicks() -> [Double]? {
+        strongKicks?.take()
+    }
+}
+
+/// The detector of strong kicks on the collector's stream. Behind a lock, so that `stop()` gets the last kicks at once.
+private final class StrongKickStream: @unchecked Sendable {
+    let sessionStart: Date
+    private let lock = NSLock()
+    private var detector: StrongKickDetector
+    private var found: [Double]?
+    private var heard = false
+    private var open = true
+
+    var isFinished: Bool { lock.withLock { !open } }
+
+    init(sessionStart: Date, sampleRate: Double) {
+        self.sessionStart = sessionStart
+        detector = StrongKickDetector(sampleRate: sampleRate)
+    }
+
+    /// `true` when there is something to take.
+    func add(_ batch: [CMAccelerometerData], offset: Double) -> Bool {
+        lock.withLock {
+            guard open, !batch.isEmpty else { return false }
+            var new = !heard
+            if !heard { found = [] }
+            heard = true
+            for sample in batch {
+                let a = sample.acceleration
+                let kicks = detector.add(time: sample.timestamp + offset, x: a.x, y: a.y, z: a.z)
+                if !kicks.isEmpty {
+                    found = (found ?? []) + kicks
+                    new = true
+                }
+            }
+            return new
+        }
+    }
+
+    func finish() {
+        lock.withLock {
+            guard open else { return }
+            open = false
+            let kicks = detector.finish()
+            if !kicks.isEmpty { found = (found ?? []) + kicks }
+        }
+    }
+
+    func take() -> [Double]? {
+        lock.withLock {
+            defer { found = nil }
+            return found
+        }
     }
 }

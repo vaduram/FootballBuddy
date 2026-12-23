@@ -47,6 +47,7 @@ public enum JournalEvent: Sendable, Equatable {
     case heartRates([HeartRateSample])
     case mark(SessionMark)
     case motionWindow(MotionWindow)
+    case strongKicks([Double])
 }
 
 /// Crash safety on the watch: an append-only log of what happened during the session.
@@ -57,6 +58,8 @@ public enum SessionJournal {
         /// `locations` with the receiver fields. Written only for samples that carry some, so a journal without
         /// them stays readable by the older app.
         case locationsWithReceiver
+        /// Written only with kick data on.
+        case strongKicks
     }
 
     public static func encode(_ event: JournalEvent) throws -> Data {
@@ -71,6 +74,7 @@ public enum SessionJournal {
             meta.marks = []
             meta.intervals = []
             meta.motionWindows = nil
+            meta.strongKicks = nil
             payload.bytes(try SessionCodec.encode(meta))
         case .transition(let kind, let time):
             tag = .transition
@@ -93,6 +97,10 @@ public enum SessionJournal {
             payload.varint(UInt64(window.sampleRate.rounded()))
             payload.varint(UInt64(window.count))
             payload.bytes(window.samples)
+        case .strongKicks(let times):
+            tag = .strongKicks
+            payload.varint(UInt64(times.count))
+            for time in times { payload.signed(Int64((time * 100).rounded())) }
         }
         var chunk = ByteWriter()
         chunk.byte(tag.rawValue)
@@ -165,6 +173,9 @@ public enum SessionJournal {
             let rate = Double(try r.varint())
             let count = try r.count()
             return .motionWindow(MotionWindow(start: start, sampleRate: rate, count: count, samples: try r.bytes()))
+        case .strongKicks:
+            let count = try r.count()
+            return .strongKicks(try (0..<count).map { _ in Double(try r.signed()) / 100 })
         }
     }
 
@@ -201,6 +212,8 @@ public enum SessionJournal {
                 recorder.mark(mark.kind, at: mark.time)
             case .motionWindow(let window):
                 recorder.add(motionWindow: window)
+            case .strongKicks(let times):
+                recorder.add(strongKicks: times)
             }
         }
         return recorder

@@ -170,6 +170,18 @@ public struct SessionRecorder: Sendable {
         return true
     }
 
+    /// Kicks arrive a few seconds late, so a pause or the end may come between: each is kept by its own time, inside a played
+    /// stretch. An empty array says the detector is listening. `false` before the start.
+    @discardableResult
+    public mutating func add(strongKicks times: [Double]) -> Bool {
+        guard state != .ready else { return false }
+        let played = times.filter { time in
+            openIntervalStart.map { time >= $0 } == true || record.intervals.contains { $0.contains(time) }
+        }
+        record.strongKicks = (record.strongKicks ?? []) + played
+        return true
+    }
+
     public mutating func mark(_ kind: MarkKind, at time: Double) {
         guard isRecording else { return }
         record.marks.append(SessionMark(time: time, kind: kind))
@@ -206,6 +218,8 @@ public struct SessionRecorder: Sendable {
     private mutating func close(at time: Double) {
         guard let start = openIntervalStart, case .running(let period) = state else { return }
         record.intervals.append(ActiveInterval(period: period, start: start, end: max(start, time)))
+        // A break or end dated back takes the kicks after it along.
+        record.strongKicks?.removeAll { $0 > max(start, time) }
         openIntervalStart = nil
         sprints.endInterval()
     }

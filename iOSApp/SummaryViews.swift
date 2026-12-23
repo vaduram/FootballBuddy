@@ -493,7 +493,7 @@ struct SessionSummaryView: View {
     private func kickText(_ record: SessionRecord) -> String {
         if let windows = record.motionWindows, !windows.isEmpty {
             let labelled = windows.filter { !$0.labels(from: record.marks).isEmpty }.count
-            return String(localized: "\(windows.count) possible kicks recorded, \(labelled) labelled by your marks. They train kick detection; counts come in a later version.")
+            return String(localized: "\(windows.count) possible kicks recorded, \(labelled) labelled by your marks. They help build kick detection.")
         }
         if record.capabilities?.highRateMotion == true {
             return String(localized: "Turn on Collect kick data in Settings to help build kick detection.")
@@ -512,9 +512,18 @@ struct SessionSummaryView: View {
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.divider))
                         .foregroundStyle(Theme.secondary)
                 }
-                Text(kickText(record))
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
+                if let kicks = record.playedStrongKicks {
+                    Text(verbatim: KickStrings.current.estimate(kicks.count)).font(.subheadline.weight(.semibold))
+                    Text(verbatim: KickStrings.current.estimateNote)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+                // With the detector listening and no window kept there is nothing left to say, least of all "turn it on".
+                if record.playedStrongKicks == nil || record.motionWindows?.isEmpty == false {
+                    Text(kickText(record))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                }
             }
         }
         .padding(16)

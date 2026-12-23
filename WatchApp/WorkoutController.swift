@@ -164,8 +164,10 @@ final class WorkoutController {
                 // Only windows the recorder keeps go to the journal: at most `SessionRecorder.maxMotionWindows` (H14).
                 guard let self, self.recorder?.add(motionWindow: window) == true else { return }
                 self.log([.motionWindow(window)])
-                if self.recorder?.motionWindowsFull == true { self.motion.stop() }
             }
+        }
+        motion.onStrongKicks = { [weak self] in
+            Task { @MainActor in self?.addStrongKicks() }
         }
         recoverFromJournal()
         sendSetAsideJournals()
@@ -203,9 +205,15 @@ final class WorkoutController {
         errorMessage = String(localized: "Health stopped the workout during the session. Heart rate from the watch and the route in Health may have gaps.")
     }
 
+    /// The stream runs on when the recording holds all its windows: strong kicks are still counted.
     private func startMotionIfWanted() {
-        guard collectMotion, capabilities.highRateMotion, recorder?.motionWindowsFull != true else { return }
+        guard collectMotion, capabilities.highRateMotion else { return }
         motion.start(sessionStart: startDate)
+    }
+
+    private func addStrongKicks() {
+        guard let kicks = motion.takeStrongKicks(), recorder?.add(strongKicks: kicks) == true else { return }
+        log([.strongKicks(kicks)])
     }
 
     // MARK: Heart rate strap
@@ -728,6 +736,9 @@ final class WorkoutController {
     /// `durable`: the watch may switch off any second, so the journal goes to flash first and
     /// stays until the phone confirms the session.
     private func finish(at time: Double, askEffort: Bool, durable: Bool = false) {
+        // The detector's last seconds go in before the record is closed.
+        motion.stop()
+        addStrongKicks()
         guard var recorder, let record = recorder.finish(at: time) else { return }
         self.recorder = recorder
         breakSuggestion = nil
@@ -742,7 +753,6 @@ final class WorkoutController {
         }
         battery.stop()
         locations.stop()
-        motion.stop()
         let end = startDate.addingTimeInterval(time)
         Task { await health.finish(at: end) }
         if askEffort {

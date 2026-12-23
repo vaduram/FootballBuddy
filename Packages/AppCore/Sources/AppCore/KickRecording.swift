@@ -36,14 +36,18 @@ public struct KickRecording: Codable, Sendable, Hashable, Identifiable {
     public var motionStart: Double
     public var motionCount: Int
     public var motion: Data
+    /// What `StrongKickDetector` found in `acceleration`, seconds after the recording's start; `nil` without 800 Hz acceleration
+    /// and in files from before the detector.
+    public var strongKicks: [Double]?
 
     public init(id: UUID = UUID(), drill: KickDrill, start: Date, duration: Double, kicks: Int?, wrist: String?, watchModel: String?,
-                acceleration: [(time: Double, x: Double, y: Double, z: Double)], motion: [RepMotionSample]) {
+                acceleration: [(time: Double, x: Double, y: Double, z: Double)], motion: [RepMotionSample], strongKicks: [Double]? = nil) {
         self.id = id
         self.drill = drill
         self.start = start
         self.duration = duration
         self.kicks = kicks
+        self.strongKicks = strongKicks
         self.wrist = wrist
         self.watchModel = watchModel
         if let first = acceleration.first, let last = acceleration.last, last.time > first.time {

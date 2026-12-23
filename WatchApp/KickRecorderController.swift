@@ -17,6 +17,10 @@ final class KickRecorderController {
     private(set) var countdown = KickRecording.countdownSeconds
     private(set) var ends = Date()
     var kicks = 0
+    /// The detector's count of the last recording; `nil` without 800 Hz acceleration.
+    private(set) var found: Int?
+    /// The player's own count as saved.
+    private(set) var counted: Int?
 
     var isActive: Bool { screen != .closed }
     /// A start from Siri, a control or a prompt must not record over this one.
@@ -30,6 +34,8 @@ final class KickRecorderController {
     @ObservationIgnored private var run: Task<Void, Never>?
     @ObservationIgnored private var start = Date()
     @ObservationIgnored private var duration = 0.0
+    @ObservationIgnored private var strongKicks: [Double]?
+    @ObservationIgnored private var finishing = false
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -96,9 +102,16 @@ final class KickRecorderController {
     }
 
     private func finish() async {
-        guard screen == .recording else { return }
+        guard screen == .recording, !finishing else { return }
+        finishing = true
+        defer { finishing = false }
         duration = min(KickRecording.seconds, Date().timeIntervalSince(start))
         recorder?.end()
+        let acceleration = recorder?.take().acceleration ?? []
+        strongKicks = acceleration.isEmpty ? nil : await Task.detached(priority: .userInitiated) {
+            StrongKickDetector.kicks(in: acceleration)
+        }.value
+        found = strongKicks?.count
         kicks = 0
         screen = recorder?.isEmpty == false ? .count : .failed
         WKInterfaceDevice.current().play(.stop)
@@ -113,11 +126,14 @@ final class KickRecorderController {
         let (drill, start, duration) = (drill, start, duration)
         let counted: Int? = drill == .noKicks ? 0 : (kicks > 0 ? kicks : nil)
         let sync = sync
+        let strongKicks = strongKicks
+        self.counted = counted
         screen = .saved
         // Three minutes are 180 000 samples: encoded off the main thread.
         Task.detached(priority: .userInitiated) {
             sync.sendKickRecording(KickRecording(drill: drill, start: start, duration: duration, kicks: counted, wrist: wrist,
-                                                 watchModel: HardwareProbe.model(), acceleration: samples.acceleration, motion: samples.motion))
+                                                 watchModel: HardwareProbe.model(), acceleration: samples.acceleration, motion: samples.motion,
+                                                 strongKicks: strongKicks))
         }
     }
 

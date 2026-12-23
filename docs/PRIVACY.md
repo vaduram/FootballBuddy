@@ -58,7 +58,7 @@ soubor otevřený při zamčení; po zavření se klíč smaže.
 | `FootballBuddyPainLog.store` | deník bolesti | C (S13) |
 | `Body/restored.json`, `PlayerCard/photo.bin` | měření z obnovené zálohy, fotka na kartě | A (spuštění na pozadí v zamčeném telefonu je do dalšího spuštění neuvidí; odvozeno, neověřeno) |
 | `RepRecordings/` | pohyb zápěstí u počítaných setů | C |
-| `KickRecordings/` | pohyb zápěstí v nahrávkách kopů, jejich druh a počet | C |
+| `KickRecordings/` | pohyb zápěstí v nahrávkách kopů, jejich druh, počet a časy nalezených silných kopů | C |
 | Moje běhy (v nastavení: SwiftData na iPhonu, UserDefaults na hodinkách) | nejvýš 50 uložených běhů (název, složení, cíle tempa a tepu, data) a nejvýš 200 ID smazaných; jsou v záloze hráče, při obnově se sloučí, „Smazat všechna data“ je smaže i na hodinkách, jakmile se k nim dostanou | C |
 | `pitch-lookup-cache.json` | odpovědi Overpass: hřiště v okolí tréninků, 180 dní, nejvýš 60 oblastí | C; patří k hřištím, „Smazat vše“ ji nechá |
 | `Sessions/` + klíče v UserDefaults | kopie z doby před SwiftData | C; smaže ji „Smazat vše“ |
