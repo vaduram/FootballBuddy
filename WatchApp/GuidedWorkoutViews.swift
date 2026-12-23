@@ -20,6 +20,7 @@ struct GuidedRootView: View {
             case .finished: GuidedSummaryView()
             }
         }
+        .sheet(isPresented: $guided.pickingPart) { GuidedAddPartView() }
         .alert("Battery low", isPresented: $guided.batteryWarning) {
             Button("OK") {}
         } message: {
@@ -175,7 +176,15 @@ struct GuidedOverviewView: View {
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(Theme.secondary)
                                     .padding(.top, 4)
-                                ForEach(partLines) { line in
+                                ForEach(Array(partLines.enumerated()), id: \.element.id) { index, line in
+                                    if part == .main, plan.isCombined, let segment = line.segment,
+                                       index == 0 || partLines[index - 1].segment != segment {
+                                        Text(verbatim: plan.workoutIDs[segment].title())
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(Theme.seriesB)
+                                            .padding(.top, 4)
+                                            .id(Self.partID(segment))
+                                    }
                                     GuidedLineView(line: line)
                                 }
                             }
@@ -185,6 +194,16 @@ struct GuidedOverviewView: View {
                             if plan.takesHeartRateRest { GuidedRestOptions(plan: plan) }
                         }
                         .id(Self.optionsID)
+                        if !guided.addableParts.isEmpty {
+                            GuidedAddPartButton()
+                        }
+                        if !guided.addedParts.isEmpty {
+                            Button {
+                                guided.removeAddedPart()
+                            } label: {
+                                Label(s.removePart, systemImage: "minus.circle").font(.caption2)
+                            }
+                        }
                         Button {
                             guided.start()
                         } label: {
@@ -201,17 +220,61 @@ struct GuidedOverviewView: View {
             }
             .onAppear {
                 if guided.demoShowsOptions { proxy.scrollTo(Self.optionsID, anchor: .top) }
+                if guided.demoShowsSecondPart { proxy.scrollTo(Self.partID(1), anchor: .top) }
             }
         }
     }
 
     private static let optionsID = "options"
+    private static func partID(_ segment: Int) -> String { "part\(segment)" }
 
     private func header(_ part: GuidedPart, plan: GuidedPlan) -> String {
         if plan.mobility != nil { return L10n.mobility.exercisesTitle }
         let title = GuidedFormat.partTitle(part)
         guard part == .main, let rounds = plan.rounds, rounds > 1 else { return title }
         return "\(title) · \(rounds)×"
+    }
+}
+
+private struct GuidedAddPartButton: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        Button {
+            guided.pickingPart = true
+        } label: {
+            Label(guided.strings.addPart, systemImage: "plus.circle.fill")
+                .font(.footnote.weight(.semibold))
+                .frame(maxWidth: .infinity)
+        }
+        .tint(Theme.seriesB)
+    }
+}
+
+/// The runs that may join the plan today, sent by the phone with it.
+private struct GuidedAddPartView: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let s = guided.strings
+        List {
+            Section {
+                ForEach(guided.addableParts) { segment in
+                    Button {
+                        guided.addPart(segment)
+                    } label: {
+                        Label {
+                            Text(verbatim: segment.workout.title()).font(.footnote.weight(.semibold))
+                        } icon: {
+                            Image(systemName: segment.workout.workout.workoutClass == .hardNeuromuscular ? "bolt.fill" : "figure.run")
+                                .foregroundStyle(Theme.accent)
+                        }
+                    }
+                }
+            } header: {
+                Text(verbatim: s.addPart)
+            }
+        }
     }
 }
 
@@ -519,6 +582,12 @@ private struct GuidedRestContent: View {
                             spoken: Spoken.duration(guided.run.remaining(at: guided.now) ?? 0))
             GuidedHeartRow(bpm: guided.heartRate, target: block.restHeartRate, rising: false)
         }
+        if block.restRole == .part, let plan = guided.plan, plan.steps.indices.contains(block.step) {
+            Label(plan.workout(of: plan.steps[block.step]).title(), systemImage: "arrow.turn.down.right")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Theme.seriesB)
+                .lineLimit(2)
+        }
         GuidedDistanceRow()
         if let meters = guided.lastRepMeters {
             Text(verbatim: s.lastRep(meters)).font(.caption2).foregroundStyle(Theme.secondary)
@@ -684,6 +753,9 @@ private struct GuidedFreeContent: View {
         }
         .accessibilityElement(children: .combine)
         Text(verbatim: s.freeRunHint).font(.caption2).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+        if !guided.isPaused && !guided.addableParts.isEmpty {
+            GuidedAddPartButton()
+        }
     }
 }
 
@@ -783,7 +855,7 @@ struct GuidedEffortView: View {
 
     var body: some View {
         @Bindable var guided = guided
-        EffortPicker(effort: $guided.effort, onSkip: { guided.saveEffort(nil) }, onSave: { guided.saveEffort($0) })
+        EffortPicker(effort: $guided.effort, estimate: guided.effortEstimate, onSkip: { guided.saveEffort(nil) }, onSave: { guided.saveEffort($0) })
     }
 }
 

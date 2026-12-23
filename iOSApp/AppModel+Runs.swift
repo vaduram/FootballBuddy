@@ -70,4 +70,10 @@ extension AppModel {
         guard let workout = run.workout else { return nil }
         return run.effort ?? activityLog.first { $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: run.start) }?.effort
     }
+
+    /// The run's effort is the watch's estimate (the question was skipped), not a rating.
+    func effortIsEstimate(of run: GuidedRunRecord) -> Bool {
+        guard run.effort == nil, let workout = run.workout else { return false }
+        return activityLog.first { $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: run.start) }?.effortEstimated == true
+    }
 }

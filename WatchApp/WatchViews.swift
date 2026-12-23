@@ -701,13 +701,15 @@ struct EffortView: View {
 
     var body: some View {
         @Bindable var controller = controller
-        EffortPicker(effort: $controller.effort, onSkip: { controller.saveEffort(nil) }, onSave: { controller.saveEffort($0) })
+        EffortPicker(effort: $controller.effort, estimate: controller.effortEstimate, onSkip: { controller.saveEffort(nil) }, onSave: { controller.saveEffort($0) })
     }
 }
 
 /// The effort question after a match, a training or a guided workout.
 struct EffortPicker: View {
     @Binding var effort: Int
+    /// The value filled in from the data, marked as such until the player turns away from it.
+    var estimate: Int?
     let onSkip: () -> Void
     let onSave: (Int) -> Void
     @State private var crown = 5.0
@@ -725,10 +727,15 @@ struct EffortPicker: View {
                     Text(verbatim: "/10").font(.caption2).foregroundStyle(Theme.secondary)
                 }
                 Text(Self.label(effort)).font(.footnote).foregroundStyle(Theme.secondary)
+                if effort == estimate {
+                    Text("Estimate from your data").font(.caption2).foregroundStyle(Theme.accent)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("How hard was it?"))
-            .accessibilityValue(Text(verbatim: "\(effort), ") + Text(Self.label(effort)))
+            .accessibilityValue(Text(verbatim: "\(effort), ") + Text(Self.label(effort))
+                + (effort == estimate ? Text(verbatim: ", ") + Text("Estimate from your data") : Text(verbatim: "")))
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: crown = Double(min(10, effort + 1))

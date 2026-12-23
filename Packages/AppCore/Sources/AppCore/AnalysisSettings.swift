@@ -11,6 +11,7 @@ extension AppSettings {
         probe.nextMatchDate = old.nextMatchDate
         probe.defaultHalfMinutes = old.defaultHalfMinutes
         probe.saveToHealth = old.saveToHealth
+        probe.openGymOnWatch = old.openGymOnWatch
         probe.warmUpReminder = old.warmUpReminder
         probe.collectKickData = old.collectKickData
         probe.collectRepMotion = old.collectRepMotion

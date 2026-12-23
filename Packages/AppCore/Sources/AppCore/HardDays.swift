@@ -55,7 +55,7 @@ public enum HardDays {
     /// `nil` when the day was not hard.
     public static func hardReason(_ day: [SessionLoad], matchLoad: Double) -> HardDayReason? {
         if day.contains(where: { $0.kind == .match && $0.activeMinutes >= matchMinutes }) { return .match }
-        if day.contains(where: { $0.source == .rated && ($0.effort ?? 0) >= hardEffort && $0.activeMinutes >= hardEffortMinutes }) {
+        if day.contains(where: { ($0.source == .rated || $0.source == .estimatedEffort) && ($0.effort ?? 0) >= hardEffort && $0.activeMinutes >= hardEffortMinutes }) {
             return .effort
         }
         if day.reduce(0, { $0 + $1.load }) >= matchShare * matchLoad { return .load }

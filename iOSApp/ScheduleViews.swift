@@ -327,7 +327,7 @@ struct WeekPlanView: View {
                                 .foregroundStyle(entry.done && !entry.isAbortedAttempt ? Theme.accent : Theme.secondary)
                                 .accessibilityValue(entry.isAbortedAttempt ? Text("Cut short") : Text(verbatim: ""))
                         } trailing: {
-                            if entry.awaitsEffort {
+                            if entry.awaitsRating {
                                 Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
                                     .font(.footnote)
                                     .buttonStyle(.borderless)

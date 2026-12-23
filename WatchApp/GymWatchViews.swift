@@ -444,7 +444,7 @@ struct GymEffortView: View {
 
     var body: some View {
         @Bindable var gym = gym
-        EffortPicker(effort: $gym.effort, onSkip: { gym.saveEffort(nil) }, onSave: { gym.saveEffort($0) })
+        EffortPicker(effort: $gym.effort, estimate: gym.effortEstimate, onSkip: { gym.saveEffort(nil) }, onSave: { gym.saveEffort($0) })
     }
 }
 

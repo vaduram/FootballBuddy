@@ -86,8 +86,10 @@ public enum WorkoutProgression {
             let nextMorning = calendar.date(byAdding: .day, value: 1, to: date) ?? date
             // The effort of a gym set is the whole set's, not the Nordic's or Copenhagen's inside it (decision G11).
             let inside = entry.gym.map { $0.template != workout.id && $0.includes.contains(workout.id) } ?? false
-            let withinTarget = inside || (entry.effort.map { $0 <= workout.targetEffort.upperBound } ?? true)
-            let unrated = !inside && entry.effort == nil
+            // An effort filled in from the data is no rating: the player's progression does not learn from it.
+            let rating = entry.effortEstimated == true ? nil : entry.effort
+            let withinTarget = inside || (rating.map { $0 <= workout.targetEffort.upperBound } ?? true)
+            let unrated = !inside && rating == nil
             let completed = entry.partial != true
             if !withinTarget || !completed || mornings.contains(nextMorning) {
                 streak = 0

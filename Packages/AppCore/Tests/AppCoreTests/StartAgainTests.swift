@@ -68,6 +68,75 @@ struct StartAgainTests {
         #expect(log[0].minutes == 38)
     }
 
+    // MARK: Estimated efforts and combined sessions
+
+    func estimated(_ estimate: Int, done: Int = 4, minutes: Int = 38, end: Date? = nil) -> GuidedResult {
+        var out = result(effort: nil, done: done, minutes: minutes, end: end)
+        out.estimatedEffort = estimate
+        return out
+    }
+
+    @Test func theRatingOfAnAttemptWinsOverTheEstimateOfTheRealRun() {
+        let attempt = result(effort: 5, done: 1, minutes: 12).logEntry
+        let log = estimated(8, end: at(1)).adding(to: [attempt], calendar: calendar)
+        #expect(log.map(\.effort) == [5])
+        #expect(log[0].effortEstimated == nil)
+        #expect(log[0].minutes == 38)
+    }
+
+    @Test func aBrokenOffRunWithAnEstimateIsInTheLoadButNotDone() {
+        let attempt = estimated(6, done: 2, minutes: 20).logEntry
+        #expect(attempt.isAbortedAttempt)
+        #expect(!WorkoutLoad.sessionLoads([attempt]).isEmpty)
+        let log = result(effort: 7, end: at(1)).adding(to: [attempt], calendar: calendar)
+        #expect(log.map(\.effort) == [7])
+        #expect(log[0].effortEstimated == nil)
+        // The estimate of the shorter attempt says nothing about a longer unrated one.
+        let crashed = result(effort: nil, done: 3, minutes: 30, end: at(1)).adding(to: [attempt], calendar: calendar)
+        #expect(crashed.count == 1)
+        #expect(crashed[0].awaitsEffort)
+    }
+
+    @Test func aWholeRunWithAnEstimateIsDone() {
+        let whole = estimated(8).logEntry
+        #expect(!whole.isWatchAttempt)
+        let log = [whole]
+        #expect(result(effort: 7, minutes: 50, end: at(2)).adding(to: log, calendar: calendar) == log)
+        #expect(manual().addingDone(to: log, calendar: calendar).map(\.effort) == [6])
+    }
+
+    @Test func manualDoneRatesABrokenOffRunWithAnEstimate() {
+        let log = manual().addingDone(to: [estimated(8, done: 2, minutes: 20).logEntry], calendar: calendar)
+        #expect(log.map(\.effort) == [6])
+        #expect(log[0].effortEstimated == nil)
+    }
+
+    @Test func aCombinedSessionReplacesTheAttemptAtOneOfItsParts() {
+        let attempt = result(effort: nil, done: 1, minutes: 12).logEntry
+        let parts = [GuidedResultPart(workout: .fourByFour, minutes: 40, completedWork: 4, totalWork: 4),
+                     GuidedResultPart(workout: .easyRun, minutes: 20, completedWork: 1, totalWork: 1)]
+        let combined = GuidedResult(planID: UUID(), workout: .fourByFour, end: at(2), minutes: 60, effort: 7, completedWork: 5,
+                                    totalWork: 5, parts: parts)
+        let log = combined.adding(to: [attempt], calendar: calendar)
+        #expect(log == combined.logEntries)
+        #expect(log.allSatisfy { $0.fromWatch == true && !$0.isWatchAttempt })
+        #expect(combined.adding(to: log, calendar: calendar) == log)
+    }
+
+    @Test func todayShowsACombinedRunOnceAndItCoversBothPlannedParts() throws {
+        let id = UUID()
+        let parts = [GuidedResultPart(workout: .fourByFour, minutes: 40, completedWork: 4, totalWork: 4),
+                     GuidedResultPart(workout: .easyRun, minutes: 20, completedWork: 1, totalWork: 1)]
+        let combined = GuidedResult(planID: id, workout: .fourByFour, end: at(1), minutes: 60, effort: 7, completedWork: 5,
+                                    totalWork: 5, parts: parts)
+        let run = GuidedRunRecord(id: UUID(), planID: id, workout: .fourByFour, start: noon, seconds: 3600, workouts: [.fourByFour, .easyRun])
+        var runs = GuidedRunLog()
+        runs.runs = [run]
+        let done = TodayTraining.done(log: combined.logEntries, runs: runs, gym: GymLog(), on: noon, calendar: calendar)
+        #expect(done == [.run(run)])
+        #expect(run.allWorkouts == [.fourByFour, .easyRun])
+    }
+
     @Test func aCompleteRatedWatchResultStillBlocksAnother() {
         let first = result(effort: 7)
         let log = first.adding(to: [], calendar: calendar)

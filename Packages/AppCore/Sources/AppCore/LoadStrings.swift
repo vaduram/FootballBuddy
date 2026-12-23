@@ -139,7 +139,7 @@ extension SessionLoad {
         let l = L10n.load(language)
         var lines: [String] = []
         switch source {
-        case .rated:
+        case .rated, .estimatedEffort:
             if let effort { lines.append(l.sessionRated(Int(load.rounded()), effort, Int(activeMinutes.rounded()))) }
         case .heartRate:
             let rounded = Int((load / 10).rounded()) * 10

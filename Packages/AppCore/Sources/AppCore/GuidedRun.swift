@@ -16,7 +16,7 @@ public struct GuidedRun: Sendable {
     public static let countdownSeconds = 5.0
     public static let countdownClicks = 3
 
-    public let blocks: [GuidedBlock]
+    public private(set) var blocks: [GuidedBlock]
     public private(set) var index = 0
     /// When the current block began.
     public private(set) var blockStart: Double = GuidedRun.countdownSeconds
@@ -24,6 +24,8 @@ public struct GuidedRun: Sendable {
     /// Work blocks that ran out or got their Done.
     public private(set) var completedWork = 0
     public private(set) var skippedWork = 0
+    /// The blocks whose work was done, for the parts of a combined session.
+    public private(set) var doneBlocks: Set<Int> = []
     private var lastTick: Double?
     /// The current block ends here instead of after its `seconds` (a heart-rate rest that is done).
     private var endOverride: Double?
@@ -31,6 +33,18 @@ public struct GuidedRun: Sendable {
     public init(blocks: [GuidedBlock]) {
         self.blocks = blocks
         isFinished = blocks.isEmpty
+    }
+
+    /// More blocks behind a finished plan (a part added at the open end), starting at `now`.
+    public mutating func append(_ more: [GuidedBlock], at now: Double) -> [GuidedEvent] {
+        guard isFinished, !more.isEmpty, !blocks.isEmpty else { return [] }
+        index = blocks.count
+        blocks += more
+        blockStart = now
+        lastTick = now
+        endOverride = nil
+        isFinished = false
+        return [.started(more[0].kind)]
     }
 
     public var current: GuidedBlock? { isFinished ? nil : blocks[index] }
@@ -109,7 +123,12 @@ public struct GuidedRun: Sendable {
 
     private mutating func advance(at time: Double, completed: Bool) -> [GuidedEvent] {
         if blocks[index].kind == .work {
-            if completed { completedWork += 1 } else { skippedWork += 1 }
+            if completed {
+                completedWork += 1
+                doneBlocks.insert(index)
+            } else {
+                skippedWork += 1
+            }
         }
         endOverride = nil
         guard index + 1 < blocks.count else {
@@ -270,9 +289,14 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public var totalWork: Int
     /// The mobility or yoga set of the plan; `workout` is then `.mobility`.
     public var mobility: MobilitySetKey?
+    /// What the watch filled in from the data when the player skipped the question (`EffortEstimate`). Kept apart from
+    /// `effort`, so it is never taken for a rating. Absent from a recovered checkpoint: that attempt stays unrated.
+    public var estimatedEffort: Int?
+    /// What each workout of a combined session did; `nil` for a plain one.
+    public var parts: [GuidedResultPart]?
 
     public init(planID: UUID, workout: WorkoutID, end: Date, minutes: Int, effort: Int?, completedWork: Int, totalWork: Int,
-                mobility: MobilitySetKey? = nil) {
+                mobility: MobilitySetKey? = nil, estimatedEffort: Int? = nil, parts: [GuidedResultPart]? = nil) {
         self.planID = planID
         self.workout = workout
         self.end = end
@@ -281,6 +305,8 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         self.completedWork = completedWork
         self.totalWork = totalWork
         self.mobility = mobility
+        self.estimatedEffort = estimatedEffort
+        self.parts = parts
     }
 
     /// The effort 1–10 to send. A mobility set's effort is fixed (2, breathing 1; MOBILITY.md decision 10), so a skipped
@@ -295,9 +321,29 @@ public struct GuidedResult: Codable, Sendable, Hashable {
 
     /// A mobility set is logged as mobility without a library workout, so it never counts as M1.
     public var logEntry: ActivityLogEntry {
-        ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
-                         minutes: minutes, effort: Self.effort(effort, mobility: mobility),
-                         partial: completedWork < totalWork ? true : nil, mobility: mobility, fromWatch: true)
+        let rating = Self.effort(effort, mobility: mobility)
+        let estimate = rating == nil ? estimatedEffort.map { EffortEstimate.clamped($0) } : nil
+        return ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
+                                minutes: minutes, effort: rating ?? estimate,
+                                partial: completedWork < totalWork ? true : nil, mobility: mobility, fromWatch: true,
+                                effortEstimated: estimate == nil ? nil : true)
+    }
+
+    /// What goes to the log: one entry, or one per part of a combined session, each with its own minutes, so the plan and
+    /// the rules count every workout. The minutes add up to the session's and they share its one effort, so the load is the
+    /// session's effort × minutes once. The parts carry the session's id: rating one rates them all.
+    public var logEntries: [ActivityLogEntry] {
+        guard let parts, !parts.isEmpty else { return [logEntry] }
+        let rating = Self.effort(effort, mobility: nil)
+        let estimate = rating == nil ? estimatedEffort.map { EffortEstimate.clamped($0) } : nil
+        var later = parts.reduce(0) { $0 + $1.minutes }
+        return parts.map { part in
+            later -= part.minutes
+            return ActivityLogEntry(day: end.addingTimeInterval(-Double(later) * 60), kind: part.workout.workout.logKind, done: true,
+                                    workout: part.workout, minutes: part.minutes, effort: rating ?? estimate,
+                                    partial: part.completedWork < part.totalWork ? true : nil, fromWatch: true,
+                                    effortEstimated: estimate == nil ? nil : true, session: parts.count > 1 ? planID : nil)
+        }
     }
 
     /// The log with this result in it. A second delivery changes nothing, and neither does a result for a workout
@@ -305,21 +351,14 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     /// and each set once a day. A partial or unrated watch entry of that day (a crashed or abandoned attempt) is not such a
     /// log: the better of the two stays (`ActivityLogEntry.isBetterAttempt`), keeping an effort the attempt was rated with.
     public func adding(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
-        var entry = logEntry
-        guard let index = entry.indexOfSameDone(in: log, calendar: calendar) else { return log + [entry] }
-        let attempt = log[index]
-        guard attempt.isWatchAttempt, entry.isBetterAttempt(than: attempt) else { return log }
-        entry.effort = entry.effort ?? attempt.effort
-        var updated = log
-        updated[index] = entry
-        return updated
+        logEntries.reduce(log) { log, entry in entry.addingAttempt(to: log, calendar: calendar) }
     }
 
-    /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question, the
-    /// wrist going down on it, a dead battery or a crash leave a library workout unrated; a mobility set always
-    /// carries its fixed effort.
+    /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question or the
+    /// wrist going down on it saves the watch's estimate, flagged; a dead battery or a crash leave a library workout
+    /// unrated; a mobility set always carries its fixed effort.
     /// An unrated library workout can still be rated on the iPhone afterwards (`ActivityLogEntry.awaitsEffort`, H10).
-    public var countsInLoad: Bool { !WorkoutLoad.sessionLoads([logEntry]).isEmpty }
+    public var countsInLoad: Bool { !WorkoutLoad.sessionLoads(logEntries).isEmpty }
 
     public func userInfo() throws -> [String: Any] { [Self.userInfoKey: try JSONEncoder().encode(self)] }
 
@@ -341,9 +380,10 @@ public struct GuidedCheckpoint: Codable, Sendable, Hashable {
     public var totalWork: Int
     public var savedAt: Date
     public var mobility: MobilitySetKey?
+    public var parts: [GuidedResultPart]?
 
     public init(planID: UUID, workout: WorkoutID, activeSeconds: Double, completedWork: Int, totalWork: Int, savedAt: Date,
-                mobility: MobilitySetKey? = nil) {
+                mobility: MobilitySetKey? = nil, parts: [GuidedResultPart]? = nil) {
         self.planID = planID
         self.workout = workout
         self.activeSeconds = activeSeconds
@@ -351,12 +391,13 @@ public struct GuidedCheckpoint: Codable, Sendable, Hashable {
         self.totalWork = totalWork
         self.savedAt = savedAt
         self.mobility = mobility
+        self.parts = parts
     }
 
     /// Without an effort: the phone keeps it out of the load, as an unrated session. A mobility set takes its fixed one.
     public var result: GuidedResult {
         GuidedResult(planID: planID, workout: workout, end: savedAt, minutes: GuidedResult.minutes(activeSeconds: activeSeconds),
-                     effort: nil, completedWork: completedWork, totalWork: totalWork, mobility: mobility)
+                     effort: nil, completedWork: completedWork, totalWork: totalWork, mobility: mobility, parts: parts)
     }
 }
 
@@ -369,18 +410,25 @@ extension ActivityLogEntry {
 
     /// "Done" on a library workout's page. The watch's result for it may have come in while the Done sheet was open:
     /// the day keeps that one entry, so the workout counts once, and takes the effort given here when the watch sent
-    /// none (a skipped question), so it counts at all. A partial watch entry that already has an effort (a rated attempt, a
-    /// mobility set) gives way to it: the player did the workout without the watch.
+    /// no rating (a skipped question: none, or an estimate from the data), so it counts at all. A partial watch entry with an
+    /// effort of its own (a rated attempt, a mobility set) gives way to it: the player did the workout without the watch.
     public func addingDone(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
         guard let index = indexOfSameDone(in: log, calendar: calendar) else { return log + [self] }
-        if log[index].isWatchAttempt && log[index].partial == true && log[index].effort != nil {
+        if log[index].isWatchAttempt && log[index].partial == true && log[index].isRated {
             var updated = log
             updated[index] = self
             return updated
         }
-        guard log[index].effort == nil, let effort else { return log }
+        guard !log[index].isRated, let effort else { return log }
         var updated = log
         updated[index].effort = effort
+        updated[index].effortEstimated = effortEstimated
+        if let session = log[index].session {
+            for other in updated.indices where updated[other].session == session && updated[other].awaitsRating {
+                updated[other].effort = effort
+                updated[other].effortEstimated = effortEstimated
+            }
+        }
         return updated
     }
 
@@ -392,13 +440,35 @@ extension ActivityLogEntry {
         done && effort == nil && minutes != nil && workout != nil && gym == nil && mobility == nil
     }
 
+    /// The player can still rate it: no effort at all, or one filled in from the data (a skipped question on the watch,
+    /// guided workouts and gym sessions).
+    public var awaitsRating: Bool { awaitsEffort || (done && effortEstimated == true && minutes != nil) }
+
+    /// The entries of the same combined session, this one included; just this one for anything else.
+    public func sessionEntries(in log: [ActivityLogEntry]) -> [ActivityLogEntry] {
+        guard let session else { return [self] }
+        return log.filter { $0.session == session }.sorted { $0.day < $1.day }
+    }
+
     /// The log with this entry rated: `effort` (0–10) and the `minutes` the player confirmed. Unchanged when the entry is no
-    /// longer in the log as it was (rated meanwhile with Done, undone) or does not await an effort.
+    /// longer in the log as it was (rated meanwhile with Done, undone) or does not await a rating. For a part of a combined
+    /// session the minutes are the whole session's: every part gets the effort and its share of them.
     public func rated(effort: Int, minutes: Int, in log: [ActivityLogEntry]) -> [ActivityLogEntry] {
-        guard awaitsEffort, let index = log.firstIndex(of: self) else { return log }
+        guard awaitsRating, let index = log.firstIndex(of: self) else { return log }
         var updated = log
-        updated[index].effort = min(10, max(0, effort))
-        updated[index].minutes = max(1, minutes)
+        let group = session.map { session in log.indices.filter { log[$0].session == session && log[$0].awaitsRating } } ?? [index]
+        let recorded = group.reduce(0) { $0 + (log[$1].minutes ?? 0) }
+        var left = max(1, minutes), recordedLeft = recorded
+        for (n, i) in group.enumerated() {
+            let own = log[i].minutes ?? 0
+            let share = n == group.count - 1 || recordedLeft <= 0 ? left
+                : Int((Double(left) * Double(own) / Double(recordedLeft)).rounded())
+            updated[i].effort = min(10, max(0, effort))
+            updated[i].minutes = max(1, share)
+            updated[i].effortEstimated = nil
+            left -= share
+            recordedLeft -= own
+        }
         return updated
     }
 
@@ -406,17 +476,38 @@ extension ActivityLogEntry {
     /// effort, but it neither blocks the same workout later that day (`WorkoutRules`) nor keeps a better result out.
     public var isWatchAttempt: Bool { done && fromWatch == true && (partial == true || effort == nil) }
 
-    /// An attempt broken off and never rated (the watch crashed or restarted): it is not done for the plan, the suggestions
-    /// or Today. A part the player did rate counts as done.
-    public var isAbortedAttempt: Bool { isWatchAttempt && partial == true && effort == nil }
+    /// The effort is the player's own (or a mobility set's fixed one), not an estimate from the data.
+    var isRated: Bool { effort != nil && effortEstimated != true }
 
-    /// More of the workout done: a whole one over a partial one, then more minutes, then one with an effort over one without.
+    /// An attempt broken off and never rated by the player (the watch crashed or restarted, the question was skipped): it is
+    /// not done for the plan, the suggestions or Today. An estimate still counts in the load. A part the player did rate
+    /// counts as done.
+    public var isAbortedAttempt: Bool { isWatchAttempt && partial == true && !isRated }
+
+    /// The log with this watch entry in it: added, in place of a worse attempt of the day, or not at all (`GuidedResult.adding`).
+    /// It keeps the rating the player gave the attempt; an estimate for the shorter attempt does not carry over.
+    func addingAttempt(to log: [ActivityLogEntry], calendar: Calendar) -> [ActivityLogEntry] {
+        guard let index = indexOfSameDone(in: log, calendar: calendar) else { return log + [self] }
+        let attempt = log[index]
+        guard attempt.isWatchAttempt, isBetterAttempt(than: attempt) else { return log }
+        var entry = self
+        if !entry.isRated && attempt.isRated {
+            entry.effort = attempt.effort
+            entry.effortEstimated = nil
+        }
+        var updated = log
+        updated[index] = entry
+        return updated
+    }
+
+    /// More of the workout done: a whole one over a partial one, then more minutes, then a rating over an estimate over none.
     func isBetterAttempt(than other: ActivityLogEntry) -> Bool {
         let whole = partial != true, otherWhole = other.partial != true
         if whole != otherWhole { return whole }
         let minutes = minutes ?? 0, otherMinutes = other.minutes ?? 0
         if minutes != otherMinutes { return minutes > otherMinutes }
-        return effort != nil && other.effort == nil
+        func rank(_ entry: ActivityLogEntry) -> Int { entry.isRated ? 2 : entry.effort != nil ? 1 : 0 }
+        return rank(self) > rank(other)
     }
 
     func indexOfSameDone(in log: [ActivityLogEntry], calendar: Calendar) -> Int? {

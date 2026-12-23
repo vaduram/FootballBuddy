@@ -147,6 +147,8 @@ struct DetailsView: View {
     private func form(record: SessionRecord) -> some View {
         let details = Binding(get: { draft ?? record.details }, set: { draft = $0 })
         let effort = details.wrappedValue.effort
+        // Marked, not selected: saving an edit of something else must not turn the estimate into a rating.
+        let estimate = effort == nil ? model.effortEstimate(record.id) : nil
         let shownKind = kind ?? record.kind
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -208,6 +210,11 @@ struct DetailsView: View {
                                     .frame(maxWidth: .infinity, minHeight: 40)
                                     .background(value == effort ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
                                     .foregroundStyle(value == effort ? Theme.onAccent : Theme.text)
+                                    .overlay {
+                                        if value == estimate {
+                                            RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent, lineWidth: 2)
+                                        }
+                                    }
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Effort \(value), \(Self.effortLabel(value))")
@@ -221,6 +228,9 @@ struct DetailsView: View {
                     }
                     .font(.caption)
                     .foregroundStyle(Theme.secondary)
+                    if let estimate {
+                        Text("Estimate from your data: about \(estimate)").font(.footnote).foregroundStyle(Theme.secondary)
+                    }
                     Divider().overlay(Theme.divider)
                     TrailingRow {
                         Text("Training load · effort × minutes").font(.subheadline).foregroundStyle(Theme.secondary)

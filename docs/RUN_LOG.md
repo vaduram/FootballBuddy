@@ -27,6 +27,13 @@ and its values can count towards personal records. Everything below is a design 
 - Kept as is: runs do not move the personal sprint speed (`PersonalSpeeds`, the zone scale itself), do not change badges, and are not
   counted as football sessions.
 
+## Several runs in one session
+
+A combined run (WORKOUTS.md §5.8) is one run record, one file and one HealthKit workout. `workouts` holds its parts, the title names them
+("A + B"), block marks and reps carry the part's index (`segment`) and the run detail lists the reps per part, numbered from 1. The walk and
+the drills between parts are not reps. The activity log gets one entry per part (`GuidedResult.logEntries`), so Sessions does not list them
+a second time under Other.
+
 ## Numbers
 
 - Distance, speed: the same track rules as a match (`MovementAnalyzer`: fixes under 20 m accuracy, jumps dropped, gaps over 10 s not counted).

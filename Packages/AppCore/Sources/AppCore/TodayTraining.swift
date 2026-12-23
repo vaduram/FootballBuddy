@@ -58,13 +58,13 @@ public enum TodayTraining {
         // A broken-off unrated attempt shows as its log entry, not as a finished run, even when the watch sent a recording.
         let aborted = Set(log.filter { $0.isAbortedAttempt && calendar.isDate($0.day(in: calendar), inSameDayAs: day) }.compactMap(\.workout))
         var todayRuns = runs.runs.filter { run in
-            calendar.isDate(run.start, inSameDayAs: day) && !(run.workout.map(aborted.contains) ?? false)
+            calendar.isDate(run.start, inSameDayAs: day) && !run.allWorkouts.contains(where: aborted.contains)
         }
         let todayGym = gym.sessions.filter { calendar.isDate($0.date, inSameDayAs: day) }
         let entries = log.filter { entry in
             guard entry.done, calendar.isDate(entry.day(in: calendar), inSameDayAs: day) else { return false }
             if entry.gym != nil && !todayGym.isEmpty { return false }
-            if entry.fromWatch == true, let workout = entry.workout, todayRuns.contains(where: { $0.workout == workout }) { return false }
+            if entry.fromWatch == true, let workout = entry.workout, todayRuns.contains(where: { $0.allWorkouts.contains(workout) }) { return false }
             return true
         }
         for entry in entries where OtherActivity(id: UUID(), entry: entry).family == .running {
@@ -81,7 +81,7 @@ public enum TodayTraining {
                 switch item {
                 case .run(let run):
                     // A Health run without a workout is not in the log the plan reads, so it covers nothing.
-                    run.workout.map { id in suggestion.workout.map { id == $0 } ?? (id.workout.logKind == suggestion.kind) } ?? false
+                    run.allWorkouts.contains { id in suggestion.workout.map { id == $0 } ?? (id.workout.logKind == suggestion.kind) }
                 case .gym: suggestion.kind == .gymStrength || suggestion.kind == .gymUpperCore
                 case .entry(let entry): !entry.isAbortedAttempt && covers(entry, suggestion)
                 }
@@ -113,4 +113,9 @@ public enum TodayTraining {
             }
         }
     }
+}
+
+extension GuidedRunRecord {
+    /// Every library workout the run was of: the parts of a combined session, else its one; none for a plain Health run.
+    var allWorkouts: [WorkoutID] { workouts ?? workout.map { [$0] } ?? [] }
 }

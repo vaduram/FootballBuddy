@@ -57,6 +57,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var heartRateZoneMode: HeartRateZoneMode = .maximum
     public var sprintMinDuration: Double = SprintRule.minimumDuration
     public var saveToHealth = true
+    /// Starting a gym set on the iPhone wakes the watch app and keeps it in step; off, the watch can still start it itself.
+    public var openGymOnWatch = true
     public var defaultHalfMinutes = 45
     /// The half length the player entered for a format (`MatchFormat.rawValue`); a format without one uses `defaultHalfMinutes`
     /// (decision Q5, package B7). Keyed by the raw value so the file stays a plain JSON object.
@@ -225,6 +227,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         sprintMinDuration = max(SprintRule.minimumDuration,
                                 try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration)
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
+        openGymOnWatch = try c.decodeIfPresent(Bool.self, forKey: .openGymOnWatch) ?? d.openGymOnWatch
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
         halfMinutesByFormat = (try? c.decodeIfPresent([String: Int].self, forKey: .halfMinutesByFormat)) ?? d.halfMinutesByFormat
         playForFun = (try? c.decodeIfPresent(Bool.self, forKey: .playForFun)) ?? d.playForFun

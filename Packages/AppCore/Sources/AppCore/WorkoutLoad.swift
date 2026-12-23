@@ -10,7 +10,7 @@ public enum WorkoutLoad {
             guard entry.done, let minutes = entry.minutes, minutes > 0, let effort = entry.effort else { return nil }
             let active = Double(minutes)
             return SessionLoad(id: id(entry), kind: .training, start: entry.day.addingTimeInterval(-active * 60), end: entry.day,
-                               activeMinutes: active, load: Double(effort) * active, source: .rated, effort: effort,
+                               activeMinutes: active, load: Double(effort) * active, source: entry.effortEstimated == true ? .estimatedEffort : .rated, effort: effort,
                                heartRate: nil, mechanical: nil, highSpeedShare: nil,
                                intensity: LoadCalibration.intensity(effort: effort, heartRate: nil, kind: .training, minutes: active))
         }

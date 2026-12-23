@@ -253,7 +253,7 @@ struct PlansView: View {
                     Text(entry.day(in: calendar).formatted(.dateTime.weekday(.abbreviated)))
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
-                    if entry.awaitsEffort {
+                    if entry.awaitsRating {
                         Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
                             .font(.footnote)
                             .buttonStyle(.borderless)
