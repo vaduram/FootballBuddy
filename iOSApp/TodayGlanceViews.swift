@@ -221,6 +221,7 @@ private struct SleepHeadline: View {
             }
             .layoutPriority(1)
             if series.points.count > 1 {
+                Spacer(minLength: 0)
                 SleepNightsLine(points: Array(series.points.suffix(7)), usual: point.usual)
                     .frame(minWidth: 60, maxWidth: 126)
                     .frame(height: 52)
