@@ -2711,7 +2711,11 @@ final class AppModel {
         case "runbuilder":
             tab = .training
             trainingPath = [.myRuns]
-            runEditor = RunEditorTarget(run: DemoRuns.intervals(now: Date()), isNew: false)
+            // The sheet hangs on My runs, which is not on screen yet.
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                runEditor = RunEditorTarget(run: DemoRuns.intervals(now: Date()), isNew: false)
+            }
         case "painresult", "painmild": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
         case "score", "affected": todayPath = [.readiness]

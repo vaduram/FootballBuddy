@@ -225,21 +225,21 @@ struct OwnRunLiveContent: View {
         if let plan = guided.plan {
             let block = guided.isFreePhase ? nil : run.current
             let step = block.map { plan.steps[$0.step] }
-            if let banner = guided.runBanner {
-                Text(verbatim: banner)
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(Theme.onAccent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(Theme.accent, in: Capsule())
-            }
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: header(plan, block: block, s: s))
-                    .foregroundStyle(block?.kind == .rest ? Theme.pause : Theme.accent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                // In the title's place, so the numbers below stay where they are.
+                if let banner = guided.runBanner {
+                    Text(verbatim: banner)
+                        .foregroundStyle(Theme.onAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 8)
+                        .background(Theme.accent, in: Capsule())
+                } else {
+                    Text(verbatim: header(plan, block: block, s: s))
+                        .foregroundStyle(block?.kind == .rest ? Theme.pause : Theme.accent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
                 Spacer(minLength: 4)
                 if guided.isPaused {
                     Text(verbatim: guided.strings.paused).foregroundStyle(Theme.pause)
@@ -346,11 +346,11 @@ private struct RunNumbersGrid: View {
             }
             GridRow {
                 cell(now.map { RunFormat.pace(secondsPerKilometer: $0) } ?? "--", "/km " + s.nowShort)
-                cell(average.map { RunFormat.pace(secondsPerKilometer: $0) } ?? "--", "/km " + s.avgShort)
-            }
-            GridRow {
                 cell(guided.heartRate.map { "\(Int($0.rounded()))" } ?? "--", zone.map { "bpm · Z\($0 + 1)" } ?? "bpm",
                      color: Theme.heart, spoken: guided.heartRate.map { Spoken.bpm($0) })
+            }
+            GridRow {
+                cell(average.map { RunFormat.pace(secondsPerKilometer: $0) } ?? "--", "/km " + s.avgShort)
                 cell(guided.energyKcal.map { "\($0)" } ?? "--", "kcal")
             }
         }
