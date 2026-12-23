@@ -2879,6 +2879,7 @@ final class AppModel {
         case "summaryfun":
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
         case "settingsfun": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "playforfun"
+        case "settingskicks": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "kickdata"
         case "settingshalf": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "halfbyformat"
         case "watchtips":
             updateWithoutReindex { $0.halfTimeTips = true }

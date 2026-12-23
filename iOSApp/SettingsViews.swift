@@ -429,7 +429,8 @@ struct SettingsGroupView: View {
                 get: { model.settings.collectKickData },
                 set: { value in model.update { $0.collectKickData = value } }
             ))
-            if !model.demo { KickRecordingsRow() }
+            KickRecordingsRow(demo: model.demo)
+                .id("kickdata")
         } header: {
             Text("Beta: shots and passes")
         } footer: {
