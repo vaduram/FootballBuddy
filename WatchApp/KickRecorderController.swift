@@ -216,5 +216,9 @@ private final class KickMotionRecorder: @unchecked Sendable {
 
     var isEmpty: Bool { lock.withLock { acceleration.isEmpty && motion.isEmpty } }
 
-    func take() -> Samples { lock.withLock { (acceleration, motion) } }
+    func take() -> Samples {
+        lock.lock()
+        defer { lock.unlock() }
+        return (acceleration: acceleration, motion: motion)
+    }
 }
