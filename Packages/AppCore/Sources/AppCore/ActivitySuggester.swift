@@ -78,10 +78,13 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     public var session: UUID?
     /// The run from Apple Health this entry counts (`GuidedRunRecord.id`, `HealthRunLoad`).
     public var healthRun: UUID?
+    /// The share of the main work done when it was not all of it (0 to 1): guided results and gym sets. `nil` when all was
+    /// done, or on entries from before the field existed. Says whether a try uses up the limits (`usesUpLimits`).
+    public var workShare: Double?
 
     public init(day: Date, kind: ActivityKind, done: Bool, workout: WorkoutID? = nil, minutes: Int? = nil, effort: Int? = nil,
                 partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil, fromWatch: Bool? = nil,
-                effortEstimated: Bool? = nil, session: UUID? = nil, healthRun: UUID? = nil) {
+                effortEstimated: Bool? = nil, session: UUID? = nil, healthRun: UUID? = nil, workShare: Double? = nil) {
         self.day = day
         self.kind = kind
         self.done = done
@@ -95,6 +98,7 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
         self.effortEstimated = effortEstimated
         self.session = session
         self.healthRun = healthRun
+        self.workShare = workShare
     }
 
     /// Counts as this library workout: logged from it, or a gym set evaluated as it or containing it

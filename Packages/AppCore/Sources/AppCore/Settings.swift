@@ -173,6 +173,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var teamWarmUpDays: [Date] = []
     /// FIFA 11+ part 2 after training (10 min); a full session only together with parts 1 and 3 before that training.
     public var postTrainingWarmUps: [Date] = []
+    /// Watch plans of a workout already done that day, started again on purpose: their results are logged beside the first one.
+    public var repeatPlans: [UUID] = []
     /// FIFA 11+ parts 1 and 3 before training, the first half of a split session; with part 2 after it the same day
     /// it is one full session (`FIFA11Plus.splitSessionDone`).
     public var splitWarmUpParts: [Date] = []
@@ -287,6 +289,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         importantMatchDays = (try? c.decodeIfPresent([Date].self, forKey: .importantMatchDays)) ?? d.importantMatchDays
         hardDaysOutside = (try? c.decodeIfPresent([Date].self, forKey: .hardDaysOutside)) ?? d.hardDaysOutside
         teamWarmUpDays = (try? c.decodeIfPresent([Date].self, forKey: .teamWarmUpDays)) ?? d.teamWarmUpDays
+        repeatPlans = (try? c.decodeIfPresent([UUID].self, forKey: .repeatPlans)) ?? d.repeatPlans
         postTrainingWarmUps = (try? c.decodeIfPresent([Date].self, forKey: .postTrainingWarmUps)) ?? d.postTrainingWarmUps
         splitWarmUpParts = (try? c.decodeIfPresent([Date].self, forKey: .splitWarmUpParts)) ?? d.splitWarmUpParts
         warmUpLevel = min(3, max(1, (try? c.decodeIfPresent(Int.self, forKey: .warmUpLevel)) ?? d.warmUpLevel))

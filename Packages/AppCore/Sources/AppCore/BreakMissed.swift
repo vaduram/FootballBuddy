@@ -124,7 +124,7 @@ public enum BreakMissed {
         let matches = Set(matchDays.map { calendar.startOfDay(for: $0) })
         let loggedHard: [Int: Bool] = {
             var result: [Int: Bool] = [:]
-            for entry in log where entry.done && WorkoutHistory.isHard(entry) {
+            for entry in log where entry.done && entry.usesUpLimits && WorkoutHistory.isHard(entry) {
                 if let i = index(of: entry.day(in: calendar), in: dates, calendar) { result[i] = true }
             }
             return result

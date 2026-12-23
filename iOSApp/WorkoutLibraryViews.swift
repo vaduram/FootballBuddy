@@ -283,6 +283,8 @@ struct WorkoutDetailView: View {
     var goal: WorkoutGoal?
     @State private var logging = false
     @State private var logged = false
+    /// It was already done today when Done was tapped: a second one is logged.
+    @State private var again = false
     /// "Start on watch" is waiting for the watch app to open.
     @State private var openingOnWatch = false
     @State private var launch: GuidedLaunchOutcome?
@@ -297,6 +299,7 @@ struct WorkoutDetailView: View {
         let detail = WorkoutFormat.detail(workout, permit: availability.permit, progress: planner.progress(workout),
                                           anchors: model.workoutAnchors, weeklyCap: planner.weeklyCap(id, goal: goal))
         let onWatch = model.sentToWatchToday(id)
+        let startable = availability.block?.allowsAnyway ?? true
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card {
@@ -314,6 +317,9 @@ struct WorkoutDetailView: View {
                     Text(verbatim: s.todaySection).font(.headline)
                     if let block = availability.block {
                         BlockLines(block: block, nextDay: planner.nextDay(id, goal: goal))
+                        if block.allowsAnyway {
+                            Text(verbatim: s.anywayNote).font(.footnote)
+                        }
                     } else {
                         Label(s.fitsToday, systemImage: "checkmark.circle.fill")
                             .font(.subheadline.weight(.semibold))
@@ -360,15 +366,16 @@ struct WorkoutDetailView: View {
                     Label(s.safety, systemImage: "exclamationmark.shield").font(.headline)
                     Text(verbatim: detail.safety).font(.footnote)
                 }
-                if availability.isAllowed && !logged && GuidedPlan.supports(workout) {
-                    StartOnWatchButton(sentToday: onWatch, tried: model.triedOnWatchToday(id), opening: openingOnWatch, outcome: launch) {
+                if startable && !logged && GuidedPlan.supports(workout) {
+                    StartOnWatchButton(sentToday: onWatch, tried: model.triedOnWatchToday(id), anyway: !availability.isAllowed,
+                                       opening: openingOnWatch, outcome: launch) {
                         openingOnWatch = true
                         Task {
                             launch = await model.sendToWatch(id, goal: goal)
                             openingOnWatch = false
                         }
                     }
-                    if workout.activity == .running {
+                    if availability.isAllowed && workout.activity == .running {
                         Button {
                             combining = true
                         } label: {
@@ -384,12 +391,13 @@ struct WorkoutDetailView: View {
                     Label(s.logged, systemImage: "checkmark.circle.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
-                } else if availability.isAllowed && onWatch {
+                } else if startable && onWatch {
                     // The watch logs it. A discard on the watch never reaches the phone, so Done stays, second and explained.
                     Text(verbatim: L10n.guided.doneAfterWatch)
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                     Button {
+                        again = planner.isDoneToday(id)
                         logging = true
                     } label: {
                         Text(verbatim: s.done)
@@ -398,8 +406,9 @@ struct WorkoutDetailView: View {
                     }
                     .buttonStyle(.bordered)
                     .tint(Theme.accent)
-                } else if availability.isAllowed {
+                } else if startable {
                     Button {
+                        again = planner.isDoneToday(id)
                         logging = true
                     } label: {
                         Text(verbatim: s.done)
@@ -414,8 +423,8 @@ struct WorkoutDetailView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        // Demo screen `workoutretry`: the button that starts it again is at the end of the page.
-        .defaultScrollAnchor(model.demoScreen == "workoutretry" ? .bottom : nil)
+        // Demo screens `workoutretry` and `workoutanyway`: the button that starts it again is at the end of the page.
+        .defaultScrollAnchor(["workoutretry", "workoutanyway"].contains(model.demoScreen ?? "") ? .bottom : nil)
         .background(Theme.background)
         .navigationTitle(detail.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -428,7 +437,7 @@ struct WorkoutDetailView: View {
             let planned = planner.plannedMinutes(id, anchors: model.workoutAnchors)
             WorkoutLogSheet(workout: workout, minutes: (planned.lowerBound + planned.upperBound) / 2,
                             effort: workout.targetEffort.upperBound) { minutes, effort in
-                model.logWorkout(id, minutes: minutes, effort: effort)
+                model.logWorkout(id, minutes: minutes, effort: effort, again: again)
                 logged = true
             }
         }
@@ -443,6 +452,8 @@ struct StartOnWatchButton: View {
     let sentToday: Bool
     /// Broken off or left unrated on the watch today.
     var tried = false
+    /// Advised against today; the player may start it all the same.
+    var anyway = false
     let opening: Bool
     let outcome: GuidedLaunchOutcome?
     let action: () -> Void
@@ -468,7 +479,7 @@ struct StartOnWatchButton: View {
                     .foregroundStyle(outcome == .notReached ? Theme.warningFill : Theme.secondary)
             }
             Button(action: action) {
-                Label(sent || tried || outcome != nil ? g.startAgainOnWatch : g.startOnWatch, systemImage: "applewatch")
+                Label(sent || tried || outcome != nil ? g.startAgainOnWatch : anyway ? L10n.workouts.startAnywayOnWatch : g.startOnWatch, systemImage: "applewatch")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }

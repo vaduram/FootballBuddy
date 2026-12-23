@@ -164,10 +164,12 @@ public enum GymRules {
     /// Class and programmes come from the exercises that have a set, so a skipped Nordic is not a Nordic session.
     public static func logEntry(_ session: GymSessionLog, plan: GymSetPlan) -> ActivityLogEntry {
         let c = classify(plan.keeping(Set(session.exercises.filter { !$0.sets.isEmpty }.map(\.exercise))))
+        let planned = plan.exercises.reduce(0) { $0 + $1.prescription.sets }
+        let done = session.exercises.reduce(0) { $0 + $1.sets.count }
         return ActivityLogEntry(day: session.date, kind: c.logKind, done: true, minutes: session.minutes, effort: session.effort,
                                 gym: GymEntryTag(template: c.template, workoutClass: c.workoutClass, category: c.category,
                                                  includes: c.includes, session: session.id, part: session.request.part),
-                                effortEstimated: session.effortEstimated)
+                                effortEstimated: session.effortEstimated, workShare: GuidedResult.share(done, of: planned))
     }
 
     /// Minutes for the plan: a warm-up, then every set's work and rest and a minute to set up each exercise (D).
