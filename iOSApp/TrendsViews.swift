@@ -282,7 +282,7 @@ struct LinkRowLabel: View {
                 .accessibilityHidden(true)
         }
         .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
     }
 }
 
@@ -456,7 +456,7 @@ private struct RecordRow: View {
             .foregroundStyle(Theme.secondary)
         }
         .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

@@ -44,7 +44,7 @@ struct PitchCanvas: View {
     var body: some View {
         Canvas { context, size in
             let frame = CGRect(origin: .zero, size: size)
-            context.fill(Path(roundedRect: frame, cornerRadius: 12), with: .color(Theme.pitch))
+            context.fill(Path(roundedRect: frame, cornerRadius: Corner.chip), with: .color(Theme.pitch))
 
             if let heatmap {
                 context.drawLayer { layer in
@@ -259,7 +259,7 @@ struct PitchView: View {
                                     .accessibilityHidden(true)
                             }
                             .padding(14)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
                         }
                         .buttonStyle(.press)
                         if session.record.details.pitch(in: model.settings)?.source == .openStreetMap {

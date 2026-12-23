@@ -435,7 +435,7 @@ struct CheckInView: View {
                                             .font(.headline)
                                             .frame(maxWidth: .infinity, minHeight: 44)
                                             .background(values[index] == value ? Theme.accentFill : Theme.surface,
-                                                        in: RoundedRectangle(cornerRadius: 12))
+                                                        in: RoundedRectangle(cornerRadius: Corner.chip))
                                             .foregroundStyle(values[index] == value ? Theme.onAccent : Theme.text)
                                     }
                                     .buttonStyle(.press)

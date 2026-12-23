@@ -285,7 +285,7 @@ struct HRVMeasurementView: View {
                 Text("Start 2.5 min measurement")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(measurement.isConnected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 16))
+                    .background(measurement.isConnected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
                     .foregroundStyle(measurement.isConnected ? Theme.onAccent : Theme.secondary)
             }
             .buttonStyle(.press)
@@ -305,7 +305,7 @@ struct HRVMeasurementView: View {
                         Text("Start now")
                             .font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                             .foregroundStyle(Theme.onAccent)
                     }
                     .buttonStyle(.press)
@@ -315,7 +315,7 @@ struct HRVMeasurementView: View {
                         Text("Cancel")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
                             .foregroundStyle(Theme.text)
                     }
                     .buttonStyle(.press)
@@ -347,7 +347,7 @@ struct HRVMeasurementView: View {
                     Text("Save")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                         .foregroundStyle(Theme.onAccent)
                 }
                 .buttonStyle(.press)

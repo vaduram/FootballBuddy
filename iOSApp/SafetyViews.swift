@@ -94,7 +94,7 @@ struct SafetyCardView: View {
                     Label(t.callButton(number), systemImage: "phone.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Theme.heartFill, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Theme.heartFill, in: RoundedRectangle(cornerRadius: Corner.button))
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.press)
@@ -199,7 +199,7 @@ struct IllnessReturnCard: View {
             Text(verbatim: title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(filled ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                .background(filled ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                 .foregroundStyle(filled ? Theme.onAccent : Theme.text)
         }
         .buttonStyle(.press)
@@ -254,7 +254,7 @@ struct AEDSection: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .frame(minHeight: 44)
-                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                 .focused($noteFocused)
                 .onChange(of: noteFocused) { _, focused in
                     if !focused { onChange() }
@@ -278,7 +278,7 @@ struct AEDSection: View {
             Text(verbatim: title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(answer == value ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                .background(answer == value ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                 .foregroundStyle(answer == value ? Theme.onAccent : Theme.text)
         }
         .buttonStyle(.press)

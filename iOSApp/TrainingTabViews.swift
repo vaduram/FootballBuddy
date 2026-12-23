@@ -139,7 +139,7 @@ private struct StartTrainingButton: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             .foregroundStyle(Theme.onAccent)
         }
         .buttonStyle(.press)
@@ -245,9 +245,9 @@ struct StartTrainingSheet: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity, alignment: .topLeading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(choice.tint.opacity(0.4))
+                RoundedRectangle(cornerRadius: Corner.row, style: .continuous).strokeBorder(choice.tint.opacity(0.4))
             }
         }
         .buttonStyle(.press)

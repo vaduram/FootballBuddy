@@ -874,7 +874,7 @@ struct PitchOutline: View {
             let offsetX = (size.width - (maxX - minX) * scale) / 2
             let offsetY = (size.height - (maxY - minY) * scale) / 2
             let mapped = points.map { CGPoint(x: offsetX + ($0.x - minX) * scale, y: size.height - offsetY - ($0.y - minY) * scale) }
-            context.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 12), with: .color(Theme.pitch))
+            context.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: Corner.chip), with: .color(Theme.pitch))
             var outline = Path()
             outline.addLines(mapped)
             outline.closeSubpath()

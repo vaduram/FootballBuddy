@@ -1,6 +1,14 @@
 import AppCore
 import SwiftUI
 
+/// The four corner radii of the app: the bigger the surface, the rounder.
+enum Corner {
+    static let card: CGFloat = 22
+    static let row: CGFloat = 18
+    static let button: CGFloat = 14
+    static let chip: CGFloat = 12
+}
+
 struct Card<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -10,7 +18,7 @@ struct Card<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
     }
 }
 
@@ -134,7 +142,7 @@ struct StatTile: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
         .accessibilityValue(spoken.map { Text(verbatim: $0) } ?? valueText)

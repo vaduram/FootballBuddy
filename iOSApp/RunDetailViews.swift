@@ -366,7 +366,7 @@ private struct RunRouteMap: View {
             MapPolyline(coordinates: points).stroke(Theme.accent, lineWidth: 4)
         }
         .frame(height: 220)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .accessibilityLabel(Text("Route"))
     }
 

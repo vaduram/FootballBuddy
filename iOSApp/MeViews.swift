@@ -98,9 +98,9 @@ struct MeView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity, alignment: .topLeading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             .accessibilityElement(children: .combine)
-            .zoomSource(tile.route, cornerRadius: 20)
+            .zoomSource(tile.route, cornerRadius: Corner.row)
         }
         .buttonStyle(.press)
     }

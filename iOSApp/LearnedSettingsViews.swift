@@ -23,7 +23,7 @@ struct ScheduleSuggestionCard: View {
                         Text("Use this")
                             .font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                             .foregroundStyle(Theme.onAccent)
                     }
                     .buttonStyle(.press)
@@ -33,7 +33,7 @@ struct ScheduleSuggestionCard: View {
                         Text("Not now")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
                             .foregroundStyle(Theme.text)
                     }
                     .buttonStyle(.press)

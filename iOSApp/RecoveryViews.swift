@@ -374,7 +374,7 @@ struct RecoveryDayBubble: View {
         .frame(maxWidth: 220, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
         // Above the chart there is room for a few lines only (AX3 cut the date off); the day list below
         // carries the same text at full size.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -562,7 +562,7 @@ struct RecoveryDayRow: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: point.day.formatted(.dateTime.weekday(.wide).day().month(.wide))))
         .accessibilityValue(Text(verbatim: series.spokenDay(point)))

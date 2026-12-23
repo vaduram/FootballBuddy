@@ -227,7 +227,7 @@ struct TeamSessionEditor: View {
                                 Text(ScheduleText.weekday(day, short: true))
                                     .font(.footnote.weight(.bold))
                                     .frame(maxWidth: .infinity, minHeight: 40)
-                                    .background(on ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                                    .background(on ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                                     .foregroundStyle(on ? Theme.onAccent : Theme.text)
                             }
                             .buttonStyle(.press)

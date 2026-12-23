@@ -563,9 +563,9 @@ struct SessionRowCard: View {
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 64)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: Corner.row, style: .continuous)
                 .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)
         }
         .accessibilityElement(children: .ignore)

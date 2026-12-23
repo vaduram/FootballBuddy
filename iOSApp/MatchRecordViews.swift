@@ -47,7 +47,7 @@ struct EnjoymentCard: View {
                         Text(verbatim: "\(value)")
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(chosen ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                            .background(chosen ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                             .foregroundStyle(chosen ? Theme.onAccent : Theme.text)
                     }
                     .buttonStyle(.press)

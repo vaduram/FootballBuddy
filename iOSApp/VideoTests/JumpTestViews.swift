@@ -334,7 +334,7 @@ struct JumpCaptureFlow: View {
                         .background(.ultraThinMaterial, in: Capsule())
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             if camera.fps > 0, camera.fps < 120 {
                 Text(verbatim: s.lowFrameRate(Int(camera.fps))).font(.footnote).foregroundStyle(Theme.heart)
             }

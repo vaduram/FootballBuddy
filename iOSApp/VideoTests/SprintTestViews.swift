@@ -530,7 +530,7 @@ struct SprintCaptureFlow: View {
                 default: CameraUnavailableView(denied: false).background(Theme.background)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: setup == .wholeRun ? s.placeWholeRun(place) : s.placeFinishZone(place)).font(.subheadline)
                 Text(verbatim: s.landscapeHint + " " + s.levelHint).font(.footnote).foregroundStyle(Theme.secondary)
@@ -747,7 +747,7 @@ struct MarkerTapView: View {
                     taps.append(ImagePoint(x: Double(x), y: Double(y)))
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             HStack(spacing: 12) {
                 Button { if !taps.isEmpty { taps.removeLast() } } label: {
                     Text(verbatim: s.undo).frame(maxWidth: .infinity, minHeight: 40)

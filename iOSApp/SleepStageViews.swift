@@ -59,7 +59,7 @@ struct SleepStagesSection: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 4)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             }
             if let note = report.note {
                 Label {
@@ -201,7 +201,7 @@ struct SleepStageCardView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
                 }
                 section("What it does", guide.what, symbol: "moon.zzz")
                 list("What helps", guide.helps, symbol: "checkmark.circle.fill", tint: Theme.accent)

@@ -70,7 +70,7 @@ struct WeekStrip: View {
                 }
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity)
-                .background(isToday ? Theme.divider.opacity(0.6) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+                .background(isToday ? Theme.divider.opacity(0.6) : Color.clear, in: RoundedRectangle(cornerRadius: Corner.chip))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: day.day.formatted(.dateTime.weekday(.wide))))
                 .accessibilityValue(Text(verbatim: Self.words(day)))
@@ -162,7 +162,7 @@ struct RecoveryMiniCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.background, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -231,7 +231,7 @@ struct RecordsTilesLink: View {
                         }
                         .padding(.vertical, 10).padding(.horizontal, 4)
                         .frame(maxWidth: .infinity)
-                        .background(Theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Theme.background, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
                         .accessibilityElement(children: .combine)
                     }
                 }

@@ -408,7 +408,7 @@ struct ExerciseStillFrames: View {
                     ExerciseFigureCanvas(animation: animation, pose: still.from, equipment: still.equipment, ghost: still.to,
                                          trail: still.trail)
                         .frame(height: 130)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
                     Text(verbatim: "\(index + 1). " + s.phase(still.phase.kind))
                         .font(.subheadline.weight(.semibold))
                     if let cue = still.phase.cue {
@@ -570,7 +570,7 @@ private struct ExerciseTile: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text(verbatim: animation.id.movementDescription()))

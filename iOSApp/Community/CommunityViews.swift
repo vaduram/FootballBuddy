@@ -52,7 +52,7 @@ struct CommunityHubView: View {
                             Text("Set up sharing")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                                 .foregroundStyle(Theme.onAccent)
                         }
                         .buttonStyle(.press)

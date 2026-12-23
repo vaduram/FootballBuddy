@@ -164,7 +164,7 @@ struct PainMorningQuestion: View {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                 .foregroundStyle(Theme.text)
         }
         .buttonStyle(.press)
@@ -233,7 +233,7 @@ struct PainConsentView: View {
                     Text(s.consentAgree)
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                         .foregroundStyle(Theme.onAccent)
                 }
                 .buttonStyle(.press)
@@ -297,7 +297,7 @@ struct PainEntryForm: View {
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .padding(.horizontal, 6)
-                                .background(region == item ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                                .background(region == item ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                                 .foregroundStyle(region == item ? Theme.onAccent : Theme.text)
                         }
                         .buttonStyle(.press)
@@ -440,7 +440,7 @@ struct PainQuestionRow: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(selected ? (value ? Theme.warningFill : Theme.accentFill) : Theme.raised,
-                            in: RoundedRectangle(cornerRadius: 10))
+                            in: RoundedRectangle(cornerRadius: Corner.chip))
                 .foregroundStyle(selected ? Theme.onAccent : Theme.text)
         }
         .buttonStyle(.press)
@@ -489,7 +489,7 @@ struct PainResultView: View {
                         Label(s.call112, systemImage: "phone.fill")
                             .font(.title3.bold())
                             .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: Corner.row))
                             .foregroundStyle(PainResultView.emergencyRed)
                     }
                 }

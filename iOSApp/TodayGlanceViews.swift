@@ -87,8 +87,8 @@ struct TintedCard<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(fill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(border, lineWidth: 1))
+        .background(fill, in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Corner.card, style: .continuous).stroke(border, lineWidth: 1))
     }
 }
 
@@ -369,7 +369,7 @@ struct ReadinessGlanceCard: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
             }
-            .zoomSource(.readiness, cornerRadius: 22)
+            .zoomSource(.readiness, cornerRadius: Corner.card)
         }
         .buttonStyle(.press)
         .accessibilityElement(children: .combine)
@@ -418,7 +418,7 @@ struct RecoveryGlanceCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            .zoomSource(.recovery, cornerRadius: 22)
+            .zoomSource(.recovery, cornerRadius: Corner.card)
         }
         .buttonStyle(.press)
     }
@@ -534,7 +534,7 @@ struct MorningRecapCard: View {
                     }
                 }
             }
-            .zoomSource(.readiness, cornerRadius: 22)
+            .zoomSource(.readiness, cornerRadius: Corner.card)
         }
         .buttonStyle(.press)
     }
@@ -562,7 +562,7 @@ struct MorningRecapCard: View {
         .padding(.top, 12)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

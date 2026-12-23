@@ -301,7 +301,7 @@ struct HabitQuestions: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(selected ? Theme.accentFill : Theme.surface, in: RoundedRectangle(cornerRadius: 12))
+                            .background(selected ? Theme.accentFill : Theme.surface, in: RoundedRectangle(cornerRadius: Corner.chip))
                             .foregroundStyle(selected ? Theme.onAccent : Theme.text)
                     }
                     .buttonStyle(.press)

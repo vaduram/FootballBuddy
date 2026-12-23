@@ -169,13 +169,13 @@ struct SessionSummaryView: View {
                         Label(record.details.effort.map { String(localized: "Details · effort \($0)") } ?? String(localized: "Add effort"),
                               systemImage: "pencil")
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
                     }
                     if !hidesComparisons(record) {
                         NavigationLink(value: Route.compare(id)) {
                             Label("Compare", systemImage: "arrow.left.arrow.right")
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
                         }
                     }
                 }
@@ -335,7 +335,7 @@ struct SessionSummaryView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             .accessibilityElement(children: .combine)
             Text(L10n.metrics.accelerationRule(rule))
                 .font(.footnote)
@@ -428,7 +428,7 @@ struct SessionSummaryView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
     }
 
     private func halves(_ periods: [PeriodReport]) -> some View {
@@ -519,7 +519,7 @@ struct SessionSummaryView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.divider, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+        .overlay(RoundedRectangle(cornerRadius: Corner.card).strokeBorder(Theme.divider, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
     }
 }
 

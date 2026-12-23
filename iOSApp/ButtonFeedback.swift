@@ -112,7 +112,7 @@ struct HoldButton: View {
                 }
             }
             .background(Theme.heart.opacity(0.16))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: Self.seconds, maximumDistance: 80) {
                 done = true
@@ -247,7 +247,7 @@ private struct ZoomTarget: ViewModifier {
 extension View {
     /// On a `NavigationStack` whose cards grow into the screens they open.
     func zoomStack() -> some View { modifier(ZoomStack()) }
-    func zoomSource(_ route: Route, cornerRadius: CGFloat = 18) -> some View {
+    func zoomSource(_ route: Route, cornerRadius: CGFloat = Corner.row) -> some View {
         modifier(ZoomSource(route: route, cornerRadius: cornerRadius))
     }
     func zoomTarget(_ route: Route) -> some View { modifier(ZoomTarget(route: route)) }

@@ -126,7 +126,7 @@ struct TechniqueHintRow: View {
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }
         .padding(10)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .contentShape(Rectangle())
     }
 }
@@ -158,7 +158,7 @@ struct TechniqueMeasureRow: View {
                 .accessibilityHidden(true)
         }
         .padding(10)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .contentShape(Rectangle())
     }
 
@@ -349,7 +349,7 @@ struct TechniqueFigureCard: View {
         TechniqueFigureView(figure: figure, guide: guide)
             .frame(height: height)
             .frame(maxWidth: .infinity)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
     }
 }
 

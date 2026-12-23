@@ -258,7 +258,7 @@ struct PitchMapEditor: View {
                     }
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: Corner.chip))
                     .foregroundStyle(Theme.onAccent)
                 }
                 .buttonStyle(.press)
@@ -270,7 +270,7 @@ struct PitchMapEditor: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(minHeight: 44)
                         .padding(.horizontal, 14)
-                        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                         .foregroundStyle(Theme.text)
                 }
                 .buttonStyle(.press)

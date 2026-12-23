@@ -31,7 +31,7 @@ struct GymExerciseFigure: View {
             .font(.title3)
             .foregroundStyle(Theme.accent)
             .frame(width: 36, height: 36)
-            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
             .accessibilityHidden(true)
             .id(info?.animationID)
     }
@@ -252,7 +252,7 @@ struct GymTimeChip: View {
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(selected ? Theme.onAccent : Theme.text)
-                .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
         }
         .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -278,7 +278,7 @@ struct GymPartChip: View {
             }
             .frame(maxWidth: .infinity, minHeight: 58)
             .foregroundStyle(selected ? Theme.onAccent : Theme.text)
-            .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
         }
         .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
