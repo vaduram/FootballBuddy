@@ -17,6 +17,7 @@ enum Route: Hashable {
     case editRecording(UUID)
     case records
     case recovery
+    case watchNumbers
     /// The full readiness card, from Today's glance.
     case readiness
     case recoveryDetail(String, selected: Date? = nil)
@@ -98,6 +99,8 @@ final class AppModel {
     @ObservationIgnored private var healthRestingSamples: [HealthValueSample] = []
     /// What the watch measured during sleep; charts on the Sleep sheet only, no score uses it.
     private(set) var sleepMeasurements: [SleepMetric: [HealthValueSample]] = [:]
+    /// The watch's own estimates from Health, shown on their screen only.
+    private(set) var watchNumbers: [WatchNumber: [DailyValue]] = [:]
     private(set) var morningHRV: [DailyValue] = []
     /// Mean heart rate of the morning HRV recordings: the strap user's resting heart rate.
     private(set) var morningHeartRate: [DailyValue] = []
@@ -480,6 +483,7 @@ final class AppModel {
                 sleepHypnogram = sleepNights.first { Calendar.current.isDate($0.day, inSameDayAs: now) }.flatMap(DemoData.hypnogram(of:))
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 sleepMeasurements = DemoData.sleepMeasurements(now: now)
+                watchNumbers = DemoData.watchNumbers(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
                 morningHRV = DemoData.morningHRV(now: now)
                 morningHeartRate = DemoData.morningHeartRate(now: now)
@@ -589,6 +593,7 @@ final class AppModel {
         // After the sources: which night counts decides the hours it is read for.
         let since = Calendar.current.date(byAdding: .day, value: -SleepDetailChartBuilder.historyDays, to: Date()) ?? Date()
         sleepMeasurements[.heartRate] = await HealthReader.nightHeartRateSamples(nights: sleepNights.filter { $0.day >= since })
+        watchNumbers = await HealthReader.watchNumbers(days: WatchNumberBuilder.historyDays)
         _ = fillBirthYearFromHealth()
         await refreshBody()
         await refreshHealthRuns()
@@ -2725,6 +2730,7 @@ final class AppModel {
         case "exercisegym5": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.suitcaseCarry)]
         case "habits": tab = .form; formPath = [.habits]
         case "records", "recordstraining", "recordsrun", "recordsgym", "recordssleep": tab = .form; formPath = [.records]
+        case "watchnumbers": tab = .form; formPath = [.watchNumbers]
         case "recovery", "recoverytrends": tab = .form; formPath = [.recovery]
         case "recoveryday":
             tab = .form

@@ -18,6 +18,8 @@ struct TrendsView: View {
                         TrainingStatusCard(status: model.trainingStatus, weeks: model.weekly(weeks: 8) { $0.load }, usual: model.loadTrend.usual)
                         recordsLink
                         recoveryLink
+                        TrendsLink(route: .watchNumbers, symbol: "applewatch", title: LocalizedStringKey(WatchNumberStrings.current.title),
+                                   subtitle: WatchNumberStrings.current.subtitle)
                         if model.settings.body.enabled {
                             TrendsLink(route: .body, symbol: "scalemass", title: "Body", subtitle: model.bodyTrendsSubtitle)
                         }

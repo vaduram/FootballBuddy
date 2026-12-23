@@ -161,6 +161,7 @@ struct RouteView: View {
         case .editRecording(let id): RecordingEditView(id: id)
         case .records: RecordsView()
         case .recovery: RecoveryView()
+        case .watchNumbers: WatchNumbersView()
         case .recoveryDetail(let id, let selected): RecoveryDetailView(seriesID: id, initialSelection: selected)
         case .body: BodyView()
         case .fitnessTests: FitnessTestsView()

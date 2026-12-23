@@ -7,12 +7,13 @@ import HealthKit
 enum HealthAccess {
     private static let store = HKHealthStore()
     /// Raise the number when a type is added: players who were asked before get the sheet once more, with only the new types.
-    static let askedKey = "healthAccessAsked1"
+    static let askedKey = "healthAccessAsked2"
 
     static var read: Set<HKObjectType> {
         var types: Set<HKObjectType> = [HKObjectType.workoutType(), HKQuantityType(.restingHeartRate), HKCategoryType(.sleepAnalysis),
                                         HKCharacteristicType(.dateOfBirth)]
         types.formUnion(HealthReader.sleepMeasurementTypes.map { HKQuantityType($0.identifier) as HKObjectType })
+        types.formUnion(HealthReader.watchNumberTypes.map { HKQuantityType($0.identifier) as HKObjectType })
         types.formUnion(HealthRunReader.readTypes)
         types.formUnion(BodyHealthReader.allReadTypes)
         // The watch's: heart rate is above, steps give the cadence of a guided run.
