@@ -30501,36 +30501,36 @@
         }
       }
     },
-    "HRV, breathing, wrist temperature and blood oxygen during sleep are read from Apple Health only for the charts on the Sleep sheet. They do not change readiness.": {
+    "HRV, breathing, wrist temperature and blood oxygen are read from Apple Health only to show them to you: the night's values on the Sleep sheet, blood oxygen also on Recovery and on a match day. They do not change readiness.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "HRV, dech, teplota na zápěstí a okysličení krve ve spánku se čtou ze Zdraví jen do grafů na obrazovce Spánek. Na připravenost nemají vliv."
+            "value": "HRV, dech, teplota na zápěstí a okysličení krve se čtou ze Zdraví jen proto, aby ti je aplikace ukázala: noční hodnoty na obrazovce Spánek, okysličení krve i v Regeneraci a v den zápasu. Na připravenost nemají vliv."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "HRV, Atmung, Handgelenktemperatur und Blutsauerstoff im Schlaf werden nur für die Diagramme im Schlaf-Blatt aus Apple Health gelesen. Auf die Bereitschaft haben sie keinen Einfluss."
+            "value": "HRV, Atmung, Handgelenktemperatur und Blutsauerstoff werden nur aus Apple Health gelesen, um sie dir zu zeigen: die Nachtwerte im Schlaf-Blatt, den Blutsauerstoff auch bei der Erholung und am Spieltag. Auf die Bereitschaft haben sie keinen Einfluss."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La HRV, la respiration, la température du poignet et l'oxygène dans le sang pendant le sommeil sont lus dans Santé uniquement pour les graphiques de la fiche Sommeil. Ils ne changent pas la forme du jour."
+            "value": "La HRV, la respiration, la température du poignet et l'oxygène dans le sang sont lus dans Santé uniquement pour te les montrer : les valeurs de la nuit sur la fiche Sommeil, l'oxygène aussi dans la Récupération et le jour d'un match. Ils ne changent pas la forme du jour."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La HRV, la respiración, la temperatura de la muñeca y el oxígeno en sangre durante el sueño se leen de Salud solo para los gráficos de la hoja Sueño. No cambian la preparación."
+            "value": "La HRV, la respiración, la temperatura de la muñeca y el oxígeno en sangre se leen de Salud solo para mostrártelos: los valores de la noche en la hoja Sueño, el oxígeno también en Recuperación y el día de partido. No cambian la preparación."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "HRV, oddech, temperatura nadgarstka i tlen we krwi podczas snu są czytane z Apple Zdrowie tylko do wykresów na ekranie Sen. Nie wpływają na gotowość."
+            "value": "HRV, oddech, temperatura nadgarstka i tlen we krwi są czytane z Apple Zdrowie tylko po to, aby ci je pokazać: wartości z nocy na ekranie Sen, tlen we krwi także w Regeneracji i w dniu meczu. Nie wpływają na gotowość."
           }
         }
       }

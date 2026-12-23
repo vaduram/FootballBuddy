@@ -63,8 +63,8 @@ enum HealthReader {
         (.oxygenSaturation, .oxygenSaturation),
     ]
 
-    /// What the watch measures during sleep, for the charts on the Sleep sheet only. Blood oxygen comes as a fraction and is
-    /// returned in percent.
+    /// What the watch measures, mostly during sleep, for the charts on the Sleep sheet; blood oxygen also for its card on
+    /// Recovery. Blood oxygen comes as a fraction and is returned in percent.
     static func sleepMeasurementSamples(days: Int, calendar: Calendar = .current) async -> [SleepMetric: [HealthValueSample]] {
         guard HKHealthStore.isHealthDataAvailable(),
               let start = calendar.date(byAdding: .day, value: -days, to: Date()) else { return [:] }

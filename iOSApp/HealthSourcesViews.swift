@@ -38,7 +38,7 @@ struct HealthSourcesView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("A ring or another watch shows up here once its app writes to Apple Health (in that app's settings, allow Apple Health). Heart rate variability from other devices is not used: readiness compares only the morning strap measurement.")
-                    Text("HRV, breathing, wrist temperature and blood oxygen during sleep are read from Apple Health only for the charts on the Sleep sheet. They do not change readiness.")
+                    Text("HRV, breathing, wrist temperature and blood oxygen are read from Apple Health only to show them to you: the night's values on the Sleep sheet, blood oxygen also on Recovery and on a match day. They do not change readiness.")
                 }
             }
         }

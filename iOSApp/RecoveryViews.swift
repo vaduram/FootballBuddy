@@ -28,6 +28,16 @@ struct RecoveryView: View {
     @State private var period = RecoveryPeriod.week
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                // Demo screen `bloodoxygen`: the card is below the first screenful.
+                .task {
+                    if model.demoScreen == "bloodoxygen" { proxy.scrollTo("bloodOxygen", anchor: .top) }
+                }
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 heading("Today")
@@ -37,6 +47,8 @@ struct RecoveryView: View {
                 } trailing: {
                     RecoverySignsTodayCard()
                 }
+                BloodOxygenCard()
+                    .id("bloodOxygen")
                 heading("Trend")
                     .padding(.top, 8)
                     .id("recoveryTrend")

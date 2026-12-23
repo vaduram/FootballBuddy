@@ -67,6 +67,12 @@
 - Aplikace může číst `oxygenSaturation` [D18]. **API pro spuštění měření neexistuje** a během hry by měření kvůli pohybu stejně selhalo. **[odvozeno]** z absence API a požadavku na klid. *Jistota: vysoká.*
 - Series 4, 5 a SE SpO2 nemají [D7].
 
+**Co s tím aplikace dělá (23. 12. 2026).** Karta „Okysličení krve“ v Regeneraci a řádek před výkopem v den zápasu (`BloodOxygen.swift`, demo obrazovka `bloodoxygen`): poslední hodnota mimo spánek s časem, obvyklé rozmezí (42 dní, nejméně 7 dní s hodnotou, medián ± 1,4826 × MAD, nejméně ±0,5 %; volba návrhu), průměr z poslední noci a návod, jak se změřit v aplikaci Apple. Hodnota nevstupuje do připravenosti ani zátěže a neříká „jsi připravený“ ani „nehraj“.
+
+- Apple: většina lidí má 95–100 %, někdo má běžně méně, ve spánku bývá o něco níž, měření není pro lékařské účely. [Apple Support 120358, *How to use the Blood Oxygen app on Apple Watch*](https://support.apple.com/en-us/120358). Pod 95 % aplikace jen přidá radu změřit se znovu (volba návrhu, není to diagnostický práh).
+- Zdravá krev v nízké nadmořské výšce je kyslíkem téměř nasycená, takže dechové cvičení číslo sotva zvedne; velké zisky se pozorovaly ve výšce ([PMC3495772](https://pmc.ncbi.nlm.nih.gov/articles/PMC3495772/)). Pomalé dýchání se proto nabízí jen ke zklidnění, ne kvůli číslu ani výkonu. Hyperventilaci ani zadržování dechu aplikace nenabízí.
+- Měření na pozadí mimo okno spánku se počítá jako mimo spánek; zdřímnutí, které Zdraví nevede jako noc, se od bdění neodliší.
+
 ### 1.4 Dechová frekvence
 
 - „An Apple Watch only collects `.respiratoryRate` ... samples during sleep“, protože jde o jemné pohyby zápěstí detekovatelné jen ve spánku. Hodinkám nelze „říct“, že uživatel spí [F1, Apple DTS 2024]. **[ověřeno]** *Jistota: vysoká.*

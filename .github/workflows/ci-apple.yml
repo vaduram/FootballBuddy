@@ -218,6 +218,7 @@ jobs:
           ALL_IOS="$ALL_IOS combine rundetailcombined"
           ALL_WATCH="$ALL_WATCH guidedcombo guidedaddpart guidedpartrest"
           ALL_IOS="$ALL_IOS valuessettings valueszones valuescard valuessummary valuesseason"
+          ALL_IOS="$ALL_IOS bloodoxygen"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

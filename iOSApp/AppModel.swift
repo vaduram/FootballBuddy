@@ -97,7 +97,7 @@ final class AppModel {
     /// Raw Health samples from every writer; the settings decide which one each night or day uses.
     @ObservationIgnored private var healthSleepSamples: [HealthSleepSample] = []
     @ObservationIgnored private var healthRestingSamples: [HealthValueSample] = []
-    /// What the watch measured during sleep; charts on the Sleep sheet only, no score uses it.
+    /// What the watch measured; charts on the Sleep sheet and the blood oxygen card, no score uses it.
     private(set) var sleepMeasurements: [SleepMetric: [HealthValueSample]] = [:]
     /// The watch's own estimates from Health, shown on their screen only.
     private(set) var watchNumbers: [WatchNumber: [DailyValue]] = [:]
@@ -483,6 +483,7 @@ final class AppModel {
                 sleepHypnogram = sleepNights.first { Calendar.current.isDate($0.day, inSameDayAs: now) }.flatMap(DemoData.hypnogram(of:))
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 sleepMeasurements = DemoData.sleepMeasurements(now: now)
+                sleepMeasurements[.oxygenSaturation, default: []] += DemoData.daytimeOxygen(now: now)
                 watchNumbers = DemoData.watchNumbers(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
                 morningHRV = DemoData.morningHRV(now: now)
@@ -1161,6 +1162,10 @@ final class AppModel {
     }
 
     /// The last 14 nights as charts for the Sleep sheet.
+    func bloodOxygen(now: Date) -> BloodOxygenReport {
+        BloodOxygen.report(samples: sleepMeasurements[.oxygenSaturation] ?? [], nights: sleepNights, now: now, calendar: .current)
+    }
+
     var sleepDetailCharts: SleepDetailCharts {
         SleepDetailChartBuilder.build(today: Date(), nights: sleepNights, restingHeartRate: restingHeartRate, samples: sleepMeasurements,
                                       usualHours: recoverySeries("sleep")?.points.last?.usual, calendar: .current)
@@ -2731,7 +2736,7 @@ final class AppModel {
         case "habits": tab = .form; formPath = [.habits]
         case "records", "recordstraining", "recordsrun", "recordsgym", "recordssleep": tab = .form; formPath = [.records]
         case "watchnumbers": tab = .form; formPath = [.watchNumbers]
-        case "recovery", "recoverytrends": tab = .form; formPath = [.recovery]
+        case "recovery", "recoverytrends", "bloodoxygen": tab = .form; formPath = [.recovery]
         case "recoveryday":
             tab = .form
             let checkIn = recoveryTrends.first { $0.id == "wellness" }
