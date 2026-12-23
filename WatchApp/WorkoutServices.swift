@@ -386,6 +386,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     /// a file the system delivered stays in the outbox until the phone confirms it, but is not sent again at every
     /// foreground.
     func resendPending() {
+        resendKickFiles()
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
               let files = try? FileManager.default.contentsOfDirectory(at: outbox, includingPropertiesForKeys: nil) else { return }
         let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
@@ -489,6 +490,38 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             transferRepFile(url)
         } catch {
             // Tuning data only: losing it costs nothing the player sees.
+        }
+    }
+
+    // MARK: Kick recordings (beta, only with "Collect kick data" on the phone)
+
+    private var kickOutbox: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("KickOutbox", isDirectory: true)
+    }
+
+    /// One file per recording, queued like a session; deleted when the transfer finished, sent again after a failure.
+    func sendKickRecording(_ recording: KickRecording) {
+        do {
+            try FileManager.default.createDirectory(at: kickOutbox, withIntermediateDirectories: true)
+            let url = kickOutbox.appendingPathComponent(recording.fileName)
+            try recording.encoded().write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            transferKickFile(url)
+        } catch {
+            // Tuning data only.
+        }
+    }
+
+    private func transferKickFile(_ url: URL) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferFile(url, metadata: ["type": KickRecording.transferType, "id": url.lastPathComponent])
+    }
+
+    private func resendKickFiles() {
+        guard let files = try? FileManager.default.contentsOfDirectory(at: kickOutbox, includingPropertiesForKeys: nil) else { return }
+        let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
+        for file in files where !inFlight.contains(file.lastPathComponent) {
+            transferKickFile(file)
         }
     }
 
@@ -621,8 +654,8 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
             return
         }
-        // Rep recordings need no confirmation from the app: delivered is done.
-        if fileTransfer.file.metadata?["type"] as? String == RepRecordingBatch.transferType {
+        // Rep and kick recordings need no confirmation from the app: delivered is done.
+        if let type = fileTransfer.file.metadata?["type"] as? String, [RepRecordingBatch.transferType, KickRecording.transferType].contains(type) {
             if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
             return
         }

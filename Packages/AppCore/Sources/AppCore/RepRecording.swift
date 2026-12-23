@@ -42,22 +42,26 @@ public struct RepSetRecording: Codable, Sendable, Hashable, Identifiable {
         self.bothSides = bothSides
         self.wrist = wrist
         sampleCount = motion.count
+        samples = Self.encode(motion)
+    }
+
+    static func encode(_ motion: [RepMotionSample]) -> Data {
         var w = ByteWriter()
         var previous = [Int64](repeating: 0, count: 10)
         let start = motion.first?.time ?? 0
         for s in motion {
             let q: [Int64] = [
-                Self.quantise(s.time - start, Self.timeStep),
-                Self.quantise(s.acceleration.x, Self.gStep), Self.quantise(s.acceleration.y, Self.gStep),
-                Self.quantise(s.acceleration.z, Self.gStep),
-                Self.quantise(s.gravity.x, Self.gStep), Self.quantise(s.gravity.y, Self.gStep), Self.quantise(s.gravity.z, Self.gStep),
-                Self.quantise(s.rotationRate.x, Self.radStep), Self.quantise(s.rotationRate.y, Self.radStep),
-                Self.quantise(s.rotationRate.z, Self.radStep),
+                quantise(s.time - start, timeStep),
+                quantise(s.acceleration.x, gStep), quantise(s.acceleration.y, gStep),
+                quantise(s.acceleration.z, gStep),
+                quantise(s.gravity.x, gStep), quantise(s.gravity.y, gStep), quantise(s.gravity.z, gStep),
+                quantise(s.rotationRate.x, radStep), quantise(s.rotationRate.y, radStep),
+                quantise(s.rotationRate.z, radStep),
             ]
             for i in 0..<10 { w.signed(q[i] &- previous[i]) }
             previous = q
         }
-        samples = w.data
+        return w.data
     }
 
     private static func quantise(_ value: Double, _ step: Double) -> Int64 {
@@ -66,16 +70,18 @@ public struct RepSetRecording: Codable, Sendable, Hashable, Identifiable {
     }
 
     /// The samples back, time counted from the first one.
-    public func motion() throws -> [RepMotionSample] {
+    public func motion() throws -> [RepMotionSample] { try Self.decode(samples, count: sampleCount) }
+
+    static func decode(_ samples: Data, count: Int) throws -> [RepMotionSample] {
         var r = ByteReader(samples)
         var current = [Int64](repeating: 0, count: 10)
-        return try (0..<sampleCount).map { _ in
+        return try (0..<count).map { _ in
             for i in 0..<10 { current[i] &+= try r.signed() }
             let v = current.map(Double.init)
-            return RepMotionSample(time: v[0] * Self.timeStep,
-                                   acceleration: MotionVector(v[1] * Self.gStep, v[2] * Self.gStep, v[3] * Self.gStep),
-                                   gravity: MotionVector(v[4] * Self.gStep, v[5] * Self.gStep, v[6] * Self.gStep),
-                                   rotationRate: MotionVector(v[7] * Self.radStep, v[8] * Self.radStep, v[9] * Self.radStep))
+            return RepMotionSample(time: v[0] * timeStep,
+                                   acceleration: MotionVector(v[1] * gStep, v[2] * gStep, v[3] * gStep),
+                                   gravity: MotionVector(v[4] * gStep, v[5] * gStep, v[6] * gStep),
+                                   rotationRate: MotionVector(v[7] * radStep, v[8] * radStep, v[9] * radStep))
         }
     }
 }

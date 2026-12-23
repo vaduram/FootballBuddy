@@ -201,6 +201,7 @@ jobs:
           ALL_IOS="$ALL_IOS aftertrainingveg nutritionsettings"
           ALL_WATCH="$ALL_WATCH halftimetips halftimenow"
           ALL_WATCH="$ALL_WATCH gymwatch gymwatchrate gymwatchrest gymwatchstart gymwatcheffort"
+          ALL_WATCH="$ALL_WATCH kickwatch kickwatchlive kickwatchcount"
           ALL_IOS="$ALL_IOS welcomeback returnsbadge challengeswap seasongoal seasongoaledit"
           ALL_IOS="$ALL_IOS matchdiarycounters matchdiarykeeper matchdiaryreflect summarydiary seasoncounters"
           ALL_IOS="$ALL_IOS fitnessmax"

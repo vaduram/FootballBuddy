@@ -1730,7 +1730,10 @@ final class AppModel {
         cancelRestore()
         if !demo { UserDefaults.standard.removeObject(forKey: Self.unreadableRowsKey) }
         deletePainLog()
-        if !demo { RepRecordingFolder.deleteAll() }
+        if !demo {
+            RepRecordingFolder.deleteAll()
+            KickRecordingFolder.deleteAll()
+        }
         Self.removeTemporaryExports()
         if !demo { Persistence.removeInactiveCopies(running: storeKind) }
         saveVideoTests(VideoTestLog())
@@ -3029,6 +3032,10 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         guard !isInert, let data = try? Data(contentsOf: file.fileURL) else { return }
         if file.metadata?["type"] as? String == RepRecordingBatch.transferType {
             RepRecordingFolder.save(data)
+            return
+        }
+        if file.metadata?["type"] as? String == KickRecording.transferType {
+            KickRecordingFolder.save(data)
             return
         }
         if file.metadata?["type"] as? String == GuidedRunRecording.transferType {
