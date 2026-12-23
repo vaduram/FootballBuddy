@@ -5,6 +5,7 @@ struct StartView: View {
     @Environment(WorkoutController.self) private var controller
     @Environment(FitnessTestController.self) private var fitnessTest
     @Environment(GuidedWorkoutController.self) private var guided
+    @Environment(KickRecorderController.self) private var kicks
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -80,6 +81,17 @@ struct StartView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
+                if controller.collectMotion {
+                    Button {
+                        kicks.open()
+                    } label: {
+                        Label { Text(verbatim: KickStrings.current.title) } icon: { Image(systemName: "soccerball") }
+                            .font(.footnote)
+                            .foregroundStyle(Theme.accent)
+                            .frame(maxWidth: .infinity, minHeight: 32)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }

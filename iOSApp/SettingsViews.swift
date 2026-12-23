@@ -429,10 +429,14 @@ struct SettingsGroupView: View {
                 get: { model.settings.collectKickData },
                 set: { value in model.update { $0.collectKickData = value } }
             ))
+            if !model.demo { KickRecordingsRow() }
         } header: {
             Text("Beta: shots and passes")
         } footer: {
-            Text("Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match) for the coming shot and pass detection. Nothing to tap during play. Uses more battery.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match) for the coming shot and pass detection. Nothing to tap during play. Uses more battery.")
+                Text(verbatim: KickStrings.current.shareNote)
+            }
         }
     }
 
