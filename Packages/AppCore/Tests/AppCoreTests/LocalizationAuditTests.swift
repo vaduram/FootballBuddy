@@ -2337,7 +2337,6 @@ extension LocalizationAuditTests {
 }
 
 extension LocalizationAuditTests {
-<<<<<<< HEAD
     static func fields(of s: KickStrings) -> [String: [String]] {
         ["title": probe(s.title), "shortPass": probe(s.shortPass), "longPass": probe(s.longPass), "shot": probe(s.shot),
          "noKicks": probe(s.noKicks), "minutes": probe(s.minutes), "hint": probe(s.hint), "getReady": probe(s.getReady),
@@ -2347,7 +2346,8 @@ extension LocalizationAuditTests {
          "estimateNote": probe(s.estimateNote)]
     }
 }
-=======
+
+extension LocalizationAuditTests {
     static func fields(of s: MyRunStrings) -> [String: [String]] {
         [
             "run": probe(s.run),
@@ -2428,4 +2428,3 @@ extension LocalizationAuditTests {
     }
 }
 
->>>>>>> origin/main
