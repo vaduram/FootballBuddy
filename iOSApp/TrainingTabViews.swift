@@ -38,6 +38,7 @@ struct TrainingTabView: View {
                 StartTrainingSheet { picked = $0 }
             }
         }
+        .zoomStack()
     }
 
     private func openPicked() {
@@ -109,7 +110,7 @@ struct TrainingWeekCard: View {
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             ForEach(closing) { item in
                 TodayDoneRow(item: item)
             }
@@ -141,7 +142,7 @@ private struct StartTrainingButton: View {
             .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .foregroundStyle(Theme.onAccent)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -200,7 +201,7 @@ struct StartTrainingSheet: View {
                     } label: {
                         LinkRowLabel(symbol: StartChoice.all.symbol, title: "All trainings", subtitle: WorkoutFormat.summary(model.workoutPlanner))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
                 .padding(20)
             }
@@ -249,6 +250,6 @@ struct StartTrainingSheet: View {
                 RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(choice.tint.opacity(0.4))
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }

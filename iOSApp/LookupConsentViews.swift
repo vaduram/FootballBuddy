@@ -31,7 +31,7 @@ struct LookupConsentContent: View {
                     .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 18))
                     .foregroundStyle(Theme.onAccent)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             Button { answer(false) } label: {
                 Text("Don't allow")
                     .font(.headline)
@@ -39,7 +39,7 @@ struct LookupConsentContent: View {
                     .background(Theme.raised, in: RoundedRectangle(cornerRadius: 18))
                     .foregroundStyle(Theme.text)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
     }
 }

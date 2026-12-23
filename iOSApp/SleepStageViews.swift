@@ -35,7 +35,7 @@ struct SleepStagesSection: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(Text(verbatim: expanded ? p.stagesHide : p.stagesShow))
             if expanded, let stages = report.lastNight {
@@ -51,7 +51,7 @@ struct SleepStagesSection: View {
                         } label: {
                             SleepStageRowView(row: row)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                         if row.id != report.rows.last?.id {
                             Divider().overlay(Theme.divider)
                         }

@@ -525,7 +525,7 @@ struct CameraTestsCard: View {
                               detail: jump.flatMap { test in test.bestHeightCm.map { Fmt.day(test.date) + " · " + Fmt.number($0, digits: 1) + " cm" } }
                                   ?? s.jumpSubtitle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             Divider()
             NavigationLink(value: Route.sprintTest) {
                 CameraTestRow(symbol: "figure.run", title: s.sprintTitle,
@@ -538,7 +538,7 @@ struct CameraTestsCard: View {
                                   }
                               } ?? s.sprintSubtitle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
     }
 }

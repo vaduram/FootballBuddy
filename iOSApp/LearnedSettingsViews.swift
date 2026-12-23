@@ -26,7 +26,7 @@ struct ScheduleSuggestionCard: View {
                             .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
                             .foregroundStyle(Theme.onAccent)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     Button {
                         model.dismissScheduleSuggestion()
                     } label: {
@@ -36,7 +36,7 @@ struct ScheduleSuggestionCard: View {
                             .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
                             .foregroundStyle(Theme.text)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             }
         }
@@ -100,17 +100,17 @@ struct RecordingConsentSheet: View {
                                 .multilineTextAlignment(.leading)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     .accessibilityAddTraits(agreed ? .isSelected : [])
-                    ShareLink(items: files) {
-                        Text("Share")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(agreed ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 16))
-                            .foregroundStyle(agreed ? Theme.onAccent : Theme.secondary)
+                    if agreed, !files.isEmpty {
+                        ShareLink(items: files) { shareLabel }.buttonStyle(.press)
+                    } else {
+                        ReasonButton(reason: agreed ? FeedbackStrings.current.nothingRecorded : FeedbackStrings.current.needsAgreement) {
+                        } label: {
+                            shareLabel
+                        }
+                        .buttonStyle(.press)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!agreed || files.isEmpty)
                 }
                 .padding(20)
             }

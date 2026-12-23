@@ -111,6 +111,7 @@ struct TodayView: View {
                 .sensoryFeedback(.success, trigger: model.celebration?.id) { _, new in new != nil }
             }
         }
+        .zoomStack()
     }
 
     private var dateLine: some View {
@@ -248,7 +249,7 @@ struct TodayView: View {
                     Text("The suggestion plans your week around your fixtures.").font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             ImportantMatchToggle(day: fixture.kickoff(in: .current))
             SafetyCardLink(card: .collapse)
         }
@@ -437,7 +438,7 @@ struct CheckInView: View {
                                                         in: RoundedRectangle(cornerRadius: 12))
                                             .foregroundStyle(values[index] == value ? Theme.onAccent : Theme.text)
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(.press)
                                     .accessibilityLabel("\(items[index].title) \(value)")
                                     .accessibilityAddTraits(values[index] == value ? .isSelected : [])
                                 }
@@ -476,6 +477,7 @@ struct CheckInView: View {
             .modifier(DemoScrollTo(id: model.demoScreen == "evening" ? "evening" : nil))
             .background(Theme.background)
             .sheet(item: $painSheet) { PainFlowSheet(start: $0) }
+            .sensoryFeedback(.selection, trigger: values)
             .navigationTitle("Check-in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -485,6 +487,7 @@ struct CheckInView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         model.saveCheckIn(entryToSave())
+                        model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
                         dismiss()
                     }
                     .bold()

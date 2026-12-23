@@ -24,7 +24,7 @@ struct ScoreSteppers: View {
                 Button { details.clearScore() } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.secondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 .accessibilityLabel(Text("Clear score"))
             }
         } else {

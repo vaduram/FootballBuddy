@@ -97,7 +97,7 @@ struct SafetyCardView: View {
                         .background(Theme.heartFill, in: RoundedRectangle(cornerRadius: 14))
                         .foregroundStyle(.white)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
             }
         }
     }
@@ -148,7 +148,7 @@ struct IllnessLevelPicker: View {
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 .accessibilityAddTraits(level == option ? .isSelected : [])
             }
         }
@@ -202,7 +202,7 @@ struct IllnessReturnCard: View {
                 .background(filled ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12))
                 .foregroundStyle(filled ? Theme.onAccent : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 
     @ViewBuilder
@@ -281,7 +281,7 @@ struct AEDSection: View {
                 .background(answer == value ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12))
                 .foregroundStyle(answer == value ? Theme.onAccent : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityAddTraits(answer == value ? .isSelected : [])
     }
 }

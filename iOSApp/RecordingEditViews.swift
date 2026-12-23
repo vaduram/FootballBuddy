@@ -65,7 +65,7 @@ struct EditRecordingLink: View {
                 Text(verbatim: strings.entryDetail).font(.footnote).foregroundStyle(Theme.secondary)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -131,9 +131,7 @@ struct RecordingEditView: View {
         }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(strings.save) { save(current) }
-                    .bold()
-                    .disabled(!changed)
+                ReasonButton(Text(strings.save).bold(), reason: changed ? nil : FeedbackStrings.current.nothingChanged) { save(current) }
             }
         }
         .sheet(isPresented: $addingOff) {
@@ -155,6 +153,7 @@ struct RecordingEditView: View {
         if let refusal = model.saveRecordingEdit(id, stretches: current) {
             message = RecordingEditStrings.current.text(for: refusal)
         } else {
+            model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
             dismiss()
         }
     }

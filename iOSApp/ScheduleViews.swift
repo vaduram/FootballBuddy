@@ -83,7 +83,7 @@ struct ActivityChips: View {
                     .background(on ? Theme.accentFill : Theme.raised, in: Capsule())
                     .foregroundStyle(on ? Theme.onAccent : Theme.text)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             .accessibilityAddTraits(on ? .isSelected : [])
         }
         .padding(.vertical, 4)
@@ -172,7 +172,7 @@ struct TrainingScheduleView: View {
                                 }
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                     }
                     .onDelete { offsets in
                         let ordered = schedule.ordered
@@ -230,7 +230,7 @@ struct TeamSessionEditor: View {
                                     .background(on ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
                                     .foregroundStyle(on ? Theme.onAccent : Theme.text)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.press)
                             .accessibilityLabel(ScheduleText.weekday(day))
                             .accessibilityAddTraits(on ? .isSelected : [])
                         }

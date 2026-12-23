@@ -18,7 +18,7 @@ struct MeView: View {
                             PlayerCard(data: model.currentPlayerCard)
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                         .accessibilityHint(Text("Edit card"))
                         Text("Tap the card to add your photo and name. The card stays on this iPhone; others see only what you share below.")
                             .font(.footnote)
@@ -43,6 +43,7 @@ struct MeView: View {
                 }
             }
         }
+        .zoomStack()
         // One alert for every community screen, so a failed delete on the hub shows as a failed request does.
         .alert("Community", isPresented: Binding(get: { community.message != nil }, set: { if !$0 { community.message = nil } })) {
             Button("OK", role: .cancel) {}
@@ -99,8 +100,9 @@ struct MeView: View {
             .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .accessibilityElement(children: .combine)
+            .zoomSource(tile.route, cornerRadius: 20)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 

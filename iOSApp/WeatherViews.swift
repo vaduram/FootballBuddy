@@ -20,9 +20,9 @@ struct WeatherConditionsView: View {
         let record = model.session(id)?.record
         let details = record?.details
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            TrailingRow {
                 Text(verbatim: leading ?? w.title)
-                Spacer()
+            } trailing: {
                 Picker(selection: temperature) {
                     Text(verbatim: details?.weather.map { w.automatic(WeatherStrings.degrees($0.temperatureC)) } ?? w.notNoted)
                         .tag(Int?.none)
@@ -33,6 +33,7 @@ struct WeatherConditionsView: View {
                     Text(verbatim: w.temperature)
                 }
                 .pickerStyle(.menu)
+                .fixedSize()
             }
             .font(.subheadline)
             if let details, details.weather != nil, let line = w.line(details) {

@@ -133,7 +133,7 @@ struct DiaryQuestionView: View {
                 .background(on ? Theme.accentFill : Theme.raised, in: Capsule())
                 .foregroundStyle(on ? Theme.onAccent : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .disabled(!on && !answer.canAddTag)
         .accessibilityLabel(Text(verbatim: s.tag(tag)))
         .accessibilityValue(Text(verbatim: on ? s.chipOn : s.chipOff))

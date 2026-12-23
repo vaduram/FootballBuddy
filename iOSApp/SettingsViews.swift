@@ -123,6 +123,7 @@ struct SettingsGroupView: View {
                 exportURLs = []
                 consentFiles = []
             }
+            .task { if model.demoScreen == "deleteall" { confirmDeleteAll = true } }
             // The `healthsave` and `notificationsoff` demo screens: scroll to their row once.
             .task {
                 guard let target = model.settingsScrollTarget else { return }
@@ -306,7 +307,8 @@ struct SettingsGroupView: View {
                 Text("Export sessions (CSV)")
             }
             if exportURLs.isEmpty || model.settings.recordingSharingConsent == nil {
-                Button("Prepare all recordings for sharing") {
+                ReasonButton(Text("Prepare all recordings for sharing"), reason: model.summaries.isEmpty && RepRecordingFolder.files().isEmpty
+                             ? FeedbackStrings.current.nothingRecorded : nil) {
                     let files = model.summaries.compactMap { model.exportFile($0.id) } + RepRecordingFolder.files()
                     if model.settings.recordingSharingConsent == nil {
                         consentFiles = files
@@ -315,7 +317,6 @@ struct SettingsGroupView: View {
                         exportURLs = files
                     }
                 }
-                .disabled(model.summaries.isEmpty && RepRecordingFolder.files().isEmpty)
             } else {
                 ShareLink(items: exportURLs) {
                     Text("Share \(exportURLs.count) recordings (JSON)")
@@ -323,14 +324,12 @@ struct SettingsGroupView: View {
             }
             RecordingConsentRow()
             Button("Delete all data", role: .destructive) { confirmDeleteAll = true }
-                .confirmationDialog("Delete all your data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
-                    Button("Delete all", role: .destructive) {
+                .sheet(isPresented: $confirmDeleteAll) {
+                    DeleteAllSheet {
                         model.deleteAll()
                         exportURLs = []
                         consentFiles = []
                     }
-                } message: {
-                    Text("Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.")
                 }
         }
     }
@@ -888,5 +887,43 @@ struct PitchOutline: View {
         }
         .accessibilityLabel(Text("The four marked corners, north up"))
         .accessibilityAddTraits(.isImage)
+    }
+}
+
+/// Everything the deletion takes and leaves, then a button to hold: one tap by mistake deletes nothing.
+private struct DeleteAllSheet: View {
+    let delete: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let s = FeedbackStrings.current
+        NavigationStack {
+            ScrollView {
+                Text("Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+            }
+            .background(Theme.background)
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 10) {
+                    HoldButton(title: s.holdToDelete, holdingTitle: s.keepHolding) {
+                        delete()
+                        dismiss()
+                    }
+                    Text(verbatim: s.holdNote).font(.footnote).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
+                }
+                .padding(20)
+                .background(Theme.background)
+            }
+            .navigationTitle("Delete all your data?")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
     }
 }

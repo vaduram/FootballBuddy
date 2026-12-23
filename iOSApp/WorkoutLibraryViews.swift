@@ -38,7 +38,7 @@ struct AddTrainingCard: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -520,7 +520,7 @@ struct WorkoutStepsCard: View {
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(Theme.accent)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                         .padding(.top, 2)
                     }
                 }

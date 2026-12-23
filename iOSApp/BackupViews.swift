@@ -289,6 +289,7 @@ struct RestoreSheet: View {
 
     private func restore(agreedToPainLog: Bool) {
         model.performRestore(pending, settingsChoice: settingsChoice, agreedToPainLog: agreedToPainLog)
+        model.doneNotice = DoneNotice(text: FeedbackStrings.current.restored)
         dismiss()
     }
 }

@@ -53,7 +53,7 @@ struct PitchMapEditor: View {
                     Button("Cancel") { close() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).bold().disabled(corners.count != 4 || problem != nil)
+                    ReasonButton(Text("Save").bold(), reason: missing, action: save)
                 }
             }
             .onAppear(perform: load)
@@ -63,6 +63,11 @@ struct PitchMapEditor: View {
     private var asksAboutAED: Bool {
         if case .session = target { return false }
         return true
+    }
+
+    private var missing: String? {
+        let s = FeedbackStrings.current
+        return corners.count != 4 ? s.needsCorners(corners.count) : problem != nil ? s.outlineWrong : nil
     }
 
     private var problem: PitchCalibration.Problem? {
@@ -256,7 +261,7 @@ struct PitchMapEditor: View {
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 12))
                     .foregroundStyle(Theme.onAccent)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 .disabled(finding)
                 Button {
                     squareUp()
@@ -268,7 +273,7 @@ struct PitchMapEditor: View {
                         .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(Theme.text)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
             }
             if !dontRemember {
                 TextField("Pitch name", text: $name)

@@ -176,6 +176,8 @@ final class AppModel {
     /// The Training tab's "Start training" choices (`StartTrainingSheet`).
     var showTrainingStart = false
     var errorMessage: String?
+    /// "Saved" with a tick, shown by `DonePill` for a moment.
+    var doneNotice: DoneNotice?
     /// Scale readings from Health and restored backups; empty while body measurements are off.
     var bodyReadings: [BodyReading] = []
     let demo: Bool
@@ -2751,6 +2753,9 @@ final class AppModel {
                 editingPitch = .session(latest)
             }
         case "fixtures": tab = .sessions; sessionsPath = [.fixtures]
+        case "whynot": tab = .sessions
+        case "savednotice": doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
+        case "deleteall": tab = .me; mePath = [.settings(.data)]
         case "club": tab = .me; mePath = [.settings(.club), .club]
         case "fixtureteams":
             // L22: a club calendar with three teams of the club, before the player chose one.

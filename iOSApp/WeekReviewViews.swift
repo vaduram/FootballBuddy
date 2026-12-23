@@ -236,7 +236,7 @@ struct WeekReviewView: View {
                         }
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             }
             if review.extrasDone > 0 {
@@ -481,7 +481,7 @@ struct WeekReviewCard: View {
                     Text(verbatim: model.weeklyReviewTeaser).font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
     }
 }

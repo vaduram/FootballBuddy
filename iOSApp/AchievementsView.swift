@@ -224,7 +224,7 @@ struct ChallengesCard: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
         .padding(16)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -514,7 +514,7 @@ struct AchievementToast: View {
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityElement(children: .combine)
         // It slides in and leaves after a few seconds, away from VoiceOver's focus: say it once.
         .onAppear {

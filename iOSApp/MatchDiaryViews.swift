@@ -41,7 +41,10 @@ struct MatchDiarySheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if let draft { model.saveDiary(id, entry: draft) }
+                        if let draft {
+                            model.saveDiary(id, entry: draft)
+                            model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
+                        }
                         dismiss()
                     }
                     .bold()
@@ -156,7 +159,7 @@ struct MatchDiarySheet: View {
                                         .background(value == rating ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
                                         .foregroundStyle(value == rating ? Theme.onAccent : Theme.text)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.press)
                                 .accessibilityLabel("Rating \(value) of 10")
                                 .accessibilityAddTraits(value == rating ? .isSelected : [])
                             }
@@ -227,7 +230,7 @@ struct MatchDiaryCard: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 
     private var prompt: Text {

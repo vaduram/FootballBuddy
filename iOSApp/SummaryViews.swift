@@ -190,10 +190,6 @@ struct SessionSummaryView: View {
                     StretchesCard(id: id, record: record)
                 }
 
-                if record.kind == .match {
-                    MatchDiaryCard(id: id, details: record.details)
-                }
-
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
                                          count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
                           spacing: 10) {
@@ -203,7 +199,7 @@ struct SessionSummaryView: View {
                     NavigationLink(value: Route.sprints(id)) {
                         StatTile(label: "Sprints", value: "\(movement.sprints.count)", showsChevron: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     StatTile(label: "Avg heart rate",
                              value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm",
                              spoken: analysis.report.heartRate.map { Spoken.bpm($0.average) })
@@ -211,6 +207,10 @@ struct SessionSummaryView: View {
 
                 if let gps = GPSQuality.assess(share: analysis.report.gpsShare, hasGPS: movement.meters > 0) {
                     GPSQualityRow(quality: gps.quality, percent: gps.percent)
+                }
+
+                if record.kind == .match {
+                    MatchDiaryCard(id: id, details: record.details)
                 }
 
                 if let outcome = summary.fitnessTest {

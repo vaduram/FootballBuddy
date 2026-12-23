@@ -45,7 +45,7 @@ struct SprintTechniqueCard: View {
             }
             ForEach(technique.hints) { hint in
                 Button { open = .hint(hint) } label: { TechniqueHintRow(hint: hint) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
             }
             let measures = technique.measures ?? []
             let otherStart = otherStartLean
@@ -53,13 +53,13 @@ struct SprintTechniqueCard: View {
                 Text(verbatim: t.measuresTitle).font(.subheadline.weight(.semibold)).padding(.top, 4)
                 ForEach(measures) { measure in
                     Button { open = .measure(measure, clipped: true) } label: { TechniqueMeasureRow(measure: measure) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                 }
                 if let other = otherStart {
                     Button { open = .measure(other.lean, clipped: false) } label: {
                         TechniqueMeasureRow(measure: other.lean, run: runName(other.run) + " · " + Fmt.day(other.run.date))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             }
             if let measured = t.measured(technique) {

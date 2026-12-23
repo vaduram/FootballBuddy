@@ -72,7 +72,7 @@ struct OnboardingView: View {
                 .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 18))
                 .foregroundStyle(Theme.onAccent)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 
     /// Scrolls at accessibility text sizes, where the text no longer fits one screen and would be cut off.
@@ -312,7 +312,7 @@ private struct PermissionRow: View {
                 .frame(minHeight: 36)
                 .background(Theme.accentFill, in: Capsule())
                 .foregroundStyle(Theme.onAccent)
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
         }
     }
 }

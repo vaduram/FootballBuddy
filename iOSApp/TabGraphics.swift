@@ -155,7 +155,7 @@ struct RecoveryMiniCard: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: series.title).font(.footnote).foregroundStyle(Theme.secondary).lineLimit(2)
             if let quote {
-                Text(verbatim: "\(Fmt.number(quote.value, digits: quote.digits)) \(series.unit)")
+                Text(verbatim: "\(Fmt.number(quote.value, digits: quote.digits)) \(Fmt.unit(series.unit))")
                     .font(.title3.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             }
             Sparkline(values: series.points.map(\.value), tint: tint).frame(height: 36)
@@ -188,7 +188,7 @@ struct RecoveryTrendsLink: View {
                 Text(subtitle).font(.footnote).foregroundStyle(Theme.secondary)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -224,7 +224,7 @@ struct RecordsTilesLink: View {
                                 .font(.footnote.weight(.semibold)).foregroundStyle(tint)
                                 .frame(width: 32, height: 32).background(tint.opacity(0.2), in: Circle())
                                 .accessibilityHidden(true)
-                            Text(verbatim: "\(Fmt.number(record.value, digits: record.digits)) \(record.unit)")
+                            Text(verbatim: "\(Fmt.number(record.value, digits: record.digits)) \(Fmt.unit(record.unit))")
                                 .font(.subheadline.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                             Text(verbatim: record.title).font(.caption2).foregroundStyle(Theme.secondary)
                                 .multilineTextAlignment(.center).lineLimit(2)
@@ -237,6 +237,6 @@ struct RecordsTilesLink: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }

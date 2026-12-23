@@ -72,7 +72,7 @@ struct EveningChip: View {
                 .background(selected ? Theme.accentFill : Theme.surface, in: RoundedRectangle(cornerRadius: 12))
                 .foregroundStyle(selected ? Theme.onAccent : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

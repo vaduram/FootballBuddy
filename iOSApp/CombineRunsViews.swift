@@ -131,7 +131,7 @@ struct CombineRunsView: View {
                     }
                     .frame(minHeight: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
             }
         }
     }

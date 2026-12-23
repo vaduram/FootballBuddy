@@ -22,7 +22,7 @@ struct MetricInfoButton: View {
                     .contentShape(Rectangle())
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .foregroundStyle(label == nil ? Theme.secondary : Theme.accent)
         .accessibilityLabel(label.map { Text($0) } ?? Text("About \(explanation.title)"))
         .sheet(isPresented: $showing) {

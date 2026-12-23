@@ -527,14 +527,14 @@ struct ExerciseTechniqueListView: View {
                                                 showsControls: false)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 2),
                           spacing: 10) {
                     ForEach(ExerciseAnimationID.allCases) { id in
                         NavigationLink(value: Route.exerciseAnimation(id)) {
                             ExerciseTile(animation: id.animation)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                     }
                 }
                 Text(verbatim: s.listNote)

@@ -261,7 +261,7 @@ struct PitchView: View {
                             .padding(14)
                             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                         if session.record.details.pitch(in: model.settings)?.source == .openStreetMap {
                             Text("Pitch outline © OpenStreetMap contributors")
                                 .font(.caption2)

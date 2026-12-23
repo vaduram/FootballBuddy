@@ -33,7 +33,7 @@ struct FitnessTestsView: View {
                             NavigationLink(value: Route.summary(summary.id)) {
                                 FitnessTestRow(summary: summary)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.press)
                             if summary.id != tests.last?.id { Divider() }
                         }
                     }

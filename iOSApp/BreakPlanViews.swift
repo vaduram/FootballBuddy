@@ -199,7 +199,7 @@ struct BreakQuestionnaireView: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 .accessibilityAddTraits(chosen.contains(focus) ? .isSelected : [])
             }
         } header: {

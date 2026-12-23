@@ -300,7 +300,7 @@ private struct MobilityExercisesCard: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
             }
             Text(verbatim: MobilityFormat.breakdown(set)).font(.caption).foregroundStyle(Theme.secondary)
         }

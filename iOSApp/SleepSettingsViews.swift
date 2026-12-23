@@ -165,7 +165,7 @@ struct SleepRegularitySection: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -231,6 +231,7 @@ struct DepartureSheet: View {
                     Button("Save") {
                         let minutes = departs ? DepartureFields.minutes(departure) : nil
                         model.updateSleepProfile { $0.setDeparture(minutes: minutes, fixture: fixture.id) }
+                        model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
                         dismiss()
                     }
                     .bold()

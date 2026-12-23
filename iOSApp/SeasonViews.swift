@@ -268,7 +268,7 @@ struct SeasonView: View {
                         }
                         .frame(minHeight: 44)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
                 Text("Your own rating first, then distance per minute.").font(.footnote).foregroundStyle(Theme.secondary)
             }
@@ -323,7 +323,7 @@ struct SeasonCompactCard: View {
             .padding(16)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 

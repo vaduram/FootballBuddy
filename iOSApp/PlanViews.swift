@@ -149,7 +149,7 @@ struct PlansView: View {
                     } label: {
                         PlanKindRow(kind: kind, active: snapshot.map { $0.plan.kind == kind && !$0.isFinished } ?? false)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             } header: {
                 if snapshot == nil { Text("Choose a plan") } else { Text("Other plans") }
@@ -533,7 +533,7 @@ struct PlanTodayCard: View {
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         } else if let suggestion {
             NavigationLink(value: Route.plans) {
                 Card {
@@ -546,7 +546,7 @@ struct PlanTodayCard: View {
                     Text(suggestion.reason).font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
     }
 }
