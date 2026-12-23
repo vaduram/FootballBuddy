@@ -180,6 +180,8 @@ final class AppModel {
     var mePath: [Route] = []
     /// The Training tab's "Start training" choices (`StartTrainingSheet`).
     var showTrainingStart = false
+    /// The app tour over everything (`TourView`).
+    var showTour = false
     var errorMessage: String?
     /// "Saved" with a tick, shown by `DonePill` for a moment.
     var doneNotice: DoneNotice?
@@ -2688,6 +2690,7 @@ final class AppModel {
         case "friends": tab = .me; mePath = [.community, .friends]
         case "playercard", "cardgk", "cardfun", "valuescard": tab = .me; showCardEditor = true
         case "me": tab = .me
+        case "tour", "tournumbers", "tourstart": tab = .today; showTour = true
         case "training", "trainingbreak": tab = .training
         case "trainingstart": tab = .training; showTrainingStart = true
         case "backup":

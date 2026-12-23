@@ -34,6 +34,7 @@ struct RootView: View {
             .sheet(item: $model.diaryEntry) { MatchDiarySheet(id: $0.id) }
             .sheet(item: $model.shareCard) { ShareCardSheet(target: $0) }
             .sheet(isPresented: $model.showCardEditor) { PlayerCardEditor() }
+            .fullScreenCover(isPresented: $model.showTour) { TourView() }
             .sheet(item: $model.painSheet) { PainFlowSheet(start: $0) }
             .sheet(item: $model.guidedEffort) { GuidedEffortSheet(target: $0) }
             // Started from Today, from Training's start sheet or from a reminder.
