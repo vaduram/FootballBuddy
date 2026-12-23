@@ -237,9 +237,9 @@ struct RecordingEditView: View {
                 Button(strings.hintApply) {
                     apply { try hint.edge == .end ? basis.trimEnd(current, to: hint.time) : basis.trimStart(current, to: hint.time) }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.action(.primary))
                 Button(strings.hintDismiss) { dismissedHints.insert(hint.edge) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.action(.secondary))
             }
         }
     }

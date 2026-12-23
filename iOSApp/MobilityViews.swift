@@ -247,8 +247,7 @@ struct MobilitySetView: View {
                             .font(onWatch ? .subheadline.weight(.semibold) : .headline)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(Theme.accent)
+                    .buttonStyle(.action(.secondary))
                 }
             }
             .padding(.horizontal, 20)

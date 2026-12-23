@@ -157,8 +157,7 @@ struct RunDetailView: View {
                         }
                         Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
                             .font(.subheadline.weight(.semibold))
-                            .buttonStyle(.bordered)
-                            .tint(Theme.accent)
+                            .buttonStyle(.action(.secondary))
                     }
                 }
 

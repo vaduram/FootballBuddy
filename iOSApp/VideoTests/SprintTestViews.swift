@@ -427,7 +427,7 @@ struct SprintCaptureFlow: View {
                     VStack(spacing: 16) {
                         Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundStyle(Theme.heart)
                         Text(verbatim: message).multilineTextAlignment(.center)
-                        Button(action: retake) { Text(verbatim: s.retake).bold() }.buttonStyle(.bordered)
+                        Button(action: retake) { Text(verbatim: s.retake).bold() }.buttonStyle(.action(.secondary))
                     }
                     .padding(24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -546,16 +546,14 @@ struct SprintCaptureFlow: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.heart)
+                .buttonStyle(.action(.heart))
             } else {
                 Button(action: record) {
                     Label { Text(verbatim: s.record) } icon: { Image(systemName: "record.circle") }
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.heart)
+                .buttonStyle(.action(.heart))
                 .disabled(camera.status != .ready)
             }
         }
@@ -752,14 +750,12 @@ struct MarkerTapView: View {
                 Button { if !taps.isEmpty { taps.removeLast() } } label: {
                     Text(verbatim: s.undo).frame(maxWidth: .infinity, minHeight: 40)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.action(.secondary))
                 .disabled(taps.isEmpty)
                 Button { onDone(taps) } label: {
                     Text(verbatim: s.next).bold().frame(maxWidth: .infinity, minHeight: 40)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accentFill)
-                .foregroundStyle(Theme.onAccent)
+                .buttonStyle(.action(.primary))
                 .disabled(taps.count < distances.count)
             }
         }
@@ -837,7 +833,7 @@ struct SprintReviewView: View {
                     Button(action: onRetake) {
                         Text(verbatim: L10n.video.retake).frame(maxWidth: .infinity, minHeight: 40)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.action(.secondary))
                     Button {
                         var test = draft.test
                         if wearingWatch, useClap { test.clapTime = clapStart + Double(clapFrame) / max(1, draft.clip.info.fps) }
@@ -845,9 +841,7 @@ struct SprintReviewView: View {
                     } label: {
                         Text(verbatim: s.save).bold().frame(maxWidth: .infinity, minHeight: 40)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accentFill)
-                    .foregroundStyle(Theme.onAccent)
+                    .buttonStyle(.action(.primary))
                     .disabled(result == nil)
                 }
                 .disabled(busy)

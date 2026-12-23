@@ -625,9 +625,7 @@ struct GymSessionView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accentFill)
-            .foregroundStyle(Theme.onAccent)
+            .buttonStyle(.action(.primary))
             undoButton(rest.after)
         }
     }
@@ -748,7 +746,7 @@ struct GymSessionView: View {
         let p = item.prescription
         let timed = p.reps == nil && current.seconds != nil
         let target = p.reps == nil ? (suggestion?.seconds ?? p.seconds) : (suggestion?.reps ?? p.reps)
-        let tint: Color = rating == .right ? Theme.accent : rating == .hard ? Theme.heart : Theme.secondary
+        let tint = rating == .right ? Theme.accentOnTint : rating == .hard ? Theme.heartOnTint : Theme.secondary
         return Button {
             let logged = GymSetLog(load: p.usesLoad ? current.load : nil, reps: timed ? nil : current.reps,
                                    seconds: timed ? current.seconds : nil, rating: rating, suggested: suggestion?.load, target: target)
@@ -768,8 +766,7 @@ struct GymSessionView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 56)
         }
-        .buttonStyle(.bordered)
-        .tint(tint)
+        .buttonStyle(.action(.tinted(tint)))
     }
 
     private func loggedSets(_ item: GymExerciseLog, index: Int) -> some View {
@@ -797,9 +794,7 @@ struct GymSessionView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(running.allDone ? Theme.accentFill : Theme.raised)
-            .foregroundStyle(running.allDone ? Theme.onAccent : Theme.text)
+            .buttonStyle(.action(running.allDone ? .primary : .tinted(Theme.text)))
             Button(role: .destructive) {
                 discarding = true
             } label: {
@@ -824,8 +819,7 @@ struct GymSessionView: View {
                 .font(.title2.weight(.bold))
                 .frame(width: 52, height: 52)
         }
-        .buttonStyle(.bordered)
-        .tint(Theme.accent)
+        .buttonStyle(.action(.secondary))
         .disabled(!enabled)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: value))
@@ -1033,8 +1027,7 @@ struct GymSummaryContent: View {
                            let entry = model.activityLog.first(where: { $0.gym?.session == session.id && $0.awaitsRating }) {
                             Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
                                 .font(.subheadline.weight(.semibold))
-                                .buttonStyle(.bordered)
-                                .tint(Theme.accent)
+                                .buttonStyle(.action(.secondary))
                         }
                     }
                     ForEach(session.exercises) { item in
