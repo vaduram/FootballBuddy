@@ -541,7 +541,7 @@ struct SpeedZonesView: View {
             } header: {
                 Text("Zones in km/h")
             } footer: {
-                Text(strings.standardComparison)
+                Text(strings.standardComparisonText(for: model.settings.referenceValues))
             }
 
             Section {

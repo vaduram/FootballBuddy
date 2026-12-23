@@ -367,6 +367,29 @@ extension DemoData {
         return result
     }
 
+    /// Last night's stages in time for the demo: five cycles of core, deep, core and REM, deep sleep early and REM late, with
+    /// the awake minutes in three bouts, ending at the wake-up. The runs add up to the night's stage minutes.
+    public static func hypnogram(of night: SleepNight) -> SleepHypnogram? {
+        guard let stages = night.stages, let wake = night.endedAt else { return nil }
+        let deepShare = [0.45, 0.35, 0.15, 0.05, 0.0], remShare = [0.08, 0.14, 0.22, 0.26, 0.30], awakeAfter = [1: 0.3, 2: 0.2, 3: 0.5]
+        var runs: [(SleepStage, Double)] = []
+        for cycle in 0..<5 {
+            let core = stages.coreSeconds / 5 / 2
+            runs.append((.core, core))
+            if deepShare[cycle] > 0 { runs.append((.deep, stages.deepSeconds * deepShare[cycle])) }
+            runs.append((.core, core))
+            runs.append((.rem, stages.remSeconds * remShare[cycle]))
+            if let share = awakeAfter[cycle], cycle < 4 { runs.append((.awake, stages.awakeSeconds * share)) }
+        }
+        let total = runs.map(\.1).reduce(0, +)
+        var cursor = wake.addingTimeInterval(-total)
+        let segments = runs.map { stage, seconds -> SleepHypnogram.Segment in
+            defer { cursor = cursor.addingTimeInterval(seconds) }
+            return SleepHypnogram.Segment(stage: stage, start: cursor, end: cursor.addingTimeInterval(seconds))
+        }
+        return SleepHypnogram(segments: segments)
+    }
+
     /// Stages that add up to the night, with no difference between kinds of nights: a night with a drink is a little more
     /// restless; last night, before a match, was restless.
     static func demoStages(asleepMinutes: Double, lastNight: Bool, alcohol: Bool, _ random: inout DemoRandom) -> SleepStageBreakdown {
