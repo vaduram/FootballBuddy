@@ -107,6 +107,8 @@ struct PitchMapEditor: View {
             .overlay(alignment: .topLeading) { sizeBadge }
             .overlay(alignment: .bottomLeading) { attribution }
             .coordinateSpace(.named(Self.space))
+            // Touching the navigation bar, the map would grow under it and its points would lie a bar's height off the handles.
+            .padding(.top, 1)
         }
     }
 
@@ -116,15 +118,21 @@ struct PitchMapEditor: View {
         GeometryReader { geometry in
             if corners.count == 4 {
                 let area = CGRect(origin: .zero, size: geometry.size)
+                let origin = geometry.frame(in: .global).origin
+                let place = { (coordinate: CLLocationCoordinate2D) -> CGPoint? in
+                    proxy.convert(coordinate, to: .global)
+                        .map { CGPoint(x: $0.x - origin.x, y: $0.y - origin.y) }
+                        .flatMap { area.contains($0) ? $0 : nil }
+                }
                 ForEach(0..<4, id: \.self) { index in
-                    if let point = proxy.convert(corners[index], to: .named(Self.space)), area.contains(point) {
+                    if let point = place(corners[index]) {
                         cornerHandle(index, proxy: proxy).position(point)
                     }
                 }
-                if let point = proxy.convert(center, to: .named(Self.space)), area.contains(point) {
+                if let point = place(center) {
                     moveHandle(proxy: proxy).position(point)
                 }
-                if let point = proxy.convert(turnHandleCoordinate, to: .named(Self.space)), area.contains(point) {
+                if let point = place(turnHandleCoordinate) {
                     turnHandle(proxy: proxy).position(point)
                 }
             }
@@ -309,6 +317,7 @@ struct PitchMapEditor: View {
                     .foregroundStyle(Theme.secondary)
             }
             Text("Drag the corners onto the pitch lines. Drag the middle to move the outline, the arrows to turn it.")
+                .fixedSize(horizontal: false, vertical: true)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
             if asksAboutAED {
