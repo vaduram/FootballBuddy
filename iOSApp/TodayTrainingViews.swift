@@ -54,7 +54,7 @@ extension TodayDone {
         case .run(let run): return .summary(run.id)
         case .gym(let session): return .gymSummary(session.id)
         case .entry(let entry):
-            if let workout = entry.workout { return .workout(workout) }
+            if let workout = entry.workout { return workout == .ownRun ? nil : .workout(workout) }
             if let mobility = entry.mobility { return .mobilitySet(mobility.set) }
             if entry.gym != nil { return .gymHistory }
             return nil

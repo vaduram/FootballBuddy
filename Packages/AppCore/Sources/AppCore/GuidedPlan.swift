@@ -92,6 +92,14 @@ public struct GuidedStep: Sendable, Hashable {
     public var segment: Int?
     /// The walk and the drills before a later part of a combined session: not reps of its main set.
     public var isTransition = false
+    /// A step of the player's own run (MyRun.swift); `exercise` then only stands in.
+    public var own: RunStepKind?
+    /// An own step that ends by itself after these GPS metres, or this much active energy (kcal).
+    public var goalMeters: Int?
+    public var goalKcal: Int?
+    /// The pacer's time for `goalMeters`.
+    public var pacerSeconds: Int?
+    public var lap: RunLap?
 
     public init(part: GuidedPart, exercise: Exercise) {
         self.part = part
@@ -108,6 +116,7 @@ extension GuidedStep: Codable {
         case rest = "rb", restKind = "rk", setRest = "rs", setRestKind = "sk", heartRate = "h", restHeartRate = "hr"
         case paceKmh = "v", effort = "f", cues = "c", grouped = "g", mobility = "mo"
         case segment = "sg", isTransition = "tn"
+        case own = "ow", goalMeters = "gm", goalKcal = "kc", pacerSeconds = "ps", lap = "lp"
     }
 
     public init(from decoder: Decoder) throws {
@@ -133,6 +142,11 @@ extension GuidedStep: Codable {
         mobility = try? c.decodeIfPresent(MobilityExerciseID.self, forKey: .mobility)
         segment = try c.decodeIfPresent(Int.self, forKey: .segment)
         isTransition = try c.decodeIfPresent(Bool.self, forKey: .isTransition) ?? false
+        own = try c.decodeIfPresent(RunStepKind.self, forKey: .own)
+        goalMeters = try c.decodeIfPresent(Int.self, forKey: .goalMeters)
+        goalKcal = try c.decodeIfPresent(Int.self, forKey: .goalKcal)
+        pacerSeconds = try c.decodeIfPresent(Int.self, forKey: .pacerSeconds)
+        lap = try c.decodeIfPresent(RunLap.self, forKey: .lap)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -158,6 +172,11 @@ extension GuidedStep: Codable {
         try c.encodeIfPresent(mobility, forKey: .mobility)
         try c.encodeIfPresent(segment, forKey: .segment)
         if isTransition { try c.encode(true, forKey: .isTransition) }
+        try c.encodeIfPresent(own, forKey: .own)
+        try c.encodeIfPresent(goalMeters, forKey: .goalMeters)
+        try c.encodeIfPresent(goalKcal, forKey: .goalKcal)
+        try c.encodeIfPresent(pacerSeconds, forKey: .pacerSeconds)
+        try c.encodeIfPresent(lap, forKey: .lap)
     }
 
     static func array(_ r: ClosedRange<Int>) -> [Int] { r.lowerBound == r.upperBound ? [r.lowerBound] : [r.lowerBound, r.upperBound] }
@@ -199,12 +218,15 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     public var parts: [GuidedPlanPart]?
     /// Parts the watch may add by itself on the day the plan was sent.
     public var addable: [GuidedSegment]?
+    /// The player's own run this plan was made from (`MyRun.plan`), kept with the run so it can be saved and run again.
+    /// Such a plan's `workout` is `.ownRun`, which older watch apps cannot read: they ask to be updated.
+    public var own: MyRun?
 
     enum CodingKeys: String, CodingKey {
         case mobility = "mo"
         case id, workout = "w", created = "t", level = "l", levels = "n", variant = "v", deload = "d", steps = "s"
         case rounds = "r", exerciseRest = "er", roundRest = "rr", maxHeartRate = "mh", oldTestDate = "ot"
-        case parts = "pt", addable = "ad"
+        case parts = "pt", addable = "ad", own = "or"
     }
 
     public init(id: UUID = UUID(), workout: WorkoutID, created: Date, level: Int?, levels: Int, variant: WorkoutVariant = .standard,
@@ -274,6 +296,9 @@ public struct GuidedBlock: Sendable, Hashable {
     public var restRole: GuidedRestRole?
     /// A rest that ends when the heart rate is down (`GuidedPlan.blocks(restUntil:)`); `seconds` is then its longest.
     public var heartRateRest: HeartRateRest?
+    /// An own step that ends by itself at these metres or kcal since the block began.
+    public var meters: Int?
+    public var kcal: Int?
 
     public var isManual: Bool { seconds == nil }
 }
@@ -340,6 +365,17 @@ extension GuidedPlan {
 
     private func stepBlocks(_ i: Int) -> [GuidedBlock] {
         let step = steps[i]
+        if let kind = step.own {
+            var block = GuidedBlock(kind: kind == .recovery ? .rest : .work, part: step.part, step: i, seconds: step.seconds)
+            if let lap = step.lap {
+                block.bout = lap.lap
+                block.bouts = lap.of
+            }
+            block.meters = step.goalMeters
+            block.kcal = step.goalKcal
+            if kind == .recovery { block.restRole = .bouts }
+            return [block]
+        }
         if step.grouped { return work(i, set: 1, sets: 1, bout: 1, bouts: 1) }
         var out: [GuidedBlock] = []
         for set in 1...max(1, step.sets) {
@@ -381,6 +417,10 @@ extension GuidedPlan {
     public func estimatedSeconds(_ block: GuidedBlock) -> Int {
         if let seconds = block.seconds { return seconds }
         let step = steps[block.step]
+        if step.own != nil {
+            let end: RunEnd = block.meters.map(RunEnd.distance) ?? block.kcal.map(RunEnd.energy) ?? .open
+            return RunEstimate.seconds(RunStep(.work, end, paceKmh: step.paceKmh, pacerSeconds: step.pacerSeconds)) ?? 0
+        }
         if step.grouped { return 60 * max(1, step.sets * step.bouts) }
         if step.meters != nil { return 15 }
         guard let reps = step.reps else { return step.side == nil ? 40 : 70 }
@@ -399,7 +439,8 @@ extension GuidedPlan {
     /// The countdown, every block, and a transition wherever one piece of work follows another.
     public var plannedSeconds: Int {
         let timeline = blocks
-        let transitions = zip(timeline, timeline.dropFirst()).filter { $0.kind == .work && $1.kind == .work }.count
+        // An own run has exactly the player's steps: no time added between them.
+        let transitions = own != nil ? 0 : zip(timeline, timeline.dropFirst()).filter { $0.kind == .work && $1.kind == .work }.count
         return Int(GuidedRun.countdownSeconds) + timeline.reduce(0) { $0 + estimatedSeconds($1) } + transitions * Self.transitionSeconds
     }
 

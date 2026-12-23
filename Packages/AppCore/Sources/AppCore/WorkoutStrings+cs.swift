@@ -380,6 +380,10 @@ private let czechWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Záda a trup", "Síla a pohyblivost trupu a boků.",
         "Pomalu a pod kontrolou, námaha 2–4. Výdrže a opakování přidávej asi o 20 % každé 2 týdny.",
         "Přehledy cvičení pro záda nenašly žádný druh jasně lepší než jiný, proto je tahle sestava krátká a jednoduchá.")
+    case .ownRun: WorkoutText(
+        "Vlastní běh", "Běh, který si nastavíš.",
+        "Tak, jak máš v plánu.",
+        "Tvoje volba: počítá se jako každý běh a aplikace ho nezakazuje.")
     }
 }
 
