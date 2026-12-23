@@ -285,50 +285,178 @@ struct LinkRowLabel: View {
     }
 }
 
+/// One area at a time: matches, training, runs, gym or sleep (`RecordBook`).
 struct RecordsView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var picked: RecordArea?
+    /// The nights of the last year, read from Health for this screen only; the model keeps about three months.
+    @State private var yearNights: [SleepNight]?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 8) {
-                ForEach(model.records) { record in
-                    let content = AdaptiveStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(record.title).font(.subheadline).foregroundStyle(Theme.secondary)
-                            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                Text(Fmt.number(record.value, digits: record.digits)).font(.title2.bold()).monospacedDigit()
-                                Text(record.unit).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
+        let groups = RecordBook.groups(summaries: model.summaries, runs: model.guidedRuns.runs, gym: model.gymLog,
+                                       nights: yearNights ?? model.sleepNights)
+        let area = picked ?? groups.first { !$0.records.isEmpty }?.area ?? .match
+        let records = groups.first { $0.area == area }?.records ?? []
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(RecordArea.allCases) { option in
+                                RecordAreaChip(area: option, selected: option == area) {
+                                    picked = option
+                                    withAnimation { proxy.scrollTo(option, anchor: .center) }
+                                }
+                                .id(option)
                             }
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(verbatim: Spoken.value(record.value, unit: record.unit, digits: record.digits)))
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
-                            Text(Fmt.day(record.date))
-                            Text(record.detail)
+                        .padding(.horizontal, 20)
+                    }
+                    Group {
+                        if records.isEmpty {
+                            Card { Text(verbatim: RecordStrings.current.empty(area)).foregroundStyle(Theme.secondary) }
+                        } else {
+                            let half = (records.count + 1) / 2
+                            AdaptiveColumns(spacing: 8) {
+                                ForEach(records.prefix(half)) { row($0, area) }
+                            } trailing: {
+                                ForEach(records.dropFirst(half)) { row($0, area) }
+                            }
+                            note(area).font(.footnote).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
                         }
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
                     }
-                    .padding(16)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
-                    .accessibilityElement(children: .combine)
-
-                    if let sessionID = record.sessionID {
-                        NavigationLink(value: Route.summary(sessionID)) { content }.buttonStyle(.plain)
-                    } else {
-                        content
-                    }
+                    .padding(.horizontal, 20)
                 }
-                Text("Records use every recorded session. GPS glitches can inflate a top speed; delete the session if one looks wrong.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+            .onAppear {
+                guard picked == nil, let demo = model.demoRecordArea else { return }
+                picked = demo
+                proxy.scrollTo(demo, anchor: .center)
+            }
         }
         .background(Theme.background)
         .navigationTitle("Personal records")
+        .sensoryFeedback(.selection, trigger: picked)
+        .task { yearNights = await model.sleepNightsOfYear() }
+    }
+
+    private func note(_ area: RecordArea) -> Text {
+        switch area {
+        case .match, .training, .run:
+            Text("Records use every recorded session. GPS glitches can inflate a top speed; delete the session if one looks wrong.")
+        case .gym: Text(verbatim: RecordStrings.current.gymNote)
+        case .sleep: Text(verbatim: RecordStrings.current.sleepNote)
+        }
+    }
+
+    @ViewBuilder private func row(_ record: PersonalRecord, _ area: RecordArea) -> some View {
+        if let exercise = record.exercise {
+            NavigationLink(value: Route.gymExercise(exercise)) { RecordRow(record: record, area: area) }.buttonStyle(.plain)
+        } else if let session = record.sessionID {
+            NavigationLink(value: Route.summary(session)) { RecordRow(record: record, area: area) }.buttonStyle(.plain)
+        } else {
+            RecordRow(record: record, area: area)
+        }
+    }
+}
+
+extension RecordArea {
+    var symbol: String {
+        switch self {
+        case .match: "soccerball"
+        case .training: "figure.indoor.soccer"
+        case .run: "figure.run"
+        case .gym: "dumbbell.fill"
+        case .sleep: "bed.double.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .match: Theme.accent
+        case .training: Theme.seriesB
+        case .run: Theme.seriesA
+        case .gym: Theme.heart
+        case .sleep: Theme.sleepCore
+        }
+    }
+}
+
+private struct RecordAreaChip: View {
+    let area: RecordArea
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label { Text(verbatim: RecordStrings.current.areaTitle(area)) } icon: { Image(systemName: area.symbol) }
+                .font(.subheadline.weight(.semibold))
+                .fixedSize()
+                .padding(.horizontal, 14)
+                .frame(minHeight: 40)
+                .background(selected ? Theme.text : Theme.surface, in: Capsule())
+                .foregroundStyle(selected ? Theme.background : Theme.text)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private struct RecordRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let record: PersonalRecord
+    let area: RecordArea
+
+    /// A record of the last two weeks is marked; the length is a design choice.
+    private var isNew: Bool {
+        record.previous != nil && record.date > Date().addingTimeInterval(-14 * 86_400)
+    }
+
+    private func shown(_ value: Double, _ text: String?) -> String {
+        text ?? [Fmt.number(value, digits: record.digits), record.unit].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    var body: some View {
+        AdaptiveStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: record.title).font(.subheadline).foregroundStyle(Theme.secondary)
+                Group {
+                    if let text = record.text {
+                        Text(verbatim: text).font(.title2.bold()).monospacedDigit()
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(verbatim: Fmt.number(record.value, digits: record.digits)).font(.title2.bold()).monospacedDigit()
+                            Text(verbatim: record.unit).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(verbatim: Spoken.value(record.value, unit: record.unit, digits: record.digits)))
+                    }
+                }
+                if let previous = record.previous {
+                    Text(verbatim: RecordStrings.current.before(shown(previous.value, previous.text), Fmt.day(previous.date)))
+                        .font(.caption).foregroundStyle(Theme.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
+                if isNew {
+                    Text(verbatim: RecordStrings.current.new).font(.caption2.bold())
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(area.tint.opacity(0.2), in: Capsule())
+                        .foregroundStyle(Theme.text)
+                }
+                Text(verbatim: Fmt.day(record.date))
+                if !record.detail.isEmpty {
+                    Text(verbatim: record.detail).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.secondary)
+        }
+        .padding(16)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }

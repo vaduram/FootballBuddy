@@ -1869,6 +1869,21 @@ final class AppModel {
         Trends.records(summaries, runs: guidedRuns.runs)
     }
 
+    /// The nights of the last year for the sleep records, read when that screen opens.
+    func sleepNightsOfYear() async -> [SleepNight] {
+        guard !demo else { return sleepNights }
+        let samples = await HealthReader.sleepSamples(days: RecordBook.sleepDays)
+        let choice = settings.sleepSource
+        return await Task.detached(priority: .userInitiated) {
+            HealthSourceSelector.sleepNights(samples, choice: choice, calendar: .current)
+        }.value
+    }
+
+    /// Demo screens `recordstraining`, `recordsrun`, `recordsgym` and `recordssleep` open their area.
+    var demoRecordArea: RecordArea? {
+        demoScreen.flatMap { $0.hasPrefix("records") ? RecordArea(rawValue: String($0.dropFirst("records".count))) : nil }
+    }
+
     func weekly(weeks: Int, value: (SessionSummary) -> Double?) -> [WeekTotal] {
         Trends.weekly(summaries, weeks: weeks, now: Date(), value: value)
     }
@@ -2698,7 +2713,7 @@ final class AppModel {
         case "exercisegym4": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.cableWoodchop)]
         case "exercisegym5": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.suitcaseCarry)]
         case "habits": tab = .form; formPath = [.habits]
-        case "records": tab = .form; formPath = [.records]
+        case "records", "recordstraining", "recordsrun", "recordsgym", "recordssleep": tab = .form; formPath = [.records]
         case "recovery", "recoverytrends": tab = .form; formPath = [.recovery]
         case "recoveryday":
             tab = .form

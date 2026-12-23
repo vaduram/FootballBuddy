@@ -90,7 +90,7 @@ a second time under Other.
   only the uuid).
 - Storage is the guided runs' own: app state store, backup section 32 (the ignored list included, merged on restore), "Delete all data" (which
   also forgets the ignored lists, so the next read brings the Health runs of the last 90 days back).
-- Where: Sessions (All, Run), the run detail (source in small type, no reps, no effort), Personal records (longest run, fastest 1 km, top speed),
+- Where: Sessions (All, Run), the run detail (source in small type, no reps, no effort), Personal records under Runs (`RecordBook`: longest run and time, fastest 1 km, best average pace from 5 km, top speed, most km in a week),
   the weekly distance chart, and Today's done rows (it closes the day's plan and covers an easy run; a running entry of the same day stands for it). Not read: the watch's own football workouts (D9a is separate).
 - Load (23 Dec 2026, Martin's answer: yes, it adds to the fatigue before a match): every Health run without a library workout of the last
   60 days has one entry in the activity log (`HealthRunLoad.reconciled`, `ActivityLogEntry.healthRun`), so it counts in load, fatigue, the week
