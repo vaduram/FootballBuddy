@@ -7,9 +7,9 @@ extension AppModel {
         ReadinessScoring.report(readiness, input: readinessInput, calendar: .current)
     }
 
-    /// The number over the Recovery charts' four weeks.
-    var readinessScoreTrend: ReadinessScoreTrend {
-        ReadinessScoring.trend(readinessInput, calendar: .current)
+    /// The number over the period of the Recovery charts.
+    func readinessScoreTrend(days: Int) -> ReadinessScoreTrend {
+        ReadinessScoring.trend(readinessInput, calendar: .current, days: days)
     }
 }
 

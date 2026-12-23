@@ -101,7 +101,7 @@ a second time under Other.
   removes the entry. Design choices (D): the kind is an easy run, and from effort 7 it counts as a hard session in the rules
   (`HealthRunLoad.hardEffort`); it never stands for a planned interval session.
 - Access: the read request gained the workout route, heart rate and walking/running distance; players who granted Health access earlier get the
-  system sheet once (flag `healthRunAccessAsked`) at the next Health refresh; a player who never was asked (skipped it in onboarding) is not
+  system sheet once (`HealthAccess.askedKey`) at the next Health refresh; a player who never was asked (skipped it in onboarding) is not
   prompted from the refresh. Health does not say whether reading was refused: a refusal looks
   like no workouts and nothing is shown or asked again. Nothing leaves the phone (docs/PRIVACY.md).
 - Unverified without a device: the route and heart-rate queries, the source bundle id of workouts written by Apple's Workout app, and whether

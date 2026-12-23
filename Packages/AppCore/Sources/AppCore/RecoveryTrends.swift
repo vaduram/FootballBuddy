@@ -88,10 +88,10 @@ public struct RecoveryQuote: Sendable, Equatable {
 /// functions and baselines as the Today verdict, so a chart never disagrees with it.
 public enum RecoveryTrends {
     public static let windowDays = 28
-    /// The longer period of the day-by-day view: 13 weeks, about three months.
-    public static let historyDays = 91
+    /// The shorter period of the Recovery screen, shown first (Martin, 23 Dec 2026: today, then the week, a month at most).
+    public static let weekDays = 7
     /// Days of sleep the app reads from Health (decision R13, 4 Dec 2026): the four-week charts plus the nights the sleep
-    /// need of their oldest day looks back over, so every chart day is judged as in the three-month view.
+    /// need of their oldest day looks back over, so every chart day is judged on its full history.
     public static let healthSleepDays = windowDays + SleepPlanner.windowDays
 
     public static func all(today: Date, entries: [WellnessEntry], nights: [SleepNight], restingHeartRate: [DailyValue],

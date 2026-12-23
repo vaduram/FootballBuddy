@@ -134,6 +134,7 @@ struct WatchRootView: View {
                 guided.appDidEnterBackground()
             } else if phase == .active {
                 controller.resendPendingTransfers()
+                controller.askHealthAheadOfStart()
             }
         }
         .alert("Battery low", isPresented: $controller.batteryWarning) {

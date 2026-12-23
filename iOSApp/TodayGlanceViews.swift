@@ -431,7 +431,7 @@ struct RecoveryGlanceCard: View {
 }
 
 /// A sign's latest value on a short track: the usual range as a band, the value as a dot.
-private struct BandGauge: View {
+struct BandGauge: View {
     let series: RecoverySeries
 
     var body: some View {

@@ -187,6 +187,14 @@ final class WorkoutController {
         sync.resendPending()
     }
 
+    /// Health access ahead of the first workout, once the iPhone has asked for its own. The system shows a sheet only for what
+    /// is not decided yet, so nothing appears when it took over the iPhone's answer.
+    func askHealthAheadOfStart() {
+        guard !demo, HealthWorkout.isAvailable, phoneSettings?.healthAsked == true, screen == .start, recorder == nil,
+              openActivity == nil else { return }
+        Task { try? await health.requestAuthorization() }
+    }
+
     /// Health ended the workout under the recording (another workout app, a system fault). The recording goes on with the
     /// GPS; the player is told with a tap and on the result screen.
     private func healthSessionLost() {

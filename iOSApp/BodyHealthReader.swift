@@ -11,8 +11,8 @@ enum BodyHealthReader {
         (.mass, .bodyMass), (.fatPercentage, .bodyFatPercentage), (.leanMass, .leanBodyMass),
     ]
 
-    static func readTypes(_ metrics: [BodyMetric]) -> Set<HKObjectType> {
-        Set(types.filter { metrics.contains($0.metric) }.map { HKQuantityType($0.identifier) as HKObjectType })
+    static var allReadTypes: Set<HKObjectType> {
+        Set(types.map { HKQuantityType($0.identifier) as HKObjectType })
     }
 
     /// Twelve weeks of trends and their 7-day averages; a year when the readings go into backups.
