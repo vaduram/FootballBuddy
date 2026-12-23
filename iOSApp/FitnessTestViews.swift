@@ -21,6 +21,7 @@ struct FitnessTestsView: View {
                     }
                     CameraTestsCard()
                 } else {
+                    if let baseline = FitnessBaseline.make(dated, calendar: .current) { FitnessBaselineCard(baseline: baseline) }
                     capacityCard(dated: dated, strings: s)
                     trendCard(dated: dated, comparison: comparison, strings: s)
                     CameraTestsCard()

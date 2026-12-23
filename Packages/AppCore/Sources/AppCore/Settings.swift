@@ -200,6 +200,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var sleepProfile = SleepProfile()
     /// The day number of the return whose "Welcome back" card the player closed (`Returns`).
     public var welcomeBackClosed: Int?
+    /// When the player closed the fitness test's invitation on Today (`FitnessInvite`).
+    public var fitnessInviteClosed: [Date] = []
     /// The player's own line for each half-season (SeasonGoal.swift). Stays on the device and in the player's own backup.
     public var seasonGoals: [SeasonGoal] = []
     /// "Values from" in Settings (package D12b): which published values the app starts from, see `ReferenceValues`. `nil` = not
@@ -298,6 +300,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         illnessReturn = try? c.decodeIfPresent(IllnessReturn.self, forKey: .illnessReturn)
         sleepProfile = (try? c.decodeIfPresent(SleepProfile.self, forKey: .sleepProfile)) ?? d.sleepProfile
         welcomeBackClosed = try? c.decodeIfPresent(Int.self, forKey: .welcomeBackClosed)
+        fitnessInviteClosed = (try? c.decodeIfPresent([Date].self, forKey: .fitnessInviteClosed)) ?? d.fitnessInviteClosed
         seasonGoals = ((try? c.decodeIfPresent([SeasonGoal].self, forKey: .seasonGoals)) ?? d.seasonGoals).compactMap { goal in
             let text = SeasonGoals.clipped(goal.text)
             return text.isEmpty ? nil : SeasonGoal(half: goal.half, text: text)

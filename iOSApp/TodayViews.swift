@@ -155,6 +155,7 @@ struct TodayView: View {
         case .readiness: MorningGlance(part: model.dayPart(at: orderedAt)).id("readinessCard")
         case .advice: MatchDayAbove { TodayPlanCard() }.id("trainingTodayCard")
         case .planToday: PlanTodayCard()
+        case .fitnessInvite: FitnessInviteCard()
         case .teamWeek: EmptyView()
         case .scheduleSuggestion: ScheduleSuggestionCard()
         case .addTraining: AddTrainingCard()

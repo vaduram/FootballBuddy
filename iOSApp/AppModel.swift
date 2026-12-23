@@ -447,6 +447,9 @@ final class AppModel {
                     }
                 }
                 self.settings = settings
+                if screen == "baselinefirst", let first = DemoData.fitnessTests(now: now).filter({ $0.fitnessTest?.kind == .submax }).min(by: { $0.startDate < $1.startDate }) {
+                    try? library.save(first, settings: settings, now: now)
+                }
                 if ["fitnesstest", "fitnessmax", "addtraining", "workout"].contains(screen) {
                     for record in DemoData.fitnessTests(now: now, iftPeak: screen == "fitnessmax" ? 189 : nil) {
                         try? library.save(record, settings: settings, now: now)
@@ -2737,7 +2740,8 @@ final class AppModel {
             let checkIn = recoveryTrends.first { $0.id == "wellness" }
             formPath = [.recovery, .recoveryDetail("wellness", selected: checkIn?.points.last { $0.status == .deviation }?.day)]
         case "body": tab = .form; formPath = [.body]
-        case "fitnesstest": tab = .training; trainingPath = [.fitnessTests]
+        case "fitnesstest", "baselinefirst": tab = .training; trainingPath = [.fitnessTests]
+        case "baselineinvite", "baselineagain": todayScrollTarget = "fitnessInviteCard"
         case "fitnessmax":
             if let test = summaries.first(where: { $0.fitnessTest?.kind == .ift3015 })?.id {
                 sessionsPath = [.summary(test)]
