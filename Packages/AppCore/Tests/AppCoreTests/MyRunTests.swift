@@ -263,6 +263,14 @@ struct MyRunTests {
         #expect(WorkoutID.ownRun.workout.activity == .running)
     }
 
+    @Test func anOwnRunWithoutARecordingStaysListedBesideARecordedOne() {
+        let recorded = GuidedRunRecord(id: UUID(), planID: nil, workout: .ownRun, start: day, seconds: 1800, meters: 5000)
+        let first = ActivityLogEntry(day: day.addingTimeInterval(1802), kind: .easyRun, done: true, workout: .ownRun, minutes: 30, effort: 5)
+        let second = ActivityLogEntry(day: day.addingTimeInterval(9000), kind: .easyRun, done: true, workout: .ownRun, minutes: 20, effort: 4)
+        let rows = SessionListing.otherActivities(log: [first, second], runs: [recorded])
+        #expect(rows.map(\.entry) == [second])
+    }
+
     @Test func theRecordKeepsTheRunAndItsSplits() {
         let run = MyRun.quick(.distance(meters: 2000))
         // About 3.3 m/s due north for 700 s.

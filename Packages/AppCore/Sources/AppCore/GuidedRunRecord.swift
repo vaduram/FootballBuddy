@@ -259,6 +259,14 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
 
     public var isFromHealth: Bool { healthSource != nil }
 
+    /// Whether this record is the run a log entry counts: a library workout by its day, an own run (several a day share one
+    /// workout id) by the time it ended.
+    func records(_ entry: ActivityLogEntry, calendar: Calendar) -> Bool {
+        guard let workout = entry.workout, workoutIDs.contains(workout) else { return false }
+        guard workout == .ownRun else { return calendar.isDate(start, inSameDayAs: entry.day) }
+        return entry.day >= start && entry.day <= start.addingTimeInterval(seconds + 300)
+    }
+
     /// Whether this run and an interval share more than `RunSpan.sameRunSeconds`: the same run, recorded twice.
     public func overlaps(start otherStart: Date, seconds otherSeconds: Double) -> Bool {
         min(start.addingTimeInterval(seconds), otherStart.addingTimeInterval(otherSeconds)).timeIntervalSince(max(start, otherStart))
