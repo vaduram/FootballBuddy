@@ -192,7 +192,7 @@ jobs:
           ALL_WATCH="$ALL_WATCH liveoff controlsoff"
           ALL_IOS="$ALL_IOS weekplan remindercounts"
           ALL_IOS="$ALL_IOS cardgk cardfun"
-          ALL_IOS="$ALL_IOS sleepsettings matchmorning"
+          ALL_IOS="$ALL_IOS sleepsettings matchmorning recoverytrends"
           ALL_IOS="$ALL_IOS evening affected"
           ALL_IOS="$ALL_IOS matchdaymorning matchdayoffer matchdaykickoff matchdayedit matchdaysettings"
           ALL_IOS="$ALL_IOS summarysmall pitchsmall sharesmall"

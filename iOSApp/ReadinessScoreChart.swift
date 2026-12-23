@@ -2,14 +2,15 @@ import AppCore
 import Charts
 import SwiftUI
 
-/// The readiness number of the last four weeks on the Recovery screen, with dashed lines where the colour changes.
+/// The readiness number of the chosen period on the Recovery screen, with dashed lines where the colour changes.
 struct ReadinessScoreTrendCard: View {
+    let days: Int
     @Environment(AppModel.self) private var model
 
     private var strings: ScoreStrings { L10n.score }
 
     var body: some View {
-        let trend = model.readinessScoreTrend
+        let trend = model.readinessScoreTrend(days: days)
         let lines = ReadinessScoring.colourLines
         Card {
             TrailingRow(alignment: .center, spacing: 8) {
@@ -39,7 +40,7 @@ struct ReadinessScoreTrendCard: View {
                     .frame(maxWidth: .infinity, minHeight: 72)
             } else {
                 // Each day says its number and colour; the caption under the chart sums them up.
-                ReadinessScoreChart(trend: trend)
+                ReadinessScoreChart(trend: trend, days: days)
                     .frame(height: 150)
                 legend(trend)
                 Text(trend.caption)
@@ -101,6 +102,7 @@ struct ReadinessScoreTrendCard: View {
 /// The number day by day on the fixed 0–100 scale; the line breaks over days without a number.
 struct ReadinessScoreChart: View {
     let trend: ReadinessScoreTrend
+    let days: Int
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private struct Segmented {
@@ -156,10 +158,11 @@ struct ReadinessScoreChart: View {
         .chartYScale(domain: 0...100)
         .chartXAxis {
             // Every second week in digits at accessibility sizes: weekly dates ran into each other.
-            AxisMarks(values: .stride(by: .day, count: typeSize.isAccessibilitySize ? 14 : 7)) { _ in
+            let week = days <= RecoveryTrends.weekDays
+            AxisMarks(values: .stride(by: .day, count: (week ? 1 : 7) * (typeSize.isAccessibilitySize ? 2 : 1))) { _ in
                 AxisGridLine().foregroundStyle(Theme.divider)
-                AxisValueLabel(format: typeSize.isAccessibilitySize ? .dateTime.day().month(.defaultDigits)
-                                                                    : .dateTime.day().month(.abbreviated))
+                AxisValueLabel(format: week ? .dateTime.weekday(.abbreviated)
+                               : typeSize.isAccessibilitySize ? .dateTime.day().month(.defaultDigits) : .dateTime.day().month(.abbreviated))
             }
         }
         .chartYAxis {

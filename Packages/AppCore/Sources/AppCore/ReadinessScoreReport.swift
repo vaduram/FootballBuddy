@@ -131,9 +131,10 @@ extension ReadinessScoring {
     // MARK: Recovery chart
 
     /// The number of each day of the Recovery charts, judged on that whole day's data like the "off for N days" note.
-    public static func trend(_ input: ReadinessInput, calendar: Calendar, language: AppLanguage = .current) -> ReadinessScoreTrend {
+    public static func trend(_ input: ReadinessInput, calendar: Calendar, days count: Int = RecoveryTrends.windowDays,
+                             language: AppLanguage = .current) -> ReadinessScoreTrend {
         let context = input.context(calendar: calendar)
-        let days = RecoveryTrends.days(today: input.now, calendar: calendar)
+        let days = RecoveryTrends.days(today: input.now, count: count, calendar: calendar)
         let points = days.compactMap { day -> ReadinessScorePoint? in
             guard let score = score(on: day, input: input, context: context, calendar: calendar) else { return nil }
             return ReadinessScorePoint(day: day, value: score.value, level: score.level, provisional: score.provisional,
