@@ -191,6 +191,7 @@ final class AppModel {
     var showTour = false
     /// The card that says what kick data is collected (KickRecordingFolder.swift).
     var showKickNotice = false
+    @ObservationIgnored private var hasKickData: [UUID: Bool] = [:]
     var errorMessage: String?
     /// "Saved" with a tick, shown by `DonePill` for a moment.
     var doneNotice: DoneNotice?
@@ -1866,11 +1867,10 @@ final class AppModel {
         var player = 0
         update { player = $0.makeKickPlayerNumber(using: &generator) }
         if player == 0 { player = settings.kickPlayerNumber ?? 0 }
-        let sessions = storedSessionIDs().compactMap { id in
-            (try? library.store.record(id)).flatMap(KickDataExport.Session.init)
-        }.sorted { $0.start < $1.start }
+        let stored = storedSessionIDs().filter { hasKickData[$0] != false }.compactMap { try? library.store.storedRecord($0) }
         let files = demo ? [] : KickRecordingFolder.files()
         return try await Task.detached(priority: .userInitiated) {
+            let sessions = stored.compactMap { (try? $0.decode()).flatMap(KickDataExport.Session.init) }.sorted { $0.start < $1.start }
             let recordings = files.compactMap { (try? Data(contentsOf: $0)).flatMap(KickRecording.decode) }
             let export = KickDataExport(player: player, recordings: recordings, sessions: sessions)
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(export.fileName)
@@ -1880,9 +1880,16 @@ final class AppModel {
     }
 
     /// How much there is to share: kick recordings and sessions with kick data.
-    var kickDataCounts: (recordings: Int, sessions: Int) {
-        let sessions = storedSessionIDs().count { (try? library.store.record($0)).flatMap(KickDataExport.Session.init) != nil }
-        return (demo ? 2 : KickRecordingFolder.files().count, sessions)
+    /// A session with kick data is megabytes, so each is opened once, one after another, off the main thread.
+    func kickDataCounts() async -> (recordings: Int, sessions: Int) {
+        let ids = storedSessionIDs()
+        for id in ids where hasKickData[id] == nil {
+            guard !Task.isCancelled, let stored = try? library.store.storedRecord(id) else { continue }
+            hasKickData[id] = await Task.detached(priority: .utility) {
+                (try? stored.decode()).flatMap(KickDataExport.Session.init) != nil
+            }.value
+        }
+        return (demo ? 2 : KickRecordingFolder.files().count, ids.count { hasKickData[$0] == true })
     }
 
     // MARK: Match diary and season

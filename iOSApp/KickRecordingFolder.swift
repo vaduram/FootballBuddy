@@ -51,7 +51,7 @@ struct KickDataShareRow: View {
         // Recordings arrive from the watch while the screen is open.
         .task {
             while !Task.isCancelled {
-                counts = model.kickDataCounts
+                counts = await model.kickDataCounts()
                 try? await Task.sleep(for: .seconds(10))
             }
         }
