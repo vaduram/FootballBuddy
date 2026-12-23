@@ -29,6 +29,11 @@ public struct GuidedRun: Sendable {
     private var lastTick: Double?
     /// The current block ends here instead of after its `seconds` (a heart-rate rest that is done).
     private var endOverride: Double?
+    /// The workout's running totals (`measure`) and what they were when the current block began.
+    private var totalMeters = 0.0
+    private var totalKcal: Double?
+    private var startMeters = 0.0
+    private var startKcal = 0.0
 
     public init(blocks: [GuidedBlock]) {
         self.blocks = blocks
@@ -46,6 +51,16 @@ public struct GuidedRun: Sendable {
         isFinished = false
         return [.started(more[0].kind)]
     }
+
+    /// The GPS metres and the active energy of the workout so far, for blocks that end on them; before `tick`.
+    public mutating func measure(meters: Double, kcal: Double?) {
+        totalMeters = meters
+        totalKcal = kcal
+    }
+
+    public var blockMeters: Double { max(0, totalMeters - startMeters) }
+    /// `nil` while Health has given no energy.
+    public var blockKcal: Double? { totalKcal.map { max(0, $0 - startKcal) } }
 
     public var current: GuidedBlock? { isFinished ? nil : blocks[index] }
     public var next: GuidedBlock? { !isFinished && index + 1 < blocks.count ? blocks[index + 1] : nil }
@@ -90,6 +105,18 @@ public struct GuidedRun: Sendable {
         while let seconds = currentSeconds, now >= blockStart + seconds {
             events += advance(at: blockStart + seconds, completed: true)
         }
+        while let block = current {
+            if let goal = block.meters, blockMeters >= Double(goal) {
+                // The next block starts where the goal was, not where the tick came.
+                let next = startMeters + Double(goal)
+                events += advance(at: now, completed: true)
+                startMeters = next
+            } else if let goal = block.kcal, let done = blockKcal, done >= Double(goal) {
+                events += advance(at: now, completed: true)
+            } else {
+                break
+            }
+        }
         if let block = current, block.kind == .rest, let seconds = currentSeconds, next?.kind == .work {
             events += clicks(before: blockStart + seconds, from: max(last, blockStart), to: now)
         }
@@ -131,6 +158,8 @@ public struct GuidedRun: Sendable {
             }
         }
         endOverride = nil
+        startMeters = totalMeters
+        startKcal = totalKcal ?? 0
         guard index + 1 < blocks.count else {
             isFinished = true
             return [.finished]
@@ -323,11 +352,13 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public var logEntry: ActivityLogEntry {
         let rating = Self.effort(effort, mobility: mobility)
         let estimate = rating == nil ? estimatedEffort.map { EffortEstimate.clamped($0) } : nil
+        // The player's own run is as long as they made it: ended early it is still a whole run, never a broken attempt.
+        let own = workout == .ownRun
         return ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
                                 minutes: minutes, effort: rating ?? estimate,
-                                partial: completedWork < totalWork ? true : nil, mobility: mobility, fromWatch: true,
+                                partial: !own && completedWork < totalWork ? true : nil, mobility: mobility, fromWatch: true,
                                 effortEstimated: estimate == nil ? nil : true,
-                                workShare: Self.share(completedWork, of: totalWork))
+                                workShare: own ? nil : Self.share(completedWork, of: totalWork))
     }
 
     static func share(_ done: Int, of total: Int) -> Double? { done < total ? Double(done) / Double(total) : nil }
@@ -358,7 +389,8 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     /// second delivery of the same result is left out.
     public func adding(to log: [ActivityLogEntry], calendar: Calendar = .current, again: Bool = false) -> [ActivityLogEntry] {
         logEntries.reduce(log) { log, entry in
-            guard again else { return entry.addingAttempt(to: log, calendar: calendar) }
+            // Own runs are each their own: two a day are two runs.
+            guard again || entry.workout == .ownRun else { return entry.addingAttempt(to: log, calendar: calendar) }
             return log.contains { $0.workout == entry.workout && abs($0.day.timeIntervalSince(entry.day)) < 1 } ? log : log + [entry]
         }
     }

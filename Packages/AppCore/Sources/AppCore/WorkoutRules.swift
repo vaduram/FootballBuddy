@@ -270,6 +270,7 @@ public struct WorkoutHistory: Sendable {
 
     /// A logged entry's category: from its workout, a gym set's own, or from the old activity kinds.
     static func category(_ entry: ActivityLogEntry) -> WorkoutCategory {
+        if entry.workout == .ownRun { return isHardRun(entry) ? .hardMetabolic : .easy }
         if let workout = entry.workout { return WorkoutCatalog.workout(workout).category }
         if let gym = entry.gym { return gym.category }
         if isHardHealthRun(entry) { return .hardMetabolic }
@@ -283,14 +284,18 @@ public struct WorkoutHistory: Sendable {
     }
 
     static func isHard(_ entry: ActivityLogEntry) -> Bool {
+        if entry.workout == .ownRun { return isHardRun(entry) }
         if let workout = entry.workout { return WorkoutCatalog.workout(workout).workoutClass.isHard }
         if let gym = entry.gym { return gym.workoutClass.isHard }
         return entry.kind == .gymStrength || entry.kind == .intervals || isHardHealthRun(entry)
     }
 
     private static func isHardHealthRun(_ entry: ActivityLogEntry) -> Bool {
-        entry.healthRun != nil && (entry.effort ?? 0) >= HealthRunLoad.hardEffort
+        entry.healthRun != nil && isHardRun(entry)
     }
+
+    /// A run with no class of its own (from Health, or the player's own) is hard by its effort.
+    private static func isHardRun(_ entry: ActivityLogEntry) -> Bool { (entry.effort ?? 0) >= HealthRunLoad.hardEffort }
 
     /// Like `isHard`, with the class of the phase the workout was in: NHE maintenance is low leg cost.
     func countsAsHard(_ entry: ActivityLogEntry) -> Bool {

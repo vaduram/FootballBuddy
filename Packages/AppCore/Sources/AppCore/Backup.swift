@@ -352,7 +352,8 @@ public enum BackupMerge {
                              wellness: [WellnessEntry], morningHRV: [DailyValue], fixtures: [Fixture], warmUps: [Date],
                              activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = [],
                              playerPhoto: PlayerPhoto? = nil, morningHeartRate: [DailyValue] = [],
-                             settingsChoice: SettingsChoice, calendar: Calendar = Calendar(identifier: .gregorian)) -> Result {
+                             settingsChoice: SettingsChoice, calendar: Calendar = Calendar(identifier: .gregorian),
+                             now: Date = Date()) -> Result {
         var seen = existingSessionIDs
         var newSessions: [SessionRecord] = []
         for record in backup.sessions where seen.insert(record.id).inserted {
@@ -400,6 +401,8 @@ public enum BackupMerge {
                 mergedSettings.automaticPitchLookup = settings.automaticPitchLookup
             }
         }
+        // My runs: the phone's, with the backup's added, whichever settings are kept.
+        mergedSettings.myRuns = MyRunLibrary.restored(phone: settings.myRuns, backup: backup.settings?.myRuns ?? MyRunLibrary(), now: now)
         // FIFA 11+ history kept in the settings, like the warm-ups it annotates: both sides, whichever settings are kept.
         mergedSettings.teamWarmUpDays = mergeDates(settings.teamWarmUpDays, backup.settings?.teamWarmUpDays)
         mergedSettings.postTrainingWarmUps = mergeDates(settings.postTrainingWarmUps, backup.settings?.postTrainingWarmUps)
