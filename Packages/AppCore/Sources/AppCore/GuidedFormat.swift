@@ -18,11 +18,13 @@ public struct GuidedLine: Sendable, Hashable, Identifiable {
 public enum GuidedFormat {
     /// The workout's name, or the mobility set with its length as the pain gate left it (the plan's own minutes).
     public static func title(_ plan: GuidedPlan, language: AppLanguage = .current) -> String {
-        plan.mobility.map { MobilityFormat.title($0, minutes: plan.plannedMinutes, language: language) }
+        if let own = plan.own { return MyRunFormat.name(own, language: language) }
+        return plan.mobility.map { MobilityFormat.title($0, minutes: plan.plannedMinutes, language: language) }
             ?? GuidedCombo.title(plan.workoutIDs, language: language)
     }
 
     public static func subtitle(_ plan: GuidedPlan, language: AppLanguage = .current) -> String {
+        if let own = plan.own { return MyRunFormat.estimate(own, language: language) }
         var parts: [String] = []
         if let level = plan.level { parts.append(L10n.workouts(language).level(level, plan.levels)) }
         parts.append(L10n.guided(language).aboutMinutes(plan.plannedMinutes))
@@ -128,6 +130,7 @@ public enum GuidedFormat {
 
     public static func lines(_ plan: GuidedPlan, language: AppLanguage = .current) -> [GuidedLine] {
         if plan.mobility != nil { return MobilityFormat.lines(plan, language: language) }
+        if let own = plan.own { return MyRunFormat.lines(own, language: language) }
         let w = L10n.workouts(language)
         return plan.steps.enumerated().map { index, step in
             var details = intensity(step, language: language)
@@ -157,6 +160,7 @@ public enum GuidedFormat {
 
     public static func name(_ block: GuidedBlock, in plan: GuidedPlan, language: AppLanguage = .current) -> String {
         let g = L10n.guided(language)
+        if let own = plan.steps[block.step].own { return MyRunFormat.kind(own, language: language) }
         guard block.kind == .work else { return g.rest }
         if let mobility = plan.steps[block.step].mobility { return mobility.title(in: language) }
         return g.shortExercise(plan.steps[block.step].exercise)
@@ -201,11 +205,15 @@ public enum GuidedFormat {
             parts[0] = g.restUntil(L10n.workouts(language).bpm("\(rest.targetBpm)"))
         } else if let seconds = block.seconds {
             parts[0] += " " + time(seconds, language: language)
+        } else if let meters = block.meters {
+            parts[0] += " " + MyRunFormat.distance(meters, language: language)
+        } else if let kcal = block.kcal {
+            parts[0] += " " + MyRunFormat.kcal(kcal)
         } else if step.meters != nil || step.grouped, let dose = manualDose(block, in: plan, language: language) {
             // Strength reps are on the set's own screen; "8–10" alone would read as a duration.
             parts[0] += " " + dose
         }
-        if block.kind == .work, let counter = counter(block, language: language) { parts.append(counter) }
+        if block.kind == .work || step.own != nil, let counter = counter(block, language: language) { parts.append(counter) }
         return g.next(parts.joined(separator: " · "))
     }
 

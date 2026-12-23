@@ -381,6 +381,10 @@ private let germanWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Rücken und Rumpf", "Kraft und Beweglichkeit von Rumpf und Hüfte.",
         "Langsam und kontrolliert, Anstrengung 2–4. Haltezeiten und Wiederholungen alle 2 Wochen um etwa 20 % steigern.",
         "Übersichten zu Rückenübungen fanden keine Art klar besser als eine andere, deshalb ist dieses Programm kurz und einfach.")
+    case .ownRun: WorkoutText(
+        "Eigener Lauf", "Ein Lauf, den du selbst einstellst.",
+        "So, wie du ihn geplant hast.",
+        "Deine Wahl: Er zählt wie jeder Lauf und wird nie gesperrt.")
     }
 }
 

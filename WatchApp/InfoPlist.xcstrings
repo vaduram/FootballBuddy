@@ -48,37 +48,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy reads your heart rate during training and matches, and your steps during a guided run to show your cadence."
+            "value" : "Football Buddy reads your heart rate during training and matches, and your steps during a guided run to show your cadence. On a run you set up yourself it also reads active energy, to show your calories."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy čte tvůj tep během tréninků a zápasů a tvoje kroky při vedeném běhu, aby ukázal tvůj krokový rytmus."
+            "value" : "Football Buddy čte tvůj tep během tréninků a zápasů a tvoje kroky při vedeném běhu, aby ukázal tvůj krokový rytmus. Při běhu, který si nastavíš, čtou hodinky i aktivní energii, aby ukázaly kalorie."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy liest deinen Puls während Training und Spielen und deine Schritte bei einem geführten Lauf, um deine Schrittfrequenz zu zeigen."
+            "value" : "Football Buddy liest deinen Puls während Training und Spielen und deine Schritte bei einem geführten Lauf, um deine Schrittfrequenz zu zeigen. Bei einem selbst eingestellten Lauf liest sie auch die Aktivitätsenergie, um deine Kalorien zu zeigen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy lit ta fréquence cardiaque pendant les entraînements et les matchs, et tes pas pendant une course guidée pour afficher ta cadence."
+            "value" : "Football Buddy lit ta fréquence cardiaque pendant les entraînements et les matchs, et tes pas pendant une course guidée pour afficher ta cadence. Pendant une course que tu règles toi-même, elle lit aussi l’énergie active pour afficher tes calories."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy lee tu pulso durante entrenamientos y partidos, y tus pasos durante una carrera guiada para mostrar tu cadencia."
+            "value" : "Football Buddy lee tu pulso durante entrenamientos y partidos, y tus pasos durante una carrera guiada para mostrar tu cadencia. En una carrera que configuras tú, también lee la energía activa para mostrar tus calorías."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy odczytuje tętno podczas treningów i meczów oraz kroki podczas biegu z planem, aby pokazać twoją kadencję."
+            "value" : "Football Buddy odczytuje tętno podczas treningów i meczów oraz kroki podczas biegu z planem, aby pokazać twoją kadencję. Podczas biegu, który ustawiasz, odczytuje też energię aktywną, aby pokazać kalorie."
           }
         }
       }

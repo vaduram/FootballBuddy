@@ -380,6 +380,10 @@ private let spanishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Espalda y tronco", "Fuerza y movilidad del tronco y la cadera.",
         "Lento y controlado, esfuerzo 2–4. Sube aguantes y repeticiones un 20 % cada 2 semanas.",
         "Las revisiones sobre ejercicio para la espalda no encontraron ningún tipo claramente mejor que otro, así que esta rutina es corta y sencilla.")
+    case .ownRun: WorkoutText(
+        "Carrera propia", "Una carrera que configuras tú.",
+        "Tal como la planeaste.",
+        "Es tu elección: cuenta como cualquier carrera y nunca se bloquea.")
     }
 }
 

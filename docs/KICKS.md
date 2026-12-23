@@ -9,7 +9,9 @@ the count, the watch shows "Strong kicks found: N" next to it, and the file carr
 after, not before, so it cannot steer the player's own.
 
 ## Strong kicks (`StrongKickDetector`)
-Long passes and shots together. The wrist does not tell them apart (peak 8.5 g for shots, 8.2 g for long passes).
+Long passes and shots together: the size of the peak does not tell them apart (8.5 g for shots, 8.2 g for long passes).
+The course of the movement (rotation and acceleration 0.8 s before to 0.4 s after) may: a first test on 27 kicks of one player
+looks promising, but it needs new recordings and other players before the app shows it.
 Short passes are not found: at the wrist they look like running.
 
 On a 10 ms envelope of the peak |a| and of the jolt (rms of the change from one 800 Hz sample to the next), with local peaks of

@@ -82,13 +82,21 @@ extension AppModel {
     func effort(of run: GuidedRunRecord) -> Int? {
         if let entry = healthRunEntry(run.id) { return entry.effort }
         guard let workout = run.workout else { return nil }
-        return run.effort ?? activityLog.first { $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: run.start) }?.effort
+        return run.effort ?? logEntry(of: run, workout: workout)?.effort
     }
 
     /// The run's effort is the watch's estimate (the question was skipped), not a rating.
     func effortIsEstimate(of run: GuidedRunRecord) -> Bool {
         if let entry = healthRunEntry(run.id) { return entry.effortEstimated == true }
         guard run.effort == nil, let workout = run.workout else { return false }
-        return activityLog.first { $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: run.start) }?.effortEstimated == true
+        return logEntry(of: run, workout: workout)?.effortEstimated == true
+    }
+
+    /// Own runs may be several a day under one workout id: theirs is the entry closest to the run's end.
+    private func logEntry(of run: GuidedRunRecord, workout: WorkoutID) -> ActivityLogEntry? {
+        let sameDay = activityLog.filter { $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: run.start) }
+        guard workout == .ownRun else { return sameDay.first }
+        let end = run.start.addingTimeInterval(run.seconds)
+        return sameDay.min { abs($0.day.timeIntervalSince(end)) < abs($1.day.timeIntervalSince(end)) }
     }
 }

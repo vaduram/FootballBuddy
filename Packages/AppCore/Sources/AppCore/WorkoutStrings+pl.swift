@@ -380,6 +380,10 @@ private let polishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Plecy i tułów", "Siła i ruchomość tułowia i bioder.",
         "Powoli i pod kontrolą, wysiłek 2–4. Co 2 tygodnie wydłużaj utrzymania i dodawaj powtórzenia o ok. 20 %.",
         "Przeglądy ćwiczeń na plecy nie wskazały żadnego rodzaju wyraźnie lepszego od innych, więc ten zestaw jest krótki i prosty.")
+    case .ownRun: WorkoutText(
+        "Własny bieg", "Bieg, który ustawiasz samodzielnie.",
+        "Tak, jak go zaplanujesz.",
+        "Twój wybór: liczy się jak każdy bieg i aplikacja go nie blokuje.")
     }
 }
 

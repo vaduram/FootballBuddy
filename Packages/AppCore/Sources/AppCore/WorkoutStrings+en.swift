@@ -380,6 +380,10 @@ private let englishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Back and trunk", "Strength and mobility of the trunk and hips.",
         "Slow and controlled, effort 2–4. Holds and reps go up about 20 % every 2 weeks.",
         "Reviews of exercise for the back found no type clearly better than another, so this routine is kept short and simple.")
+    case .ownRun: WorkoutText(
+        "Own run", "A run you set up yourself.",
+        "As you planned it.",
+        "Your choice: the app counts it like any run and never blocks it.")
     }
 }
 

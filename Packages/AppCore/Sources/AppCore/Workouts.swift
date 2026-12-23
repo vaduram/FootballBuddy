@@ -261,6 +261,8 @@ public enum WorkoutID: String, Codable, Sendable, CaseIterable, Identifiable {
     case easySwim, easySpin, bikeFourByFour, bikeSprints, topUp, swimIntervals
     case mobility
     case ankleBalance, calfStrength, kneeStrength, backTrunk
+    /// A run the player composed or a quick goal (MyRun.swift): not a library workout, never offered or limited.
+    case ownRun
 
     public var id: String { rawValue }
 
@@ -299,6 +301,7 @@ public enum WorkoutID: String, Codable, Sendable, CaseIterable, Identifiable {
         case .calfStrength: "B2"
         case .kneeStrength: "B3"
         case .backTrunk: "B4"
+        case .ownRun: ""
         }
     }
 
@@ -363,7 +366,7 @@ public struct Workout: Sendable, Identifiable {
 }
 
 public enum WorkoutCatalog {
-    public static let all: [Workout] = WorkoutID.allCases.map(make)
+    public static let all: [Workout] = WorkoutID.allCases.filter { $0 != .ownRun }.map(make)
 
     public static func workout(_ id: WorkoutID) -> Workout {
         all.first { $0.id == id } ?? make(id)
@@ -423,6 +426,10 @@ public enum WorkoutCatalog {
         let legs: Set<BodyRegion> = [.ankle, .calf, .knee, .hamstring, .groin, .hip]
         let jog70 = StepRest(180...180, .easyJog, [.heartRate(70...70)])
         switch id {
+        case .ownRun:
+            // Only what the log, the load and the sessions list need of a workout: the content is the player's.
+            return w(.running, .easy, .easy, 0...0, [[]], effort: 3...6, weekly: 0, window: MatchWindow(before: 0, after: 0),
+                     team: .no, regions: [], sources: "", evidence: .d, log: .easyRun)
         // MARK: Running
         case .easyRun:
             return w(.running, .easy, .easy, 39...59, warmUp: warmUpShort,

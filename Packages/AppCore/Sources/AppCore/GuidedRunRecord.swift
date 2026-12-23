@@ -93,10 +93,13 @@ public struct GuidedRunRecording: Codable, Sendable, Hashable, Identifiable {
     public var steps: Int?
     /// The workouts of a combined session in order; `nil` for a plain one.
     public var workouts: [WorkoutID]?
+    /// The player's own run the watch ran (`GuidedPlan.own`); `nil` for a library workout.
+    public var own: MyRun?
 
     public init(id: UUID = UUID(), planID: UUID, workout: WorkoutID, start: Date, seconds: Double, effort: Int?,
                 locations: [LocationSample], heartRates: [HeartRateSample], blocks: [GuidedBlockMark], steps: Int? = nil,
-                workouts: [WorkoutID]? = nil) {
+                workouts: [WorkoutID]? = nil, own: MyRun? = nil) {
+        self.own = own
         self.id = id
         self.planID = planID
         self.workout = workout
@@ -219,6 +222,10 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
     public var healthSource: String?
     /// The workouts of a combined session in order; `nil` for a plain run.
     public var workouts: [WorkoutID]?
+    /// The player's own run this was, so it can be saved and run again.
+    public var own: MyRun?
+    /// Seconds of each whole kilometre, for own runs.
+    public var splits: [Double]?
 
     public init(id: UUID, planID: UUID?, workout: WorkoutID?, start: Date, seconds: Double, effort: Int? = nil, meters: Double? = nil,
                 averageSpeedKmh: Double? = nil, topSpeedKmh: Double? = nil, fastestKilometerSeconds: Double? = nil,
@@ -252,13 +259,24 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
 
     public var isFromHealth: Bool { healthSource != nil }
 
+    /// Whether this record is the run a log entry counts: a library workout by its day, an own run (several a day share one
+    /// workout id) by the time it ended.
+    func records(_ entry: ActivityLogEntry, calendar: Calendar) -> Bool {
+        guard let workout = entry.workout, workoutIDs.contains(workout) else { return false }
+        guard workout == .ownRun else { return calendar.isDate(start, inSameDayAs: entry.day) }
+        return entry.day >= start && entry.day <= start.addingTimeInterval(seconds + 300)
+    }
+
     /// Whether this run and an interval share more than `RunSpan.sameRunSeconds`: the same run, recorded twice.
     public func overlaps(start otherStart: Date, seconds otherSeconds: Double) -> Bool {
         min(start.addingTimeInterval(seconds), otherStart.addingTimeInterval(otherSeconds)).timeIntervalSince(max(start, otherStart))
             > RunSpan.sameRunSeconds
     }
 
-    public var title: String { workoutIDs.isEmpty ? RunStrings.current.healthRunTitle : GuidedCombo.title(workoutIDs) }
+    public var title: String {
+        if let own { return MyRunFormat.name(own) }
+        return workoutIDs.isEmpty ? RunStrings.current.healthRunTitle : GuidedCombo.title(workoutIDs)
+    }
 
     /// Reps that kept their target and reps that had one the data can judge; `nil` when none had.
     public var repsOnTarget: (met: Int, judged: Int)? {
@@ -387,6 +405,11 @@ public enum GuidedRunBuilder {
         }
         run.reps = reps(recording, heartRates: measured.heartRates)
         run.workouts = recording.workouts
+        if let own = recording.own {
+            run.own = own
+            let splits = RunSplitTracker.splits(MovementAnalyzer.segments(recording.locations))
+            run.splits = splits.isEmpty ? nil : splits
+        }
         return run
     }
 
