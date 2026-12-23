@@ -110,7 +110,7 @@ public struct StrongKickTracker: Sendable {
 }
 
 /// The one file "Share collected kick data" hands out: the kick recordings and the sessions' kick windows. No name, date of
-/// birth, place, heart rate or session title. It leaves the phone only through the share sheet.
+/// birth, place, heart rate or session title. It leaves the phone only through the share sheet or into the folder the player chose.
 public struct KickDataExport: Codable, Sendable, Hashable {
     public struct Session: Codable, Sendable, Hashable {
         /// Wall clock of time 0, to find the place in a video.

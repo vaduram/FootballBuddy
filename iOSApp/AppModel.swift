@@ -192,6 +192,13 @@ final class AppModel {
     /// The card that says what kick data is collected (KickRecordingFolder.swift).
     var showKickNotice = false
     @ObservationIgnored private var hasKickData: [UUID: Bool] = [:]
+    /// "Send automatically": `nil` until the player picks a folder.
+    var kickFolder: KickFolderState?
+    var kickFolderWaiting = 0
+    @ObservationIgnored private var kickFolderRunning = false
+    @ObservationIgnored private var kickFolderRunAgain = false
+    /// Changes when the folder is chosen or forgotten, so a run in progress stops.
+    @ObservationIgnored private var kickFolderGeneration = 0
     var errorMessage: String?
     /// "Saved" with a tick, shown by `DonePill` for a moment.
     var doneNotice: DoneNotice?
@@ -301,6 +308,7 @@ final class AppModel {
         container = stores.container
         storeKind = stores.kind
         painStore = PainLogStore(inMemory: demo)
+        kickFolder = demo ? nil : KickFolderFiles.load()
 
         if demo {
             var settings = AppSettings()
@@ -567,6 +575,9 @@ final class AppModel {
         }
         receiver.onKickSensor = { [weak self] has in
             Task { @MainActor in self?.watchReportsKickSensor(has) }
+        }
+        receiver.onKickRecording = { [weak self] in
+            Task { @MainActor in self?.sendKickFolder() }
         }
         receiver.onGuidedRun = { [weak self] data in
             Task { @MainActor in self?.ingestGuidedRun(data) }
@@ -1550,6 +1561,7 @@ final class AppModel {
             _ = fillFromFixtures([summary.id])
             reload()
             refineSprintStarts(with: summary.id)
+            sendToKickFolder(arrived: summary.id)
             if isNew {
                 offerDiary(for: summary.id)
                 let summaries = self.summaries
@@ -1789,6 +1801,7 @@ final class AppModel {
         if !demo {
             RepRecordingFolder.deleteAll()
             KickRecordingFolder.deleteAll()
+            forgetKickFolder()
         }
         Self.removeTemporaryExports()
         if !demo { Persistence.removeInactiveCopies(running: storeKind) }
@@ -1877,6 +1890,103 @@ final class AppModel {
             try export.encoded().write(to: url, options: .atomic)
             return url
         }.value
+    }
+
+    /// The player picked the folder, which is the consent. Everything is written into it anew; the names are stable, so a
+    /// file already there is replaced.
+    func chooseKickFolder(_ folder: URL) -> Bool {
+        guard !demo, settings.collectKickData, let bookmark = try? KickFolderFiles.bookmark(of: folder) else { return false }
+        var generator = SystemRandomNumberGenerator()
+        update { _ = $0.makeKickPlayerNumber(using: &generator) }
+        kickFolderGeneration += 1
+        let state = KickFolderState(bookmark: bookmark, folderName: folder.lastPathComponent)
+        kickFolder = state
+        KickFolderFiles.save(state)
+        sendKickFolder()
+        return true
+    }
+
+    func forgetKickFolder() {
+        kickFolderGeneration += 1
+        kickFolder = nil
+        kickFolderWaiting = 0
+        if !demo { KickFolderFiles.forget() }
+    }
+
+    /// At app start, when the app comes to the front and after something new arrives from the watch.
+    func sendKickFolder() {
+        guard !demo, kickFolder != nil, settings.collectKickData else { return }
+        guard !kickFolderRunning else {
+            kickFolderRunAgain = true
+            return
+        }
+        kickFolderRunning = true
+        Task {
+            repeat {
+                kickFolderRunAgain = false
+                await writeKickFolder()
+            } while kickFolderRunAgain
+            kickFolderRunning = false
+        }
+    }
+
+    /// One file after another; the first that cannot be written ends the run, and the rest waits for the next chance.
+    private func writeKickFolder() async {
+        guard let player = settings.kickPlayerNumber, let state = kickFolder else { return }
+        let generation = kickFolderGeneration
+        let sessions = storedSessionIDs().filter { hasKickData[$0] != false }.map { KickFolderItem(.session($0)) }
+        let recordings = KickRecordingFolder.files().map { KickFolderItem(.recording($0.lastPathComponent)) }
+        let waiting = state.waiting(sessions + recordings)
+        kickFolderWaiting = waiting.count
+        // What failed is gone (deleted), so there is nothing to complain about.
+        if waiting.isEmpty, state.failed {
+            var cleared = state
+            cleared.failed = false
+            kickFolder = cleared
+            KickFolderFiles.save(cleared)
+        }
+        for item in waiting {
+            guard generation == kickFolderGeneration, settings.collectKickData, let bookmark = kickFolder?.bookmark else { return }
+            let source: KickFolderFiles.Source
+            switch item.source {
+            case .session(let id):
+                guard let stored = try? library.store.storedRecord(id) else { continue }
+                source = .session(stored)
+            case .recording(let name):
+                source = .recording(KickRecordingFolder.url.appendingPathComponent(name))
+            }
+            let outcome = await Task.detached(priority: .utility) {
+                KickFolderFiles.send(source, player: player, bookmark: bookmark)
+            }.value
+            guard generation == kickFolderGeneration, var state = kickFolder else { return }
+            switch outcome {
+            case .written(let renewed):
+                state.markWritten(item, at: Date())
+                if let renewed { state.bookmark = renewed }
+                kickFolderWaiting -= 1
+            case .empty:
+                state.markEmpty(item)
+                kickFolderWaiting -= 1
+            case .unreadable:
+                continue
+            case .failed:
+                state.failed = true
+            }
+            kickFolder = state
+            KickFolderFiles.save(state)
+            if case .failed = outcome { return }
+        }
+    }
+
+    /// A session that arrived again is written again, over its file.
+    private func sendToKickFolder(arrived id: UUID) {
+        hasKickData[id] = nil
+        if var state = kickFolder {
+            state.forget(KickFolderItem(.session(id)))
+            kickFolder = state
+            KickFolderFiles.save(state)
+        }
+        sendKickFolder()
     }
 
     /// How much there is to share: kick recordings and sessions with kick data.
@@ -2972,6 +3082,16 @@ final class AppModel {
         case "settingsfun": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "playforfun"
         case "kickconsent": showKickNotice = true
         case "settingskicks": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "kickdata"
+        case "kickfolder":
+            tab = .me
+            mePath = [.settings(.watch)]
+            settingsScrollTarget = "kickdata"
+            // Sending: two files written, one still waiting.
+            var state = KickFolderState(bookmark: Data(), folderName: "FootballBuddy kicks")
+            state.markWritten(KickFolderItem(.recording("demo-1")), at: Date())
+            state.markWritten(KickFolderItem(.recording("demo-2")), at: Date())
+            kickFolder = state
+            kickFolderWaiting = 1
         case "settingshalf": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "halfbyformat"
         case "watchtips":
             updateWithoutReindex { $0.halfTimeTips = true }
@@ -3033,6 +3153,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onGuidedResult: ((GuidedResult) -> Void)?
     var onGym: ((GymWatchMessage) -> Void)?
     var onKickSensor: ((Bool) -> Void)?
+    var onKickRecording: (() -> Void)?
     var onMyRuns: ((MyRunLibrary) -> Void)?
     var onGuidedRun: ((Data) -> Void)?
 
@@ -3207,6 +3328,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         }
         if file.metadata?["type"] as? String == KickRecording.transferType {
             KickRecordingFolder.save(data)
+            onKickRecording?()
             return
         }
         if file.metadata?["type"] as? String == GuidedRunRecording.transferType {

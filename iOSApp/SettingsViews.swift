@@ -431,6 +431,9 @@ struct SettingsGroupView: View {
             ))
             KickDataShareRow()
                 .id("kickdata")
+            if model.settings.collectKickData || model.kickFolder != nil {
+                KickFolderRow()
+            }
         } header: {
             Text("Beta: shots and passes")
         } footer: {

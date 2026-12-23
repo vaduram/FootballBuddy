@@ -112,6 +112,7 @@ struct RootView: View {
                     model.publishWidgetSnapshot()
                     model.flushPendingEfforts()
                     model.offerKickNotice()
+                    model.sendKickFolder()
                     Task { await model.refreshFixtures() }
                     Task { await model.fillPendingWeather() }
                     Task { await model.retryPendingPitchLookups() }

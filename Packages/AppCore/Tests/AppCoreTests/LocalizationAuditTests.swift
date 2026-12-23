@@ -2338,7 +2338,10 @@ extension LocalizationAuditTests {
 
 extension LocalizationAuditTests {
     static func fields(of s: KickStrings) -> [String: [String]] {
-        ["title": probe(s.title), "shortPass": probe(s.shortPass), "longPass": probe(s.longPass), "shot": probe(s.shot),
+        ["title": probe(s.title), "autoTitle": probe(s.autoTitle), "autoText": probe(s.autoText),
+         "chooseFolder": probe(s.chooseFolder), "chooseAgain": probe(s.chooseAgain), "autoOff": probe(s.autoOff),
+         "autoOffNote": probe(s.autoOffNote), "autoCounts": probe(s.autoCounts), "autoLast": probe(s.autoLast),
+         "autoFailed": probe(s.autoFailed), "shortPass": probe(s.shortPass), "longPass": probe(s.longPass), "shot": probe(s.shot),
          "noKicks": probe(s.noKicks), "minutes": probe(s.minutes), "hint": probe(s.hint), "getReady": probe(s.getReady),
          "stop": probe(s.stop), "howMany": probe(s.howMany), "save": probe(s.save), "discard": probe(s.discard),
          "saved": probe(s.saved), "failed": probe(s.failed), "settingsFooter": probe(s.settingsFooter),

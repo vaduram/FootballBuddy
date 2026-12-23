@@ -23,8 +23,26 @@ While the app is in testing, collection is on by default (decision of 23 Dec 202
 ## Sharing
 Settings, "Share collected kick data": one JSON file (`KickDataExport`) with the kick recordings and the sessions' windows and kick
 times: when it was recorded, match or training, wrist, watch model and a random player number (made at the first share, removed by
-"Delete all data"). No name, date of birth, place, heart rate or session title. Nothing is sent by itself. The iPhone's own backup holds the windows;
+"Delete all data"). No name, date of birth, place, heart rate or session title. The app sends nothing by itself; the data leaves the phone only by this share or
+into the folder the player chose (below). The iPhone's own backup holds the windows;
 the app's backup file does not (only the strong kick times), so a restore on a new iPhone does not bring them back.
+
+## Send automatically
+The row under the share: the player picks a folder once (usually one the owner shares with them in iCloud Drive, see
+[KICKS_FOLDER.md](KICKS_FOLDER.md)). Choosing it is the consent; before that nothing is written. Works only while collection is on.
+
+- One file per session with wrist windows and per kick recording (`KickDataExport`), named
+  `kick-<player number>-<yyyyMMdd-HHmm UTC>-<short id>.json`; writing again replaces it. A session with only strong-kick times
+  (restored from a backup) is not sent, so it cannot replace a full file.
+- Written after a session or recording arrives from the watch, at app start and when the app comes to the front, one after
+  another, off the main thread. What fails stays waiting; no alert.
+- `KickFolder.json` in Application Support holds the bookmark and the ledger (`KickFolderState`); it is in no backup file of the
+  app. Choosing a folder starts a new ledger. "Turn off" and "Delete all data" forget both; files in the folder stay.
+- The app only knows it wrote the file. It cannot tell whether iCloud uploaded it or the owner got it.
+- APIs: the folder picker's security-scoped URL, a bookmark, `NSFileCoordinator`
+  ([Apple: Providing access to directories](https://developer.apple.com/documentation/uikit/providing-access-to-directories)).
+  Not confirmed there or on a device: the behaviour after the share is revoked or the folder deleted, and writing while the app
+  is in the background.
 
 ## Size
 Worst case for one match (500 general and 300 strong-kick windows, cut from one player's recordings, measured with
