@@ -30195,6 +30195,74 @@
         }
       }
     },
+    "Heart rate during sleep": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tep ve spánku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puls im Schlaf"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence cardiaque pendant le sommeil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frecuencia cardiaca durante el sueño"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tętno podczas snu"
+          }
+        }
+      }
+    },
+    "The middle value while you slept. A late match, alcohol, heat or an illness can raise it for a night.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prostřední hodnota za dobu spánku. Pozdní zápas, alkohol, horko nebo nemoc ji můžou na noc zvednout."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der mittlere Wert, während du geschlafen hast. Ein spätes Spiel, Alkohol, Hitze oder eine Krankheit können ihn für eine Nacht erhöhen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La valeur médiane pendant ton sommeil. Un match tardif, l’alcool, la chaleur ou une maladie peuvent la faire monter pour une nuit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El valor central mientras dormías. Un partido tarde, el alcohol, el calor o una enfermedad pueden subirlo una noche."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środkowa wartość z czasu snu. Późny mecz, alkohol, upał lub choroba mogą ją podnieść na jedną noc."
+          }
+        }
+      }
+    },
     "Breathing during sleep": {
       "localizations": {
         "cs": {

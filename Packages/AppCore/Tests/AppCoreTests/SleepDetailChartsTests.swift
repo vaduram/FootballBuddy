@@ -48,6 +48,23 @@ struct SleepDetailChartsTests {
         #expect(series.values.dropLast().allSatisfy { $0.value == nil })
     }
 
+    @Test func theNightHeartRateIsTheMedianSoAShortRiseDoesNotMoveIt() throws {
+        let n = night(daysAgo: 0)
+        let calm = (0..<11).map { sample(n, hoursAfterStart: 0.5 * Double($0 + 1), 48) }
+        let turning = (0..<4).map { sample(n, hoursAfterStart: 6 + 0.1 * Double($0), 95) }
+
+        let series = try #require(build([n], [.heartRate: calm + turning]).series.first { $0.kind == .nightHeartRate })
+
+        #expect(series.latest?.value == 48)
+    }
+
+    @Test func aNightWithAFewHeartRateSamplesHasNoValue() {
+        let n = night(daysAgo: 0)
+        let few = (0..<9).map { sample(n, hoursAfterStart: 0.5 * Double($0 + 1), 48) }
+
+        #expect(build([n], [.heartRate: few]).series.isEmpty)
+    }
+
     @Test func theNightsOwnWriterBeatsTheAppleWatch() throws {
         let n = night(daysAgo: 0, source: ring)
         let samples = [sample(n, hoursAfterStart: 2, 30, ring), sample(n, hoursAfterStart: 2, 80, watch)]
