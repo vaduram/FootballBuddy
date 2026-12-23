@@ -159,6 +159,8 @@ final class AppModel {
     /// Set by the `summarycharts` demo screen: the session screen scrolls down to its heart-rate chart once.
     var scrollToHeartRate = false
     var scrollToFitnessResult = false
+    /// The `sprintmarkers` demo screen.
+    var showsSprintMarkerDemo = false
     /// Set by the `score` demo screen: Today scrolls down to the readiness card once.
     var scrollToReadiness = false
     /// Demo screens fix the part of the day, so a screenshot does not depend on the runner's clock.
@@ -2964,6 +2966,7 @@ final class AppModel {
             }
         case "jumptest": tab = .training; trainingPath = [.jumpTest]
         case "sprinttest": tab = .training; trainingPath = [.sprintTest]
+        case "sprintmarkers": tab = .training; trainingPath = [.sprintTest]; showsSprintMarkerDemo = true
         case "achievements": tab = .form; formPath = [.achievements]
         case "achievementlevels": tab = .form; formPath = [.achievements]; scrollToLevels = true
         case "challengehistory": tab = .form; formPath = [.achievements, .challengeHistory]

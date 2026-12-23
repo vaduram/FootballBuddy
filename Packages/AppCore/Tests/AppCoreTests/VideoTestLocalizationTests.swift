@@ -11,6 +11,7 @@ private func probe(_ f: (Int) -> String) -> [String] { [f(i1)] + Probe.counts.ma
 private func probe(_ f: (String) -> String) -> [String] { [f(s1)] }
 private func probe(_ f: (Int, Int) -> String) -> [String] { [f(i1, i2), f(1, 4), f(2, 4), f(5, 22)] }
 private func probe(_ f: (String, String) -> String) -> [String] { [f(s1, s2)] }
+private func probe(_ f: (Int, String) -> String) -> [String] { [f(i1, s1)] }
 private func probe(_ f: (VideoTrendVerdict) -> String) -> [String] { VideoTrendVerdict.allCases.map(f) }
 
 extension LocalizationAuditTests {
@@ -37,7 +38,14 @@ extension LocalizationAuditTests {
             "startHint": probe(s.startHint), "wearingWatch": probe(s.wearingWatch), "wearingWatchDetail": probe(s.wearingWatchDetail),
             "finishZoneNeedsWatch": probe(s.finishZoneNeedsWatch), "bodyMass": probe(s.bodyMass), "height": probe(s.height),
             "airNote": probe(s.airNote), "next": probe(s.next),
-            "tapMarker": probe(s.tapMarker), "tapHint": probe(s.tapHint), "undo": probe(s.undo), "findingRun": probe(s.findingRun),
+            "placeMarkers": probe(s.placeMarkers), "dragHint": probe(s.dragHint), "markerName": probe(s.markerName),
+            "middleMarker": probe(s.middleMarker), "middleHint": probe(s.middleHint), "moveLeft": probe(s.moveLeft),
+            "moveRight": probe(s.moveRight), "moveUp": probe(s.moveUp), "moveDown": probe(s.moveDown),
+            "markerPicture": probe(s.markerPicture), "markersOutOfOrder": probe(s.markersOutOfOrder),
+            "chooseVideo": probe(s.chooseVideo), "chooseVideoHint": probe(s.chooseVideoHint),
+            "loadingVideo": probe(s.loadingVideo), "videoUnreadable": probe(s.videoUnreadable),
+            "resultImplausible": probe(s.resultImplausible), "adjustMarkers": probe(s.adjustMarkers),
+            "approximateTiming": probe(s.approximateTiming), "clipFrameRate": probe(s.clipFrameRate), "findingRun": probe(s.findingRun),
             "analyzingRun": probe(s.analyzingRun), "markClap": probe(s.markClap), "clapHint": probe(s.clapHint),
             "skipClap": probe(s.skipClap), "noRunner": probe(s.noRunner), "markerMissed": probe(s.markerMissed), "save": probe(s.save),
             "time30": probe(s.time30), "topSpeed": probe(s.topSpeed), "fastestSegment": probe(s.fastestSegment),

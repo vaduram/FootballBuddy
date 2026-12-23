@@ -1,11 +1,15 @@
 import AppCore
 import Charts
+import CoreTransferable
+import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Trends → Fitness test → 30 m sprint: the latest run, its force–velocity profile, the trend, setup, history.
 struct SprintTestView: View {
     @Environment(AppModel.self) private var model
     @State private var testing = false
+    @State private var showsMarkerDemo = false
 
     var body: some View {
         let s = L10n.video
@@ -62,6 +66,8 @@ struct SprintTestView: View {
         .background(Theme.background)
         .navigationTitle(s.sprintTitle)
         .fullScreenCover(isPresented: $testing) { SprintCaptureFlow() }
+        .fullScreenCover(isPresented: $showsMarkerDemo) { SprintMarkerDemo() }
+        .onAppear { showsMarkerDemo = model.showsSprintMarkerDemo }
     }
 }
 
@@ -113,6 +119,9 @@ struct SprintResultCard: View {
             }
             .font(.footnote)
             .foregroundStyle(Theme.secondary)
+            if test.approximateTiming == true {
+                Text(verbatim: s.approximateTiming).font(.caption).foregroundStyle(Theme.heart)
+            }
             if let note = test.watchNote, note != .used {
                 Text(verbatim: s.watchNote(note)).font(.caption).foregroundStyle(Theme.secondary)
             } else if model.watchStartPending(test) {
@@ -333,7 +342,10 @@ struct SprintSetupDiagram: View {
             let seen = Set(SprintTest.markers(setup: setup, spacing: spacing))
             for marker in SprintTest.markers(setup: .wholeRun, spacing: spacing) {
                 let visible = seen.contains(marker)
-                context.fill(Path(ellipseIn: CGRect(x: x(marker) - 5, y: laneY - 5, width: 10, height: 10)),
+                let real = marker == seen.min() || marker == seen.max()
+                let size = real ? CGSize(width: 10, height: 10) : CGSize(width: 2, height: 8)
+                context.fill(Path(ellipseIn: CGRect(x: x(marker) - size.width / 2, y: laneY - size.height / 2,
+                                                    width: size.width, height: size.height)),
                              with: .color(visible ? Theme.accent : Theme.divider))
             }
             let phoneX = x(SprintPlacement.standAt(setup))
@@ -376,7 +388,14 @@ struct SprintClip {
     var url: URL
     var info: VideoInfo
     var recordingStart: Date
-    var firstFrame: UIImage?
+    /// Chosen from the library rather than filmed here.
+    var imported = false
+
+    /// Set for a clip under 100 fps: how far one frame can move a time.
+    var frameRateNote: String? {
+        guard info.fps > 0, info.fps < SprintChecks.minimumFPS else { return nil }
+        return L10n.video.clipFrameRate(Int(info.fps.rounded()), Fmt.number(1 / info.fps, digits: 3))
+    }
 }
 
 struct SprintDraft {
@@ -386,10 +405,31 @@ struct SprintDraft {
     var clapCandidate: Double?
 }
 
-/// Setup → camera → tap the markers → analysis on the phone → check (and mark the clap) → save.
+/// A movie from the photo library, copied to the temporary folder under the camera clips' name, so
+/// it is deleted like one. The picker needs no photo permission.
+struct PickedVideo: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { video in
+            SentTransferredFile(video.url)
+        } importing: { received in
+            let suffix = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(TemporaryExports.cameraClipPrefix)\(UUID().uuidString).\(suffix)")
+            try FileManager.default.copyItem(at: received.file, to: url)
+            return PickedVideo(url: url)
+        }
+    }
+}
+
+/// Setup → camera or a chosen video → place the markers → analysis on the phone → check (and mark
+/// the clap) → save.
 struct SprintCaptureFlow: View {
     enum Stage {
-        case setup, camera, markers(SprintClip), analyzing(String), review(SprintDraft), failed(String)
+        case setup, camera, loading, markers(SprintClip), analyzing(String), review(SprintDraft)
+        /// With the clip when the markers can be adjusted and tried again.
+        case failed(SprintClip?, String)
     }
 
     @Environment(AppModel.self) private var model
@@ -403,6 +443,10 @@ struct SprintCaptureFlow: View {
     @State private var bodyMass: Double? = SprintTest.defaultBodyMassKg
     @State private var height = SprintTest.defaultHeightM
     @State private var clipURL: URL?
+    @State private var markers = SprintMarkers(width: 1920, height: 1080, setup: .wholeRun)
+    @State private var markerTime = 0.0
+    @State private var picked: PhotosPickerItem?
+    @State private var work: Task<Void, Never>?
 
     var body: some View {
         let s = L10n.video
@@ -411,22 +455,21 @@ struct SprintCaptureFlow: View {
                 switch stage {
                 case .setup: setupForm
                 case .camera: cameraScreen
+                case .loading: progress(s.loadingVideo)
                 case .markers(let clip):
-                    MarkerTapView(clip: clip, distances: SprintTest.markers(setup: setup, spacing: spacing)) { taps in
-                        analyze(clip, taps: taps)
-                    }
-                case .analyzing(let text):
-                    VStack(spacing: 12) {
-                        ProgressView()
-                        Text(verbatim: text).foregroundStyle(Theme.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    SprintMarkerEditor(url: clip.url, duration: clip.info.duration, note: clip.frameRateNote,
+                                       markers: $markers, time: $markerTime) { analyze(clip) }
+                case .analyzing(let text): progress(text)
                 case .review(let draft):
                     SprintReviewView(draft: draft, wearingWatch: wearingWatch, onSave: save, onRetake: retake)
-                case .failed(let message):
+                case .failed(let clip, let message):
                     VStack(spacing: 16) {
                         Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundStyle(Theme.heart)
                         Text(verbatim: message).multilineTextAlignment(.center)
+                        if let clip {
+                            Button { stage = .markers(clip) } label: { Text(verbatim: s.adjustMarkers).bold() }
+                                .buttonStyle(.action(.primary))
+                        }
                         Button(action: retake) { Text(verbatim: s.retake).bold() }.buttonStyle(.action(.secondary))
                     }
                     .padding(24)
@@ -447,7 +490,23 @@ struct SprintCaptureFlow: View {
                                                 previousTestKg: model.videoTests.sprints.last?.bodyMassKg)
             height = model.videoTests.sprints.last?.heightM ?? SprintTest.defaultHeightM
         }
-        .onDisappear { camera.shutDown() }
+        .onChange(of: picked) { _, item in
+            guard let item else { return }
+            picked = nil
+            load(item)
+        }
+        .onDisappear {
+            work?.cancel()
+            camera.shutDown()
+        }
+    }
+
+    private func progress(_ text: String) -> some View {
+        VStack(spacing: 12) {
+            ProgressView()
+            Text(verbatim: text).foregroundStyle(Theme.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var setupForm: some View {
@@ -512,6 +571,14 @@ struct SprintCaptureFlow: View {
                     Text(verbatim: s.next).bold().frame(maxWidth: .infinity)
                 }
             }
+            Section {
+                PhotosPicker(selection: $picked, matching: .videos, preferredItemEncoding: .current) {
+                    Label { Text(verbatim: s.chooseVideo) } icon: { Image(systemName: "photo.on.rectangle") }
+                        .frame(maxWidth: .infinity)
+                }
+            } footer: {
+                Text(verbatim: s.chooseVideoHint)
+            }
         }
         .scrollContentBackground(.hidden)
     }
@@ -568,78 +635,104 @@ struct SprintCaptureFlow: View {
             let start = camera.recordingStart ?? Date()
             Task {
                 guard let info = try? await VideoPoseReader.info(url) else {
-                    stage = .failed(L10n.video.noRunner)
+                    stage = .failed(nil, L10n.video.videoUnreadable)
                     return
                 }
-                let image = await VideoPoseReader.image(url, at: 0.2)
-                stage = .markers(SprintClip(url: url, info: info, recordingStart: start, firstFrame: image))
+                placeMarkers(SprintClip(url: url, info: info, recordingStart: start))
             }
         }
     }
 
-    private func analyze(_ clip: SprintClip, taps: [ImagePoint]) {
+    private func load(_ item: PhotosPickerItem) {
+        stage = .loading
+        work = Task {
+            let video = try? await item.loadTransferable(type: PickedVideo.self)
+            // Closed while the video was still loading.
+            guard !Task.isCancelled else {
+                VideoPoseReader.delete(video?.url)
+                return
+            }
+            clipURL = video?.url
+            guard let url = video?.url, let info = try? await VideoPoseReader.info(url) else {
+                stage = .failed(nil, L10n.video.videoUnreadable)
+                return
+            }
+            let date = await VideoPoseReader.recordingDate(url) ?? Date()
+            placeMarkers(SprintClip(url: url, info: info, recordingStart: date, imported: true))
+        }
+    }
+
+    private func placeMarkers(_ clip: SprintClip) {
+        markers = SprintMarkers(width: Double(clip.info.size.width), height: Double(clip.info.size.height), setup: setup)
+        markerTime = min(0.2, clip.info.duration / 2)
+        stage = .markers(clip)
+    }
+
+    /// First who ran the whole lane, from the movement alone; then the body pose along that path.
+    private func analyze(_ clip: SprintClip) {
         let s = L10n.video
-        let distances = SprintTest.markers(setup: setup, spacing: spacing)
-        guard taps.count == distances.count,
-              let lane = LaneMapping(markers: zip(taps, distances).map { (point: $0, distance: $1) }) else {
-            stage = .failed(s.noRunner)
+        let from = markers.distance(.first), to = markers.distance(.last)
+        guard let lane = markers.lane, let band = LaneBand(lane: lane, from: from, to: to, width: markers.width) else {
+            stage = .failed(clip, s.markersOutOfOrder)
             return
         }
         stage = .analyzing(s.findingRun)
+        let distances = SprintTest.markers(setup: setup, spacing: spacing)
         let chosen = (setup: self.setup, spacing: self.spacing, watch: self.wearingWatch, mass: self.bodyMass, height: self.height)
-        Task {
+        work = Task {
             let info = clip.info
             let ppm = lane.pixelsPerMeter
-            // The torso stands about 0.9 m above the first marker.
-            let first = taps[0]
-            let start = ImagePoint(x: first.x, y: first.y - 0.9 * ppm)
-            let crop = CGFloat(max(256, 4.5 * ppm))
-            let coarseStride = max(1, Int((info.fps / 30).rounded()))
-            let coarseFPS = info.fps / Double(coarseStride)
-            guard let coarse = try? await VideoPoseReader.poses(clip.url, info: info, stride: coarseStride,
-                                                                 follow: CGPoint(x: start.x, y: start.y), cropSide: crop),
-                  !coarse.isEmpty else {
-                stage = .failed(s.noRunner)
+            let motion = (try? await VideoPoseReader.laneMotion(clip.url, info: info, band: band)) ?? []
+            let found = await Task.detached { LaneMotion.find(motion, band: band, from: from, to: to) }.value
+            guard !Task.isCancelled else { return }
+            guard let run = found else {
+                stage = .failed(clip, s.noRunner)
                 return
             }
-            let coarseTrack = PersonTracker.track(coarse.map(\.torsoPoints), near: start, maxStep: 12 / coarseFPS * ppm * 1.5 + 20)
-            let coarseClock = FrameClock(times: coarse.map(\.time), fps: coarseFPS)
-            guard let window = SprintDetector.runWindow(positions: SprintDetector.positions(coarseTrack, lane: lane), clock: coarseClock,
-                                                        from: distances[0], to: distances[distances.count - 1]) else {
-                stage = .failed(s.noRunner)
-                return
+            let crop = CGFloat(max(256, 4.5 * ppm))
+            let focus: @Sendable (Double) -> CGPoint = { time in
+                let torso = PersonTracker.expectedTorso(run, lane: lane, at: time)
+                return CGPoint(x: torso.x, y: torso.y)
             }
             var clap: Double?
-            if chosen.watch {
-                let gaps = zip(coarse, coarseTrack).map { frame, point in point.flatMap { frame.body(at: $0)?.wristGap } }
-                clap = SprintDetector.clapCandidate(wristGaps: gaps, times: coarse.map(\.time), before: window.lowerBound)
+            if chosen.watch, run.window.lowerBound > 0.5 {
+                let before = max(0, run.window.lowerBound - 20)...run.window.lowerBound
+                let coarseStride = max(1, Int((info.fps / 30).rounded()))
+                let coarse = (try? await VideoPoseReader.poses(clip.url, info: info, range: before, stride: coarseStride,
+                                                                focus: focus, cropSide: crop)) ?? []
+                let gaps = coarse.map { $0.body(nearest: focus($0.time))?.wristGap }
+                clap = SprintDetector.clapCandidate(wristGaps: gaps, times: coarse.map(\.time), before: run.window.lowerBound)
             }
 
             stage = .analyzing(s.analyzingRun)
             let fineStride = info.fps > 180 ? 2 : 1
             let fineFPS = info.fps / Double(fineStride)
-            let range = max(0, window.lowerBound - 2.5)...min(info.duration, window.upperBound + 0.5)
-            let resume = Array(zip(coarse, coarseTrack)).last { $0.0.time <= range.lowerBound && $0.1 != nil }?.1 ?? start
-            guard let fine = try? await VideoPoseReader.poses(clip.url, info: info, range: range, stride: fineStride,
-                                                               follow: CGPoint(x: resume.x, y: resume.y), cropSide: crop),
-                  !fine.isEmpty else {
-                stage = .failed(s.noRunner)
-                return
-            }
-            let track = PersonTracker.track(fine.map(\.torsoPoints), near: resume, maxStep: 12 / fineFPS * ppm * 1.5 + 10)
+            let range = max(0, run.window.lowerBound - 2.5)...min(info.duration, run.window.upperBound + 0.5)
+            // Where the pose fails altogether the moving shape still times the run.
+            let fine = (try? await VideoPoseReader.poses(clip.url, info: info, range: range, stride: fineStride,
+                                                          focus: focus, cropSide: crop)) ?? []
+            guard !Task.isCancelled else { return }
+            let track = PersonTracker.track(fine.map(\.torsoPoints), times: fine.map(\.time), run: run, lane: lane, fps: fineFPS)
             let positions = SprintDetector.positions(track, lane: lane)
             let clock = FrameClock(times: fine.map(\.time), fps: fineFPS)
             let videoStart = chosen.setup == .wholeRun ? SprintDetector.movementOnset(positions: positions, clock: clock) : nil
-            let crossings = SprintDetector.crossings(positions: positions, clock: clock, markers: distances, after: videoStart)
-            let gates = zip(distances, crossings).map { SprintGateTime(distance: $0, time: $1) }
+            let body = SprintDetector.crossings(positions: positions, clock: clock, markers: distances, after: videoStart)
+            let shape = run.crossings(markers: distances).map { time in time.flatMap { $0 > (videoStart ?? -1) ? $0 : nil } }
+            var test = SprintTest(date: clip.recordingStart, setup: chosen.setup, spacing: chosen.spacing, fps: info.fps, gates: [],
+                                  videoStart: videoStart, bodyMassKg: chosen.mass, heightM: chosen.height)
+            test.setGates(distances: distances, body: body, motion: shape)
+            guard test.result != nil else {
+                stage = .failed(clip, s.resultImplausible)
+                return
+            }
             let samples = Array(zip(fine, track)).compactMap { frame, point in
                 point.flatMap { frame.body(at: $0) }.map { $0.poseSample(time: frame.time) }
             }
-            var technique = await Self.technique(clip: clip, lane: lane, gates: gates, samples: samples, fps: fineFPS, crop: crop,
-                                                 resume: Array(zip(fine, track)))
+            var technique = await Self.technique(clip: clip, lane: lane, gates: test.gates, samples: samples, fps: fineFPS,
+                                                 crop: crop, resume: Array(zip(fine, track)))
             if let lean = TechniqueAnalyzer.startLean(samples, lane: lane) { technique.add(lean) }
-            let test = SprintTest(date: clip.recordingStart, setup: chosen.setup, spacing: chosen.spacing, fps: info.fps, gates: gates,
-                                  videoStart: videoStart, bodyMassKg: chosen.mass, heightM: chosen.height, technique: technique)
+            test.technique = technique
+            guard !Task.isCancelled else { return }
             stage = .review(SprintDraft(test: test, clip: clip, clapCandidate: clap))
         }
     }
@@ -677,7 +770,8 @@ struct SprintCaptureFlow: View {
     private func retake() {
         VideoPoseReader.delete(clipURL)
         clipURL = nil
-        stage = .camera
+        // Without the camera running, back to the setup with both ways to get a clip.
+        stage = camera.status == .ready ? .camera : .setup
     }
 
     private func close() {
@@ -691,75 +785,20 @@ extension PoseFrame {
         people.compactMap(\.torso).map { ImagePoint(x: Double($0.x), y: Double($0.y)) }
     }
 
+    func body(nearest point: CGPoint) -> BodyPoints? {
+        func away(_ person: BodyPoints) -> CGFloat {
+            guard let torso = person.torso else { return .infinity }
+            return hypot(torso.x - point.x, torso.y - point.y)
+        }
+        return people.min { away($0) < away($1) }
+    }
+
     /// The person whose torso is at `point`.
     func body(at point: ImagePoint) -> BodyPoints? {
         people.first { person in
             guard let torso = person.torso else { return false }
             return Double(torso.x) == point.x && Double(torso.y) == point.y
         }
-    }
-}
-
-/// Tap each marker on the first frame, in order from the start.
-struct MarkerTapView: View {
-    let clip: SprintClip
-    let distances: [Double]
-    let onDone: ([ImagePoint]) -> Void
-    @State private var taps: [ImagePoint] = []
-
-    var body: some View {
-        let s = L10n.video
-        VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: taps.count < distances.count ? s.tapMarker(Fmt.number(distances[taps.count], digits: 0) + " m") : s.next)
-                .font(.headline)
-            Text(verbatim: s.tapHint).font(.footnote).foregroundStyle(Theme.secondary)
-            GeometryReader { proxy in
-                let size = clip.info.size
-                let scale = min(proxy.size.width / max(1, size.width), proxy.size.height / max(1, size.height))
-                let shown = CGSize(width: size.width * scale, height: size.height * scale)
-                let origin = CGPoint(x: (proxy.size.width - shown.width) / 2, y: (proxy.size.height - shown.height) / 2)
-                ZStack(alignment: .topLeading) {
-                    Color.black
-                    if let image = clip.firstFrame {
-                        Image(uiImage: image).resizable().scaledToFit()
-                    }
-                    ForEach(Array(taps.enumerated()), id: \.offset) { index, tap in
-                        let point = CGPoint(x: origin.x + CGFloat(tap.x) * scale, y: origin.y + CGFloat(tap.y) * scale)
-                        Path { path in
-                            path.move(to: CGPoint(x: point.x, y: origin.y))
-                            path.addLine(to: CGPoint(x: point.x, y: origin.y + shown.height))
-                        }
-                        .stroke(Theme.accentFill.opacity(0.7), lineWidth: 1)
-                        Circle().fill(Theme.accentFill).frame(width: 10, height: 10).position(point)
-                        Text(verbatim: Fmt.number(distances[index], digits: 0))
-                            .font(.caption2.bold())
-                            .foregroundStyle(Theme.accentFill)
-                            .position(x: point.x, y: point.y + 14)
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture(coordinateSpace: .local) { location in
-                    guard taps.count < distances.count else { return }
-                    let x = (location.x - origin.x) / scale, y = (location.y - origin.y) / scale
-                    guard x >= 0, y >= 0, x <= size.width, y <= size.height else { return }
-                    taps.append(ImagePoint(x: Double(x), y: Double(y)))
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
-            HStack(spacing: 12) {
-                Button { if !taps.isEmpty { taps.removeLast() } } label: {
-                    Text(verbatim: s.undo).frame(maxWidth: .infinity, minHeight: 40)
-                }
-                .buttonStyle(.action(.secondary))
-                .disabled(taps.isEmpty)
-                Button { onDone(taps) } label: {
-                    Text(verbatim: s.next).bold().frame(maxWidth: .infinity, minHeight: 40)
-                }
-                .buttonStyle(.action(.primary))
-                .disabled(taps.count < distances.count)
-            }
-        }
-        .padding(16)
     }
 }
 
@@ -805,6 +844,9 @@ struct SprintReviewView: View {
                         Text(verbatim: result.startSource == .video ? s.startFromVideo : s.startNone)
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
+                        if draft.test.approximateTiming == true {
+                            Text(verbatim: s.approximateTiming).font(.footnote).foregroundStyle(Theme.heart)
+                        }
                     }
                 } else {
                     Text(verbatim: s.noRunner).foregroundStyle(Theme.heart)
@@ -828,7 +870,13 @@ struct SprintReviewView: View {
                     }
                 }
                 Text(verbatim: s.filmedAt(Int(draft.test.fps.rounded()))).font(.caption).foregroundStyle(Theme.secondary)
-                SaveClipButton(url: draft.clip.url, busy: $busy)
+                if let note = draft.clip.frameRateNote {
+                    Text(verbatim: note).font(.caption).foregroundStyle(Theme.heart)
+                }
+                // A chosen video is in the library already.
+                if !draft.clip.imported {
+                    SaveClipButton(url: draft.clip.url, busy: $busy)
+                }
                 HStack(spacing: 12) {
                     Button(action: onRetake) {
                         Text(verbatim: L10n.video.retake).frame(maxWidth: .infinity, minHeight: 40)

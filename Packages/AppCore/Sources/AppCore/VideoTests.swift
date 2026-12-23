@@ -120,6 +120,9 @@ public struct SprintTest: Codable, Sendable, Hashable, Identifiable {
     public var spacing: Double
     public var fps: Double
     public var gates: [SprintGateTime]
+    /// Some crossing times come from the moving shape in the picture, not from the body pose: less
+    /// accurate. `nil` in older tests.
+    public var approximateTiming: Bool?
     /// First movement seen in the video.
     public var videoStart: Double?
     /// The watch's movement onset on the video clock.
