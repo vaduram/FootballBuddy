@@ -158,4 +158,4 @@ Code: `EffortEstimate.swift`. Every effort picker opens on an estimate, marked "
 
 **A prefill saved unchanged is the player's rating.** Anchoring risk: a player who taps Save without thinking confirms the app's number. For football sessions that number is `k_p × TRIMP`, so it also feeds `k_p` and keeps it where it is (self-confirming, no drift); the progression sees a gym or guided prefill within target unless it exceeds it. On the iPhone's session screen the estimate is only outlined, not selected, so saving another edit does not rate the session.
 
-**Not covered:** runs imported from Apple Health have no effort and no load (open question for Martin); `EffortEstimate.fromHeartRate(samples:…)` can be used for them.
+**Runs from Apple Health** (decided 23 Dec 2026): the same estimate from the run's heart rate (10 s averages), flagged; no usable heart rate, no estimate (docs/RUN_LOG.md, `HealthRunLoad`).

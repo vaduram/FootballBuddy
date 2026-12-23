@@ -74,13 +74,16 @@ public enum SessionListing {
     }
 
     /// The activity log's done entries that have no row of their own: not a gym set (the gym diary lists it), not a workout a guided
-    /// run record of the same day already shows, not a running entry that a Health run without a workout of that day stands for. Everything else (a library workout logged by Done, a watch result without a track,
+    /// run record of the same day already shows, not the entry of a Health run (`healthRun`), not a running entry that
+    /// another Health run without a workout of that day stands for. Everything else (a library workout logged by Done, a watch result without a track,
     /// a mobility set, swimming, cycling) is one row. Newest first.
     public static func otherActivities(log: [ActivityLogEntry], runs: [GuidedRunRecord], calendar: Calendar = .current) -> [OtherActivity] {
         var seen: [String: Int] = [:]
         var result: [OtherActivity] = []
-        var unclaimed = runs.filter { $0.isFromHealth && $0.workout == nil }
+        let counted = Set(log.compactMap(\.healthRun))
+        var unclaimed = runs.filter { $0.isFromHealth && $0.workout == nil && !counted.contains($0.id) }
         for entry in log where entry.done && entry.gym == nil {
+            if let run = entry.healthRun, runs.contains(where: { $0.id == run }) { continue }
             if let workout = entry.workout,
                runs.contains(where: { $0.workoutIDs.contains(workout) && calendar.isDate($0.start, inSameDayAs: entry.day) }) { continue }
             let activity = OtherActivity(id: UUID(), entry: entry)

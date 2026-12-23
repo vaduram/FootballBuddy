@@ -272,6 +272,7 @@ public struct WorkoutHistory: Sendable {
     static func category(_ entry: ActivityLogEntry) -> WorkoutCategory {
         if let workout = entry.workout { return WorkoutCatalog.workout(workout).category }
         if let gym = entry.gym { return gym.category }
+        if isHardHealthRun(entry) { return .hardMetabolic }
         switch entry.kind {
         case .gymStrength: return .lowerStrength
         case .intervals: return .hardMetabolic
@@ -284,7 +285,11 @@ public struct WorkoutHistory: Sendable {
     static func isHard(_ entry: ActivityLogEntry) -> Bool {
         if let workout = entry.workout { return WorkoutCatalog.workout(workout).workoutClass.isHard }
         if let gym = entry.gym { return gym.workoutClass.isHard }
-        return entry.kind == .gymStrength || entry.kind == .intervals
+        return entry.kind == .gymStrength || entry.kind == .intervals || isHardHealthRun(entry)
+    }
+
+    private static func isHardHealthRun(_ entry: ActivityLogEntry) -> Bool {
+        entry.healthRun != nil && (entry.effort ?? 0) >= HealthRunLoad.hardEffort
     }
 
     /// Like `isHard`, with the class of the phase the workout was in: NHE maintenance is low leg cost.

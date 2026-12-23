@@ -459,6 +459,10 @@ final class AppModel {
                         logged(3, hour: 8) { ActivityLogEntry(day: $0, kind: .mobility, done: true, minutes: 15, mobility: MobilitySetKey(.hips, .short)) },
                         logged(5, hour: 18) { ActivityLogEntry(day: $0, kind: WorkoutID.easySwim.workout.logKind, done: true, workout: .easySwim, minutes: 40, effort: 4) },
                     ]
+                    if screen == "rundetailhealth", let run = guidedRuns.runs.last(where: \.isFromHealth) {
+                        activityLog.append(ActivityLogEntry(day: run.start.addingTimeInterval(run.seconds), kind: .easyRun, done: true,
+                                                            minutes: Int(run.seconds / 60), effort: 6, effortEstimated: true, healthRun: run.id))
+                    }
                     if ["todayloadrate", "todaydone"].contains(screen ?? ""),
                        var run = guidedRuns.runs.first(where: { $0.workout == .easyRun }) {
                         run.id = UUID()
@@ -1089,10 +1093,22 @@ final class AppModel {
     func undoActivity(_ entry: ActivityLogEntry) {
         if !demo, entry.awaitsRating, let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
         activityLog.removeAll { $0 == entry }
+        if let run = entry.healthRun {
+            var runs = guidedRuns
+            runs.uncount(run)
+            saveGuidedRuns(runs)
+        }
+        saveActivityLog()
+    }
+
+    func replaceActivityLog(_ log: [ActivityLogEntry]) {
+        activityLog = log
         saveActivityLog()
     }
 
     private func saveActivityLog() {
+        // An entry the player just logged may stand for a run from Apple Health. A restore brings the log before its runs.
+        activityLog = withHealthRuns(activityLog, removesOrphans: false)
         activityLog = ActivityLogRetention.retained(activityLog, now: Date(), calendar: .current)
         refreshAchievements()
         rescheduleMissedDayReminders()

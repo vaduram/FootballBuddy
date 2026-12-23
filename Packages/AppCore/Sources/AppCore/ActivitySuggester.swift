@@ -76,10 +76,12 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     public var effortEstimated: Bool?
     /// The guided session this entry is one part of, when it combined several workouts (`GuidedResult.logEntries`).
     public var session: UUID?
+    /// The run from Apple Health this entry counts (`GuidedRunRecord.id`, `HealthRunLoad`).
+    public var healthRun: UUID?
 
     public init(day: Date, kind: ActivityKind, done: Bool, workout: WorkoutID? = nil, minutes: Int? = nil, effort: Int? = nil,
                 partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil, fromWatch: Bool? = nil,
-                effortEstimated: Bool? = nil, session: UUID? = nil) {
+                effortEstimated: Bool? = nil, session: UUID? = nil, healthRun: UUID? = nil) {
         self.day = day
         self.kind = kind
         self.done = done
@@ -92,6 +94,7 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
         self.fromWatch = fromWatch
         self.effortEstimated = effortEstimated
         self.session = session
+        self.healthRun = healthRun
     }
 
     /// Counts as this library workout: logged from it, or a gym set evaluated as it or containing it

@@ -323,7 +323,7 @@ struct WeekPlanView: View {
                     }
                     ForEach(day.logged, id: \.self) { entry in
                         TrailingRow {
-                            Label(entry.workout?.title() ?? entry.kind.title(), systemImage: entry.logSymbol)
+                            Label(entry.trainingTitle, systemImage: entry.logSymbol)
                                 .foregroundStyle(entry.done && !entry.isAbortedAttempt ? Theme.accent : Theme.secondary)
                                 .accessibilityValue(entry.isAbortedAttempt ? Text("Cut short") : Text(verbatim: ""))
                         } trailing: {

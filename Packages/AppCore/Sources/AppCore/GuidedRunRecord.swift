@@ -291,12 +291,16 @@ public struct GuidedRunLog: Codable, Sendable, Hashable {
     public var ignoredHealthWorkouts: [UUID]
     /// Runs recorded here that the player deleted (the newest `maxIgnoredSpans`).
     public var ignoredSpans: [RunSpan]
+    /// Health runs the player took out of the load (Undo on the entry); they stay in the list.
+    public var uncountedRuns: [UUID]
     public static let maxIgnoredSpans = 200
 
-    public init(runs: [GuidedRunRecord] = [], ignoredHealthWorkouts: [UUID] = [], ignoredSpans: [RunSpan] = []) {
+    public init(runs: [GuidedRunRecord] = [], ignoredHealthWorkouts: [UUID] = [], ignoredSpans: [RunSpan] = [],
+                uncountedRuns: [UUID] = []) {
         self.runs = runs
         self.ignoredHealthWorkouts = ignoredHealthWorkouts
         self.ignoredSpans = ignoredSpans
+        self.uncountedRuns = uncountedRuns
     }
 
     public var isEmpty: Bool { runs.isEmpty && ignoredHealthWorkouts.isEmpty && ignoredSpans.isEmpty }
@@ -324,6 +328,12 @@ public struct GuidedRunLog: Codable, Sendable, Hashable {
             }
         }
         runs.removeAll { $0.id == id }
+        uncountedRuns.removeAll { $0 == id }
+    }
+
+    /// Out of the training load: the next check does not bring its entry back.
+    public mutating func uncount(_ id: UUID) {
+        if !uncountedRuns.contains(id) { uncountedRuns.append(id) }
     }
 
     public func run(_ id: UUID) -> GuidedRunRecord? { runs.first { $0.id == id } }
@@ -334,11 +344,12 @@ public struct GuidedRunLog: Codable, Sendable, Hashable {
         for run in other.runs where !phone.runs.contains(where: { $0.id == run.id }) { result.add(run) }
         for id in other.ignoredHealthWorkouts where !result.ignoredHealthWorkouts.contains(id) { result.ignoredHealthWorkouts.append(id) }
         for span in other.ignoredSpans where !result.ignoredSpans.contains(span) { result.ignoredSpans.append(span) }
+        for id in other.uncountedRuns { result.uncount(id) }
         result.runs.removeAll { run in run.isFromHealth && result.ignoredHealthWorkouts.contains(run.id) }
         return result
     }
 
-    private enum CodingKeys: String, CodingKey { case runs, ignoredHealthWorkouts, ignoredSpans }
+    private enum CodingKeys: String, CodingKey { case runs, ignoredHealthWorkouts, ignoredSpans, uncountedRuns }
 
     /// A run this version cannot read is left out; the rest stays.
     public init(from decoder: Decoder) throws {
@@ -346,6 +357,7 @@ public struct GuidedRunLog: Codable, Sendable, Hashable {
         runs = c.decodeLenientList(GuidedRunRecord.self, forKey: .runs, in: decoder)
         ignoredHealthWorkouts = (try? c.decodeIfPresent([UUID].self, forKey: .ignoredHealthWorkouts)) ?? []
         ignoredSpans = (try? c.decodeIfPresent([RunSpan].self, forKey: .ignoredSpans)) ?? []
+        uncountedRuns = (try? c.decodeIfPresent([UUID].self, forKey: .uncountedRuns)) ?? []
     }
 }
 

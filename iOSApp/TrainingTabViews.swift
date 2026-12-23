@@ -102,7 +102,7 @@ struct TrainingWeekCard: View {
                         Label(session.name ?? L10n.schedule().teamTraining(session.timeText()), systemImage: "person.3")
                             .font(.subheadline.weight(.semibold))
                     }
-                    if let suggestion = TodayTraining.planned(today?.suggestions ?? [], done: model.todayDone).first {
+                    if let suggestion = TodayTraining.planned(today?.suggestions ?? [], done: model.todayDone, log: model.activityLog).first {
                         Label("\(suggestion.workout?.title() ?? suggestion.kind.title()) · \(L10n.schedule().minutes(suggestion.minutes))",
                               systemImage: suggestion.kind.symbol)
                             .font(.subheadline.weight(.semibold))

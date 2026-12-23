@@ -125,7 +125,7 @@ struct RunDetailView: View {
             Button("Delete run", role: .destructive) { model.deleteGuidedRun(id) }
         } message: {
             if model.guidedRun(id)?.isFromHealth == true {
-                Text("It leaves this list and is not read again. The workout stays in Apple Health.")
+                Text("It leaves this list and your training load and is not read again. The workout stays in Apple Health.")
             } else {
                 Text("Its numbers and route leave this iPhone. The effort stays in your training load.")
             }
@@ -150,6 +150,15 @@ struct RunDetailView: View {
                         Text(verbatim: model.effortIsEstimate(of: run) ? String(localized: "Effort about \(effort) · load \(load)")
                              : String(localized: "Effort \(effort) · load \(load)"))
                             .font(.subheadline).foregroundStyle(Theme.secondary)
+                    }
+                    if let entry = model.healthRunEntry(run.id), entry.awaitsRating {
+                        if entry.effort == nil {
+                            Text("Not in the load until you add the effort.").font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                        Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
+                            .font(.subheadline.weight(.semibold))
+                            .buttonStyle(.bordered)
+                            .tint(Theme.accent)
                     }
                 }
 
@@ -184,8 +193,8 @@ struct RunDetailView: View {
                         RunRouteMap(route: run.route)
                     }
                 }
-                if run.isFromHealth, run.workout == nil {
-                    Text("A run from Apple Health has no effort rating and is not part of your training load.")
+                if run.isFromHealth, run.workout == nil, model.healthRunEntry(run.id) == nil {
+                    Text("This run has no entry of its own in your training load.")
                         .font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }

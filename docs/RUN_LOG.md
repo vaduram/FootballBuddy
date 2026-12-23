@@ -91,8 +91,15 @@ a second time under Other.
 - Storage is the guided runs' own: app state store, backup section 32 (the ignored list included, merged on restore), "Delete all data" (which
   also forgets the ignored lists, so the next read brings the Health runs of the last 90 days back).
 - Where: Sessions (All, Run), the run detail (source in small type, no reps, no effort), Personal records (longest run, fastest 1 km, top speed),
-  the weekly distance chart, and Today's done rows (it does not close the day's plan or cover a suggestion; a running entry of the same day stands for it). Not in the load: a Health run has no effort rating and is not added to the activity log or the weekly load; that would
-  be a product decision (effort for a run nobody rated). Not read: the watch's own football workouts (D9a is separate).
+  the weekly distance chart, and Today's done rows (it closes the day's plan and covers an easy run; a running entry of the same day stands for it). Not read: the watch's own football workouts (D9a is separate).
+- Load (23 Dec 2026, Martin's answer: yes, it adds to the fatigue before a match): every Health run without a library workout of the last
+  60 days has one entry in the activity log (`HealthRunLoad.reconciled`, `ActivityLogEntry.healthRun`), so it counts in load, fatigue, the week
+  plan and its limits. The effort is the heart-rate estimate (IMPLEMENTED_LOAD.md §10), flagged; without a usable heart rate the run waits for
+  "Add effort" and is in no load. The player can rate it in the run detail, the week plan and Today. Not counted twice: a running entry the
+  player logged that day stands for the run (a ticked suggestion without minutes takes the run's numbers), a run over a football session
+  (more than 60 s) is that session. Undo on the entry takes the run out of the load for good (`GuidedRunLog.uncountedRuns`); deleting the run
+  removes the entry. Design choices (D): the kind is an easy run, and from effort 7 it counts as a hard session in the rules
+  (`HealthRunLoad.hardEffort`); it never stands for a planned interval session.
 - Access: the read request gained the workout route, heart rate and walking/running distance; players who granted Health access earlier get the
   system sheet once (flag `healthRunAccessAsked`) at the next Health refresh; a player who never was asked (skipped it in onboarding) is not
   prompted from the refresh. Health does not say whether reading was refused: a refusal looks

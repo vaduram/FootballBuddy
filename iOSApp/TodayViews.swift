@@ -184,7 +184,7 @@ struct TodayView: View {
             if let unrated = TodayTraining.awaitingEffort(log: model.activityLog, on: Date()) {
                 TrailingRow {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: unrated.workout?.title() ?? unrated.kind.title()).font(.subheadline.weight(.semibold))
+                        Text(verbatim: unrated.trainingTitle).font(.subheadline.weight(.semibold))
                         Text("Not in the load until you add the effort.").font(.footnote).foregroundStyle(Theme.secondary)
                     }
                 } trailing: {

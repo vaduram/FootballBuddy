@@ -245,7 +245,7 @@ struct PlansView: View {
             }
             ForEach(logged, id: \.self) { entry in
                 TrailingRow {
-                    Label(entry.kind.title(), systemImage: entry.logSymbol)
+                    Label(entry.healthRun == nil ? entry.kind.title() : entry.trainingTitle, systemImage: entry.logSymbol)
                         .foregroundStyle(entry.done && !entry.isAbortedAttempt ? Theme.accent : Theme.secondary)
                         // VoiceOver skips a label's icon, which is the only thing that shows done or not.
                         .accessibilityValue(entry.isAbortedAttempt ? Text("Cut short") : entry.done ? Text("Done") : Text("Missed"))

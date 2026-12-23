@@ -433,11 +433,11 @@ extension ActivityLogEntry {
     }
 
     /// A library workout the watch logged without an effort (Skip, wrist down, dead battery, crash): the iPhone asks for one
-    /// afterwards, like after a match (decision H10, 4 Dec 2026). Only such a watch result has minutes without an effort:
-    /// "Done" on the phone always carries an effort, a ticked suggestion has no minutes, a mobility set always has its fixed
+    /// afterwards, like after a match (decision H10, 4 Dec 2026). Only such a watch result (or a run from
+    /// Apple Health without a usable heart rate) has minutes without an effort: "Done" on the phone always carries an effort, a ticked suggestion has no minutes, a mobility set always has its fixed
     /// effort, and gym sets are left out.
     public var awaitsEffort: Bool {
-        done && effort == nil && minutes != nil && workout != nil && gym == nil && mobility == nil
+        done && effort == nil && minutes != nil && (workout != nil || healthRun != nil) && gym == nil && mobility == nil
     }
 
     /// The player can still rate it: no effort at all, or one filled in from the data (a skipped question on the watch,

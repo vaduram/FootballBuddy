@@ -29849,70 +29849,70 @@
         }
       }
     },
-    "It leaves this list and is not read again. The workout stays in Apple Health.": {
+    "It leaves this list and your training load and is not read again. The workout stays in Apple Health.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zmizí z tohoto seznamu a znovu se nenačte. Trénink zůstane v Apple Zdraví."
+            "value": "Zmizí z tohoto seznamu i z tréninkové zátěže a znovu se nenačte. Trénink zůstane v Apple Zdraví."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er verschwindet aus dieser Liste und wird nicht erneut gelesen. Das Training bleibt in Apple Health."
+            "value": "Er verschwindet aus dieser Liste und aus deiner Trainingsbelastung und wird nicht erneut gelesen. Das Training bleibt in Apple Health."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elle disparaît de cette liste et ne sera pas relue. L’entraînement reste dans l’app Santé."
+            "value": "Elle disparaît de cette liste et de ta charge d’entraînement et ne sera pas relue. L’entraînement reste dans l’app Santé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desaparece de esta lista y no se vuelve a leer. El entrenamiento sigue en la app Salud."
+            "value": "Desaparece de esta lista y de tu carga de entrenamiento y no se vuelve a leer. El entrenamiento sigue en la app Salud."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zniknie z tej listy i nie zostanie wczytany ponownie. Trening zostanie w aplikacji Zdrowie."
+            "value": "Zniknie z tej listy i z obciążenia treningowego i nie zostanie wczytany ponownie. Trening zostanie w aplikacji Zdrowie."
           }
         }
       }
     },
-    "A run from Apple Health has no effort rating and is not part of your training load.": {
+    "This run has no entry of its own in your training load.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Běh z Apple Zdraví nemá hodnocení úsilí a nezapočítává se do tvé tréninkové zátěže."
+            "value": "Tenhle běh nemá v tréninkové zátěži vlastní záznam."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Lauf aus Apple Health hat keine Anstrengungsbewertung und zählt nicht zu deiner Trainingsbelastung."
+            "value": "Dieser Lauf hat keinen eigenen Eintrag in deiner Trainingsbelastung."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une course venant de l’app Santé n’a pas de note d’effort et ne compte pas dans ta charge d’entraînement."
+            "value": "Cette course n’a pas d’entrée à elle dans ta charge d’entraînement."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una carrera de la app Salud no tiene valoración de esfuerzo y no cuenta en tu carga de entrenamiento."
+            "value": "Esta carrera no tiene un registro propio en tu carga de entrenamiento."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bieg z aplikacji Zdrowie nie ma oceny wysiłku i nie wlicza się do twojego obciążenia treningowego."
+            "value": "Ten bieg nie ma własnego wpisu w obciążeniu treningowym."
           }
         }
       }

@@ -20,7 +20,7 @@ extension AppModel {
     /// Finished work that closes the day for another extra (PLANNING.md L21): the suggestion cards say so instead of offering
     /// the same thing. A match day keeps its own advice.
     var closingToday: [TodayDone] {
-        advice.type == .matchDay ? [] : TodayTraining.closing(todayDone)
+        advice.type == .matchDay ? [] : TodayTraining.closing(todayDone, log: activityLog)
     }
 }
 
@@ -28,6 +28,13 @@ extension ActivityLogEntry {
     /// In the week's lists: done, broken off, or turned down.
     var logSymbol: String {
         isAbortedAttempt ? "circle.dotted" : done ? "checkmark.circle.fill" : "xmark.circle"
+    }
+}
+
+extension ActivityLogEntry {
+    /// A run from Apple Health is a plain run, not an easy one.
+    var trainingTitle: String {
+        healthRun != nil && workout == nil ? String(localized: "Run") : workout?.title() ?? mobility?.set.title() ?? kind.title()
     }
 }
 
@@ -66,7 +73,7 @@ extension TodayDone {
         switch self {
         case .run(let run): run.title
         case .gym(let session): session.request.partsTitle()
-        case .entry(let entry): entry.workout?.title() ?? entry.mobility?.set.title() ?? entry.kind.title()
+        case .entry(let entry): entry.trainingTitle
         }
     }
 

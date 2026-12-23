@@ -64,24 +64,26 @@ public enum TodayTraining {
         let entries = log.filter { entry in
             guard entry.done, calendar.isDate(entry.day(in: calendar), inSameDayAs: day) else { return false }
             if entry.gym != nil && !todayGym.isEmpty { return false }
+            if let run = entry.healthRun, runs.run(run) != nil { return false }
             if entry.fromWatch == true, let workout = entry.workout, todayRuns.contains(where: { $0.allWorkouts.contains(workout) }) { return false }
             return true
         }
+        let counted = Set(log.compactMap(\.healthRun))
         for entry in entries where OtherActivity(id: UUID(), entry: entry).family == .running {
-            if let index = todayRuns.firstIndex(where: { $0.isFromHealth && $0.workout == nil }) { todayRuns.remove(at: index) }
+            if let index = todayRuns.firstIndex(where: { $0.isFromHealth && $0.workout == nil && !counted.contains($0.id) }) { todayRuns.remove(at: index) }
         }
         let items = todayRuns.map(TodayDone.run) + todayGym.map(TodayDone.gym) + entries.map(TodayDone.entry)
         return items.sorted { $0.date < $1.date }
     }
 
-    /// The suggestions for the day that nothing finished today covers: same library card, or same kind.
-    public static func planned(_ suggestions: [ActivitySuggestion], done: [TodayDone]) -> [ActivitySuggestion] {
+    /// The suggestions for the day that nothing finished today covers: same library card, or same kind. `log` tells which
+    /// Health runs count (`HealthRunLoad`).
+    public static func planned(_ suggestions: [ActivitySuggestion], done: [TodayDone], log: [ActivityLogEntry]) -> [ActivitySuggestion] {
         suggestions.filter { suggestion in
             !done.contains { item in
                 switch item {
                 case .run(let run):
-                    // A Health run without a workout is not in the log the plan reads, so it covers nothing.
-                    run.allWorkouts.contains { id in suggestion.workout.map { id == $0 } ?? (id.workout.logKind == suggestion.kind) }
+                    log.first { $0.healthRun == run.id }.map { covers($0, suggestion) } ?? run.allWorkouts.contains { id in suggestion.workout.map { id == $0 } ?? (id.workout.logKind == suggestion.kind) }
                 case .gym: suggestion.kind == .gymStrength || suggestion.kind == .gymUpperCore
                 case .entry(let entry): !entry.isAbortedAttempt && covers(entry, suggestion)
                 }
@@ -89,9 +91,11 @@ public enum TodayTraining {
         }
     }
 
-    /// The entry is this suggestion's session: its library card, or without one its kind.
+    /// The entry is this suggestion's session: its library card, or without one its kind. A Health run has no card, so its kind
+    /// decides (an easy run).
     public static func covers(_ entry: ActivityLogEntry, _ suggestion: ActivitySuggestion) -> Bool {
-        suggestion.workout.map { entry.workout == $0 } ?? (entry.kind == suggestion.kind)
+        if entry.healthRun != nil && entry.workout == nil { return entry.kind == (suggestion.workout?.workout.logKind ?? suggestion.kind) }
+        return suggestion.workout.map { entry.workout == $0 } ?? (entry.kind == suggestion.kind)
     }
 
     /// The day's latest guided workout that still has no effort, so it is in no load: the Load card offers to rate it.
@@ -102,13 +106,13 @@ public enum TodayTraining {
     /// The finished work that closes the day for another extra: PLANNING.md L21 (decided 4 Dec 2026), the rule the week plan
     /// already applies (`ActivitySuggester`): a day with an extra done gets no other one, whether or not the effort is rated
     /// yet. A short mobility set or breathing aside does not close it (`countsTowardWeeklyLimits`), so it stays offered, and a
-    /// broken-off unrated attempt does not either (`isAbortedAttempt`), nor a Health run without a workout: the week plan
-    /// does not see it (RUN_LOG.md, not in the load).
-    public static func closing(_ done: [TodayDone]) -> [TodayDone] {
+    /// broken-off unrated attempt does not either (`isAbortedAttempt`), nor a Health run that is not in
+    /// the log (the player took it out of the load).
+    public static func closing(_ done: [TodayDone], log: [ActivityLogEntry]) -> [TodayDone] {
         done.filter { item in
             switch item {
             case .entry(let entry): entry.countsTowardWeeklyLimits && !entry.isAbortedAttempt
-            case .run(let run): run.workout != nil
+            case .run(let run): run.workout != nil || log.contains { $0.healthRun == run.id }
             case .gym: true
             }
         }
