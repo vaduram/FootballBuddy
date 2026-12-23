@@ -9,6 +9,8 @@ struct AfterTrainingCard: View {
     let text: RecoveryCardText
     /// Shows the "Why these amounts?" link to this session's screen.
     var whyID: UUID?
+    /// Without a body mass there are only plate shares: a link to where it is set.
+    var asksForMass = false
 
     var body: some View {
         Card {
@@ -38,6 +40,7 @@ struct AfterTrainingCard: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            if asksForMass { AddMassLink() }
             if let note = text.note {
                 Label {
                     Text(verbatim: note)
@@ -60,6 +63,35 @@ struct AfterTrainingCard: View {
     }
 }
 
+private struct AddMassLink: View {
+    var body: some View {
+        NavigationLink(value: Route.settings(.body)) {
+            Label {
+                Text(verbatim: RefuelStrings.current.addMass)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "scalemass")
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+        .font(.subheadline.weight(.semibold))
+    }
+}
+
+/// On a run's screen, for runs of the last two days.
+struct RunRecoveryCard: View {
+    @Environment(AppModel.self) private var model
+    let run: GuidedRunRecord
+
+    var body: some View {
+        if RecoveryNutrition.showsOnSummary(end: run.start.addingTimeInterval(run.seconds), now: Date()),
+           let advice = model.recoveryAdvice(for: run.id) {
+            AfterTrainingCard(text: L10n.nutrition.card(advice), whyID: run.id, asksForMass: advice.asksForMass)
+        }
+    }
+}
+
 /// In a session summary: the card for sessions of the last two days, else the weigh-in card alone.
 struct SessionRecoveryCard: View {
     @Environment(AppModel.self) private var model
@@ -69,7 +101,7 @@ struct SessionRecoveryCard: View {
         VStack(alignment: .leading, spacing: 10) {
             if RecoveryNutrition.showsOnSummary(end: record.bodySessionWindow.end, now: Date()),
                let advice = model.recoveryAdvice(for: record.id) {
-                AfterTrainingCard(text: L10n.nutrition.card(advice), whyID: record.id)
+                AfterTrainingCard(text: L10n.nutrition.card(advice), whyID: record.id, asksForMass: advice.asksForMass)
             } else {
                 SessionFluidCard(record: record)
             }
@@ -78,12 +110,12 @@ struct SessionRecoveryCard: View {
     }
 }
 
-/// On Today after a session: the first meal and the first fluid line; the rest one tap away.
+/// On Today after a session or run: the meals that put it back; the rest one tap away.
 struct TodayAfterTrainingCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let session = model.todayRecoverySession, let advice = model.recoveryAdvice(for: session.id) {
+        if let id = model.todayRecoveryID, let advice = model.recoveryAdvice(for: id) {
             let s = L10n.nutrition
             let text = s.card(advice)
             Card {
@@ -97,7 +129,7 @@ struct TodayAfterTrainingCard: View {
                     .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button {
-                        model.dismissTodayRecovery(session.id)
+                        model.dismissTodayRecovery(id)
                     } label: {
                         Image(systemName: "xmark")
                             .frame(width: 44, height: 44)
@@ -116,7 +148,8 @@ struct TodayAfterTrainingCard: View {
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                NavigationLink(value: Route.afterTraining(session.id)) {
+                if advice.asksForMass { AddMassLink() }
+                NavigationLink(value: Route.afterTraining(id)) {
                     Text(verbatim: s.showAll)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
@@ -137,7 +170,7 @@ struct AfterTrainingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let advice = model.recoveryAdvice(for: id) {
-                    AfterTrainingCard(text: s.card(advice))
+                    AfterTrainingCard(text: s.card(advice), asksForMass: advice.asksForMass)
                     ForEach(s.why(advice)) { section in
                         Card {
                             Text(verbatim: section.title).font(.headline).accessibilityAddTraits(.isHeader)

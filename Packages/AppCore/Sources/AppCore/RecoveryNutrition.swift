@@ -194,6 +194,10 @@ public struct RecoveryContext: Sendable, Hashable {
     public var alcoholNote: Bool
     public var vegetarianExamples: Bool
     public var massCheckDue: Bool
+    /// What the refuel plan of this session is estimated from; `nil` leaves the plan out.
+    public var fuel: SessionFuelInputs?
+    /// A run instead of football: only the title changes.
+    public var isRun: Bool
 
     public init(sessionID: UUID, kind: SessionKind, start: Date, end: Date, activeSeconds: Double, effort: Double? = nil,
                 matchMinutesToday: Int? = nil, matchMinutesYesterday: Int? = nil, matchToday: Bool = false,
@@ -201,7 +205,8 @@ public struct RecoveryContext: Sendable, Hashable {
                 next: UpcomingSession? = nil, temperatureC: Double? = nil, weighIn: SweatLoss? = nil,
                 ownLossPerHour: ClosedRange<Double>? = nil, bodyMassKg: Double? = nil, massSource: MassSource? = nil,
                 isMinor: Bool = false, birthYearKnown: Bool = true, bedtime: Date? = nil, bodyTrackingOn: Bool = false,
-                alcoholNote: Bool = true, vegetarianExamples: Bool = false, massCheckDue: Bool = false) {
+                alcoholNote: Bool = true, vegetarianExamples: Bool = false, massCheckDue: Bool = false,
+                fuel: SessionFuelInputs? = nil, isRun: Bool = false) {
         self.sessionID = sessionID
         self.kind = kind
         self.start = start
@@ -229,6 +234,8 @@ public struct RecoveryContext: Sendable, Hashable {
         self.alcoholNote = alcoholNote
         self.vegetarianExamples = vegetarianExamples
         self.massCheckDue = massCheckDue && !isMinor
+        self.fuel = fuel
+        self.isRun = isRun
     }
 }
 
@@ -329,6 +336,12 @@ public struct RecoveryAdvice: Sendable, Hashable {
     public var knownAdult: Bool
     public var bodyTrackingOn: Bool
     public var massCheckDue: Bool
+    /// This session's carbohydrate as meals; `nil` without a body mass and under 18.
+    public var refuel: RefuelPlan?
+    public var isRun = false
+
+    /// An approximate body mass would turn the plate advice into portions.
+    public var asksForMass: Bool { !isMinor && !usesMass }
 
     public var usesMass: Bool { massSource != nil }
 }
@@ -358,9 +371,7 @@ extension RecoveryNutrition {
         // The examples never carry more than the amounts the card names.
         let vegetarian = c.vegetarianExamples
         func meal(_ starch: Food, _ proteinFood: Food, mass: Double) -> MealExample {
-            MealExamples.meal(starch, protein: proteinFood, carbs: mealCarbsPerKg * mass, protein: proteinPerKgMid * mass,
-                              carbsCap: aboutCap(round5(mealCarbsPerKg * mass)), proteinCap: proteinPerMeal(mass).upperBound,
-                              proteinFloor: proteinPerMeal(mass).lowerBound)
+            mealExample(starch, proteinFood, carbs: mealCarbsPerKg * mass, mass: mass)
         }
 
         switch gap {
@@ -426,8 +437,18 @@ extension RecoveryNutrition {
             breakfastCarbs: breakfast ? mass.map { round5(mealCarbsPerKg * $0) } : nil,
             protein: protein, fluid: fluid(c, gap: gap), alcohol: alcohol, caffeineBeforeSleep: caffeine,
             examples: c.isMinor ? [] : examples, vegetarianExamples: c.vegetarianExamples, massSource: mass == nil ? nil : c.massSource, isMinor: c.isMinor,
-            knownAdult: c.knownAdult, bodyTrackingOn: c.bodyTrackingOn, massCheckDue: c.massCheckDue && c.massSource == .manual
+            knownAdult: c.knownAdult, bodyTrackingOn: c.bodyTrackingOn, massCheckDue: c.massCheckDue && c.massSource == .manual,
+            refuel: mass.flatMap { mass in
+                c.fuel.flatMap { SessionRefuel.plan($0, context: c, massKg: mass, gap: gap, calendar: calendar) }
+            },
+            isRun: c.isRun
         )
+    }
+
+    static func mealExample(_ starch: Food, _ proteinFood: Food, carbs: Double, mass: Double) -> MealExample {
+        MealExamples.meal(starch, protein: proteinFood, carbs: carbs, protein: proteinPerKgMid * mass,
+                          carbsCap: aboutCap(round5(carbs)), proteinCap: proteinPerMeal(mass).upperBound,
+                          proteinFloor: proteinPerMeal(mass).lowerBound)
     }
 
     /// The most an example may carry for an "about" amount on the card.
@@ -620,7 +641,8 @@ extension RecoveryNutrition {
     public static func context(window: BodySessionWindow, kind: SessionKind, activeSeconds: Double, effort: Double?,
                                minutesPlayed: Int?, temperatureC: Double?, sessions: [SessionSummary], schedule: WeeklySchedule,
                                fixtures: [Fixture], manualNextMatch: Date?, readings: [BodyReading], settings: AppSettings,
-                               bedtime: Date?, now: Date, calendar: Calendar) -> RecoveryContext {
+                               bedtime: Date?, fuel: SessionFuelInputs? = nil, isRun: Bool = false, now: Date,
+                               calendar: Calendar) -> RecoveryContext {
         let end = window.end
         let day = calendar.startOfDay(for: window.start)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: day) ?? day
@@ -673,7 +695,7 @@ extension RecoveryNutrition {
             bodyMassKg: mass?.kg, massSource: mass?.source, isMinor: isMinor, birthYearKnown: settings.birthYear != nil,
             bedtime: bedtime, bodyTrackingOn: settings.body.enabled, alcoholNote: settings.nutrition.alcoholNote,
             vegetarianExamples: settings.nutrition.vegetarianExamples,
-            massCheckDue: checkDue
+            massCheckDue: checkDue, fuel: fuel, isRun: isRun
         )
     }
 

@@ -93,3 +93,18 @@ Vegetarian set (20 Dec 2026): eggs, Greek yogurt and milk from the table above; 
 - The own-loss rate is net loss (drinks during the session are not subtracted for unweighed sessions); sweat rate is shown only for weighed sessions with drinks noted.
 - Shared family scale (BODY_COMPOSITION.md decision 13) still open: an odd reading can enter the 7-day mean.
 - Not tested on a device; the screenshots come from the simulator's demo data.
+
+## 8. Putting one session back (23 December 2026)
+
+Martin asked for "exactly what to eat to replace this training" instead of advice for the whole day. With a body mass (adults) the card now starts with this session's carbohydrate as a range and the meals that put it back; the daily bands and the protein per day moved to "Why these amounts" → "The whole day". Without a body mass the plate card stays, with a link to Settings. Under 18 nothing changed. Runs get the same card on their screen and on Today; gym sessions do not (average heart rate does not describe their fuel use). Code: `SessionRefuel.swift`, `RefuelStrings.swift`; tests: `SessionRefuelTests.swift`.
+
+| Step | Live value | Source |
+|---|---|---|
+| Intensity from heart rate | % VO2max = (% HRmax − 37) / 0.65, 20–100 | Line through 63, 76, 89 and 92 % HRmax at 40, 60, 80 and 85 % VO2max (Swain 1994, PMID 8133731) |
+| Intensity without heart rate | 35 + 5 × effort, at most 90 | Our choice |
+| Oxygen | VO2max of the watch × body mass × intensity; 45 ml/kg/min without a VO2max between 20 and 85 | 45: our choice |
+| Carbohydrate share | (RER − 0.707) / 0.293 with RER = 0.846 + 0.001 × intensity − 0.0004 × half of the minutes; 5 kcal per litre of oxygen, 4 kcal per gram | Rothschild 2022 (PMC9585001), the model's intensity and duration terms with a typical diet folded into the constant; cyclists, men |
+| Range | ± 20 % with heart rate, ± 30 % without, to 5 g | Our choice |
+| Meals | At most about 1 g/kg in one meal; up to 2 bananas on top; the rest later today, or for sessions ending from 19:00 at breakfast and in the morning; with the next session within 8 h in up to 3 hourly portions of at most 1.2 g/kg | 1 g/kg and 1–1.2 g/kg/h as in chapter 2; the split and 19:00 are our choice |
+
+Checks: recreational players of 76.6 kg with a VO2max of 56.5 at 70 % come out at about 2.5 g a minute over 90 minutes; 2.17–2.72 g was measured in a simulated match (Kaviani 2020, PMC7231210). A test keeps this. A related method from heart rate was off by 15–45 % for single runs (Rothschild 2025, PMC11985602), so the card says "about" and "estimated", and one person's error can be larger than the range. Football with sprints and turns, and women, were not checked separately. The energy used inside the calculation is never shown.

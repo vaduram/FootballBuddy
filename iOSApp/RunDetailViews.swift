@@ -185,6 +185,7 @@ struct RunDetailView: View {
                 }
 
                 if let own = run.own { OwnRunCard(run: own, splits: run.splits ?? []) }
+                RunRecoveryCard(run: run)
                 if !run.reps.isEmpty { repsCard(run) }
                 if let zones = run.speedZones { speedZonesCard(zones) }
                 if run.maxHeartRate != nil { heartRateCard(run) }
