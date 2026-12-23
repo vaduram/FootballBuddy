@@ -447,6 +447,9 @@ struct BandGauge: View {
                     Text(verbatim: "\(Fmt.number(quote.value, digits: quote.digits)) \(Fmt.unit(series.unit))")
                         .font(.footnote.weight(.bold))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .layoutPriority(1)
                 }
             }
             if let quote, let usual = quote.usual {
