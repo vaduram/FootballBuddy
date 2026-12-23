@@ -11,7 +11,8 @@ extension SessionListItem {
         case .run(let run): .summary(run.id)
         case .gym(let session): .gymSummary(session.id)
         case .other(let activity):
-            if let workout = activity.entry.workout { .workout(workout) } else if let set = activity.entry.mobility { .mobilitySet(set.set) } else { nil }
+            // An own run has no page in the library.
+            if let workout = activity.entry.workout { workout == .ownRun ? nil : .workout(workout) } else if let set = activity.entry.mobility { .mobilitySet(set.set) } else { nil }
         }
     }
 }
@@ -183,6 +184,7 @@ struct RunDetailView: View {
                     }
                 }
 
+                if let own = run.own { OwnRunCard(run: own, splits: run.splits ?? []) }
                 if !run.reps.isEmpty { repsCard(run) }
                 if let zones = run.speedZones { speedZonesCard(zones) }
                 if run.maxHeartRate != nil { heartRateCard(run) }

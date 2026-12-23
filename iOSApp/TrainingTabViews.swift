@@ -14,6 +14,8 @@ struct TrainingTabView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     TrainingWeekCard()
                     StartTrainingButton()
+                    TrendsLink(route: .myRuns, symbol: "figure.run", title: LocalizedStringKey(MyRunStrings.current.run),
+                               subtitle: runSubtitle)
                     SectionLabel(text: "Tests")
                     TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle, spark: fitnessSeries, sparkTint: Theme.heart)
                     CameraTestsCard()
@@ -67,6 +69,12 @@ struct TrainingTabView: View {
         guard let score = outcome.score() else { return Fmt.day(latest.startDate) }
         return Fmt.day(latest.startDate) + " · " + s.heartRateAt(FitnessStrings.kmh(SubmaxScore.referenceKmh))
             + " \(Int(score.heartRate.rounded())) \(L10n.insights.bpm)"
+    }
+
+    private var runSubtitle: String {
+        let s = MyRunStrings.current
+        let names = model.settings.myRuns.recent.prefix(2).map { MyRunFormat.name($0) }
+        return names.isEmpty ? s.cardSubtitle : names.joined(separator: " · ")
     }
 
     private var planSubtitle: String {
