@@ -16,7 +16,7 @@ struct PressButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
                 .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.75 : 1)
                 .animation(configuration.isPressed ? .easeOut(duration: 0.08) : .spring(duration: 0.3, bounce: 0.35),
                            value: configuration.isPressed)
@@ -26,6 +26,69 @@ struct PressButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == PressButtonStyle {
     static var press: PressButtonStyle { PressButtonStyle() }
+}
+
+// MARK: Action
+
+/// The filled button of a screen's actions. Under the finger it dips, darkens and taps back lightly; under Reduce Motion
+/// it only darkens and taps. The label decides the width. No haptic in `PressButtonStyle`: cards are touched to scroll.
+struct ActionButtonStyle: ButtonStyle {
+    enum Tone {
+        case primary, secondary
+        /// Recording and stopping.
+        case heart
+        /// Secondary with its own text colour.
+        case tinted(Color)
+
+        var fill: Color {
+            switch self {
+            case .primary: Theme.accentFill
+            case .heart: Theme.heartFill
+            case .secondary, .tinted: Theme.raised
+            }
+        }
+
+        var text: Color {
+            switch self {
+            case .primary, .heart: Theme.onAccent
+            case .secondary: Theme.accentOnTint
+            case .tinted(let color): color
+            }
+        }
+    }
+
+    let tone: Tone
+
+    func makeBody(configuration: Configuration) -> some View {
+        ActionLabel(configuration: configuration, tone: tone)
+    }
+
+    private struct ActionLabel: View {
+        let configuration: Configuration
+        let tone: Tone
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(tone.text)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .background(tone.fill, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
+                .brightness(configuration.isPressed ? -0.1 : 0)
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
+                .opacity(isEnabled ? 1 : 0.5)
+                .animation(configuration.isPressed ? .easeOut(duration: 0.08) : .spring(duration: 0.35, bounce: 0.45),
+                           value: configuration.isPressed)
+                .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }
+        }
+    }
+}
+
+extension ButtonStyle where Self == ActionButtonStyle {
+    static func action(_ tone: ActionButtonStyle.Tone) -> ActionButtonStyle { ActionButtonStyle(tone: tone) }
 }
 
 // MARK: Not yet

@@ -244,9 +244,7 @@ struct StartTestButton: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Theme.accentFill)
-        .foregroundStyle(Theme.onAccent)
+        .buttonStyle(.action(.primary))
     }
 }
 
@@ -344,8 +342,7 @@ struct JumpCaptureFlow: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.heart)
+            .buttonStyle(.action(.heart))
             .disabled(camera.status != .ready || countdown != nil)
         }
         .padding(16)
@@ -491,13 +488,11 @@ struct JumpReviewView: View {
                     Button(action: onRetake) {
                         Text(verbatim: s.retake).frame(maxWidth: .infinity, minHeight: 40)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.action(.secondary))
                     Button { onUse(trial) } label: {
                         Text(verbatim: s.useJump).bold().frame(maxWidth: .infinity, minHeight: 40)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accentFill)
-                    .foregroundStyle(Theme.onAccent)
+                    .buttonStyle(.action(.primary))
                     .disabled(!trial.isPlausible)
                 }
                 .disabled(busy)

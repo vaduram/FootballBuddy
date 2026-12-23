@@ -191,8 +191,7 @@ struct TodayView: View {
                 } trailing: {
                     Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: unrated) }
                         .font(.subheadline.weight(.semibold))
-                        .buttonStyle(.bordered)
-                        .tint(Theme.accent)
+                        .buttonStyle(.action(.secondary))
                 }
             }
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)

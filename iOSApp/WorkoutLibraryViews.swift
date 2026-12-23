@@ -383,8 +383,7 @@ struct WorkoutDetailView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(Theme.accent)
+                        .buttonStyle(.action(.secondary))
                     }
                 }
                 if logged {
@@ -404,8 +403,7 @@ struct WorkoutDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(Theme.accent)
+                    .buttonStyle(.action(.secondary))
                 } else if startable {
                     Button {
                         again = planner.isDoneToday(id)
@@ -415,9 +413,7 @@ struct WorkoutDetailView: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accentFill)
-                    .foregroundStyle(Theme.onAccent)
+                    .buttonStyle(.action(.primary))
                 }
             }
             .padding(.horizontal, 20)
@@ -483,8 +479,7 @@ struct StartOnWatchButton: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.bordered)
-            .tint(Theme.accent)
+            .buttonStyle(.action(.secondary))
         }
     }
 }

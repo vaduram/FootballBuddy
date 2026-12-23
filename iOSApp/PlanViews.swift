@@ -395,17 +395,13 @@ struct PlanSuggestionSection: View {
                 HStack(spacing: 10) {
                     if suggestion.plan.kind == .seasonBreak, let planBreak {
                         Button(BreakStrings.current.planIt, action: planBreak)
-                            .buttonStyle(.borderedProminent)
-                            .tint(Theme.accentFill)
-                            .foregroundStyle(Theme.onAccent)
+                            .buttonStyle(.action(.primary))
                     } else {
                         Button("Start plan") { model.startPlan(suggestion.plan) }
-                            .buttonStyle(.borderedProminent)
-                            .tint(Theme.accentFill)
-                            .foregroundStyle(Theme.onAccent)
+                            .buttonStyle(.action(.primary))
                     }
                     Button("Not now") { model.dismissPlanSuggestion(suggestion) }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.action(.secondary))
                 }
                 .font(.footnote.weight(.semibold))
             }

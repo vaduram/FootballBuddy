@@ -145,9 +145,9 @@ struct SessionSummaryView: View {
                 .foregroundStyle(Theme.secondary)
             FittingStack(spacing: 8, stackedSpacing: 8) {
                 Button("Split into halves") { model.applyHalfTimeSplit(split, to: id) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.action(.primary))
                 Button("Not a break") { model.dismissHalfTimeSplit(id) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.action(.secondary))
             }
         }
     }
