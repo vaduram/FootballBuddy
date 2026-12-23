@@ -68,6 +68,9 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     public var gym: GymEntryTag?
     /// The mobility or yoga set, when the player logged one (Mobility.swift); `workout` is then `nil`.
     public var mobility: MobilitySetKey?
+    /// The watch's guided result logged it, not "Done" on the phone; `nil` for everything else and for entries from before
+    /// the field existed. A partial or unrated watch entry is an attempt a later result replaces (`isWatchAttempt`).
+    public var fromWatch: Bool?
     /// `effort` was filled in from the data because the player skipped the question (`EffortEstimate`): it counts in the
     /// load, nothing learns from it, and the player can still rate the session. `nil` for a rating.
     public var effortEstimated: Bool?
@@ -75,7 +78,7 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     public var session: UUID?
 
     public init(day: Date, kind: ActivityKind, done: Bool, workout: WorkoutID? = nil, minutes: Int? = nil, effort: Int? = nil,
-                partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil,
+                partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil, fromWatch: Bool? = nil,
                 effortEstimated: Bool? = nil, session: UUID? = nil) {
         self.day = day
         self.kind = kind
@@ -86,6 +89,7 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
         self.partial = partial
         self.gym = gym
         self.mobility = mobility
+        self.fromWatch = fromWatch
         self.effortEstimated = effortEstimated
         self.session = session
     }
@@ -238,7 +242,7 @@ public enum ActivitySuggester {
         }
         var used: [Date: [ActivitySlot: Int]] = [:]
         // Short mobility sets and breathing stay out of the weekly counts (MOBILITY.md decision 4).
-        for entry in c.log where entry.done && entry.countsTowardWeeklyLimits {
+        for entry in c.log where entry.done && entry.countsTowardWeeklyLimits && !entry.isAbortedAttempt {
             used[weekKey(entry.day(in: calendar)), default: [:]][entry.kind.slot, default: 0] += 1
         }
         func capLeft(_ kind: ActivityKind, _ day: Date) -> Bool {
@@ -247,23 +251,25 @@ public enum ActivitySuggester {
         func logged(_ day: Date) -> [ActivityLogEntry] {
             c.log.filter { calendar.isDate($0.day(in: calendar), inSameDayAs: day) }
         }
+        /// What counts as done or turned down: a broken-off unrated attempt does not.
+        func counted(_ day: Date) -> [ActivityLogEntry] { logged(day).filter { !$0.isAbortedAttempt } }
         // L21 (PLANNING.md §6, decided 4 Dec 2026): a day whose extra was marked done (a short mobility set or breathing
         // aside) or turned down gets no other one.
         func closed(_ day: Date) -> Bool {
-            logged(day).contains { !$0.done || $0.countsTowardWeeklyLimits }
+            counted(day).contains { !$0.done || $0.countsTowardWeeklyLimits }
         }
 
         let todayRed = c.readiness == .red
         let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map(ReadinessCalculator.isShortNight) ?? false)
         var assigned: [Int: ActivitySuggestion] = [:]
-        var strengthDays: [Date] = c.log.filter { $0.done && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day(in: calendar)) }
+        var strengthDays: [Date] = c.log.filter { $0.done && !$0.isAbortedAttempt && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day(in: calendar)) }
 
         let restToday = c.restDay == .recovery
         let restText = c.painRecovery ? L10n.workouts(language).painStopMessage : L10n.load(language).extrasRestDay
         func allowed(_ kind: ActivityKind, _ i: Int) -> Bool {
             let info = infos[i]
             guard c.available.contains(kind), !info.isMatch, assigned[i] == nil, !closed(info.day),
-                  !logged(info.day).contains(where: { $0.kind == kind }), capLeft(kind, info.day) else { return false }
+                  !counted(info.day).contains(where: { $0.kind == kind }), capLeft(kind, info.day) else { return false }
             if i == 0 && c.ill { return false }
             // S5: nothing that loads an area the pain log keeps extras off on that day.
             if !c.painFilter.allows(kind.regions, dayOffset: i) { return false }
@@ -289,7 +295,7 @@ public enum ActivitySuggester {
         for (i, info) in infos.enumerated() where info.since == 1 && !info.isMatch && info.team.isEmpty && info.to != 1 {
             if closed(info.day) || (i == 0 && (todayRed || restToday || c.ill)) { continue }
             for kind in [ActivityKind.swimming, .cycling, .mobility] where c.available.contains(kind) && assigned[i] == nil
-                && !logged(info.day).contains(where: { $0.kind == kind }) && c.painFilter.allows(kind.regions, dayOffset: i) {
+                && !counted(info.day).contains(where: { $0.kind == kind }) && c.painFilter.allows(kind.regions, dayOffset: i) {
                 assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: kind == .mobility ? 20 : 25,
                                                  reason: s.reasonRecovery)
             }

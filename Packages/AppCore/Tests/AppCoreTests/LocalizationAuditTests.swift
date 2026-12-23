@@ -1858,6 +1858,7 @@ extension LocalizationAuditTests {
     static func fields(of s: GuidedStrings) -> [String: [String]] {
         [
             "startOnWatch": probe(s.startOnWatch),
+            "startAgainOnWatch": probe(s.startAgainOnWatch),
             "sentToWatch": probe(s.sentToWatch),
             "watchAppMissing": probe(s.watchAppMissing),
             "openingOnWatch": probe(s.openingOnWatch),

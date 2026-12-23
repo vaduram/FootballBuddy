@@ -361,7 +361,7 @@ struct WorkoutDetailView: View {
                     Text(verbatim: detail.safety).font(.footnote)
                 }
                 if availability.isAllowed && !logged && GuidedPlan.supports(workout) {
-                    StartOnWatchButton(sentToday: onWatch, opening: openingOnWatch, outcome: launch) {
+                    StartOnWatchButton(sentToday: onWatch, tried: model.triedOnWatchToday(id), opening: openingOnWatch, outcome: launch) {
                         openingOnWatch = true
                         Task {
                             launch = await model.sendToWatch(id, goal: goal)
@@ -414,6 +414,8 @@ struct WorkoutDetailView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
+        // Demo screen `workoutretry`: the button that starts it again is at the end of the page.
+        .defaultScrollAnchor(model.demoScreen == "workoutretry" ? .bottom : nil)
         .background(Theme.background)
         .navigationTitle(detail.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -434,10 +436,13 @@ struct WorkoutDetailView: View {
 }
 
 /// Sends the workout to the watch and opens the app there, which guides it; the result comes back as a logged
-/// extra. When the watch did not open, the reason stays above the button, which tries again.
+/// extra. The status (sent, opened, or why the watch did not open) stays above the button, which always starts it again:
+/// the watch may have crashed, or the player left the workout.
 struct StartOnWatchButton: View {
     /// Sent earlier today, before the page was opened again.
     let sentToday: Bool
+    /// Broken off or left unrated on the watch today.
+    var tried = false
     let opening: Bool
     let outcome: GuidedLaunchOutcome?
     let action: () -> Void
@@ -451,18 +456,19 @@ struct StartOnWatchButton: View {
             }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Theme.secondary)
-        } else if outcome == .opened || (outcome == nil && sentToday) {
-            Label(outcome == .opened ? g.openedOnWatch : g.sentToWatch, systemImage: "applewatch.radiowaves.left.and.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.accent)
         } else {
-            if let outcome {
+            let sent = outcome == .opened || (outcome == nil && sentToday)
+            if sent {
+                Label(outcome == .opened ? g.openedOnWatch : g.sentToWatch, systemImage: "applewatch.radiowaves.left.and.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+            } else if let outcome {
                 Label(outcome.message(), systemImage: "applewatch.slash")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(outcome == .notReached ? Theme.warningFill : Theme.secondary)
             }
             Button(action: action) {
-                Label(g.startOnWatch, systemImage: "applewatch")
+                Label(sent || tried || outcome != nil ? g.startAgainOnWatch : g.startOnWatch, systemImage: "applewatch")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }

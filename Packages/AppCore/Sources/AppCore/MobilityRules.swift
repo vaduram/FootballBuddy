@@ -71,6 +71,7 @@ public enum MobilityRules {
         -> MobilityAvailability {
         let to = c.daysToMatch, since = c.daysSinceMatch
         let id = set.key.set
+        let history = history.withoutAttempts { $0.mobility?.set == id }
         // The pain log first: it can only take away (P10).
         if c.painBlocksAll { return .blocked(.painLogStop) }
         let sore = Set(c.soreRegions)

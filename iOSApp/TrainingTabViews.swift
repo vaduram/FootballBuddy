@@ -81,32 +81,39 @@ struct TrainingWeekCard: View {
     var body: some View {
         let planner = model.workoutPlanner
         let today = model.weekPlan.first
-        NavigationLink(value: Route.week) {
-            Card {
-                HStack {
-                    Text("This week").font(.headline)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
-                        .accessibilityHidden(true)
-                }
-                WeekStrip(days: model.weekPlan)
-                Text(verbatim: WorkoutFormat.headline(planner, calendar: .current))
-                    .font(.subheadline.weight(.semibold))
-                if let summary = WorkoutFormat.summary(planner) {
-                    Text(verbatim: summary).font(.footnote).foregroundStyle(Theme.secondary)
-                }
-                if let session = today?.teamSessions.first {
-                    Label(session.name ?? L10n.schedule().teamTraining(session.timeText()), systemImage: "person.3")
+        let closing = model.closingToday
+        Card {
+            NavigationLink(value: Route.week) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("This week").font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    WeekStrip(days: model.weekPlan)
+                    Text(verbatim: WorkoutFormat.headline(planner, calendar: .current))
                         .font(.subheadline.weight(.semibold))
-                }
-                if let suggestion = today?.suggestions.first {
-                    Label("\(suggestion.workout?.title() ?? suggestion.kind.title()) · \(L10n.schedule().minutes(suggestion.minutes))",
-                          systemImage: suggestion.kind.symbol)
-                        .font(.subheadline.weight(.semibold))
+                    // "A hard session fits today" would contradict a finished day; a reason against it still shows.
+                    if closing.isEmpty || planner.hardBlockToday != nil, let summary = WorkoutFormat.summary(planner) {
+                        Text(verbatim: summary).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    if let session = today?.teamSessions.first {
+                        Label(session.name ?? L10n.schedule().teamTraining(session.timeText()), systemImage: "person.3")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    if let suggestion = TodayTraining.planned(today?.suggestions ?? [], done: model.todayDone).first {
+                        Label("\(suggestion.workout?.title() ?? suggestion.kind.title()) · \(L10n.schedule().minutes(suggestion.minutes))",
+                              systemImage: suggestion.kind.symbol)
+                            .font(.subheadline.weight(.semibold))
+                    }
                 }
             }
+            .buttonStyle(.plain)
+            ForEach(closing) { item in
+                TodayDoneRow(item: item)
+            }
         }
-        .buttonStyle(.plain)
     }
 }
 

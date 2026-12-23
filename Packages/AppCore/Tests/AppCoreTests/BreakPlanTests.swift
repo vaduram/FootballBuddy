@@ -347,6 +347,16 @@ struct BreakPlanTests {
 
     func done(_ offset: Int, _ kind: ActivityKind) -> ActivityLogEntry { ActivityLogEntry(day: day(offset), kind: kind, done: true) }
 
+    @Test func anAbortedAttemptIsNotCountedInTheWeeksProgress() {
+        let plan = BreakPlanner.plan(winter, today: day(-21), calendar: calendar)
+        var entry = done(-6, .intervals)
+        entry.fromWatch = true
+        entry.partial = true
+        #expect(snapshot(plan, today: day(1), log: [entry]).weeks[2].done == 0)
+        entry.effort = 5
+        #expect(snapshot(plan, today: day(1), log: [entry]).weeks[2].done == 1)
+    }
+
     @Test func aWeekUnder70PercentRepeatsAndNothingIsMadeUp() {
         let plan = BreakPlanner.plan(winter, today: day(-21), calendar: calendar)
         // Block week 1 (23–29 Nov): one of three sessions.
@@ -426,6 +436,26 @@ struct BreakPlanTests {
     }
 
     // MARK: The week plan follows the layout
+
+    @Test func anAbortedAttemptLeavesTheBreakDaysSessionOpen() throws {
+        var setup = BreakPlanSetup()
+        setup.weekdays = [2, 4, 6]
+        let week = BreakPhaseWeek(phase: .block, blockWeek: 1)
+        let target = BreakPlanner.target(BreakPlanner.days(week, setup: setup), week: week, step: 0)
+        func today(_ log: [ActivityLogEntry]) -> [ActivitySuggestion] {
+            ActivitySuggester.week(ActivityPlanContext(today: monday, schedule: WeeklySchedule(sessions: []), fixtures: [],
+                                                       recordedMatches: [], manualNextMatch: nil, available: [], readiness: .green,
+                                                       lastNightHours: 8, loadWellAbove: false, log: log, plan: target),
+                                   calendar: calendar, language: .en)[0].suggestions
+        }
+        let open = today([])
+        let id = try #require(open.first?.workout)
+        var entry = ActivityLogEntry(day: monday, kind: id.workout.logKind, done: true, workout: id, minutes: 5, partial: true,
+                                     fromWatch: true)
+        #expect(today([entry]) == open)
+        entry.effort = 5
+        #expect(!today([entry]).contains { $0.workout == id })
+    }
 
     @Test func theWeekPlanShowsTheChosenDaysWithoutCatchingUp() {
         var setup = BreakPlanSetup()

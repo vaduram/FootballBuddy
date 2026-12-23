@@ -517,7 +517,7 @@ struct BreakDayRows: View {
             Text(L10n.schedule().minutes(minutes(session))).font(.footnote).foregroundStyle(Theme.secondary).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
-        if links, let workout = session.workout {
+        if links, session.isOpenPlan, let workout = session.workout {
             NavigationLink(value: Route.workout(workout)) { label }
         } else {
             label

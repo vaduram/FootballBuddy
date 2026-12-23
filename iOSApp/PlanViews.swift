@@ -158,11 +158,17 @@ struct PlansView: View {
             }
         }
         .task {
-            // Demo screen `breakplangoals`: this week's goals and days in view.
-            // Demo screen `breakmissed`: the missed day and the session that moved on.
-            guard model.demoScreen == "breakplangoals" || model.demoScreen == "breakmissed" else { return }
+            // Demo screens: `breakplangoals` (this week's goals and days), `breakmissed` (the missed day and the session that
+            // moved on) and `planstart` (the rows with Start).
+            let target: (id: String, anchor: UnitPoint)
+            switch model.demoScreen {
+            case "breakplangoals": target = ("breakGoals", .top)
+            case "breakmissed": target = ("breakDays", .top)
+            case "planstart": target = ("thisWeekEnd", .bottom)
+            default: return
+            }
             try? await Task.sleep(for: .milliseconds(600))
-            proxy.scrollTo(model.demoScreen == "breakmissed" ? "breakDays" : "breakGoals", anchor: .top)
+            proxy.scrollTo(target.id, anchor: target.anchor)
         }
         }
         .scrollContentBackground(.hidden)
@@ -239,10 +245,10 @@ struct PlansView: View {
             }
             ForEach(logged, id: \.self) { entry in
                 TrailingRow {
-                    Label(entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
-                        .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
+                    Label(entry.kind.title(), systemImage: entry.logSymbol)
+                        .foregroundStyle(entry.done && !entry.isAbortedAttempt ? Theme.accent : Theme.secondary)
                         // VoiceOver skips a label's icon, which is the only thing that shows done or not.
-                        .accessibilityValue(entry.done ? Text("Done") : Text("Missed"))
+                        .accessibilityValue(entry.isAbortedAttempt ? Text("Cut short") : entry.done ? Text("Done") : Text("Missed"))
                 } trailing: {
                     Text(entry.day(in: calendar).formatted(.dateTime.weekday(.abbreviated)))
                         .font(.footnote)
@@ -268,6 +274,7 @@ struct PlansView: View {
             NavigationLink(value: Route.week) {
                 Label("Week plan", systemImage: "calendar")
             }
+            .id("thisWeekEnd")
         } header: {
             Text("This week")
         }

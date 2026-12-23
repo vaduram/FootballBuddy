@@ -323,8 +323,9 @@ struct WeekPlanView: View {
                     }
                     ForEach(day.logged, id: \.self) { entry in
                         TrailingRow {
-                            Label(entry.workout?.title() ?? entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
-                                .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
+                            Label(entry.workout?.title() ?? entry.kind.title(), systemImage: entry.logSymbol)
+                                .foregroundStyle(entry.done && !entry.isAbortedAttempt ? Theme.accent : Theme.secondary)
+                                .accessibilityValue(entry.isAbortedAttempt ? Text("Cut short") : Text(verbatim: ""))
                         } trailing: {
                             if entry.awaitsRating {
                                 Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
@@ -374,7 +375,7 @@ struct SuggestionRow: View {
                 Text(suggestion.kind.howTo()).font(.footnote).foregroundStyle(Theme.secondary)
             }
             FittingStack(spacing: 10, stackedSpacing: 8) {
-                Button("Done") { model.markActivity(suggestion, done: true) }
+                Button("Start") { model.show(suggestion.start.route) }
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.accentFill)
                     .foregroundStyle(Theme.onAccent)
@@ -384,39 +385,6 @@ struct SuggestionRow: View {
             .font(.footnote.weight(.semibold))
         }
         .padding(.vertical, 4)
-    }
-}
-
-/// On Today: today's team training and the extra activity, if any, linking to the week plan.
-struct TeamWeekCard: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let today = model.weekPlan.first
-        let session = today?.teamSessions.first
-        let suggestion = today?.suggestions.first
-        if session != nil || suggestion != nil {
-            NavigationLink(value: Route.week) {
-                Card {
-                    HStack {
-                        Text("This week").font(.headline)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
-                    }
-                    if let session {
-                        Label(session.name ?? L10n.schedule().teamTraining(session.timeText()), systemImage: "person.3")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    if let suggestion {
-                        Label("\(suggestion.workout?.title() ?? suggestion.kind.title()) · \(L10n.schedule().minutes(suggestion.minutes))",
-                              systemImage: suggestion.kind.symbol)
-                            .font(.subheadline.weight(.semibold))
-                        Text(suggestion.reason).font(.footnote).foregroundStyle(Theme.secondary)
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-        }
     }
 }
 

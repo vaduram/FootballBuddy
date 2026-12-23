@@ -614,7 +614,8 @@ takže tam nelze nic zameškat. Všechny hodnoty níže jsou návrh aplikace (D)
 - **Zameškané:** den plánu s jednotkou z knihovny, který skončil, a není zapsáno nic, co ji splnilo (hotový záznam téhož
   dne s toutéž kartou nebo stejným druhem práce, `ActivityLogEntry.counts(as:)` nebo `kind`). Záznam splní jen jednu
   jednotku. Jednotka dodělaná později v témže týdnu (přebývající záznam na pozdější den) se počítá jako splněná. Částečně
-  splněný vedený trénink se počítá jako splněný, jako v týdenních počtech plánu. Jednotka bez karty (míčová práce slabší
+  splněný vedený trénink se počítá jako splněný, jako v týdenních počtech plánu; přerušený a neohodnocený pokus z hodinek
+  (`ActivityLogEntry.isAbortedAttempt`, pád nebo restart) splněný není (rozhodnutí 22. 12. 2026). Jednotka bez karty (míčová práce slabší
   nohou) se nikdy nepočítá jako zameškaná. Dny před dnem, kdy byl plán vytvořen (`TrainingPlan.created`), a týdny
   odpočinku a pryč se nikdy nepočítají. Uložený plán bez `created` se v prvním týdnu neposuzuje.
 - **Přesun:** zameškaná jednotka zůstane na svém dni, označená, a kopie se přesune na nejbližší den od dneška do neděle téhož
@@ -628,6 +629,7 @@ takže tam nelze nic zameškat. Všechny hodnoty níže jsou návrh aplikace (D)
   zameškaná jednotka. Pořadí vychází z toho, že rozvrh (`BreakPlanner.layout`) vypisuje hlavní jednotku cíle první.
 - **Plán:** přesun je v rozvržení týdne, které čte týdenní plán, rada dne i obrazovka plánu (`PlanWeekTarget.layout`,
   `BreakSession.missed`, `movedFrom`, `dropped`). Zameškaný den je označen křížkem a barvou, přesunutá jednotka „Původně: út“.
+  Zameškaná a vypadlá jednotka nemá na svém dni odkaz na kartu, takže z ní nejde spustit.
 - **Notifikace** (jen místní, nic neopouští telefon; přepínač „Zameškané tréninky“ v Nastavení, výchozí zapnuto): ve dni s
   jednotkou ve 18:00, pokud ještě není zapsaná; následující ráno v 8:00, pokud zameškaná, s tím, co dnes plán chce („Včerejší
   trénink chybí“). Ranní text se počítá, jako by dny před ním byly splněné podle plánu a ten den ne (`adapt` na záznam

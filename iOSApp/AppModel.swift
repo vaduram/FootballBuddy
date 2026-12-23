@@ -318,7 +318,7 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = screen == "breakmissed" ? AppModel.demoMissedPlan(now: now) : ["breakplan", "breakplangoals", "trainingbreak"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = screen == "breakmissed" ? AppModel.demoMissedPlan(now: now) : ["breakplan", "breakplangoals", "planstart", "trainingbreak", "todaytraining"].contains(screen) ? AppModel.demoBreakPlan(now: now, allGoals: screen == "breakplangoals") : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
@@ -347,6 +347,25 @@ final class AppModel {
                                                     done: true, workout: .fourByFour, minutes: 38,
                                                     effort: 6, effortEstimated: true))
             }
+            if screen == "workoutretry" {
+                // A guided easy run the watch lost after 12 minutes: partial, no effort, logged today at any hour of the shot.
+                let early = Calendar.current.startOfDay(for: now).addingTimeInterval(60)
+                activityLog.append(ActivityLogEntry(day: early, kind: WorkoutID.easyRun.workout.logKind, done: true,
+                                                    workout: .easyRun, minutes: 12, partial: true, fromWatch: true))
+            }
+            if screen == "todaytraining" {
+                // A short mobility set is done; it does not close the day, so the planned session stays beside it.
+                activityLog.append(ActivityLogEntry(day: Calendar.current.startOfDay(for: now).addingTimeInterval(600), kind: .mobility,
+                                                    done: true, minutes: 8, effort: 2, mobility: MobilitySetKey(.breathing, .short)))
+            }
+            if ["todayloadrate", "todaydone"].contains(screen ?? "") {
+                let early = Calendar.current.startOfDay(for: now).addingTimeInterval(600)
+                activityLog.append(ActivityLogEntry(day: early, kind: WorkoutID.easyRun.workout.logKind, done: true, workout: .easyRun,
+                                                    minutes: 46, effort: 3, fromWatch: true))
+                // The 4 x 4 the watch lost halfway: partial and unrated, so it is in no load until rated.
+                activityLog.append(ActivityLogEntry(day: early.addingTimeInterval(60), kind: WorkoutID.fourByFour.workout.logKind, done: true,
+                                                    workout: .fourByFour, minutes: 21, partial: true, fromWatch: true))
+            }
             fixtures = DemoData.fixtures(now: now)
             if screen == "bedtime" || screen == "sleepsettings" || screen == "matchmorning" {
                 // An away match tomorrow at 10:30 with the player leaving at 7:30, and an answer to the need question.
@@ -361,8 +380,9 @@ final class AppModel {
                 if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }
             }
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
-            // `trainingbreak`: the season is over, so no match is on the calendar.
-            if screen == "trainingbreak" {
+            // `trainingbreak`: the season is over, so no match is on the calendar. The others need a day without one: a match
+            // closes the workout (`workoutretry`) and keeps the plan card from saying the day is done (`todaydone`).
+            if ["trainingbreak", "todaytraining", "todaydone", "workoutretry", "planstart"].contains(screen ?? "") {
                 fixtures = []
                 settings.nextMatchDate = nil
             }
@@ -375,8 +395,10 @@ final class AppModel {
                 for var record in records {
                     // The match-day screens show the hours before today's match, so it is not recorded yet.
                     if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
+                    // These screens are about a training day, so no match was played today.
+                    if ["todayloadrate", "todaydone", "workoutretry"].contains(screen ?? ""), record.id == newest { continue }
                     // `trainingbreak`: nothing recorded since the last match of the season, 24 days ago (`demoBreakSetup`).
-                    if screen == "trainingbreak", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
+                    if screen == "trainingbreak" || screen == "todaytraining", record.startDate > now.addingTimeInterval(-24 * 86_400) { continue }
                     if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
@@ -437,6 +459,12 @@ final class AppModel {
                         logged(3, hour: 8) { ActivityLogEntry(day: $0, kind: .mobility, done: true, minutes: 15, mobility: MobilitySetKey(.hips, .short)) },
                         logged(5, hour: 18) { ActivityLogEntry(day: $0, kind: WorkoutID.easySwim.workout.logKind, done: true, workout: .easySwim, minutes: 40, effort: 4) },
                     ]
+                    if ["todayloadrate", "todaydone"].contains(screen ?? ""),
+                       var run = guidedRuns.runs.first(where: { $0.workout == .easyRun }) {
+                        run.id = UUID()
+                        run.start = Calendar.current.startOfDay(for: now).addingTimeInterval(600)
+                        guidedRuns.add(run)
+                    }
                 }
                 wellness = DemoData.wellness(now: now).filter { !["checkin", "evening"].contains(screen) || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
@@ -829,8 +857,15 @@ final class AppModel {
 
     /// The next seven days: matches, team trainings and, when the player opted in, extra activities.
     var weekPlan: [PlannedDay] {
-        phoneDay.weekPlan(readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
-                          adjustment: trainingAdjustment)
+        var days = phoneDay.weekPlan(readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
+                                     adjustment: trainingAdjustment)
+        // Demo screens `todaytraining` and `planstart`: a session planned today whatever the demo's readiness leaves, so its
+        // step or row shows.
+        if demoScreen == "todaytraining" || demoScreen == "planstart", var planned = days.compactMap({ $0.suggestions.first }).first {
+            planned.day = days[0].day
+            days[0].suggestions = [planned]
+        }
+        return days
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {
@@ -984,11 +1019,22 @@ final class AppModel {
         sentToWatch[id].map { Calendar.current.isDateInToday($0) } ?? false
     }
 
+    /// A watch attempt at it is in today's log: the button says "again" also after the app was relaunched.
+    func triedOnWatchToday(_ id: WorkoutID) -> Bool {
+        activityLog.contains { $0.isWatchAttempt && $0.workout == id && Calendar.current.isDateInToday($0.day) }
+    }
+
     /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue. A workout the
     /// player already logged with Done that day is not logged again. Without an effort the phone asks for one later (H10).
     func logGuidedResult(_ result: GuidedResult) {
         let updated = result.adding(to: activityLog, calendar: .current)
         guard updated != activityLog else { return }
+        // A better result replaced an attempt of the day: its effort reminder is obsolete.
+        if !demo {
+            for old in activityLog where old.awaitsRating && !updated.contains(old) {
+                if let workout = old.workout { EffortReminder.cancelGuided(workout, end: old.day) }
+            }
+        }
         activityLog = updated
         saveActivityLog()
         // H10: no effort from the watch: ask for it later, as after a match.
@@ -1017,8 +1063,9 @@ final class AppModel {
     /// a watch result for the same set that came in while the sheet was open wins.
     func logMobility(_ key: MobilitySetKey, minutes: Int, effort: Int) {
         let entry = ActivityLogEntry(day: Date(), kind: .mobility, done: true, minutes: minutes, effort: effort, mobility: key)
-        guard !entry.isAlreadyLogged(in: activityLog, calendar: .current) else { return }
-        activityLog.append(entry)
+        let updated = entry.addingDone(to: activityLog, calendar: .current)
+        guard updated != activityLog else { return }
+        activityLog = updated
         saveActivityLog()
     }
 
@@ -2581,7 +2628,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "combine", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "combine"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2619,6 +2666,9 @@ final class AppModel {
             tab = .me
             mePath = [.settings(.body)]
             settingsScrollTarget = "vegetarian"
+        case "todaytraining", "todaydone": todayScrollTarget = "trainingTodayCard"
+        case "todayloadrate": todayScrollTarget = "loadCard"
+        case "workoutretry": todayPath = [.workout(.easyRun)]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory", "gymparts", "gympartsset":
             openGymDemo(screen ?? "")
@@ -2724,7 +2774,7 @@ final class AppModel {
             tab = .training
             trainingPath = [.week]
             guidedEffort = activityLog.last { $0.awaitsRating }.map { GuidedEffortTarget(entry: $0) }
-        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals", "breakmissed": tab = .training; trainingPath = [.plans]
+        case "plans", "breakquiz", "breakplan", "breakgoals", "breakplangoals", "breakmissed", "planstart": tab = .training; trainingPath = [.plans]
         case "healthsources": tab = .me; mePath = [.settings(.data), .healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
         case "sleepsettings": tab = .me; mePath = [.settings(.data), .sleepSettings]

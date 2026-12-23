@@ -34,20 +34,33 @@ struct LoadDayBars: View {
     private func column(_ day: DayLoad, top: Double) -> some View {
         GeometryReader { geo in
             let height = geo.size.height
+            let isToday = Calendar.current.isDateInToday(day.day)
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                if day.total <= 0 {
-                    Capsule().fill(Theme.divider).frame(height: 3)
-                } else {
-                    if day.match > 0 {
-                        Rectangle().fill(Theme.heart).frame(height: max(3, height * day.match / top))
+                VStack(spacing: 0) {
+                    if day.total <= 0 {
+                        if isToday {
+                            Theme.accent.opacity(0.15).frame(height: 12)
+                        } else {
+                            Capsule().fill(Theme.divider).frame(height: 3)
+                        }
+                    } else {
+                        if day.match > 0 {
+                            Rectangle().fill(Theme.heart).frame(height: max(3, height * day.match / top))
+                        }
+                        if day.training > 0 {
+                            Rectangle().fill(Theme.seriesA).frame(height: max(3, height * day.training / top))
+                        }
                     }
-                    if day.training > 0 {
-                        Rectangle().fill(Theme.seriesA).frame(height: max(3, height * day.training / top))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 3))
+                // Today's bar is outlined, as in the design.
+                .overlay {
+                    if isToday {
+                        RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.accent, lineWidth: 1.5)
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 3))
         }
         .frame(maxWidth: .infinity)
     }

@@ -212,6 +212,7 @@ jobs:
           ALL_WATCH="$ALL_WATCH pitchstart pitchdone"
           ALL_WATCH="$ALL_WATCH guidedfree guidedsummary guidedsummarymore"
           ALL_IOS="$ALL_IOS sessionsruns rundetail rundetailhealth"
+          ALL_IOS="$ALL_IOS todaytraining todayloadrate workoutretry todaydone planstart"
           ALL_IOS="$ALL_IOS combine rundetailcombined"
           ALL_WATCH="$ALL_WATCH guidedcombo guidedaddpart guidedpartrest"
           ALL_IOS="$ALL_IOS valuessettings valueszones valuescard valuessummary valuesseason"

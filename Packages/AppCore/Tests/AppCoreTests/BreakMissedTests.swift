@@ -65,6 +65,15 @@ struct BreakMissedTests {
         #expect(days == base)
     }
 
+    @Test func aBrokenOffUnratedAttemptLeavesTheDayMissedARatedPartDoesNot() {
+        var part = entry(-2, base[0].sessions[0])
+        part.fromWatch = true
+        part.partial = true
+        #expect(sessions(adapt(log: [part]), 2)[0].missed)
+        part.effort = 6
+        #expect(adapt(log: [part]) == base)
+    }
+
     @Test func aSessionDoneLateOnALaterDayCountsAsDone() {
         let logged = entry(-1, base[0].sessions[0])
         #expect(adapt(log: [logged]) == base)

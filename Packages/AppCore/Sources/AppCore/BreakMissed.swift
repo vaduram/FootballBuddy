@@ -46,10 +46,10 @@ public enum BreakMissed {
         return dates.firstIndex(of: start)
     }
 
-    /// An entry that did the session: done (a partly done guided workout counts as in the plan's week counts), and the same card
+    /// An entry that did the session: done (a partly done guided workout counts as in the plan's week counts, a broken-off unrated one does not), and the same card
     /// or the same kind of work.
     static func counts(_ entry: ActivityLogEntry, for session: BreakSession) -> Bool {
-        guard entry.done, let id = session.workout else { return false }
+        guard entry.done, !entry.isAbortedAttempt, let id = session.workout else { return false }
         return entry.counts(as: id) || entry.kind == id.workout.logKind
     }
 
