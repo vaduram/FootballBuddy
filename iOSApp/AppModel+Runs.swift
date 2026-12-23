@@ -28,8 +28,6 @@ extension AppModel {
     /// The entry a Health run counts with in the load.
     func healthRunEntry(_ id: UUID) -> ActivityLogEntry? { activityLog.first { $0.healthRun == id } }
 
-    static let healthRunAccessAskedKey = "healthRunAccessAsked"
-
     func guidedRun(_ id: UUID) -> GuidedRunRecord? { guidedRuns.run(id) }
 
     /// The player's own heart-rate and football speed zones as they are now, for a run that is being measured.
@@ -50,14 +48,11 @@ extension AppModel {
     }
 
     /// Runs other apps saved to Apple Health, last 90 days: new ones are read (route, heart rate) and kept; the ones kept or deleted
-    /// before are skipped. Asks for the extra read access once, only for players who gave Health access before it was needed.
+    /// before are skipped.
     func refreshHealthRuns() async {
         guard !demo, settings.onboardingDone, !readingHealthRuns else { return }
         readingHealthRuns = true
         defer { readingHealthRuns = false }
-        if !UserDefaults.standard.bool(forKey: Self.healthRunAccessAskedKey), await HealthRunReader.askedBefore() {
-            await requestHealthAccess()
-        }
         let now = Date()
         let found = await HealthRunReader.workouts(since: HealthRunPlanner.since(now: now))
         let wanted = HealthRunPlanner.toRead(found.map(\.info), log: guidedRuns, now: now)

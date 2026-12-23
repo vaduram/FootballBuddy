@@ -113,7 +113,7 @@ struct OnboardingView: View {
                 Text("Allow access").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 Text("Football Buddy keeps your data on your devices.").foregroundStyle(Theme.secondary)
                 PermissionRow(symbol: "heart.fill", color: Theme.heart, title: "Health",
-                              detail: "Heart rate, resting heart rate, HRV, sleep and your date of birth for heart rate zones and recovery insights.",
+                              detail: "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements. Turn it all on in the sheet and you won't be asked again.",
                               done: healthAsked) {
                     Task {
                         await model.requestHealthAccess()

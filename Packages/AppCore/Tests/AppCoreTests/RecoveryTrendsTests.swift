@@ -62,7 +62,7 @@ struct RecoveryTrendsTests {
         let read = nights.filter { $0.day > day(RecoveryTrends.healthSleepDays) }
         let fourWeeks = RecoveryTrends.sleep(ReadinessInput(now: today.addingTimeInterval(4 * 3600), sleep: read), calendar: calendar)
         let threeMonths = RecoveryTrends.sleep(ReadinessInput(now: today.addingTimeInterval(4 * 3600), sleep: nights), calendar: calendar,
-                                               days: RecoveryTrends.historyDays)
+                                               days: 91)
         #expect(Array(threeMonths.points.suffix(fourWeeks.points.count)) == fourWeeks.points)
     }
 
@@ -342,14 +342,24 @@ struct RecoveryTrendsTests {
                                    restingHeartRate: resting, morningHRV: hrv)
 
         let short = RecoveryTrends.all(input, calendar: calendar)
-        let long = RecoveryTrends.all(input, calendar: calendar, days: RecoveryTrends.historyDays)
+        let long = RecoveryTrends.all(input, calendar: calendar, days: 91)
 
         #expect(long.map(\.id) == short.map(\.id))
         for (four, three) in zip(short, long) {
             let first = try #require(three.points.first)
-            #expect(first.day == day(RecoveryTrends.historyDays - 1), "\(three.id)")
+            #expect(first.day == day(91 - 1), "\(three.id)")
             #expect(three.points.count > four.points.count, "\(three.id)")
             #expect(Array(three.points.suffix(four.points.count)) == four.points, "\(three.id)")
         }
+    }
+
+    @Test func theWeekIsTheEndOfTheFourWeeksAndCountsItsOwnDays() throws {
+        let entries = (0..<60).map { entry($0, total: $0 == 10 ? 8 : 18 + $0 % 3) }
+        let input = ReadinessInput(now: today.addingTimeInterval(4 * 3600), wellness: entries)
+        let four = RecoveryTrends.checkIn(input, calendar: calendar)
+        let week = RecoveryTrends.checkIn(input, calendar: calendar, days: RecoveryTrends.weekDays)
+        #expect(week.points == Array(four.points.suffix(7)))
+        #expect(four.deviations > 0 && week.deviations == 0)
+        #expect(ReadinessScoring.trend(input, calendar: calendar, days: RecoveryTrends.weekDays).points.count <= 7)
     }
 }

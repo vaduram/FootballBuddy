@@ -2,36 +2,133 @@ import AppCore
 import Charts
 import SwiftUI
 
+/// The periods of the Recovery screens: the week first, four weeks at most.
+enum RecoveryPeriod: Int, CaseIterable, Identifiable {
+    case week, month
+
+    var id: Int { rawValue }
+    var days: Int { self == .week ? RecoveryTrends.weekDays : RecoveryTrends.windowDays }
+}
+
+struct RecoveryPeriodPicker: View {
+    @Binding var period: RecoveryPeriod
+
+    var body: some View {
+        Picker("Time range", selection: $period) {
+            Text("7 days").tag(RecoveryPeriod.week)
+            Text("4 weeks").tag(RecoveryPeriod.month)
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
+/// Today first: last night with its stages and the signs against the usual range; then how they moved over the week.
 struct RecoveryView: View {
     @Environment(AppModel.self) private var model
+    @State private var period = RecoveryPeriod.week
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("The last four weeks of the signs behind Today's readiness, each against your own usual range.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
-                ReadinessScoreTrendCard()
-                let trends = model.recoveryTrends
+                heading("Today")
+                AdaptiveColumns {
+                    SleepGlanceCard()
+                    SleepStagesTodayCard()
+                } trailing: {
+                    RecoverySignsTodayCard()
+                }
+                heading("Trend")
+                    .padding(.top, 8)
+                    .id("recoveryTrend")
+                RecoveryPeriodPicker(period: $period)
+                ReadinessScoreTrendCard(days: period.days)
+                let trends = period == .week ? model.recoveryWeek : model.recoveryTrends
                 let half = (trends.count + 1) / 2
                 AdaptiveColumns {
-                    ForEach(trends.prefix(half)) { RecoveryChartCard(series: $0) }
+                    ForEach(trends.prefix(half)) { RecoveryChartCard(series: $0, period: period) }
                 } trailing: {
-                    ForEach(trends.dropFirst(half)) { RecoveryChartCard(series: $0) }
+                    ForEach(trends.dropFirst(half)) { RecoveryChartCard(series: $0, period: period) }
                 }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
+        // Demo screen `recoverytrends`: the charts are at the end of the page.
+        .defaultScrollAnchor(model.demoScreen == "recoverytrends" ? .bottom : nil)
         .background(Theme.background)
         .navigationTitle("Recovery")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await model.refreshHealth() }
     }
+
+    private func heading(_ title: LocalizedStringKey) -> some View {
+        Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Last night's minutes per stage against the player's usual; a row opens what the stage does.
+private struct SleepStagesTodayCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let report = model.sleepStageReport
+        if report.status != .noNight {
+            Card {
+                Text("SLEEP STAGES").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                if report.lastNight != nil {
+                    VStack(spacing: 0) {
+                        ForEach(report.rows) { row in
+                            NavigationLink {
+                                SleepStageCardView(guide: SleepStages.guide(row.stage), row: row)
+                            } label: {
+                                SleepStageRowView(row: row)
+                            }
+                            .buttonStyle(.plain)
+                            if row.id != report.rows.last?.id { Divider().overlay(Theme.divider) }
+                        }
+                    }
+                }
+                ForEach([report.note, report.showsAccuracyNote ? L10n.sleepStages.accuracyNote : nil].compactMap { $0 }, id: \.self) { line in
+                    Text(verbatim: line).font(.footnote).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+/// Resting heart rate, HRV and the check-in on their usual ranges; a row opens the sign day by day.
+private struct RecoverySignsTodayCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        TintedCard(fill: Theme.recoveryTint, border: Theme.recoveryTintBorder, spacing: 14) {
+            ForEach(["restingHR", "hrv", "wellness"], id: \.self) { id in
+                if let series = model.recoverySeries(id) {
+                    NavigationLink(value: Route.recoveryDetail(id)) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            BandGauge(series: series)
+                            // A sign without a value today says which day it shows.
+                            if let day = series.points.last?.day, !Calendar.current.isDateInToday(day) {
+                                Text(Fmt.day(day)).font(.caption).foregroundStyle(Theme.secondary)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            HStack(spacing: 5) {
+                Capsule().fill(Theme.recoveryBand).frame(width: 14, height: 6).accessibilityHidden(true)
+                Text("Your usual range").font(.caption).foregroundStyle(Theme.secondary)
+            }
+        }
+    }
 }
 
 struct RecoveryChartCard: View {
     let series: RecoverySeries
+    let period: RecoveryPeriod
 
     var body: some View {
         Card {
@@ -44,13 +141,13 @@ struct RecoveryChartCard: View {
             } else {
                 // Tapping the chart opens the days; dragging over it stays with the scroll view.
                 NavigationLink(value: Route.recoveryDetail(series.id)) {
-                    RecoveryChart(series: series, days: RecoveryTrends.windowDays)
+                    RecoveryChart(series: series, days: period.days)
                         .frame(height: 150)
                         .contentShape(Rectangle())
                         .accessibilityHidden(true)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(series.title), last four weeks")
+                .accessibilityLabel(period == .week ? Text("\(series.title), last 7 days") : Text("\(series.title), last four weeks"))
                 .accessibilityValue(series.caption)
                 .accessibilityHint("Opens the values day by day")
                 RecoveryLegend(series: series)
@@ -137,7 +234,7 @@ struct RecoveryChart: View {
             ForEach(marked, id: \.day) { point in
                 RuleMark(x: .value("Day", point.day, unit: .day))
                     .foregroundStyle(point.marker == .ill ? Theme.heart.opacity(0.35) : Theme.secondary.opacity(0.25))
-                    .lineStyle(StrokeStyle(lineWidth: days > RecoveryTrends.windowDays ? 3 : 6))
+                    .lineStyle(StrokeStyle(lineWidth: 6))
                     .accessibilityHidden(true)
             }
             ForEach(series.points, id: \.day) { point in
@@ -216,7 +313,7 @@ struct RecoveryChart: View {
         .chartXAxis {
             AxisMarks(values: .stride(by: .day, count: dateStride)) { _ in
                 AxisGridLine().foregroundStyle(Theme.divider)
-                AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                AxisValueLabel(format: days <= RecoveryTrends.weekDays ? .dateTime.weekday(.abbreviated) : .dateTime.day().month(.abbreviated))
             }
         }
         .chartYAxis {
@@ -227,10 +324,10 @@ struct RecoveryChart: View {
         }
     }
 
-    /// A week apart on four weeks, four weeks apart on three months; twice that at accessibility sizes,
+    /// Every day of a week, a week apart on four weeks; twice that at accessibility sizes,
     /// where the dates are too wide to sit closer.
     private var dateStride: Int {
-        let stride = days > RecoveryTrends.windowDays ? 28 : 7
+        let stride = days <= RecoveryTrends.weekDays ? 1 : 7
         return typeSize.isAccessibilitySize ? stride * 2 : stride
     }
 
@@ -348,30 +445,24 @@ struct RecoveryDetailView: View {
     var initialSelection: Date?
     @Environment(AppModel.self) private var model
     @State private var fourWeeks: RecoverySeries?
-    @State private var threeMonths: RecoverySeries?
-    @State private var showsMonths = false
+    @State private var week: RecoverySeries?
+    @State private var period = RecoveryPeriod.week
     @State private var selection: Date?
     @State private var started = false
 
-    private var shown: RecoverySeries? { showsMonths ? threeMonths ?? fourWeeks : fourWeeks }
+    private var shown: RecoverySeries? { period == .week ? week : fourWeeks }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let series = shown {
-                    if hasMonths {
-                        Picker("Time range", selection: $showsMonths) {
-                            Text("4 weeks").tag(false)
-                            Text("3 months").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                    }
+                    RecoveryPeriodPicker(period: $period)
                     Card {
                         RecoveryHeader(series: series, showsTitle: false)
                         if series.points.isEmpty {
                             Text(series.caption).font(.subheadline).foregroundStyle(Theme.secondary)
                         } else {
-                            RecoveryChart(series: series, days: showsMonths ? RecoveryTrends.historyDays : RecoveryTrends.windowDays,
+                            RecoveryChart(series: series, days: period.days,
                                           valueLabels: 5, selection: $selection)
                                 .frame(height: 240)
                             Text("Drag across the chart to see each day.")
@@ -406,21 +497,17 @@ struct RecoveryDetailView: View {
             guard !started else { return }
             started = true
             fourWeeks = model.recoveryTrends.first { $0.id == seriesID }
+            week = model.recoveryWeek.first { $0.id == seriesID }
+            if let initialSelection, !(week?.points.contains { Calendar.current.isDate($0.day, inSameDayAs: initialSelection) } ?? false) {
+                period = .month
+            }
             selection = initialSelection
         }
-        .task {
-            threeMonths = await model.recoveryHistory().first { $0.id == seriesID }
+        .onChange(of: period) {
+            // A day picked on the four weeks may lie outside the week.
+            guard let day = selectedDay, let first = shown?.points.first?.day else { return }
+            if day < Calendar.current.startOfDay(for: first) { selection = nil }
         }
-    }
-
-    /// The three-month view only when it holds days before the four weeks.
-    private var hasMonths: Bool {
-        guard let earliest = threeMonths?.points.first?.day, let start = fourWeeksStart else { return false }
-        return earliest < start
-    }
-
-    private var fourWeeksStart: Date? {
-        Calendar.current.date(byAdding: .day, value: -(RecoveryTrends.windowDays - 1), to: Calendar.current.startOfDay(for: Date()))
     }
 
     private var selectedDay: Date? {

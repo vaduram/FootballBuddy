@@ -190,40 +190,6 @@
         }
       }
     },
-    "3 months": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 měsíce"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 Monate"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 mois"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 meses"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 miesiące"
-          }
-        }
-      }
-    },
     "Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.": {
       "localizations": {
         "cs": {
@@ -10576,40 +10542,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie udało się zapisać szczegółów."
-          }
-        }
-      }
-    },
-    "The last four weeks of the signs behind Today's readiness, each against your own usual range.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Poslední čtyři týdny ukazatelů, ze kterých vychází dnešní připravenost, každý proti tvému běžnému rozmezí."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die letzten vier Wochen der Signale hinter der heutigen Bereitschaft, jeweils gegen deinen üblichen Bereich."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les quatre dernières semaines des signes derrière la forme du jour, chacun comparé à ta plage habituelle."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las últimas cuatro semanas de las señales detrás de la preparación de hoy, cada una frente a tu rango habitual."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostatnie cztery tygodnie sygnałów, z których wynika dzisiejsza gotowość, każdy na tle twojego zwykłego zakresu."
           }
         }
       }
@@ -22027,40 +21959,6 @@
         }
       }
     },
-    "Heart rate, resting heart rate, HRV, sleep and your date of birth for heart rate zones and recovery insights.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tep, klidový tep, HRV, spánek a datum narození pro tepové zóny a přehled o regeneraci."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herzfrequenz, Ruhepuls, HRV, Schlaf und dein Geburtsdatum für Herzfrequenzzonen und Einblicke in die Erholung."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fréquence cardiaque, FC au repos, VFC, sommeil et date de naissance pour les zones de FC et le suivi de la récupération."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frecuencia cardiaca, FC en reposo, VFC, sueño y tu fecha de nacimiento para las zonas de FC y conocer tu recuperación."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tętno, tętno spoczynkowe, HRV, sen i data urodzenia do stref tętna i oceny regeneracji."
-          }
-        }
-      }
-    },
     "Heart rate zones start from an estimate for your age and move up by themselves when a session measures a higher maximum. Position and stronger foot are optional, in Settings.": {
       "localizations": {
         "cs": {
@@ -30735,6 +30633,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "W normie"
+          }
+        }
+      }
+    },
+    "7 days": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 dní"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 jours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 días"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 dni"
+          }
+        }
+      }
+    },
+    "Trend": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vývoj"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Évolution"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evolución"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przebieg"
+          }
+        }
+      }
+    },
+    "%@, last 7 days": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, posledních 7 dní"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, letzte 7 Tage"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, 7 derniers jours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, últimos 7 días"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, ostatnie 7 dni"
+          }
+        }
+      }
+    },
+    "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements. Turn it all on in the sheet and you won't be asked again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechno najednou, i pro hodinky: tréninky, tep, HRV, spánek, datum narození a tělesné míry. V okně zapni vše a appka se znovu ptát nebude."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles auf einmal, auch für die Uhr: Trainings, Puls, HRV, Schlaf, Geburtsdatum und Körpermaße. Schalte im Fenster alles ein, dann wirst du nicht noch einmal gefragt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout en une fois, aussi pour la montre : entraînements, fréquence cardiaque, VFC, sommeil, date de naissance et mesures corporelles. Active tout dans la fenêtre et on ne te le redemandera pas."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo de una vez, también para el reloj: entrenamientos, frecuencia cardiaca, VFC, sueño, fecha de nacimiento y medidas corporales. Actívalo todo en la ventana y no se te volverá a preguntar."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystko za jednym razem, także dla zegarka: treningi, tętno, HRV, sen, data urodzenia i pomiary ciała. Włącz wszystko w oknie, a aplikacja nie zapyta ponownie."
           }
         }
       }

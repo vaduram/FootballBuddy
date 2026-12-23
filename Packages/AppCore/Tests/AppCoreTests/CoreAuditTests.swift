@@ -96,11 +96,13 @@ struct WatchSettingsAuditTests {
         app.collectKickData = true
         app.teamSessions = [TeamSession(weekday: 2, startMinutes: 1110)]
         let match = WatchMatch(kickoff: Date(timeIntervalSince1970: 1_796_000_000), label: "vs FK Dubina")
-        let settings = WatchSettings(settings: app, maxHeartRate: 188, upcomingMatches: [match])
+        var settings = WatchSettings(settings: app, maxHeartRate: 188, upcomingMatches: [match])
+        settings.healthAsked = true
 
         let back = WatchSettings(context: try settings.context())
 
         #expect(back == settings)
+        #expect(back?.healthAsked == true)
         #expect(back?.halfMinutes == 35)
         #expect(back?.teamSessions?.first?.startMinutes == 1110)
     }

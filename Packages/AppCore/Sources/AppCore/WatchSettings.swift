@@ -51,6 +51,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     /// iPhone's load, and the women's TRIMP weighting when chosen (paired devices only). Optional: older phones do not send
     /// it, and their watch takes the defaults.
     public var effortScale: EffortScale?
+    /// The iPhone has asked for Health access: the watch may now ask for its own part, when the system does not share the
+    /// answer, before a workout needs it. Optional: with an older phone the watch asks at the first start.
+    public var healthAsked: Bool?
 
     public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate
@@ -82,6 +85,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         standardHighSpeedKmh = try? c.decodeIfPresent(Double.self, forKey: .standardHighSpeedKmh)
         standardSprintKmh = try? c.decodeIfPresent(Double.self, forKey: .standardSprintKmh)
         effortScale = try? c.decodeIfPresent(EffortScale.self, forKey: .effortScale)
+        healthAsked = try? c.decodeIfPresent(Bool.self, forKey: .healthAsked)
     }
 
     /// `analysis` is the context the phone gives a session that arrives now (`SessionLibrary.context`).

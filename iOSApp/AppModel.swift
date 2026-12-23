@@ -198,6 +198,7 @@ final class AppModel {
     var gymLog = GymLog()
     /// Guided runs from the watch (AppModel+Runs.swift): numbers, reps and a thin route, on this phone and in backups.
     var guidedRuns = GuidedRunLog()
+    private var askingHealth = false
     @ObservationIgnored var readingHealthRuns = false
     /// The gym builder's choice: body part, variant, compound or isolation, place.
     var gymRequest = GymSetRequest(part: .legs)
@@ -230,6 +231,7 @@ final class AppModel {
     @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool, hardExtrasOffDays: Int)?
     @ObservationIgnored private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
     @ObservationIgnored private var recoveryCache: (key: ReadinessInput.Key, series: [RecoverySeries])?
+    @ObservationIgnored private var recoveryWeekCache: (key: ReadinessInput.Key, series: [RecoverySeries])?
     @ObservationIgnored var adjustmentCache: (key: AdjustmentKey, adjustment: TrainingAdjustment)?
     @ObservationIgnored var planCache: (key: PlanKey, snapshot: PlanSnapshot)?
     @ObservationIgnored var levelMemory = ReadinessLevelMemory()
@@ -573,6 +575,7 @@ final class AppModel {
 
     func refreshHealth() async {
         guard !demo else { return }
+        await completeHealthAccess()
         // Every day of the four-week Recovery charts with the whole sleep need behind it (decision R13).
         healthSleepSamples = await HealthReader.sleepSamples(days: RecoveryTrends.healthSleepDays)
         healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
@@ -725,27 +728,14 @@ final class AppModel {
         return series
     }
 
-    /// The Recovery signs over about three months for the day-by-day view. Health is read further back
-    /// only here, so everything else keeps the history it was tuned on.
-    func recoveryHistory() async -> [RecoverySeries] {
-        let calendar = Calendar.current
-        var input = readinessInput
-        if !demo {
-            // Baselines reach back further than the days shown: the sleep need 60 days, resting heart rate 38.
-            let sleep = await HealthReader.sleepSamples(days: RecoveryTrends.historyDays + SleepPlanner.windowDays, calendar: calendar)
-            let resting = await HealthReader.restingHeartRateSamples(days: RecoveryTrends.historyDays + 40, calendar: calendar)
-            input = ReadinessInput(
-                now: input.now, wellness: input.wellness,
-                sleep: HealthSourceSelector.sleepNights(sleep, choice: settings.sleepSource, calendar: calendar),
-                restingHeartRate: HealthSourceSelector.restingHeartRate(resting, choice: settings.restingHeartRateSource, calendar: calendar),
-                morningHeartRate: input.morningHeartRate, morningHRV: input.morningHRV, matches: input.matches,
-                sleepProfile: input.sleepProfile, matchToday: false
-            )
-        }
-        let period = input
-        return await Task.detached(priority: .userInitiated) {
-            RecoveryTrends.all(period, calendar: calendar, days: RecoveryTrends.historyDays)
-        }.value
+    /// The last seven days of the same signs, so their captions count the week only. Cached like the four weeks.
+    var recoveryWeek: [RecoverySeries] {
+        let input = readinessInput
+        let key = input.key(calendar: .current)
+        if let recoveryWeekCache, recoveryWeekCache.key == key { return recoveryWeekCache.series }
+        let series = RecoveryTrends.all(input, calendar: .current, days: RecoveryTrends.weekDays)
+        recoveryWeekCache = (key, series)
+        return series
     }
 
     var warmUpsThisWeek: Int {
@@ -1130,6 +1120,7 @@ final class AppModel {
         watch.effortScale = EffortScale(LoadCalibration.learn(
             sessions: loaded ?? summaries, restingHeartRates: restingHeartRate, maxHeartRate: currentMaxHeartRate,
             weighting: settings.loadWeighting, now: Date(), calendar: .current))
+        watch.healthAsked = HealthAccess.asked
         return watch
     }
 
@@ -2223,22 +2214,21 @@ final class AppModel {
         (receiver.isPaired, receiver.isWatchAppInstalled)
     }
 
+    /// Everything Health at once (`HealthAccess`); the system shows only what it has not asked before. The watch then takes
+    /// its own turn, if it needs one.
     func requestHealthAccess() async {
-        guard HKHealthStore.isHealthDataAvailable() else { return }
-        var read: Set<HKObjectType> = [
-            HKObjectType.workoutType(),
-            HKQuantityType(.restingHeartRate),
-            HKCategoryType(.sleepAnalysis),
-            HKCharacteristicType(.dateOfBirth),
-        ]
-        read.formUnion(HealthReader.sleepMeasurementTypes.map { HKQuantityType($0.identifier) as HKObjectType })
-        read.formUnion(HealthRunReader.readTypes)
-        read.formUnion(BodyHealthReader.readTypes(BodyComposition.readMetrics(settings, now: Date(), calendar: .current)))
-        let store = HKHealthStore()
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            store.requestAuthorization(toShare: nil, read: read) { _, _ in continuation.resume() }
-        }
-        UserDefaults.standard.set(true, forKey: Self.healthRunAccessAskedKey)
+        guard !demo else { return }
+        await HealthAccess.request()
+        receiver.watchSettings = currentWatchSettings(settings)
+    }
+
+    /// A player who gave Health access to an earlier version gets the types added since in one sheet, once.
+    private func completeHealthAccess() async {
+        guard settings.onboardingDone, !HealthAccess.asked, !askingHealth,
+              UIApplication.shared.applicationState == .active, await HealthRunReader.askedBefore() else { return }
+        askingHealth = true
+        defer { askingHealth = false }
+        await requestHealthAccess()
     }
 
     // MARK: Backup
@@ -2709,7 +2699,7 @@ final class AppModel {
         case "exercisegym5": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.suitcaseCarry)]
         case "habits": tab = .form; formPath = [.habits]
         case "records": tab = .form; formPath = [.records]
-        case "recovery": tab = .form; formPath = [.recovery]
+        case "recovery", "recoverytrends": tab = .form; formPath = [.recovery]
         case "recoveryday":
             tab = .form
             let checkIn = recoveryTrends.first { $0.id == "wellness" }
