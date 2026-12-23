@@ -25,19 +25,24 @@ enum KickRecordingFolder {
     }
 }
 
-/// "Share kick recordings (4)" under the kick data switch; files that arrive while it is open are added.
+/// "Share kick recordings (4)" under the kick data switch; files that arrive while it is open are added. Without a file it says
+/// so: an empty row would also never start its `.task`, and the files would stay hidden.
 struct KickRecordingsRow: View {
+    let demo: Bool
     @State private var files: [URL] = []
 
     var body: some View {
-        Group {
-            if !files.isEmpty {
+        HStack {
+            if files.isEmpty {
+                Text(verbatim: KickStrings.current.noRecordings).foregroundStyle(Theme.secondary)
+            } else {
                 ShareLink(items: files) { Text(verbatim: KickStrings.current.share(files.count)) }
             }
         }
         .task {
             while !Task.isCancelled {
-                files = KickRecordingFolder.files()
+                // The recordings on this iPhone belong to the real app; the demo only shows the row filled.
+                files = demo ? ["a", "b"].map { URL(fileURLWithPath: "/demo-\($0).json") } : KickRecordingFolder.files()
                 try? await Task.sleep(for: .seconds(3))
             }
         }

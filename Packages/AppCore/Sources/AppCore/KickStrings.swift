@@ -15,6 +15,8 @@ public struct KickStrings: Sendable {
     public let saved: String
     public let failed: String
     public let share: @Sendable (Int) -> String
+    /// In place of the share row while no file has arrived.
+    public let noRecordings: String
     public let shareNote: String
 
     public func title(_ drill: KickDrill) -> String {
@@ -36,6 +38,7 @@ public struct KickStrings: Sendable {
                         getReady: "Get ready", stop: "Stop", howMany: "How many kicks?", save: "Save", discard: "Discard",
                         saved: "Saved. It goes to your iPhone by itself.", failed: "No motion was recorded. Try it again.",
                         share: { "Share kick recordings (\($0))" },
+                        noRecordings: "No kick recordings on this iPhone yet.",
                         shareNote: "With this on, the watch also offers Record kicks: 3 minutes of one kind of kick. The files hold wrist motion only, no heart rate and no place.")
         case .cs:
             KickStrings(title: "Nahrát kopy", shortPass: "Krátké přihrávky", longPass: "Dlouhé přihrávky", shot: "Střely", noKicks: "Bez kopání",
@@ -43,6 +46,7 @@ public struct KickStrings: Sendable {
                         getReady: "Připrav se", stop: "Ukončit", howMany: "Kolik kopů?", save: "Uložit", discard: "Zahodit",
                         saved: "Uloženo. Do iPhonu se to pošle samo.", failed: "Žádný pohyb se nenahrál. Zkus to znovu.",
                         share: { "Sdílet nahrávky kopů (\($0))" },
+                        noRecordings: "V tomhle iPhonu zatím nejsou žádné nahrávky kopů.",
                         shareNote: "Když je to zapnuté, hodinky nabídnou i Nahrát kopy: 3 minuty jednoho druhu kopu. V souborech je jen pohyb zápěstí, žádný tep ani poloha.")
         case .de:
             KickStrings(title: "Schüsse aufnehmen", shortPass: "Kurze Pässe", longPass: "Lange Pässe", shot: "Torschüsse", noKicks: "Ohne Ball treten",
@@ -50,6 +54,7 @@ public struct KickStrings: Sendable {
                         getReady: "Mach dich bereit", stop: "Beenden", howMany: "Wie viele?", save: "Sichern", discard: "Verwerfen",
                         saved: "Gesichert. Es geht von selbst auf dein iPhone.", failed: "Keine Bewegung aufgezeichnet. Versuch es noch einmal.",
                         share: { "Aufnahmen teilen (\($0))" },
+                        noRecordings: "Auf diesem iPhone gibt es noch keine Aufnahmen.",
                         shareNote: "Damit bietet die Uhr auch „Schüsse aufnehmen“ an: 3 Minuten einer Art. Die Dateien enthalten nur die Bewegung des Handgelenks, keinen Puls und keinen Ort.")
         case .fr:
             KickStrings(title: "Enregistrer des frappes", shortPass: "Passes courtes", longPass: "Passes longues", shot: "Tirs", noKicks: "Sans frappe",
@@ -57,6 +62,7 @@ public struct KickStrings: Sendable {
                         getReady: "Prépare-toi", stop: "Arrêter", howMany: "Combien de frappes ?", save: "Enregistrer", discard: "Supprimer",
                         saved: "Enregistré. L’envoi vers ton iPhone est automatique.", failed: "Aucun mouvement enregistré. Réessaie.",
                         share: { "Partager les frappes (\($0))" },
+                        noRecordings: "Pas encore de frappes enregistrées sur cet iPhone.",
                         shareNote: "La montre propose alors aussi « Enregistrer des frappes » : 3 minutes d’un seul type. Les fichiers ne contiennent que le mouvement du poignet, ni fréquence cardiaque ni lieu.")
         case .es:
             KickStrings(title: "Grabar golpeos", shortPass: "Pases cortos", longPass: "Pases largos", shot: "Tiros", noKicks: "Sin golpeos",
@@ -64,6 +70,7 @@ public struct KickStrings: Sendable {
                         getReady: "Prepárate", stop: "Parar", howMany: "¿Cuántos golpeos?", save: "Guardar", discard: "Descartar",
                         saved: "Guardado. Pasa solo a tu iPhone.", failed: "No se grabó ningún movimiento. Inténtalo de nuevo.",
                         share: { "Compartir golpeos (\($0))" },
+                        noRecordings: "Aún no hay golpeos grabados en este iPhone.",
                         shareNote: "Con esto, el reloj también ofrece Grabar golpeos: 3 minutos de un solo tipo. Los archivos solo llevan el movimiento de la muñeca, sin frecuencia cardiaca ni lugar.")
         case .pl:
             KickStrings(title: "Nagraj kopnięcia", shortPass: "Krótkie podania", longPass: "Długie podania", shot: "Strzały", noKicks: "Bez kopania",
@@ -71,6 +78,7 @@ public struct KickStrings: Sendable {
                         getReady: "Przygotuj się", stop: "Zakończ", howMany: "Ile kopnięć?", save: "Zapisz", discard: "Odrzuć",
                         saved: "Zapisano. Samo trafi na iPhone’a.", failed: "Nie nagrano ruchu. Spróbuj ponownie.",
                         share: { "Udostępnij nagrania kopnięć (\($0))" },
+                        noRecordings: "Na tym iPhonie nie ma jeszcze nagrań kopnięć.",
                         shareNote: "Zegarek pokaże wtedy też Nagraj kopnięcia: 3 minuty jednego rodzaju. Pliki zawierają tylko ruch nadgarstka, bez tętna i miejsca.")
         }
     }
