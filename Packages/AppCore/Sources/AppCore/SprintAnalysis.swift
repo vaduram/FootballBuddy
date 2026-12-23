@@ -15,10 +15,11 @@ public struct ImagePoint: Codable, Sendable, Hashable {
     }
 }
 
-/// Image position → metres along the lane, from the markers the player tapped on the first frame.
+/// Image position → metres along the lane, from the markers the player placed on a frame of the clip.
 /// Each marker's line is perpendicular to the lane in the image, which holds when the phone is level
 /// and the runner runs over the markers (flat discs or lines): then the torso is at the markers'
-/// depth and perspective cancels at each line. Between lines the mapping is linear.
+/// depth and perspective cancels at each line. Between lines the mapping is linear, or with three
+/// points from `init(points:)` the projective map through them.
 public struct LaneMapping: Sendable, Equatable {
     public let origin: ImagePoint
     /// Unit vector from the first to the last marker.
@@ -26,6 +27,32 @@ public struct LaneMapping: Sendable, Equatable {
     /// Marker positions along the axis, ascending, and their distances.
     public let along: [Double]
     public let distances: [Double]
+    /// `u = a·m / (c·m + 1)` with `m` metres past the first marker and `u` pixels along the axis.
+    private var projective: (a: Double, c: Double)?
+
+    public static func == (lhs: LaneMapping, rhs: LaneMapping) -> Bool {
+        lhs.origin == rhs.origin && lhs.axis == rhs.axis && lhs.along == rhs.along && lhs.distances == rhs.distances
+            && lhs.projective?.a == rhs.projective?.a && lhs.projective?.c == rhs.projective?.c
+    }
+
+    /// From two markers (linear) or three (a phone that does not stand square to the lane: the 1-D
+    /// projective map through all three). `nil` unless they lie in running order along one direction
+    /// and a perspective view of the lane can put them there.
+    public init?(points: [(point: ImagePoint, distance: Double)]) {
+        guard points.count == 2 || points.count == 3 else { return nil }
+        self.init(markers: points)
+        guard points.count == 3 else { return }
+        let d1 = distances[1] - distances[0], d2 = distances[2] - distances[0]
+        let u1 = along[1], u2 = along[2]
+        let determinant = d1 * d2 * (u1 - u2)
+        guard d1 > 0, d2 > d1, determinant != 0 else { return nil }
+        let a = u1 * u2 * (d1 - d2) / determinant
+        let c = (d1 * u2 - d2 * u1) / determinant
+        // `c·d2 + 1` is how much farther from the phone the last marker is than the first (squared
+        // scale ratio); beyond 4× either way the points are not a filmed lane [Inferred].
+        guard a > 0, (0.25...4).contains(c * d2 + 1) else { return nil }
+        projective = (a, c)
+    }
 
     /// `nil` unless the markers lie in running order along one direction.
     public init?(markers: [(point: ImagePoint, distance: Double)]) {
@@ -51,10 +78,31 @@ public struct LaneMapping: Sendable, Equatable {
 
     public func meters(_ point: ImagePoint) -> Double {
         let u = (point.x - origin.x) * axis.x + (point.y - origin.y) * axis.y
+        // Past the horizon the map has no answer; the linear one below stands in.
+        if let projective, projective.a - projective.c * u > 1e-9 {
+            return distances[0] + u / (projective.a - projective.c * u)
+        }
         var k = 0
         while k < along.count - 2, u > along[k + 1] { k += 1 }
         let u0 = along[k], u1 = along[k + 1]
         return distances[k] + (u - u0) / (u1 - u0) * (distances[k + 1] - distances[k])
+    }
+
+    /// Pixels along the axis at a distance.
+    private func along(meters: Double) -> Double {
+        if let projective {
+            let m = meters - distances[0]
+            if projective.c * m + 1 > 0.05 { return projective.a * m / (projective.c * m + 1) }
+        }
+        var k = 0
+        while k < distances.count - 2, meters > distances[k + 1] { k += 1 }
+        return along[k] + (meters - distances[k]) / (distances[k + 1] - distances[k]) * (along[k + 1] - along[k])
+    }
+
+    /// The point on the marker line at a distance.
+    public func point(meters: Double) -> ImagePoint {
+        let u = along(meters: meters)
+        return ImagePoint(x: origin.x + axis.x * u, y: origin.y + axis.y * u)
     }
 }
 
@@ -75,6 +123,53 @@ public enum PersonTracker {
             } else if let best = candidates.min(by: { $0.distance(to: start) < $1.distance(to: start) }) {
                 result[i] = best
                 last = (best, i)
+            }
+        }
+        return result
+    }
+
+    /// Follows the runner the motion search found. `expected[i]` is where their torso should be in
+    /// frame i and `running[i]` whether that frame lies in the run. The track is seeded where a
+    /// person in `seedFrames` (far down the lane) is nearest the expectation, and then follows that
+    /// person frame by frame both ways: someone standing near the start is never picked up, and outside
+    /// the run nobody is taken who is not the continuation of the runner.
+    public static func follow(_ frames: [[ImagePoint]], expected: [ImagePoint], running: [Bool], seedFrames: Range<Int>,
+                              reach: Double, maxStep: Double) -> [ImagePoint?] {
+        var result = [ImagePoint?](repeating: nil, count: frames.count)
+        guard expected.count == frames.count, running.count == frames.count else { return result }
+        var seed: (frame: Int, point: ImagePoint, off: Double)?
+        for i in seedFrames.clamped(to: 0..<frames.count) {
+            for candidate in frames[i] {
+                let off = candidate.distance(to: expected[i])
+                if off <= reach, off < (seed?.off ?? .infinity) { seed = (i, candidate, off) }
+            }
+        }
+        guard let seed else { return result }
+        result[seed.frame] = seed.point
+        for direction in [1, -1] {
+            var last = (point: seed.point, frame: seed.frame)
+            // Pixels per frame: the runner passing somebody is told apart by where they are heading.
+            var velocity = (x: 0.0, y: 0.0)
+            var i = seed.frame + direction
+            while i >= 0, i < frames.count {
+                let gap = Double(abs(i - last.frame))
+                // Outside the run the runner stands or walks: no jump to somebody a step away, however
+                // long they were unseen.
+                let step = running[i] ? maxStep * gap : min(maxStep * gap, reach / 3)
+                let ahead = ImagePoint(x: last.point.x + velocity.x * gap, y: last.point.y + velocity.y * gap)
+                var best = frames[i].min { $0.distance(to: ahead) < $1.distance(to: ahead) }
+                if let found = best, found.distance(to: last.point) > step { best = nil }
+                if best == nil, running[i] {
+                    best = frames[i].filter { $0.distance(to: expected[i]) <= reach }
+                        .min { $0.distance(to: expected[i]) < $1.distance(to: expected[i]) }
+                }
+                if let best {
+                    result[i] = best
+                    velocity = (x: (velocity.x + (best.x - last.point.x) / gap) / 2,
+                                y: (velocity.y + (best.y - last.point.y) / gap) / 2)
+                    last = (best, i)
+                }
+                i += direction
             }
         }
         return result

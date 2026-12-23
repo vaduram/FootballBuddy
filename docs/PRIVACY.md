@@ -65,7 +65,7 @@ soubor otevřený při zamčení; po zavření se klíč smaže.
 | `SessionsFallback/` + suite `com.martin.footballbuddy.fallback` | zápisy ze spuštění, kdy SwiftData nešla otevřít | C; sloučí se při dalším spuštění, smaže ji „Smazat vše“ |
 | UserDefaults aplikace | nastavení (rok narození, max. tep, hřiště, smazaná hřiště (obrys a OSM ID, nejvýš 50, Z20), odpověď na souhlas S1, volitelně přibližná hmotnost), fronty s ID tréninků (vzdané počasí do 30 dní kvůli Zkusit znovu, Z22) | C |
 | App Group `group.com.martin.footballbuddy` | snímek pro widgety: úroveň a skóre připravenosti, stav 4 signálů, typ doporučení, nemoc, zátěž 7 dní, další dva zápasy | C; widgety nic jiného nečtou, z deníku bolesti jen typ dne |
-| `tmp` | kopie pro sdílení (souhrn tréninku je zapisuje při každém otevření), záloha, CSV deníku bolesti, video testu | C; mažou se při spuštění aplikace a se „Smazat vše“ (`TemporaryExports`) |
+| `tmp` | kopie pro sdílení (souhrn tréninku je zapisuje při každém otevření), záloha, CSV deníku bolesti, video testu (natočené i kopie videa vybraného z knihovny přes systémový výběr, bez povolení k Fotkám) | C; mažou se při spuštění aplikace a se „Smazat vše“ (`TemporaryExports`) |
 | Hodinky: `Journal/`, `Outbox/`, fronta nahrávek opakování | běžící a neodeslané tréninky | C výslovně: žurnál se musí otevřít i na zamčených hodinkách po pádu (research/STORAGE_TRANSFER_BATTERY.md); žurnál se smaže po předání do fronty, fronta po potvrzení z iPhonu |
 | Hodinky: UserDefaults, App Group | nastavení z iPhonu, snímek pro komplikace | C |
 
