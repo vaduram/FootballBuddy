@@ -10,6 +10,8 @@ extension WorkoutStrings {
         bodyAreasTitle: "Síla a rovnováha podle partie",
         bodyAreasIntro: "Obecné programy síly a rovnováhy pro fotbalisty, pro všechny stejné. Vyber si, co tě baví.",
         fitsToday: "Dnes se hodí",
+        anywayNote: "Je to jen doporučení: jít do toho můžeš i dnes.",
+        startAnywayOnWatch: "Spustit i tak na hodinkách",
         notToday: "Dnes ne",
         insteadToday: "Místo toho můžeš",
         todaySection: "Dnes",

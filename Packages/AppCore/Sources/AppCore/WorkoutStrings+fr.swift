@@ -11,6 +11,8 @@ extension WorkoutStrings {
         bodyAreasTitle: "Force et équilibre par zone",
         bodyAreasIntro: "Programmes généraux de force et d’équilibre pour footballeurs, les mêmes pour tous. Choisis ce qui te plaît.",
         fitsToday: "Possible aujourd’hui",
+        anywayNote: "Ce n’est qu’un conseil : tu peux quand même la faire aujourd’hui.",
+        startAnywayOnWatch: "Lancer quand même sur la montre",
         notToday: "Pas aujourd’hui",
         insteadToday: "À la place, tu peux faire",
         todaySection: "Aujourd’hui",

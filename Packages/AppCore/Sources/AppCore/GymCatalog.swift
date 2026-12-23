@@ -334,8 +334,9 @@ public enum GymDefaults {
     public static let asksRepsLeftAfterEasy = false
     /// 5. Olympic lifts (hang power clean) are not offered: the catalogue has none in phase 1.
     public static let offersOlympicLifts = false
-    /// 7. A custom set is blocked by the same rules as the library (not just warned).
-    public static let customSetsFollowLimits = true
+    /// 7. The library's rules warn about a custom set, they do not block it (changed 23 Dec 2026, as in the library); a sore
+    /// area, pain and illness still do.
+    public static let customSetsFollowLimits = false
     /// 11. Nordic and Copenhagen inside a custom set count toward their own weekly limit and progression.
     public static let programmesCountInsideSets = true
 }

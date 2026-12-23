@@ -652,7 +652,7 @@ public struct WorkoutPlanner: Sendable {
 
     public func history(_ offset: Int) -> WorkoutHistory {
         let date = day(offset)
-        let done = log.filter(\.done)
+        let done = log.filter { $0.done && $0.usesUpLimits }
         let yesterday = calendar.date(byAdding: .day, value: -1, to: date) ?? date
         let today = done.filter { calendar.isDate($0.day(in: calendar), inSameDayAs: date) }
         var phases: [WorkoutID: WorkoutPhase] = [:]

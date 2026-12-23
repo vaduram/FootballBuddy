@@ -10,6 +10,8 @@ extension WorkoutStrings {
         bodyAreasTitle: "Siła i równowaga według partii",
         bodyAreasIntro: "Ogólne programy siły i równowagi dla piłkarzy, takie same dla wszystkich. Wybierz, co ci odpowiada.",
         fitsToday: "Pasuje dziś",
+        anywayNote: "To tylko rada: możesz to zrobić także dziś.",
+        startAnywayOnWatch: "Uruchom mimo to na zegarku",
         notToday: "Nie dziś",
         insteadToday: "Zamiast tego możesz",
         todaySection: "Dziś",

@@ -17,7 +17,7 @@ public enum StrengthBlock {
     /// `startedOnly`: a player with no session at all is not in a block yet (the week plan waits for the first one).
     public static func isActive(log: [ActivityLogEntry], on day: Date, calendar: Calendar, startedOnly: Bool = false) -> Bool {
         let start = calendar.startOfDay(for: day)
-        let sessions = Set(log.filter { $0.done && WorkoutHistory.category($0) == .lowerStrength }
+        let sessions = Set(log.filter { $0.done && !$0.isShortTry && WorkoutHistory.category($0) == .lowerStrength }
             .map { calendar.startOfDay(for: $0.day(in: calendar)) }.filter { $0 < start }).sorted()
         func days(_ a: Date, _ b: Date) -> Int { calendar.dateComponents([.day], from: a, to: b).day ?? 0 }
         var blockStart: Date?

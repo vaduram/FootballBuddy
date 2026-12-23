@@ -10,6 +10,8 @@ extension WorkoutStrings {
         bodyAreasTitle: "Fuerza y equilibrio por zona",
         bodyAreasIntro: "Programas generales de fuerza y equilibrio para futbolistas, iguales para todos. Elige lo que te guste.",
         fitsToday: "Encaja hoy",
+        anywayNote: "Es solo un consejo: puedes hacerlo hoy igualmente.",
+        startAnywayOnWatch: "Iniciar igualmente en el reloj",
         notToday: "Hoy no",
         insteadToday: "En su lugar puedes hacer",
         todaySection: "Hoy",

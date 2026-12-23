@@ -235,8 +235,9 @@ struct StartAgainTests {
         #expect(block([], .fourByFour) == nil)
         #expect(block([crashed], .fourByFour) == nil)
         #expect(block([manual()], .fourByFour) != nil)
-        // Another hard conditioning session still counts the attempt: the legs did run.
-        #expect(block([crashed], .fifteenFifteen) != nil)
+        // One bout of four was only a try: another hard session stays open too. From half of it on it counts.
+        #expect(block([crashed], .fifteenFifteen) == nil)
+        #expect(block([result(effort: nil, done: 2, of: 4, minutes: 28).logEntry], .fifteenFifteen) != nil)
     }
 
     // MARK: The plan and the suggestions
@@ -252,7 +253,7 @@ struct StartAgainTests {
         let crashed = result(.easyRun, effort: nil, done: 1, of: 3, minutes: 5).logEntry
         #expect(week([crashed])[0].suggestions.map(\.kind) == free)
         #expect(week([crashed])[0].logged == [crashed])
-        #expect(week([result(.easyRun, effort: 5, done: 1, of: 3, minutes: 12).logEntry])[0].suggestions.isEmpty)
+        #expect(week([result(.easyRun, effort: 5, done: 2, of: 3, minutes: 22).logEntry])[0].suggestions.isEmpty)
     }
 
     // MARK: Today's training
@@ -298,7 +299,7 @@ struct StartAgainTests {
             #expect(TodayTraining.closing(afterCrash, log: []).isEmpty)
         }
         // A part the player rated counts as done.
-        let rated = result(.easyRun, effort: 5, done: 1, of: 3, minutes: 12).logEntry
+        let rated = result(.easyRun, effort: 5, done: 2, of: 3, minutes: 22).logEntry
         let afterRated = TodayTraining.done(log: [rated], runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)
         #expect(TodayTraining.planned(planned, done: afterRated, log: []).map(\.kind) == [.mobility, .gymStrength])
         #expect(TodayTraining.closing(afterRated, log: []).count == 1)

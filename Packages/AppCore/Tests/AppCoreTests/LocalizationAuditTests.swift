@@ -1608,6 +1608,8 @@ extension LocalizationAuditTests {
             "bodyAreasTitle": probe(s.bodyAreasTitle),
             "bodyAreasIntro": probe(s.bodyAreasIntro),
             "fitsToday": probe(s.fitsToday),
+            "anywayNote": probe(s.anywayNote),
+            "startAnywayOnWatch": probe(s.startAnywayOnWatch),
             "notToday": probe(s.notToday),
             "insteadToday": probe(s.insteadToday),
             "todaySection": probe(s.todaySection),

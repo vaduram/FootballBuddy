@@ -321,6 +321,9 @@ struct GymVerdictLines: View {
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.secondary)
                 }
+                if !verdict.blocksStart {
+                    Text(verbatim: L10n.workouts.anywayNote).font(.footnote)
+                }
             } else {
                 Label(L10n.workouts.fitsToday, systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.semibold))
