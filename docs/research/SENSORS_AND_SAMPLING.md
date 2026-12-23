@@ -67,6 +67,19 @@
 - Aplikace může číst `oxygenSaturation` [D18]. **API pro spuštění měření neexistuje** a během hry by měření kvůli pohybu stejně selhalo. **[odvozeno]** z absence API a požadavku na klid. *Jistota: vysoká.*
 - Series 4, 5 a SE SpO2 nemají [D7].
 
+**Co s tím aplikace dělá (23. 12. 2026).** Karta „Okysličení krve“ v Regeneraci a řádek před výkopem v den zápasu (`BloodOxygen.swift`, demo obrazovka `bloodoxygen`): poslední hodnota mimo spánek s časem, obvyklé rozmezí (42 dní, nejméně 7 dní s hodnotou, medián ± 1,4826 × MAD, nejméně ±0,5 %; volba návrhu), průměr z poslední noci a návod, jak se změřit v aplikaci Apple. Hodnota nevstupuje do připravenosti ani zátěže a neříká „jsi připravený“ ani „nehraj“.
+
+- Apple: většina lidí má 95–100 %, někdo má běžně méně, ve spánku bývá o něco níž, měření není pro lékařské účely. [Apple Support 120358, *How to use the Blood Oxygen app on Apple Watch*](https://support.apple.com/en-us/120358). Nízká hodnota = pod 95 % (volba návrhu, ne diagnostický práh; vlastní obvyklé rozmezí je užší než chyba hodinek, proto se s ním neporovnává). Karta pak nabídne: sedět v klidu se zahřátou rukou a utaženým řemínkem a po minutě či dvou změřit znovu. Novější hodnota do 30 minut po nízké se ukáže vedle ní bez tvrzení o příčině. Před zápasem připomene rozcvičku (ne v den nemoci nebo po varování z deníku bolesti). Řádek v den zápasu je jen při dnešním měření; k měření před zápasem aplikace nevyzývá.
+
+**„Změřit, prodýchat se, změřit znovu a hrát líp“: podklady to nepodporují (rešerše plných textů 23. 12. 2026).** Studii přímo tohoto postupu jsme nenašli.
+
+- **Hodinky:** metaanalýza Series 6–8 (n = 969) má průměrnou odchylku −0,04 a meze shody −4,01 až +3,94 bodu ([PMC12823594](https://pmc.ncbi.nlm.nih.gov/articles/PMC12823594/)). U 38 zdravých lidí ukázaly pod 95 % ve 14 % měření, běžný oxymetr jednou ([PMC10082785](https://pmc.ncbi.nlm.nih.gov/articles/PMC10082785/)). Ojedinělých 92–94 % u zdravého člověka je tedy spíš chyba měření. *Jistota: střední až vysoká.* Naopak ani běžná hodnota nedostatek kyslíku nevylučuje.
+- **Dýchání a číslo u hladiny moře:** z 98,37 na 98,90 % při 6 deších za minutu, n = 17 ([PMC3655580](https://pmc.ncbi.nlm.nih.gov/articles/PMC3655580/)). Ve výšce 80,2 → 89,5 % ([PMC3495772](https://pmc.ncbi.nlm.nih.gov/articles/PMC3495772/)), na nížinu to přenést nejde. *Jistota: vysoká, že je efekt malý.*
+- **Hyperventilace před výkonem:** souhrn krátkodobých zásahů g = 0,06 (−0,02 až 0,14), k = 20 ([Laborde et al.](https://eprints.bournemouth.ac.uk/38164/)); opakované sprinty beze změny a lidem bylo hůř, n = 36 ([PMC13327302](https://pmc.ncbi.nlm.nih.gov/articles/PMC13327302/)). Proti tomu Wingate 12,7 proti 11,9 W/kg, n = 17, bez zaslepení ([PMC12219970](https://pmc.ncbi.nlm.nih.gov/articles/PMC12219970/)). Se zádržemi (Wim Hof) kleslo SpO2 na 60 % a sprinty se nezlepšily ([PMC8424088](https://pmc.ncbi.nlm.nih.gov/articles/PMC8424088/)). Aplikace hyperventilaci ani zádrže nenabízí. *Jistota: střední.*
+- **Pomalé dýchání:** pět minut burpees beze změny výkonu, méně chyb v testu pozornosti ([PMC6715106](https://pmc.ncbi.nlm.nih.gov/articles/PMC6715106/)). Nabízí se jen ke zklidnění, odděleně od čísla. *Jistota: nízká až střední.*
+- **Rozcvička** má na sprint silnější oporu: 8 minut 1,78 → 1,72 s na 10 m, 25 minut zhoršení 1,71 → 1,78 s, n = 15 ([PMC6561232](https://pmc.ncbi.nlm.nih.gov/articles/PMC6561232/)). Přímé srovnání s dýcháním jsme nenašli.
+- Měření na pozadí mimo okno spánku se počítá jako mimo spánek; zdřímnutí, které Zdraví nevede jako noc, se od bdění neodliší.
+
 ### 1.4 Dechová frekvence
 
 - „An Apple Watch only collects `.respiratoryRate` ... samples during sleep“, protože jde o jemné pohyby zápěstí detekovatelné jen ve spánku. Hodinkám nelze „říct“, že uživatel spí [F1, Apple DTS 2024]. **[ověřeno]** *Jistota: vysoká.*

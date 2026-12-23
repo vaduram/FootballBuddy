@@ -26,8 +26,22 @@ struct RecoveryPeriodPicker: View {
 struct RecoveryView: View {
     @Environment(AppModel.self) private var model
     @State private var period = RecoveryPeriod.week
+    /// Opened from the match-day row: start at the blood oxygen card.
+    var showsBloodOxygen = false
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                // The card is below the first screenful.
+                .task {
+                    if showsBloodOxygen || model.demoScreen?.hasPrefix("bloodoxygen") == true {
+                        proxy.scrollTo("bloodOxygen", anchor: .top)
+                    }
+                }
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 heading("Today")
@@ -37,6 +51,8 @@ struct RecoveryView: View {
                 } trailing: {
                     RecoverySignsTodayCard()
                 }
+                BloodOxygenCard()
+                    .id("bloodOxygen")
                 heading("Trend")
                     .padding(.top, 8)
                     .id("recoveryTrend")

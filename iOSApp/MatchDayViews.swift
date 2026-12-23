@@ -64,6 +64,7 @@ struct MatchDayAbove<Content: View>: View {
         TimelineView(.everyMinute) { context in
             VStack(alignment: .leading, spacing: 14) {
                 MatchDayCardBody(now: model.matchDayNow(context.date))
+                BloodOxygenMatchRow(now: model.matchDayNow(context.date))
                 content
             }
         }

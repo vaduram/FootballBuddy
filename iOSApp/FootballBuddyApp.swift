@@ -162,6 +162,7 @@ struct RouteView: View {
         case .editRecording(let id): RecordingEditView(id: id)
         case .records: RecordsView()
         case .recovery: RecoveryView()
+        case .bloodOxygen: RecoveryView(showsBloodOxygen: true)
         case .watchNumbers: WatchNumbersView()
         case .recoveryDetail(let id, let selected): RecoveryDetailView(seriesID: id, initialSelection: selected)
         case .body: BodyView()

@@ -339,6 +339,20 @@ extension DemoData {
         }
     }
 
+    /// Blood oxygen the demo player measured by hand: once a morning on most days, today at 9:40 or shortly before `now`.
+    public static func daytimeOxygen(now: Date, todayPercent: Double? = nil, calendar: Calendar = Calendar(identifier: .gregorian)) -> [HealthValueSample] {
+        let watch = HealthSource(id: "demo.watch", name: "Apple Watch", isAppleWatch: true)
+        var random = DemoRandom(seed: 86)
+        let today = calendar.startOfDay(for: now)
+        return (0..<20).compactMap { offset in
+            let value = (96 + random.next() * 2.4).rounded()
+            guard offset % 4 != 3, let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+            let morning = day.addingTimeInterval(9 * 3600 + 40 * 60)
+            return HealthValueSample(source: watch, date: offset == 0 ? min(morning, now.addingTimeInterval(-600)) : morning,
+                                     value: offset == 0 ? todayPercent ?? value : value)
+        }
+    }
+
     /// What the watch measured inside each demo night's sleep window: four samples a night per quantity, a few nights without
     /// one. Values are round the usual of a healthy young player (SLEEP_CHARTS.md); the night after a drink has a lower HRV.
     public static func sleepMeasurements(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [SleepMetric: [HealthValueSample]] {
