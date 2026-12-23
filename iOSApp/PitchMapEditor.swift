@@ -24,8 +24,12 @@ struct PitchMapEditor: View {
     @State private var note: String?
     /// Off by default: a session's outline is remembered as a pitch for the next time.
     @State private var dontRemember = false
-    @State private var moveStart: (corners: [CLLocationCoordinate2D], point: CLLocationCoordinate2D)?
-    @State private var turnStart: (corners: [CLLocationCoordinate2D], angle: Double)?
+    /// The drag under way: the finger's first point tells one drag from the next, also after a cancelled one.
+    @State private var drag: (finger: CGPoint, handle: CGPoint, corners: [CLLocationCoordinate2D])?
+    /// Counts the camera's changes, so the handles over the map follow it.
+    @State private var cameraChanges = 0
+    /// A handle stays inside the map: outside it would be hidden and its drag lost.
+    @State private var mapSize = CGSize.zero
     @State private var loaded = false
     /// The AED question of a saved or new pitch; stays on the device with the pitch (docs/research/SAFETY_CARDS.md).
     @State private var aedAnswer: AEDAnswer?
@@ -91,23 +95,6 @@ struct PitchMapEditor: View {
                     MapPolygon(coordinates: corners)
                         .foregroundStyle(Theme.accent.opacity(0.18))
                         .stroke(Theme.accent, lineWidth: 2)
-                    ForEach(0..<4, id: \.self) { index in
-                        Annotation("", coordinate: corners[index], anchor: .center) {
-                            cornerHandle(index, proxy: proxy)
-                                .allowsHitTesting(!finding)
-                        }
-                        .annotationTitles(.hidden)
-                    }
-                    Annotation("", coordinate: center, anchor: .center) {
-                        moveHandle(proxy: proxy)
-                            .allowsHitTesting(!finding)
-                    }
-                    .annotationTitles(.hidden)
-                    Annotation("", coordinate: turnHandleCoordinate, anchor: .center) {
-                        turnHandle(proxy: proxy)
-                            .allowsHitTesting(!finding)
-                    }
-                    .annotationTitles(.hidden)
                 }
             }
             .mapStyle(.imagery(elevation: .flat))
@@ -115,10 +102,62 @@ struct PitchMapEditor: View {
                 MapCompass()
                 MapScaleView()
             }
-            .coordinateSpace(.named(Self.space))
+            .onMapCameraChange(frequency: .continuous) { _ in cameraChanges &+= 1 }
+            .overlay { handles(proxy: proxy, cameraChanges: cameraChanges) }
             .overlay(alignment: .topLeading) { sizeBadge }
             .overlay(alignment: .bottomLeading) { attribution }
+            .coordinateSpace(.named(Self.space))
         }
+    }
+
+    /// The handles lie over the map, not in it as annotations: an annotation moves under the finger and its coordinate space
+    /// with it, so the dragged point jumped away.
+    private func handles(proxy: MapProxy, cameraChanges: Int) -> some View {
+        GeometryReader { geometry in
+            if corners.count == 4 {
+                let area = CGRect(origin: .zero, size: geometry.size)
+                ForEach(0..<4, id: \.self) { index in
+                    if let point = proxy.convert(corners[index], to: .named(Self.space)), area.contains(point) {
+                        cornerHandle(index, proxy: proxy).position(point)
+                    }
+                }
+                if let point = proxy.convert(center, to: .named(Self.space)), area.contains(point) {
+                    moveHandle(proxy: proxy).position(point)
+                }
+                if let point = proxy.convert(turnHandleCoordinate, to: .named(Self.space)), area.contains(point) {
+                    turnHandle(proxy: proxy).position(point)
+                }
+            }
+        }
+        .allowsHitTesting(!finding)
+        .background {
+            GeometryReader { geometry in
+                Color.clear
+                    .onAppear { mapSize = geometry.size }
+                    .onChange(of: geometry.size) { _, size in mapSize = size }
+            }
+        }
+    }
+
+    /// Moves a handle by the finger's way, not to the finger, so it does not jump when it is taken at its edge. `change` gets the
+    /// corners at the start and where the handle was and is.
+    private func dragging(_ handle: CLLocationCoordinate2D, proxy: MapProxy,
+                          change: @escaping (_ start: [CLLocationCoordinate2D], _ from: CLLocationCoordinate2D, _ to: CLLocationCoordinate2D) -> Void)
+        -> some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.space))
+            .onChanged { value in
+                if drag?.finger != value.startLocation, let point = proxy.convert(handle, to: .named(Self.space)) {
+                    drag = (value.startLocation, point, corners)
+                }
+                guard let drag,
+                      let from = proxy.convert(drag.handle, from: .named(Self.space)),
+                      let to = proxy.convert(CGPoint(x: min(max(drag.handle.x + value.translation.width, 1), mapSize.width - 1),
+                                                     y: min(max(drag.handle.y + value.translation.height, 1), mapSize.height - 1)),
+                                             from: .named(Self.space)) else { return }
+                change(drag.corners, from, to)
+                markEdited()
+            }
+            .onEnded { _ in drag = nil }
     }
 
     private func cornerHandle(_ index: Int, proxy: MapProxy) -> some View {
@@ -130,11 +169,7 @@ struct PitchMapEditor: View {
             .frame(width: 44, height: 44)
             .contentShape(Circle())
             .highPriorityGesture(
-                DragGesture(coordinateSpace: .named(Self.space)).onChanged { value in
-                    guard let coordinate = proxy.convert(value.location, from: .named(Self.space)) else { return }
-                    corners[index] = coordinate
-                    markEdited()
-                }
+                dragging(corners[index], proxy: proxy) { _, _, to in corners[index] = to }
             )
             .accessibilityLabel(Text("Corner \(["A", "B", "C", "D"][index])"))
     }
@@ -148,19 +183,12 @@ struct PitchMapEditor: View {
             .frame(width: 44, height: 44)
             .contentShape(Circle())
             .highPriorityGesture(
-                DragGesture(coordinateSpace: .named(Self.space))
-                    .onChanged { value in
-                        guard let now = proxy.convert(value.location, from: .named(Self.space)) else { return }
-                        if moveStart == nil, let start = proxy.convert(value.startLocation, from: .named(Self.space)) {
-                            moveStart = (corners, start)
-                        }
-                        guard let start = moveStart else { return }
-                        let dLat = now.latitude - start.point.latitude
-                        let dLon = now.longitude - start.point.longitude
-                        corners = start.corners.map { CLLocationCoordinate2D(latitude: $0.latitude + dLat, longitude: $0.longitude + dLon) }
-                        markEdited()
+                dragging(center, proxy: proxy) { start, from, to in
+                    corners = start.map {
+                        CLLocationCoordinate2D(latitude: $0.latitude + to.latitude - from.latitude,
+                                               longitude: $0.longitude + to.longitude - from.longitude)
                     }
-                    .onEnded { _ in moveStart = nil }
+                }
             )
             .accessibilityLabel(Text("Move the pitch"))
     }
@@ -174,28 +202,20 @@ struct PitchMapEditor: View {
             .frame(width: 44, height: 44)
             .contentShape(Circle())
             .highPriorityGesture(
-                DragGesture(coordinateSpace: .named(Self.space))
-                    .onChanged { value in
-                        guard let now = proxy.convert(value.location, from: .named(Self.space)) else { return }
-                        let projection = LocalProjection(origin: geo(center))
-                        let angle = { (c: CLLocationCoordinate2D) -> Double in
-                            let p = projection.meters(geo(c))
-                            return atan2(p.y, p.x)
-                        }
-                        if turnStart == nil, let start = proxy.convert(value.startLocation, from: .named(Self.space)) {
-                            turnStart = (corners, angle(start))
-                        }
-                        guard let start = turnStart else { return }
-                        let delta = angle(now) - start.angle
-                        let (c, s) = (cos(delta), sin(delta))
-                        corners = start.corners.map {
-                            let p = projection.meters(geo($0))
-                            let rotated = projection.coordinate(x: p.x * c - p.y * s, y: p.x * s + p.y * c)
-                            return CLLocationCoordinate2D(latitude: rotated.latitude, longitude: rotated.longitude)
-                        }
-                        markEdited()
+                dragging(turnHandleCoordinate, proxy: proxy) { start, from, to in
+                    let projection = LocalProjection(origin: geo(Self.center(of: start)))
+                    let angle = { (c: CLLocationCoordinate2D) -> Double in
+                        let p = projection.meters(geo(c))
+                        return atan2(p.y, p.x)
                     }
-                    .onEnded { _ in turnStart = nil }
+                    let delta = angle(to) - angle(from)
+                    let (c, s) = (cos(delta), sin(delta))
+                    corners = start.map {
+                        let p = projection.meters(geo($0))
+                        let rotated = projection.coordinate(x: p.x * c - p.y * s, y: p.x * s + p.y * c)
+                        return CLLocationCoordinate2D(latitude: rotated.latitude, longitude: rotated.longitude)
+                    }
+                }
             )
             .accessibilityLabel(Text("Turn the pitch"))
     }
@@ -320,7 +340,9 @@ struct PitchMapEditor: View {
 
     // MARK: Geometry helpers
 
-    private var center: CLLocationCoordinate2D {
+    private var center: CLLocationCoordinate2D { Self.center(of: corners) }
+
+    private static func center(of corners: [CLLocationCoordinate2D]) -> CLLocationCoordinate2D {
         guard corners.count == 4 else { return CLLocationCoordinate2D() }
         return CLLocationCoordinate2D(latitude: corners.map(\.latitude).reduce(0, +) / 4,
                                       longitude: corners.map(\.longitude).reduce(0, +) / 4)
