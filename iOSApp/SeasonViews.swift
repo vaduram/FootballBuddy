@@ -268,7 +268,7 @@ struct SeasonView: View {
                         }
                         .frame(minHeight: 44)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
                 Text("Your own rating first, then distance per minute.").font(.footnote).foregroundStyle(Theme.secondary)
             }
@@ -303,9 +303,9 @@ struct SeasonCompactCard: View {
                 .frame(minWidth: 52, minHeight: 68)
                 .background(
                     LinearGradient(colors: [Color(hex: 0x2A4A2F), Theme.pitch], startPoint: .top, endPoint: .bottom),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous)
                 )
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.accentFill.opacity(0.6)))
+                .overlay(RoundedRectangle(cornerRadius: Corner.chip, style: .continuous).strokeBorder(Theme.accentFill.opacity(0.6)))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Season \(summary.season.label)").font(.headline)
                     Text("Matches \(summary.matches) · Goals \(summary.goals) · Assists \(summary.assists)")
@@ -321,9 +321,9 @@ struct SeasonCompactCard: View {
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
             }
             .padding(16)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 

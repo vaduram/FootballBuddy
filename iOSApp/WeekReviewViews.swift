@@ -236,7 +236,7 @@ struct WeekReviewView: View {
                         }
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             }
             if review.extrasDone > 0 {
@@ -439,7 +439,7 @@ private struct ReviewTile: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: spoken ?? [value, unit].compactMap { $0 }.joined(separator: " ")))
@@ -481,7 +481,7 @@ struct WeekReviewCard: View {
                     Text(verbatim: model.weeklyReviewTeaser).font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
     }
 }

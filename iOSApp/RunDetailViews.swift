@@ -73,13 +73,13 @@ struct OtherActivityRow: View {
                 parts.append(String(localized: "Effort \(effort)"))
             }
         }
-        return parts.isEmpty ? entry.day.formatted(date: .abbreviated, time: .omitted) : parts.joined(separator: " · ")
+        return parts.joined(separator: " · ")
     }
 
     var body: some View {
         let day = activity.entry.day
         SessionRowCard(date: day, name: activity.title, line: line,
-                       spokenLine: day.formatted(.dateTime.weekday(.wide).day().month(.wide)) + ", " + line,
+                       spokenLine: day.formatted(.dateTime.weekday(.wide).day().month(.wide)) + (line.isEmpty ? "" : ", " + line),
                        isSelected: isSelected, symbol: (activity.family.symbol, Theme.accent))
     }
 }
@@ -91,9 +91,9 @@ struct GymSessionRow: View {
 
     var body: some View {
         let name = session.request.partsTitle() + " · " + session.request.variant.title()
-        let line = session.minutes.map { String(localized: "\($0) min") } ?? session.date.formatted(date: .abbreviated, time: .omitted)
+        let line = session.minutes.map { String(localized: "\($0) min") } ?? ""
         SessionRowCard(date: session.date, name: name, line: line,
-                       spokenLine: session.date.formatted(.dateTime.weekday(.wide).day().month(.wide)) + ", " + line,
+                       spokenLine: session.date.formatted(.dateTime.weekday(.wide).day().month(.wide)) + (line.isEmpty ? "" : ", " + line),
                        isSelected: isSelected, symbol: ("dumbbell.fill", Theme.seriesB))
     }
 }
@@ -366,7 +366,7 @@ private struct RunRouteMap: View {
             MapPolyline(coordinates: points).stroke(Theme.accent, lineWidth: 4)
         }
         .frame(height: 220)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .accessibilityLabel(Text("Route"))
     }
 

@@ -23,20 +23,20 @@ struct ScheduleSuggestionCard: View {
                         Text("Use this")
                             .font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                             .foregroundStyle(Theme.onAccent)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     Button {
                         model.dismissScheduleSuggestion()
                     } label: {
                         Text("Not now")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
                             .foregroundStyle(Theme.text)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             }
         }
@@ -49,6 +49,14 @@ struct RecordingConsentSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let files: [URL]
+
+    private func shareLabel(ready: Bool) -> some View {
+        Text("Share")
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(ready ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
+            .foregroundStyle(ready ? Theme.onAccent : Theme.secondary)
+    }
 
     var body: some View {
         let agreed = model.settings.recordingSharingConsent != nil
@@ -100,17 +108,17 @@ struct RecordingConsentSheet: View {
                                 .multilineTextAlignment(.leading)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     .accessibilityAddTraits(agreed ? .isSelected : [])
-                    ShareLink(items: files) {
-                        Text("Share")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(agreed ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 16))
-                            .foregroundStyle(agreed ? Theme.onAccent : Theme.secondary)
+                    if agreed, !files.isEmpty {
+                        ShareLink(items: files) { shareLabel(ready: true) }.buttonStyle(.press)
+                    } else {
+                        ReasonButton(reason: agreed ? FeedbackStrings.current.nothingRecorded : FeedbackStrings.current.needsAgreement) {
+                        } label: {
+                            shareLabel(ready: false)
+                        }
+                        .buttonStyle(.press)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!agreed || files.isEmpty)
                 }
                 .padding(20)
             }

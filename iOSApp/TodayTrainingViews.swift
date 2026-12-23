@@ -164,7 +164,7 @@ struct TodayDoneRow: View {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         if let route = item.route {
-            NavigationLink(value: route) { content }.buttonStyle(.plain)
+            NavigationLink(value: route) { content }.buttonStyle(.press)
         } else {
             content
         }

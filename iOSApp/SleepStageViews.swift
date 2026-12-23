@@ -35,7 +35,7 @@ struct SleepStagesSection: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(Text(verbatim: expanded ? p.stagesHide : p.stagesShow))
             if expanded, let stages = report.lastNight {
@@ -51,7 +51,7 @@ struct SleepStagesSection: View {
                         } label: {
                             SleepStageRowView(row: row)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                         if row.id != report.rows.last?.id {
                             Divider().overlay(Theme.divider)
                         }
@@ -59,7 +59,7 @@ struct SleepStagesSection: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 4)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             }
             if let note = report.note {
                 Label {
@@ -201,7 +201,7 @@ struct SleepStageCardView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
                 }
                 section("What it does", guide.what, symbol: "moon.zzz")
                 list("What helps", guide.helps, symbol: "checkmark.circle.fill", tint: Theme.accent)

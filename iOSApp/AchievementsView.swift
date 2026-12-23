@@ -224,10 +224,10 @@ struct ChallengesCard: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
         .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
     }
 }
 
@@ -359,7 +359,7 @@ struct ChallengeHistoryView: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
                 }
             }
             .padding(.horizontal, 20)
@@ -431,7 +431,7 @@ struct LevelTile: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -478,7 +478,7 @@ struct AchievementTile: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .opacity(achievement.isEarned ? 1 : 0.85)
         .accessibilityElement(children: .combine)
     }
@@ -511,10 +511,10 @@ struct AchievementToast: View {
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
             }
             .padding(12)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityElement(children: .combine)
         // It slides in and leaves after a few seconds, away from VoiceOver's focus: say it once.
         .onAppear {

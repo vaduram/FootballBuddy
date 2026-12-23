@@ -69,10 +69,10 @@ struct OnboardingView: View {
             Text(title)
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 18))
+                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.row))
                 .foregroundStyle(Theme.onAccent)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 
     /// Scrolls at accessibility text sizes, where the text no longer fits one screen and would be cut off.
@@ -156,7 +156,7 @@ struct OnboardingView: View {
                 Button("Change") { editingBirthYear = true }.font(.subheadline.weight(.semibold))
             }
             .padding(16)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Year of birth").font(.subheadline.weight(.semibold))
@@ -164,7 +164,7 @@ struct OnboardingView: View {
                     .keyboardType(.numberPad)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
                 if !birthYearFromHealth && model.settings.birthYear == nil {
                     Text("Not in Apple Health. Optional: it fits the heart rate zones to your age.")
                         .font(.footnote).foregroundStyle(Theme.secondary)
@@ -239,7 +239,7 @@ struct OnboardingView: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
                     Text("Leave your iPhone in the locker room. The watch records on its own and sends the session when the phone is near again.")
                         .foregroundStyle(Theme.secondary)
                     WearAdviceNote()
@@ -298,7 +298,7 @@ private struct PermissionRow: View {
             }
         }
         .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
     }
 
     @ViewBuilder
@@ -312,7 +312,7 @@ private struct PermissionRow: View {
                 .frame(minHeight: 36)
                 .background(Theme.accentFill, in: Capsule())
                 .foregroundStyle(Theme.onAccent)
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
         }
     }
 }

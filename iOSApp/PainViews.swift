@@ -28,7 +28,7 @@ struct PainTodayCard: View {
                         .background(Theme.raised, in: Capsule())
                         .foregroundStyle(Theme.text)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
             }
             if current.isEmpty && stale.isEmpty {
                 Text(s.cardNothing).font(.footnote).foregroundStyle(Theme.secondary)
@@ -39,7 +39,7 @@ struct PainTodayCard: View {
                 } label: {
                     PainStatusRow(assessment: assessment, keptDay: kept)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
             }
             ForEach(stale) { entry in
                 Button {
@@ -85,14 +85,14 @@ struct PainCheckInSection: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             ForEach(model.painAssessments, id: \.entry.id) { assessment in
                 Button {
                     open(.result(assessment.entry.id))
                 } label: {
                     PainStatusRow(assessment: assessment, keptDay: kept)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
             }
         }
     }
@@ -164,10 +164,10 @@ struct PainMorningQuestion: View {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                 .foregroundStyle(Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -233,10 +233,10 @@ struct PainConsentView: View {
                     Text(s.consentAgree)
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                         .foregroundStyle(Theme.onAccent)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 Button(s.consentDecline, action: onDecline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
@@ -297,10 +297,10 @@ struct PainEntryForm: View {
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .padding(.horizontal, 6)
-                                .background(region == item ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                                .background(region == item ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                                 .foregroundStyle(region == item ? Theme.onAccent : Theme.text)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                         .accessibilityAddTraits(region == item ? .isSelected : [])
                     }
                 }
@@ -387,9 +387,8 @@ struct PainEntryForm: View {
                 Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { save(level: level) }
-                    .bold()
-                    .disabled(!canSave)
+                ReasonButton(Text("Save").bold(), reason: canSave ? nil : region == nil
+                             ? FeedbackStrings.current.needsRegion : FeedbackStrings.current.needsAnswers) { save(level: level) }
             }
         }
         .onAppear {
@@ -441,10 +440,10 @@ struct PainQuestionRow: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(selected ? (value ? Theme.warningFill : Theme.accentFill) : Theme.raised,
-                            in: RoundedRectangle(cornerRadius: 10))
+                            in: RoundedRectangle(cornerRadius: Corner.chip))
                 .foregroundStyle(selected ? Theme.onAccent : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -490,7 +489,7 @@ struct PainResultView: View {
                         Label(s.call112, systemImage: "phone.fill")
                             .font(.title3.bold())
                             .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: Corner.row))
                             .foregroundStyle(PainResultView.emergencyRed)
                     }
                 }

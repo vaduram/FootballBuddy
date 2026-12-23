@@ -84,7 +84,7 @@ private struct SleepStagesTodayCard: View {
                             } label: {
                                 SleepStageRowView(row: row)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.press)
                             if row.id != report.rows.last?.id { Divider().overlay(Theme.divider) }
                         }
                     }
@@ -115,7 +115,7 @@ private struct RecoverySignsTodayCard: View {
                         }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             }
             HStack(spacing: 5) {
@@ -146,7 +146,7 @@ struct RecoveryChartCard: View {
                         .contentShape(Rectangle())
                         .accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 .accessibilityLabel(period == .week ? Text("\(series.title), last 7 days") : Text("\(series.title), last four weeks"))
                 .accessibilityValue(series.caption)
                 .accessibilityHint("Opens the values day by day")
@@ -164,7 +164,7 @@ struct RecoveryChartCard: View {
                     .foregroundStyle(Theme.accent)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 // The chart above is the same link with the chart's summary.
                 .accessibilityHidden(true)
             }
@@ -374,7 +374,7 @@ struct RecoveryDayBubble: View {
         .frame(maxWidth: 220, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
         // Above the chart there is room for a few lines only (AX3 cut the date off); the day list below
         // carries the same text at full size.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -562,7 +562,7 @@ struct RecoveryDayRow: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: point.day.formatted(.dateTime.weekday(.wide).day().month(.wide))))
         .accessibilityValue(Text(verbatim: series.spokenDay(point)))
@@ -586,7 +586,7 @@ struct RecoveryDayRow: View {
 extension RecoverySeries {
     func valueText(_ value: Double, digits: Int? = nil) -> String {
         let number = Fmt.number(value, digits: digits ?? self.digits)
-        return unit.hasPrefix("/") ? number + unit : number + " " + unit
+        return unit.hasPrefix("/") ? number + unit : number + " " + Fmt.unit(unit)
     }
 
     func valueText(_ quote: RecoveryQuote) -> String {

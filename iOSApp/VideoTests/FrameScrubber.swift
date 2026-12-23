@@ -25,7 +25,7 @@ struct FrameScrubber: View {
                 }
             }
             .frame(height: 300)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             HStack(spacing: 12) {
                 Button { frame = max(0, frame - 1) } label: { Image(systemName: "chevron.left").frame(width: 36, height: 36) }
                     .buttonStyle(.bordered)

@@ -39,6 +39,8 @@ enum Theme {
     /// First and second half, or training and match.
     static let seriesA = adaptive(dark: 0x7FA626, light: 0x5E8A12)
     static let seriesB = adaptive(dark: 0x4A93E6, light: 0x2F74D0)
+    /// Text on a `seriesB` fill.
+    static let onSeriesB = adaptive(dark: 0x0B0E0C, light: 0xFFFFFF)
     /// Sleep stages, light to dark like the depth of sleep; awake uses `heart`.
     static let sleepREM = adaptive(dark: 0x7CC6F5, light: 0x2A8BD0)
     static let sleepCore = adaptive(dark: 0x4C7EE8, light: 0x2E5BC4)

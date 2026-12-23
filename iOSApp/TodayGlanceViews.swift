@@ -87,8 +87,8 @@ struct TintedCard<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(fill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(border, lineWidth: 1))
+        .background(fill, in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Corner.card, style: .continuous).stroke(border, lineWidth: 1))
     }
 }
 
@@ -142,7 +142,7 @@ struct SleepGlanceCard: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -369,8 +369,9 @@ struct ReadinessGlanceCard: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
             }
+            .zoomSource(.readiness, cornerRadius: Corner.card)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityElement(children: .combine)
         .accessibilityValue(Text(verbatim: report.lines.first ?? ""))
     }
@@ -417,8 +418,9 @@ struct RecoveryGlanceCard: View {
                 }
                 Spacer(minLength: 0)
             }
+            .zoomSource(.recovery, cornerRadius: Corner.card)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 
     private func title(_ verdict: RecoveryVerdict) -> LocalizedStringKey {
@@ -442,7 +444,7 @@ struct BandGauge: View {
                 Text(verbatim: series.title).font(.caption).foregroundStyle(Theme.secondary)
                 Spacer(minLength: 4)
                 if let quote {
-                    Text(verbatim: "\(Fmt.number(quote.value, digits: quote.digits)) \(series.unit)")
+                    Text(verbatim: "\(Fmt.number(quote.value, digits: quote.digits)) \(Fmt.unit(series.unit))")
                         .font(.footnote.weight(.bold))
                         .monospacedDigit()
                 }
@@ -532,8 +534,9 @@ struct MorningRecapCard: View {
                     }
                 }
             }
+            .zoomSource(.readiness, cornerRadius: Corner.card)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 
     private func recoveryWord(_ readiness: Readiness) -> String {
@@ -559,7 +562,7 @@ struct MorningRecapCard: View {
         .padding(.top, 12)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

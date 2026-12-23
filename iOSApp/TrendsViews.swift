@@ -42,6 +42,7 @@ struct TrendsView: View {
             .navigationTitle("Form")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
+        .zoomStack()
     }
 
     @ViewBuilder private var recordsLink: some View {
@@ -249,9 +250,9 @@ struct TrendsLink: View {
 
     var body: some View {
         NavigationLink(value: route) {
-            LinkRowLabel(symbol: symbol, title: title, subtitle: subtitle, spark: spark, sparkTint: sparkTint)
+            LinkRowLabel(symbol: symbol, title: title, subtitle: subtitle, spark: spark, sparkTint: sparkTint).zoomSource(route)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -281,7 +282,7 @@ struct LinkRowLabel: View {
                 .accessibilityHidden(true)
         }
         .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
     }
 }
 
@@ -352,9 +353,9 @@ struct RecordsView: View {
 
     @ViewBuilder private func row(_ record: PersonalRecord, _ area: RecordArea) -> some View {
         if let exercise = record.exercise {
-            NavigationLink(value: Route.gymExercise(exercise)) { RecordRow(record: record, area: area) }.buttonStyle(.plain)
+            NavigationLink(value: Route.gymExercise(exercise)) { RecordRow(record: record, area: area) }.buttonStyle(.press)
         } else if let session = record.sessionID {
-            NavigationLink(value: Route.summary(session)) { RecordRow(record: record, area: area) }.buttonStyle(.plain)
+            NavigationLink(value: Route.summary(session)) { RecordRow(record: record, area: area) }.buttonStyle(.press)
         } else {
             RecordRow(record: record, area: area)
         }
@@ -398,7 +399,7 @@ private struct RecordAreaChip: View {
                 .background(selected ? Theme.text : Theme.surface, in: Capsule())
                 .foregroundStyle(selected ? Theme.background : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -414,7 +415,7 @@ private struct RecordRow: View {
     }
 
     private func shown(_ value: Double, _ text: String?) -> String {
-        text ?? [Fmt.number(value, digits: record.digits), record.unit].filter { !$0.isEmpty }.joined(separator: " ")
+        text ?? [Fmt.number(value, digits: record.digits), Fmt.unit(record.unit)].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     var body: some View {
@@ -427,7 +428,7 @@ private struct RecordRow: View {
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(verbatim: Fmt.number(record.value, digits: record.digits)).font(.title2.bold()).monospacedDigit()
-                            Text(verbatim: record.unit).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
+                            Text(verbatim: Fmt.unit(record.unit)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: Spoken.value(record.value, unit: record.unit, digits: record.digits)))
@@ -455,7 +456,7 @@ private struct RecordRow: View {
             .foregroundStyle(Theme.secondary)
         }
         .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

@@ -1,6 +1,14 @@
 import AppCore
 import SwiftUI
 
+/// The four corner radii of the app: the bigger the surface, the rounder.
+enum Corner {
+    static let card: CGFloat = 22
+    static let row: CGFloat = 18
+    static let button: CGFloat = 14
+    static let chip: CGFloat = 12
+}
+
 struct Card<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -10,7 +18,7 @@ struct Card<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
     }
 }
 
@@ -134,7 +142,7 @@ struct StatTile: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
         .accessibilityValue(spoken.map { Text(verbatim: $0) } ?? valueText)
@@ -235,8 +243,8 @@ struct KindChip: View {
             .kerning(0.8)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(kind == .match ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
-            .foregroundStyle(kind == .match ? Theme.onAccent : Theme.text)
+            .background(kind == .match ? Theme.seriesB : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
+            .foregroundStyle(kind == .match ? Theme.onSeriesB : Theme.text)
             .accessibilityLabel(Text(verbatim: kind.title))
     }
 }
@@ -378,6 +386,8 @@ extension Spoken {
 }
 
 enum Fmt {
+    /// Units come from the calculations as they are; only the heart rate is written differently by language.
+    static func unit(_ unit: String) -> String { unit == "bpm" ? String(localized: "bpm") : unit }
     static func day(_ date: Date) -> String {
         date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
     }

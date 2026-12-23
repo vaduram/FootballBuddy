@@ -52,10 +52,10 @@ struct CommunityHubView: View {
                             Text("Set up sharing")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                                 .foregroundStyle(Theme.onAccent)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                     }
                     .padding(.vertical, 6)
                 }
@@ -104,6 +104,7 @@ struct CommunityConsentView: View {
     @State private var handle = ""
     @State private var inCompetition = true
     @State private var followers = true
+    @State private var sending = false
 
     private var normalized: String? { CommunityHandle.normalize(handle) }
 
@@ -140,7 +141,10 @@ struct CommunityConsentView: View {
                     Label("Session names, opponents and notes", systemImage: "xmark.circle")
                 }
                 Section {
-                    Button {
+                    ReasonButton(reason: normalized == nil ? FeedbackStrings.current.needsHandle
+                                 : inCompetition || followers ? nil : FeedbackStrings.current.needsSharing) {
+                        guard !sending else { return }
+                        sending = true
                         Task {
                             await model.community.enable(handle: handle,
                                                          sharing: SharingOptions(appearInCompetition: inCompetition,
@@ -148,14 +152,17 @@ struct CommunityConsentView: View {
                                                          settings: model.settings, consented: Date())
                             await model.community.publishWeeks(from: model.summaries)
                             await model.community.refresh()
+                            sending = false
+                            if model.community.message == nil { model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved) }
                             dismiss()
                         }
                     } label: {
-                        Text("I agree, share it")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                        Group {
+                            if sending { ProgressView() } else { Text("I agree, share it") }
+                        }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                     }
-                    .disabled(normalized == nil || !(inCompetition || followers))
                 } footer: {
                     Text("You can change this or delete everything you shared at any time under Me, Community.")
                 }

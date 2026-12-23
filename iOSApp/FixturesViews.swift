@@ -238,7 +238,7 @@ struct FixturesView: View {
             } label: {
                 FixtureRow(fixture: fixture)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             .swipeActions {
                 Button(role: .destructive) {
                     model.deleteFixture(fixture.id)
@@ -253,7 +253,7 @@ struct FixturesView: View {
             } label: {
                 FixtureRow(fixture: fixture)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         } else {
             FixtureRow(fixture: fixture)
         }
@@ -386,9 +386,11 @@ struct FixtureEditor: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
-                        .bold()
-                        .disabled(opponent.trimmingCharacters(in: .whitespaces).isEmpty && !repeats)
+                    ReasonButton(Text("Save").bold(), reason: opponent.trimmingCharacters(in: .whitespaces).isEmpty && !repeats
+                                 ? FeedbackStrings.current.needsOpponent : nil) {
+                        save()
+                        model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
+                    }
                 }
             }
             .onAppear {

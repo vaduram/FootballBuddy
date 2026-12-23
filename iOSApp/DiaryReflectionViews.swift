@@ -112,7 +112,7 @@ struct DiaryQuestionView: View {
                 .lineLimit(1...3)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
             Text(verbatim: "\((answer.text ?? "").count)/\(DiaryAnswer.textLimit)")
                 .font(.footnote)
                 .monospacedDigit()
@@ -133,7 +133,7 @@ struct DiaryQuestionView: View {
                 .background(on ? Theme.accentFill : Theme.raised, in: Capsule())
                 .foregroundStyle(on ? Theme.onAccent : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .disabled(!on && !answer.canAddTag)
         .accessibilityLabel(Text(verbatim: s.tag(tag)))
         .accessibilityValue(Text(verbatim: on ? s.chipOn : s.chipOff))
@@ -198,7 +198,7 @@ struct DiaryCounterTile: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: s.seasonTotal(name, total.total, matches)))
     }

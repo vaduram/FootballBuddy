@@ -66,7 +66,7 @@ struct TodayPlanCard: View {
                             }
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
                 ForEach(closing + rest) { item in
                     TodayDoneRow(item: item, offersStart: item.isAborted && !planned.contains(where: item.isAttempt))
@@ -92,7 +92,7 @@ struct TodayPlanCard: View {
                 }
                 .frame(minHeight: 32)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             Text("A suggestion, not a rule: you know your body best.")
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
@@ -118,7 +118,7 @@ struct TodayPlanCard: View {
                 openLabel
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 
     private var openLabel: some View {
@@ -145,7 +145,7 @@ struct TodayPlanCard: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityLabel(checkIn == nil ? Text("Start the morning check-in") : Text("Edit the morning check-in"))
     }
 

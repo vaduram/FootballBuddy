@@ -279,17 +279,16 @@ struct HRVMeasurementView: View {
     private var measureSection: some View {
         switch measurement.phase {
         case .idle:
-            Button {
+            ReasonButton(reason: measurement.isConnected ? nil : FeedbackStrings.current.needsStrap) {
                 measurement.start()
             } label: {
                 Text("Start 2.5 min measurement")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(measurement.isConnected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 16))
+                    .background(measurement.isConnected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
                     .foregroundStyle(measurement.isConnected ? Theme.onAccent : Theme.secondary)
             }
-            .buttonStyle(.plain)
-            .disabled(!measurement.isConnected)
+            .buttonStyle(.press)
         case .countdown(let remaining):
             Card {
                 Text("Lie on your back and breathe normally").font(.headline)
@@ -306,20 +305,20 @@ struct HRVMeasurementView: View {
                         Text("Start now")
                             .font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                             .foregroundStyle(Theme.onAccent)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     Button {
                         measurement.cancel()
                     } label: {
                         Text("Cancel")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
                             .foregroundStyle(Theme.text)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             }
         case .settling(let remaining):
@@ -342,15 +341,16 @@ struct HRVMeasurementView: View {
                 }
                 Button {
                     model.saveMorningHRV(lnRMSSD: log(rmssd), heartRate: heartRate)
+                    model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
                     dismiss()
                 } label: {
                     Text("Save")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
                         .foregroundStyle(Theme.onAccent)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
             }
         case .failed(let message):
             Card {

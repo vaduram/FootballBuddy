@@ -69,10 +69,10 @@ struct EveningChip: View {
                 .minimumScaleFactor(0.8)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(selected ? Theme.accentFill : Theme.surface, in: RoundedRectangle(cornerRadius: 12))
+                .background(selected ? Theme.accentFill : Theme.surface, in: RoundedRectangle(cornerRadius: Corner.chip))
                 .foregroundStyle(selected ? Theme.onAccent : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

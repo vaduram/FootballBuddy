@@ -334,7 +334,7 @@ struct JumpCaptureFlow: View {
                         .background(.ultraThinMaterial, in: Capsule())
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             if camera.fps > 0, camera.fps < 120 {
                 Text(verbatim: s.lowFrameRate(Int(camera.fps))).font(.footnote).foregroundStyle(Theme.heart)
             }
@@ -525,7 +525,7 @@ struct CameraTestsCard: View {
                               detail: jump.flatMap { test in test.bestHeightCm.map { Fmt.day(test.date) + " · " + Fmt.number($0, digits: 1) + " cm" } }
                                   ?? s.jumpSubtitle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             Divider()
             NavigationLink(value: Route.sprintTest) {
                 CameraTestRow(symbol: "figure.run", title: s.sprintTitle,
@@ -538,7 +538,7 @@ struct CameraTestsCard: View {
                                   }
                               } ?? s.sprintSubtitle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
     }
 }

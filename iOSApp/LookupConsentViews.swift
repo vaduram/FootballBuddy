@@ -28,18 +28,18 @@ struct LookupConsentContent: View {
                 Text("Allow")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 18))
+                    .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.row))
                     .foregroundStyle(Theme.onAccent)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
             Button { answer(false) } label: {
                 Text("Don't allow")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: 18))
+                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.row))
                     .foregroundStyle(Theme.text)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
     }
 }
@@ -75,7 +75,7 @@ private struct LookupServiceRow: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
         .accessibilityElement(children: .combine)
     }
 }

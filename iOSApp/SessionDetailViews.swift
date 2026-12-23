@@ -127,7 +127,10 @@ struct DetailsView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    if let draft, let original { model.saveDetailsEdit(id, original: original, edited: draft, kind: kind) }
+                    if let draft, let original {
+                        model.saveDetailsEdit(id, original: original, edited: draft, kind: kind)
+                        model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
+                    }
                     dismiss()
                 }
                 .bold()
@@ -208,15 +211,15 @@ struct DetailsView: View {
                                 Text("\(value)")
                                     .font(.subheadline.bold())
                                     .frame(maxWidth: .infinity, minHeight: 40)
-                                    .background(value == effort ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                                    .background(value == effort ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                                     .foregroundStyle(value == effort ? Theme.onAccent : Theme.text)
                                     .overlay {
                                         if value == estimate {
-                                            RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent, lineWidth: 2)
+                                            RoundedRectangle(cornerRadius: Corner.chip).strokeBorder(Theme.accent, lineWidth: 2)
                                         }
                                     }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.press)
                             .accessibilityLabel("Effort \(value), \(Self.effortLabel(value))")
                             .accessibilityAddTraits(value == effort ? .isSelected : [])
                         }
@@ -294,7 +297,7 @@ struct DetailsView: View {
                 } label: {
                     Text("Delete session")
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
                 }
                 .tint(Theme.heart)
                 .confirmationDialog("Delete this session?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -319,7 +322,7 @@ struct DetailsView: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
             Text(verbatim: s.drankFooter)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
@@ -332,7 +335,7 @@ struct DetailsView: View {
             content()
                 .padding(.horizontal, 14)
                 .frame(minHeight: 48)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
         }
     }
 
@@ -382,7 +385,7 @@ struct CompareView: View {
                         } label: {
                             header(title: "Compared with", summary: other, color: Theme.seriesB, action: "Change")
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                     }
                     Card {
                         ForEach(Trends.compare(current, other)) { row in
@@ -392,7 +395,7 @@ struct CompareView: View {
                                     Text(delta(row)).font(.footnote.weight(.semibold)).monospacedDigit()
                                 }
                                 PairedBars(title: "\(row.title)", a: row.a, b: row.b) {
-                                    Fmt.number($0, digits: row.digits) + (row.unit.isEmpty ? "" : " " + row.unit)
+                                    Fmt.number($0, digits: row.digits) + (row.unit.isEmpty ? "" : " " + Fmt.unit(row.unit))
                                 }
                             }
                             .accessibilityElement(children: .ignore)
@@ -423,7 +426,7 @@ struct CompareView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
         .accessibilityElement(children: .combine)
     }
 
@@ -440,6 +443,6 @@ struct CompareView: View {
         let d = row.delta
         guard abs(d) >= pow(10, -Double(row.digits)) / 2 else { return String(localized: "same") }
         let sign = d > 0 ? "▲ +" : "▼ −"
-        return sign + Fmt.number(abs(d), digits: row.digits) + (row.unit.isEmpty ? "" : " " + row.unit)
+        return sign + Fmt.number(abs(d), digits: row.digits) + (row.unit.isEmpty ? "" : " " + Fmt.unit(row.unit))
     }
 }

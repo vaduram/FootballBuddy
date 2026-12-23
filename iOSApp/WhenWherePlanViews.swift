@@ -126,11 +126,11 @@ struct WhenWherePlanSheet: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(s.planSave) {
+                    ReasonButton(Text(s.planSave), reason: plan.isValid ? nil : FeedbackStrings.current.sameTimeTwice) {
                         model.setWhenWherePlan(plan)
+                        model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
                         dismiss()
                     }
-                    .disabled(!plan.isValid)
                 }
             }
         }

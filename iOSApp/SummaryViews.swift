@@ -169,13 +169,13 @@ struct SessionSummaryView: View {
                         Label(record.details.effort.map { String(localized: "Details · effort \($0)") } ?? String(localized: "Add effort"),
                               systemImage: "pencil")
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
                     }
                     if !hidesComparisons(record) {
                         NavigationLink(value: Route.compare(id)) {
                             Label("Compare", systemImage: "arrow.left.arrow.right")
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
                         }
                     }
                 }
@@ -190,10 +190,6 @@ struct SessionSummaryView: View {
                     StretchesCard(id: id, record: record)
                 }
 
-                if record.kind == .match {
-                    MatchDiaryCard(id: id, details: record.details)
-                }
-
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
                                          count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
                           spacing: 10) {
@@ -203,7 +199,7 @@ struct SessionSummaryView: View {
                     NavigationLink(value: Route.sprints(id)) {
                         StatTile(label: "Sprints", value: "\(movement.sprints.count)", showsChevron: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     StatTile(label: "Avg heart rate",
                              value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm",
                              spoken: analysis.report.heartRate.map { Spoken.bpm($0.average) })
@@ -211,6 +207,10 @@ struct SessionSummaryView: View {
 
                 if let gps = GPSQuality.assess(share: analysis.report.gpsShare, hasGPS: movement.meters > 0) {
                     GPSQualityRow(quality: gps.quality, percent: gps.percent)
+                }
+
+                if record.kind == .match {
+                    MatchDiaryCard(id: id, details: record.details)
                 }
 
                 if let outcome = summary.fitnessTest {
@@ -335,7 +335,7 @@ struct SessionSummaryView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             .accessibilityElement(children: .combine)
             Text(L10n.metrics.accelerationRule(rule))
                 .font(.footnote)
@@ -428,7 +428,7 @@ struct SessionSummaryView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
     }
 
     private func halves(_ periods: [PeriodReport]) -> some View {
@@ -519,7 +519,7 @@ struct SessionSummaryView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.divider, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+        .overlay(RoundedRectangle(cornerRadius: Corner.card).strokeBorder(Theme.divider, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
     }
 }
 

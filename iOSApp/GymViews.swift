@@ -31,7 +31,7 @@ struct GymExerciseFigure: View {
             .font(.title3)
             .foregroundStyle(Theme.accent)
             .frame(width: 36, height: 36)
-            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
             .accessibilityHidden(true)
             .id(info?.animationID)
     }
@@ -214,15 +214,23 @@ struct GymBuilderView: View {
         }
     }
 
+    /// Why this set can't start today, as the verdict above says it.
+    private func startReason(_ plan: GymSetPlan, verdict: GymVerdict) -> String? {
+        if plan.isEmpty { return L10n.gym.nothingFits }
+        guard verdict.blocksStart, let block = verdict.availability.block else { return nil }
+        let text = WorkoutFormat.block(block)
+        return verdict.limitedBy.map { L10n.gym.limitedBy($0.title(), text) } ?? text
+    }
+
     private func startSection(_ plan: GymSetPlan, verdict: GymVerdict) -> some View {
         let g = L10n.gym
         return Section {
-            NavigationLink(value: Route.gymSession) {
-                Text(verbatim: g.start)
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+            let start = Text(verbatim: g.start).font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+            if let reason = startReason(plan, verdict: verdict) {
+                ReasonButton(reason: reason) {} label: { start }
+            } else {
+                NavigationLink(value: Route.gymSession) { start }
             }
-            .disabled(plan.isEmpty || verdict.blocksStart)
             Label { Text(verbatim: g.safety) } icon: { Image(systemName: "exclamationmark.shield") }
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
@@ -244,9 +252,9 @@ struct GymTimeChip: View {
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(selected ? Theme.onAccent : Theme.text)
-                .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -270,9 +278,9 @@ struct GymPartChip: View {
             }
             .frame(maxWidth: .infinity, minHeight: 58)
             .foregroundStyle(selected ? Theme.onAccent : Theme.text)
-            .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -432,7 +440,7 @@ struct GymSwapSheet: View {
                     } label: {
                         GymSwapRow(exercise: option)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                 }
             } header: {
                 Text(verbatim: title)
@@ -782,7 +790,7 @@ struct GymSessionView: View {
 
     private func finishButton(_ running: GymSessionState) -> some View {
         VStack(spacing: 8) {
-            Button {
+            ReasonButton(reason: running.setsDone == 0 ? FeedbackStrings.current.needsSet : nil) {
                 finishing = true
             } label: {
                 Text(verbatim: L10n.gym.finish)
@@ -792,7 +800,6 @@ struct GymSessionView: View {
             .buttonStyle(.borderedProminent)
             .tint(running.allDone ? Theme.accentFill : Theme.raised)
             .foregroundStyle(running.allDone ? Theme.onAccent : Theme.text)
-            .disabled(running.setsDone == 0)
             Button(role: .destructive) {
                 discarding = true
             } label: {
@@ -920,7 +927,7 @@ struct GymTechniqueRow: View {
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 .accessibilityAddTraits(isOpen ? .isSelected : [])
                 if isOpen {
                     ExerciseAnimationPlayer(animation: animation, startTime: model.demo ? animation.keyPoseTime * 0.8 : 0,

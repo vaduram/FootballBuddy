@@ -22,7 +22,7 @@ struct MetricInfoButton: View {
                     .contentShape(Rectangle())
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .foregroundStyle(label == nil ? Theme.secondary : Theme.accent)
         .accessibilityLabel(label.map { Text($0) } ?? Text("About \(explanation.title)"))
         .sheet(isPresented: $showing) {
@@ -161,7 +161,7 @@ struct PersonalInsightSection: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 4)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
             }
             list("What it means for you", insight.meaning, symbol: "text.bubble", tint: Theme.accent)
             list("Watch out", insight.watchOut, symbol: "exclamationmark.triangle.fill", tint: color(.caution))

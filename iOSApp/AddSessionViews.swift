@@ -60,6 +60,7 @@ struct AddSessionSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         model.addManualSession(kind: kind, start: start, minutes: minutes, effort: effort)
+                        model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
                         dismiss()
                     }
                     .bold()

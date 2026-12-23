@@ -129,7 +129,7 @@ struct BedtimeCard: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 }
 
@@ -179,10 +179,10 @@ struct TrainingStatusCard: View {
     var body: some View {
         Card {
             CardHeader(title: "Training status", trailing: "4 weeks")
+            Text(status.headline()).font(.subheadline.weight(.semibold))
             if weeks.contains(where: { $0.total > 0 }) {
                 EightWeekLoad(weeks: weeks, usual: usual)
             }
-            Text(status.headline()).font(.subheadline.weight(.semibold))
             ForEach(status.details(), id: \.self) { line in
                 Text(line).font(.footnote).foregroundStyle(Theme.secondary)
             }
@@ -301,10 +301,10 @@ struct HabitQuestions: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(selected ? Theme.accentFill : Theme.surface, in: RoundedRectangle(cornerRadius: 12))
+                            .background(selected ? Theme.accentFill : Theme.surface, in: RoundedRectangle(cornerRadius: Corner.chip))
                             .foregroundStyle(selected ? Theme.onAccent : Theme.text)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }

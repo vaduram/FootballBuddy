@@ -28,6 +28,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         content
+            .modifier(DonePill())
             .sheet(item: $model.pendingRestore) { RestoreSheet(pending: $0) }
             .sheet(item: $model.editingPitch) { PitchMapEditor(target: $0) }
             .sheet(item: $model.diaryEntry) { MatchDiarySheet(id: $0.id) }
@@ -144,6 +145,11 @@ struct RouteView: View {
     let route: Route
 
     var body: some View {
+        destination.zoomTarget(route)
+    }
+
+    @ViewBuilder
+    private var destination: some View {
         switch route {
         case .summary(let id):
             if model.guidedRun(id) != nil { RunDetailView(id: id) } else { SessionSummaryView(id: id) }
@@ -210,6 +216,8 @@ struct SessionsView: View {
     @State private var filter = SessionFilter.all
     @State private var importing = false
     @State private var pickedFile: URL?
+    @State private var addingSession: AddSessionPrefill?
+    @State private var addingMatch = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -231,6 +239,9 @@ struct SessionsView: View {
             guard let url = try? result.get(), !model.importActivity(from: url, kind: nil) else { return }
             pickedFile = url
         }
+        .sheet(item: $addingSession) { AddSessionSheet(prefill: $0) }
+        .sheet(isPresented: $addingMatch) { FixtureEditor(fixture: nil) }
+        .task { if model.demoScreen == "whynot" { addingMatch = true } }
         .confirmationDialog("What was it?", isPresented: Binding(
             get: { pickedFile != nil }, set: { if !$0 { pickedFile = nil } }
         ), titleVisibility: .visible) {
@@ -248,6 +259,7 @@ struct SessionsView: View {
             sessionsContent(selectable: false)
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
+        .zoomStack()
     }
 
     /// Regular width (iPhone Duo open): the list and the selected session side by side, like Mail.
@@ -299,10 +311,19 @@ struct SessionsView: View {
         .background(Theme.background)
         .navigationTitle("Sessions")
         .toolbar {
-            Button {
-                importing = true
+            Menu {
+                Button { addingSession = AddSessionPrefill(start: Date().addingTimeInterval(-90 * 60), minutes: 90) } label: {
+                    Label(L10n.srpe.addSessionTitle, systemImage: "figure.run")
+                }
+                Button { model.sessionsPath = [.gym] } label: { Label(L10n.gym.buildSet, systemImage: "dumbbell") }
+                Button { addingMatch = true } label: { Label("Add match", systemImage: "soccerball") }
+                Button { model.painSheet = .entry(nil) } label: { Label(L10n.pain.logPain, systemImage: "bandage") }
+                Divider()
+                Button { importing = true } label: {
+                    Label("Import from another watch", systemImage: "square.and.arrow.down")
+                }
             } label: {
-                Label("Import from another watch", systemImage: "square.and.arrow.down")
+                Label(FeedbackStrings.current.add, systemImage: "plus")
             }
         }
     }
@@ -341,13 +362,13 @@ struct SessionsView: View {
                         } label: {
                             itemRow(item, isSelected: model.sessionsPath.first == route)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                         .accessibilityAddTraits(model.sessionsPath.first == route ? .isSelected : [])
                     } else if let route = item.route {
                         NavigationLink(value: route) {
-                            itemRow(item)
+                            itemRow(item).zoomSource(route)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.press)
                     } else {
                         itemRow(item)
                     }
@@ -379,7 +400,7 @@ extension SessionsView {
                     } label: {
                         LinkRowLabel(symbol: row.symbol, title: row.title, subtitle: row.subtitle)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     .accessibilityAddTraits(model.sessionsPath.first == row.route ? .isSelected : [])
                 } else {
                     TrendsLink(route: row.route, symbol: row.symbol, title: row.title, subtitle: row.subtitle)
@@ -433,7 +454,7 @@ private struct FilterChip: View {
                 .background(selected ? Theme.text : Theme.surface, in: Capsule())
                 .foregroundStyle(selected ? Theme.background : Theme.text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -514,7 +535,7 @@ struct SessionRowCard: View {
                     if isMatch { KindChip(kind: .match) }
                     kindMark
                     if let score { Text(verbatim: score).font(.headline).monospacedDigit() }
-                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                    if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(Theme.secondary) }
                 }
                 .padding(.vertical, 10)
             } else {
@@ -531,7 +552,7 @@ struct SessionRowCard: View {
                         if isMatch { KindChip(kind: .match) }
                         kindMark
                     }
-                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                    if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(Theme.secondary) }
                 }
             }
             Spacer()
@@ -542,9 +563,9 @@ struct SessionRowCard: View {
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 64)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: Corner.row, style: .continuous)
                 .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)
         }
         .accessibilityElement(children: .ignore)

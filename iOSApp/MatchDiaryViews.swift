@@ -41,7 +41,10 @@ struct MatchDiarySheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if let draft { model.saveDiary(id, entry: draft) }
+                        if let draft {
+                            model.saveDiary(id, entry: draft)
+                            model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
+                        }
                         dismiss()
                     }
                     .bold()
@@ -153,10 +156,10 @@ struct MatchDiarySheet: View {
                                     Text("\(value)")
                                         .font(.subheadline.bold())
                                         .frame(maxWidth: .infinity, minHeight: 40)
-                                        .background(value == rating ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                                        .background(value == rating ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip))
                                         .foregroundStyle(value == rating ? Theme.onAccent : Theme.text)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.press)
                                 .accessibilityLabel("Rating \(value) of 10")
                                 .accessibilityAddTraits(value == rating ? .isSelected : [])
                             }
@@ -174,7 +177,7 @@ struct MatchDiarySheet: View {
                         .lineLimit(2...5)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
                 }
 
                 DiaryReflectionCard(diary: diary, isOpen: $reflectionOpen)
@@ -227,7 +230,7 @@ struct MatchDiaryCard: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
     }
 
     private var prompt: Text {
