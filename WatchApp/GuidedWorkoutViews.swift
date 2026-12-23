@@ -18,6 +18,8 @@ struct GuidedRootView: View {
             case .running: GuidedLiveView()
             case .effort: GuidedEffortView()
             case .finished: GuidedSummaryView()
+            case .runMenu: RunMenuView()
+            case .runGoal: RunGoalView()
             }
         }
         .sheet(isPresented: $guided.pickingPart) { GuidedAddPartView() }
@@ -168,6 +170,10 @@ struct GuidedOverviewView: View {
                                 .foregroundStyle(Theme.warningFill)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
+                        if plan.own != nil {
+                            // A run the player set up: no need to read it again before Start.
+                            GuidedStartButton()
+                        }
                         let lines = GuidedFormat.lines(plan)
                         ForEach(GuidedPart.allCases, id: \.self) { part in
                             let partLines = lines.filter { $0.part == part }
@@ -204,18 +210,11 @@ struct GuidedOverviewView: View {
                                 Label(s.removePart, systemImage: "minus.circle").font(.caption2)
                             }
                         }
-                        Button {
-                            guided.start()
-                        } label: {
-                            Text(verbatim: s.start).frame(maxWidth: .infinity)
+                        if plan.own == nil {
+                            GuidedStartButton()
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                        .foregroundStyle(Theme.onAccent)
-                        .doubleTapPrimaryAction()
-                        .padding(.top, 4)
                     }
-                    Button("Cancel", role: .cancel) { guided.open() }
+                    Button("Cancel", role: .cancel) { guided.back() }
                 }
             }
             .onAppear {
@@ -233,6 +232,23 @@ struct GuidedOverviewView: View {
         let title = GuidedFormat.partTitle(part)
         guard part == .main, let rounds = plan.rounds, rounds > 1 else { return title }
         return "\(title) · \(rounds)×"
+    }
+}
+
+private struct GuidedStartButton: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        Button {
+            guided.start()
+        } label: {
+            Text(verbatim: guided.strings.start).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Theme.accent)
+        .foregroundStyle(Theme.onAccent)
+        .doubleTapPrimaryAction()
+        .padding(.top, 4)
     }
 }
 
@@ -383,10 +399,12 @@ struct GuidedLiveView: View {
         let run = guided.run
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                if guided.isFreePhase {
-                    GuidedFreeContent()
-                } else if run.isCountingDown(at: guided.now) {
+                if run.isCountingDown(at: guided.now), !guided.isFreePhase {
                     GuidedCountdown()
+                } else if guided.plan?.own != nil {
+                    OwnRunLiveContent()
+                } else if guided.isFreePhase {
+                    GuidedFreeContent()
                 } else if let block = run.current, guided.plan?.mobility != nil {
                     MobilityLiveContent(block: block)
                 } else if let block = run.current {
@@ -398,14 +416,15 @@ struct GuidedLiveView: View {
                 } else {
                     ProgressView()
                 }
-                GuidedControls(showsSkip: !guided.isFreePhase)
+                GuidedControls(showsSkip: !guided.isFreePhase && !(guided.plan?.own != nil && guided.plan?.steps.count == 1))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
         }
         .onChange(of: stepKey) { announceStep() }
         .onChange(of: guided.isFreePhase) {
-            if guided.isFreePhase { AccessibilityNotification.Announcement(guided.strings.planDone).post() }
+            // An own run announces its own "Goal reached".
+            if guided.isFreePhase, guided.plan?.own == nil { AccessibilityNotification.Announcement(guided.strings.planDone).post() }
         }
     }
 
@@ -892,7 +911,13 @@ struct GuidedSummaryView: View {
                             Text(verbatim: s.effortValue(effort)).font(.footnote.bold()).foregroundStyle(Theme.accent)
                         }
                     }
-                    Text(verbatim: s.blocksDone(result.completedWork, result.totalWork)).font(.caption2)
+                    // Blocks say nothing about a run of the player's own.
+                    if guided.plan?.own == nil {
+                        Text(verbatim: s.blocksDone(result.completedWork, result.totalWork)).font(.caption2)
+                    }
+                }
+                if guided.plan?.own != nil {
+                    OwnRunSummaryExtras()
                 }
                 if let source = guided.heartRateSource {
                     let f = L10n.fitness

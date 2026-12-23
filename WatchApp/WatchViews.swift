@@ -31,6 +31,7 @@ struct StartView: View {
                 StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run") {
                     controller.choose(.training)
                 }
+                RunTile()
                 GymWatchTile()
                 if let plan = guided.freshPlan {
                     GuidedPlanTile(plan: plan, highlighted: true) { guided.open(plan) }
@@ -226,6 +227,18 @@ private struct StartTile: View {
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// "Run": open goal, time, distance, calories, pace goal and My runs, without the phone.
+private struct RunTile: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let s = MyRunStrings.current
+        StartTile(title: LocalizedStringKey(s.run), subtitle: LocalizedStringKey(s.myRuns), symbol: "figure.run.circle") {
+            guided.openRunMenu()
+        }
     }
 }
 
