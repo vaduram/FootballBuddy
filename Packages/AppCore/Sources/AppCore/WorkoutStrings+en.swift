@@ -10,6 +10,8 @@ extension WorkoutStrings {
         bodyAreasTitle: "Strength and balance by area",
         bodyAreasIntro: "General strength and balance programmes for footballers, the same for everyone. Pick what you like.",
         fitsToday: "Fits today",
+        anywayNote: "Only advice: you can still do it today.",
+        startAnywayOnWatch: "Start anyway on watch",
         notToday: "Not today",
         insteadToday: "You could do instead",
         todaySection: "Today",

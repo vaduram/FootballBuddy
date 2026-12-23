@@ -326,8 +326,11 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         return ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
                                 minutes: minutes, effort: rating ?? estimate,
                                 partial: completedWork < totalWork ? true : nil, mobility: mobility, fromWatch: true,
-                                effortEstimated: estimate == nil ? nil : true)
+                                effortEstimated: estimate == nil ? nil : true,
+                                workShare: Self.share(completedWork, of: totalWork))
     }
+
+    static func share(_ done: Int, of total: Int) -> Double? { done < total ? Double(done) / Double(total) : nil }
 
     /// What goes to the log: one entry, or one per part of a combined session, each with its own minutes, so the plan and
     /// the rules count every workout. The minutes add up to the session's and they share its one effort, so the load is the
@@ -342,7 +345,8 @@ public struct GuidedResult: Codable, Sendable, Hashable {
             return ActivityLogEntry(day: end.addingTimeInterval(-Double(later) * 60), kind: part.workout.workout.logKind, done: true,
                                     workout: part.workout, minutes: part.minutes, effort: rating ?? estimate,
                                     partial: part.completedWork < part.totalWork ? true : nil, fromWatch: true,
-                                    effortEstimated: estimate == nil ? nil : true, session: parts.count > 1 ? planID : nil)
+                                    effortEstimated: estimate == nil ? nil : true, session: parts.count > 1 ? planID : nil,
+                                    workShare: Self.share(part.completedWork, of: part.totalWork))
         }
     }
 
@@ -350,8 +354,13 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     /// already logged as done that day ("Done" on the phone, a complete rated watch result): the rules allow each workout
     /// and each set once a day. A partial or unrated watch entry of that day (a crashed or abandoned attempt) is not such a
     /// log: the better of the two stays (`ActivityLogEntry.isBetterAttempt`), keeping an effort the attempt was rated with.
-    public func adding(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
-        logEntries.reduce(log) { log, entry in entry.addingAttempt(to: log, calendar: calendar) }
+    /// `again`: the player started a workout already done that day on purpose, so it is logged beside the first one; only a
+    /// second delivery of the same result is left out.
+    public func adding(to log: [ActivityLogEntry], calendar: Calendar = .current, again: Bool = false) -> [ActivityLogEntry] {
+        logEntries.reduce(log) { log, entry in
+            guard again else { return entry.addingAttempt(to: log, calendar: calendar) }
+            return log.contains { $0.workout == entry.workout && abs($0.day.timeIntervalSince(entry.day)) < 1 } ? log : log + [entry]
+        }
     }
 
     /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question or the
@@ -481,8 +490,8 @@ extension ActivityLogEntry {
 
     /// An attempt broken off and never rated by the player (the watch crashed or restarted, the question was skipped): it is
     /// not done for the plan, the suggestions or Today. An estimate still counts in the load. A part the player did rate
-    /// counts as done.
-    public var isAbortedAttempt: Bool { isWatchAttempt && partial == true && !isRated }
+    /// counts as done, unless it was only a short try (`isShortTry`).
+    public var isAbortedAttempt: Bool { (isWatchAttempt && partial == true && !isRated) || (fromWatch == true && isShortTry) }
 
     /// The log with this watch entry in it: added, in place of a worse attempt of the day, or not at all (`GuidedResult.adding`).
     /// It keeps the rating the player gave the attempt; an estimate for the shorter attempt does not carry over.

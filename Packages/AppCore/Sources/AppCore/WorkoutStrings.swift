@@ -47,6 +47,9 @@ public struct WorkoutStrings: Sendable {
     public let bodyAreasTitle: String
     public let bodyAreasIntro: String
     public let fitsToday: String
+    /// Under the reason why not today: the player may start it all the same.
+    public let anywayNote: String
+    public let startAnywayOnWatch: String
     public let notToday: String
     public let insteadToday: String
     public let todaySection: String

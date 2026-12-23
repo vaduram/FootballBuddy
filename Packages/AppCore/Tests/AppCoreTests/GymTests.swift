@@ -60,7 +60,8 @@ struct GymTests {
         #expect(GymDefaults.isometricLegsAsLowLeg)
         #expect(!GymDefaults.asksRepsLeftAfterEasy)
         #expect(!GymDefaults.offersOlympicLifts)
-        #expect(GymDefaults.customSetsFollowLimits)
+        // Advice, not a lock (23 Dec 2026).
+        #expect(!GymDefaults.customSetsFollowLimits)
         #expect(GymDefaults.programmesCountInsideSets)
     }
 

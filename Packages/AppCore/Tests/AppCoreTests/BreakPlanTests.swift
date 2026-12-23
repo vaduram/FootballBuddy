@@ -454,6 +454,9 @@ struct BreakPlanTests {
                                      fromWatch: true)
         #expect(today([entry]) == open)
         entry.effort = 5
+        // Rated but only a short try: still open. Most of it done and rated: done.
+        #expect(today([entry]) == open)
+        entry.minutes = id.workout.minutes.lowerBound
         #expect(!today([entry]).contains { $0.workout == id })
     }
 

@@ -143,7 +143,7 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 | 4 | Rating | three buttons, reps always logged, no "how many more?" question | `GymDefaults.asksRepsLeftAfterEasy = false` |
 | 5 | Olympic lifts | not offered (recommended); none in the catalogue | `GymDefaults.offersOlympicLifts = false` |
 | 6 | Shoulder region | not added; upper body loads `other` | catalogue rows |
-| 7 | Limits for custom sets | block exactly like the library (sore areas, pain and illness always block) | `GymDefaults.customSetsFollowLimits = true` |
+| 7 | Limits for custom sets | advice only, as in the library: Start stays open (sore areas, pain and illness always block; Martin, 23 Dec 2026) | `GymDefaults.customSetsFollowLimits = false` |
 | 8 | Pain and swap | the swap list never uses pain (recommended, MDR) | no pain input in `GymGenerator` |
 | 9 | Units | kg only | `GymStrings.kg` |
 | 10 | Recording sets for rep counting | not built (phase 4) | — |
