@@ -62,16 +62,23 @@ struct ReadinessScoreSection: View {
 /// The number inside a ring that fills to it, in the light's colour; dotted while it is provisional.
 struct ScoreRing: View {
     let score: ReadinessScore
-    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 76
+    private let lineWidth: CGFloat
+    @ScaledMetric private var size: CGFloat
+
+    init(score: ReadinessScore, size: CGFloat = 76, lineWidth: CGFloat = 7) {
+        self.score = score
+        self.lineWidth = lineWidth
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .title)
+    }
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Theme.divider, lineWidth: 7)
+                .stroke(Theme.divider, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: CGFloat(score.value) / 100)
                 .stroke(score.level.fill,
-                        style: StrokeStyle(lineWidth: 7, lineCap: .round, dash: score.provisional ? [2, 6] : []))
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, dash: score.provisional ? [2, 6] : []))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text(String(score.value))

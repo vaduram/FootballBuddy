@@ -1397,7 +1397,8 @@ extension LocalizationAuditTests {
     static func fields(of s: ValuesStrings) -> [String: [String]] {
         [
             "title": probe(s.title), "men": probe(s.men), "women": probe(s.women), "footer": probe(s.footer),
-            "noReference": probe(s.noReference), "standardZonesWomen": probe(s.standardZonesWomen), "cycleMass": probe(s.cycleMass),
+            "noReference": probe(s.noReference), "standardZonesWomen": probe(s.standardZonesWomen), "standardComparisonWomen": probe(s.standardComparisonWomen),
+            "per90NoteWomen": probe(s.per90NoteWomen), "cycleMass": probe(s.cycleMass),
         ]
     }
 

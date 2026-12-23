@@ -363,7 +363,7 @@ struct PlayerCardEditor: View {
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(strings.name(attribute)).font(.subheadline.weight(.semibold))
-                                Text(strings.explanation(attribute)).font(.footnote).foregroundStyle(Theme.secondary)
+                                Text(strings.explanation(attribute, values: model.settings.referenceValues)).font(.footnote).foregroundStyle(Theme.secondary)
                                 if let t = card.rating.score(attribute)?.tScore {
                                     Text(strings.tScore(Int(t.rounded()))).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                                 }

@@ -141,7 +141,7 @@ struct NightTrack: View {
                 let width = geo.size.width
                 let x = { (minutes: Int) -> CGFloat in width * CGFloat(minutes - low) / CGFloat(span) }
                 ZStack(alignment: .topLeading) {
-                    Capsule().fill(Theme.divider).frame(width: width, height: 8).offset(y: 14)
+                    Capsule().fill(Theme.sleepTintBorder).frame(width: width, height: 8).offset(y: 14)
                     ForEach(Array(stride(from: low, through: high, by: 60)), id: \.self) { tick in
                         Text(hourLabel(bed + tick))
                             .font(.caption2)

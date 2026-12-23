@@ -374,7 +374,8 @@ public final class SessionLibrary {
         let readable = Set(summaries.map(\.id))
         // A row whose summary no longer decodes is rebuilt from its record, whatever the scope.
         let unreadable = try store.storedIDs().filter { !readable.contains($0) }
-        var ids = summaries.filter { scope == .all || $0.isOutdated || carryOver.contains($0.id) }.map(\.id) + unreadable
+        var ids = summaries.filter { scope == .all || $0.isOutdated || $0.ownBandsDiffer(from: settings.referenceValues)
+            || carryOver.contains($0.id) }.map(\.id) + unreadable
         if !ignoring.isEmpty {
             let ignoredIDs = Set(ignoring.map(\.id))
             ids.removeAll { ignoredIDs.contains($0) && ignoring.contains(UnreadableRow(id: $0, stamp: try? store.rowStamp($0))) }
