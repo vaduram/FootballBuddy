@@ -355,6 +355,15 @@ extension DemoData {
                 .wristTemperature: 35.6 + random.next() * 0.5 + (drink ? 0.25 : 0),
                 .oxygenSaturation: 95.5 + random.next() * 2.4,
             ]
+            // Falls through the night, as it does in a real one; higher after a drink.
+            if offset % 11 != 6 {
+                let usual = 50.0 + Double(offset * 7 % 5) + (drink ? 5 : 0)
+                for index in 0..<24 {
+                    let at = start.addingTimeInterval((end.timeIntervalSince(start) - 600) * (Double(index) + 0.5) / 24)
+                    result[.heartRate, default: []].append(
+                        HealthValueSample(source: watch, date: at, value: usual + 5 - Double(index) * 10 / 23))
+                }
+            }
             for metric in SleepMetric.allCases where offset % 11 != 6 {
                 guard let mean = base[metric] else { continue }
                 for index in 0..<4 {

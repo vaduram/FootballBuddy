@@ -11,11 +11,13 @@ public enum SleepMetric: String, CaseIterable, Sendable, Hashable {
     case wristTemperature
     /// Blood oxygen in percent.
     case oxygenSaturation
+    /// Beats per minute while asleep; the resting heart rate from Apple leaves sleep out.
+    case heartRate
 }
 
 /// What a series on the Sleep sheet charts.
 public enum SleepSeriesKind: String, CaseIterable, Sendable, Hashable, Identifiable {
-    case heartRateVariability, respiratoryRate, wristTemperature, oxygenSaturation, restingHeartRate
+    case nightHeartRate, heartRateVariability, respiratoryRate, wristTemperature, oxygenSaturation, restingHeartRate
 
     public var id: String { rawValue }
 
@@ -25,6 +27,7 @@ public enum SleepSeriesKind: String, CaseIterable, Sendable, Hashable, Identifia
         case .respiratoryRate: self = .respiratoryRate
         case .wristTemperature: self = .wristTemperature
         case .oxygenSaturation: self = .oxygenSaturation
+        case .heartRate: self = .nightHeartRate
         }
     }
 
@@ -35,7 +38,7 @@ public enum SleepSeriesKind: String, CaseIterable, Sendable, Hashable, Identifia
         case .respiratoryRate: 0.3
         case .wristTemperature: 0.1
         case .oxygenSaturation: 0.5
-        case .restingHeartRate: 1
+        case .restingHeartRate, .nightHeartRate: 1
         }
     }
 }
@@ -99,6 +102,7 @@ public struct SleepDetailCharts: Sendable, Equatable {
 /// Samples to one value per night and the usual band of each series (design choices, SLEEP_CHARTS.md):
 /// - A night's value is the mean of one writer's samples inside the night's sleep window, from the first sleep to the wake-up.
 ///   The writer is the one whose sleep the night counts, otherwise an Apple Watch, otherwise the one with most samples.
+/// - The heart rate is the median instead, so a few beats after turning over do not move it, and needs at least 10 samples.
 /// - The usual band is the median of the nights of the last 42 days plus and minus one robust spread (1.4826 x MAD), never
 ///   narrower than a per-series minimum; it needs at least 7 nights.
 /// - The wrist temperature is charted as the difference from that median.
@@ -106,6 +110,7 @@ public enum SleepDetailChartBuilder {
     public static let windowNights = 14
     public static let historyDays = 42
     public static let minimumNights = 7
+    public static let minimumHeartRateSamples = 10
 
     public static func build(today: Date, nights: [SleepNight], restingHeartRate: [DailyValue],
                              samples: [SleepMetric: [HealthValueSample]], usualHours: ClosedRange<Double>?,
@@ -121,9 +126,9 @@ public enum SleepDetailChartBuilder {
         }
 
         var series: [SleepSeries] = []
-        for metric in SleepMetric.allCases {
+        for metric in [SleepMetric.heartRate] + SleepMetric.allCases.filter({ $0 != .heartRate }) {
             let perNight = recent.compactMap { night -> (day: Date, value: Double)? in
-                nightMean(night, samples: samples[metric] ?? []).map { (calendar.startOfDay(for: night.day), $0) }
+                nightValue(night, metric: metric, samples: samples[metric] ?? []).map { (calendar.startOfDay(for: night.day), $0) }
             }
             if let built = makeSeries(SleepSeriesKind(metric), perDay: perNight, days: days,
                                       centered: metric == .wristTemperature) {
@@ -136,9 +141,15 @@ public enum SleepDetailChartBuilder {
         return SleepDetailCharts(stacks: stacks, usualHours: usualHours, series: series)
     }
 
-    /// Mean of one writer's samples between the first sleep and the wake-up (the end is the wake-up, so it counts out).
-    static func nightMean(_ night: SleepNight, samples: [HealthValueSample]) -> Double? {
-        guard let end = night.endedAt else { return nil }
+    static func nightValue(_ night: SleepNight, metric: SleepMetric, samples: [HealthValueSample]) -> Double? {
+        let values = nightSamples(night, samples: samples).map(\.value)
+        if metric == .heartRate { return values.count >= minimumHeartRateSamples ? Stats.median(values) : nil }
+        return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+    }
+
+    /// One writer's samples between the first sleep and the wake-up (the end is the wake-up, so it counts out).
+    private static func nightSamples(_ night: SleepNight, samples: [HealthValueSample]) -> [HealthValueSample] {
+        guard let end = night.endedAt else { return [] }
         let start = night.startedAt ?? end.addingTimeInterval(-night.asleepSeconds - 3600)
         let inside = samples.filter { $0.value.isFinite && $0.date >= start && $0.date < end }
         let bySource = Dictionary(grouping: inside, by: { $0.source.id })
@@ -152,8 +163,7 @@ public enum SleepDetailChartBuilder {
                 return l < r
             }
         }
-        guard let chosen, !chosen.isEmpty else { return nil }
-        return chosen.reduce(0) { $0 + $1.value } / Double(chosen.count)
+        return chosen ?? []
     }
 
     private static func makeSeries(_ kind: SleepSeriesKind, perDay: [(day: Date, value: Double)], days: [Date],

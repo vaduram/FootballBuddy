@@ -581,8 +581,14 @@ final class AppModel {
         // Every day of the four-week Recovery charts with the whole sleep need behind it (decision R13).
         healthSleepSamples = await HealthReader.sleepSamples(days: RecoveryTrends.healthSleepDays)
         healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
-        sleepMeasurements = await HealthReader.sleepMeasurementSamples(days: SleepDetailChartBuilder.historyDays + 2)
+        let heartRate = sleepMeasurements[.heartRate]
+        var measured = await HealthReader.sleepMeasurementSamples(days: SleepDetailChartBuilder.historyDays + 2)
+        measured[.heartRate] = heartRate
+        sleepMeasurements = measured
         applyHealthSources()
+        // After the sources: which night counts decides the hours it is read for.
+        let since = Calendar.current.date(byAdding: .day, value: -SleepDetailChartBuilder.historyDays, to: Date()) ?? Date()
+        sleepMeasurements[.heartRate] = await HealthReader.nightHeartRateSamples(nights: sleepNights.filter { $0.day >= since })
         _ = fillBirthYearFromHealth()
         await refreshBody()
         await refreshHealthRuns()

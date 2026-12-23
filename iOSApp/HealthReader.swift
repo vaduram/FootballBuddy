@@ -83,9 +83,31 @@ enum HealthReader {
             case .respiratoryRate: unit = .count().unitDivided(by: .minute())
             case .wristTemperature: unit = .degreeCelsius()
             case .oxygenSaturation: unit = .percent(); scale = 100
+            case .heartRate: unit = .count().unitDivided(by: .minute())
             }
             result[entry.metric] = samples.map {
                 HealthValueSample(source: source(of: $0), date: $0.startDate, value: $0.quantity.doubleValue(for: unit) * scale)
+            }
+        }
+        return result
+    }
+
+    /// The heart rate inside each night's sleep only: a day with a match holds thousands of samples nobody needs here.
+    static func nightHeartRateSamples(nights: [SleepNight]) async -> [HealthValueSample] {
+        guard HKHealthStore.isHealthDataAvailable() else { return [] }
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        var result: [HealthValueSample] = []
+        for night in nights {
+            guard let end = night.endedAt else { continue }
+            let start = night.startedAt ?? end.addingTimeInterval(-night.asleepSeconds - 3600)
+            let descriptor = HKSampleQueryDescriptor(
+                predicates: [.quantitySample(type: HKQuantityType(.heartRate),
+                                             predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
+                sortDescriptors: [SortDescriptor(\.startDate)]
+            )
+            guard let samples = try? await descriptor.result(for: store) else { continue }
+            result += samples.map {
+                HealthValueSample(source: source(of: $0), date: $0.startDate, value: $0.quantity.doubleValue(for: unit))
             }
         }
         return result

@@ -13,6 +13,7 @@ Posledních 14 nocí, nejnovější vpravo. Graf, který nemá v 14 nocích žá
 3. Dech ve spánku: `respiratoryRate`, dechů za minutu.
 4. Teplota zápěstí: `appleSleepingWristTemperature`, kreslí se jako rozdíl od vlastního mediánu hráče (°C). Jen kde to hodinky měří.
 5. Okysličení krve: `oxygenSaturation`, v procentech. Jen kde je.
+6. Tep ve spánku (přidáno 23. 12. 2026, rozhodnutí C9): medián vzorků `heartRate` mezi usnutím a probuzením, aspoň 10 vzorků za noc. Klidový tep od Apple spánek vynechává. Zatím jen graf, do připravenosti nevstupuje.
 6. Klidový tep po dnech (už se četl).
 
 U každého grafu: dnešní (poslední) hodnota číslem, obvyklé pásmo, bez slovního hodnocení. Pod grafy věta, že to není lékařské měření.

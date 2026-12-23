@@ -184,6 +184,12 @@ private struct SleepSeriesCard: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if series.kind == .nightHeartRate {
+                Text("The middle value while you slept. A late match, alcohol, heat or an illness can raise it for a night.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -194,6 +200,7 @@ private struct SleepSeriesCard: View {
         case .wristTemperature: "Wrist temperature"
         case .oxygenSaturation: "Blood oxygen"
         case .restingHeartRate: "Resting heart rate"
+        case .nightHeartRate: "Heart rate during sleep"
         }
     }
 
@@ -207,7 +214,7 @@ private struct SleepSeriesCard: View {
         case .respiratoryRate: Theme.sleepCore
         case .wristTemperature: Theme.heartZones[2]
         case .oxygenSaturation: Theme.sleepDeep
-        case .restingHeartRate: Theme.heart
+        case .restingHeartRate, .nightHeartRate: Theme.heart
         }
     }
 
@@ -217,13 +224,13 @@ private struct SleepSeriesCard: View {
         case .respiratoryRate: " " + String(localized: "breaths/min")
         case .wristTemperature: " °C"
         case .oxygenSaturation: " %"
-        case .restingHeartRate: " " + String(localized: "bpm")
+        case .restingHeartRate, .nightHeartRate: " " + String(localized: "bpm")
         }
     }
 
     private func formatNumber(_ value: Double) -> String {
         switch series.kind {
-        case .heartRateVariability, .restingHeartRate, .oxygenSaturation: Fmt.number(value, digits: series.kind == .oxygenSaturation ? 1 : 0)
+        case .heartRateVariability, .restingHeartRate, .nightHeartRate, .oxygenSaturation: Fmt.number(value, digits: series.kind == .oxygenSaturation ? 1 : 0)
         case .respiratoryRate: Fmt.number(value, digits: 1)
         case .wristTemperature: value.formatted(.number.precision(.fractionLength(1)).grouping(.never).sign(strategy: .always()))
         }
