@@ -94,10 +94,29 @@ public struct VideoTestStrings: Sendable {
     public let next: String
 
     // Sprint: capture and analysis
-    /// Formatted marker distance such as "10 m".
-    public let tapMarker: @Sendable (String) -> String
-    public let tapHint: String
-    public let undo: String
+    public let placeMarkers: String
+    public let dragHint: String
+    /// Formatted marker distance such as "30 m".
+    public let markerName: @Sendable (String) -> String
+    /// Formatted marker distance.
+    public let middleMarker: @Sendable (String) -> String
+    public let middleHint: String
+    public let moveLeft: String
+    public let moveRight: String
+    public let moveUp: String
+    public let moveDown: String
+    /// The slider that picks the frame the markers are placed on.
+    public let markerPicture: String
+    public let markersOutOfOrder: String
+    public let chooseVideo: String
+    public let chooseVideoHint: String
+    public let loadingVideo: String
+    public let videoUnreadable: String
+    public let resultImplausible: String
+    public let adjustMarkers: String
+    public let approximateTiming: String
+    /// Frames per second and the formatted seconds of one frame.
+    public let clipFrameRate: @Sendable (Int, String) -> String
     public let findingRun: String
     public let analyzingRun: String
     public let markClap: String

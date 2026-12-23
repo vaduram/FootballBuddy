@@ -3,14 +3,16 @@
 Status: built on `feature/video-jump-sprint`, 2026-11-29 (plan slices 1 and 2 of
 [research/VIDEO_ANALYSIS.md](research/VIDEO_ANALYSIS.md), which has the sources and evidence labels).
 **Verified:** AppCore logic with Swift Testing (synthetic signals, the published shorts example).
-**Not verified:** anything on a real phone: camera formats, Vision on real clips, detection accuracy, the watch clap
-sync. [Inferred] marks app defaults that no source gives.
+**Not verified:** detection accuracy, Vision on real clips, the watch clap sync. [Inferred] marks app defaults that
+no source gives. The first real sprint test (23 Dec 2026) saved no result; what changed after it is in
+[30 m sprint](#30-m-sprint).
 
 Code: AppCore `VideoTests.swift`, `JumpAnalysis.swift`, `SprintAnalysis.swift`, `SprintWatchStart.swift`,
-`SprintTechnique.swift`, `VideoTestStrings*.swift`, `TechniqueStrings.swift`; iPhone `iOSApp/VideoTests/`,
+`SprintMotion.swift`, `SprintTechnique.swift`, `VideoTestStrings*.swift`, `TechniqueStrings.swift`; iPhone `iOSApp/VideoTests/`,
 `AppModel+VideoTests.swift`. Results live in the app store
 (`SwiftDataStateStore`, key `videoTests`) and in backups (section 30). Entry points: Trends → Fitness test →
-Camera tests, and the workout library's *Top speed* and *Acceleration* goals. Demo screens: `jumptest`, `sprinttest`.
+Camera tests, and the workout library's *Top speed* and *Acceleration* goals. Demo screens: `jumptest`, `sprinttest`,
+`sprintmarkers` (the marker editor on a drawn picture).
 
 ## Privacy
 
@@ -20,6 +22,10 @@ down or analysing, and the copy to Photos finishes first); a movie a killed test
 (`TemporaryExports`). It is copied to Photos only when the player taps "Save video to Photos" (add-only access); with
 iCloud Photos on, Photos then uploads it like any other video (a system setting the app does not control). No audio is recorded, so no microphone permission. Only numbers are
 stored: frames, crossing times, start, clap time, body mass and height.
+
+A sprint clip can also be chosen from the library (*Choose a video*, `PhotosPicker`, no photo permission: the system
+picker hands the app only that video). The app works on a temporary copy named like a filmed clip, so it is deleted at
+the same moments, also by `TemporaryExports` at the next launch. The original stays in Photos untouched.
 
 ## Jump test (CMJ)
 
@@ -55,24 +61,59 @@ CV, Markovic et al. 2004), clear beyond 5.6 % (2×; Haugen & Buchheit 2016, Fig.
 ## 30 m sprint
 
 **Setups** (`SprintSetup`):
-- *Whole 30 m*: flat markers on the running line every 5 m (F–v profile) or 10 m (no profile: Morin's spreadsheet
+- *Whole 30 m*: splits every 5 m (F–v profile) or 10 m (no profile: Morin's spreadsheet
   needs ≥ 4 splits; the research found this stricter than needed: 10, 20 and 30 m are enough for the profile in team-sport athletes, [Haugen et al. 2020](https://doi.org/10.1519/JSC.0000000000002890), abstract only; the code still requires ≥ 4 splits, changing it needs code, decision C7); phone side-on at 15 m, landscape, level at hip height. The app computes the distance from the
   chosen camera's field of view so 0–33 m fit (`SprintPlacement`): about 26 m for a 64° wide camera, about 12 m for a
   108° ultra-wide. The sprint prefers the widest camera that still films ≥ 120 fps.
 - *Finish zone*: phone at 25 m, sees 20–30 m. Gives top speed; the 30 m time needs the watch's start.
 
-**Player steps:** set up markers → choose setup, spacing, "I'm wearing the watch", body mass and height (for air
-resistance; body mass is pre-filled from the scale or the previous test, and under 18 it is neither shown nor asked
-for, the after-training card's rule from BODY_COMPOSITION.md §4: the model then uses 75 kg for the air resistance and
-the profile shows N/kg and W/kg without newtons and watts) → place the phone as told → *Record* → walk to the start, (clap once in view if wearing the watch), stand
-still 2 s, sprint through 30 m → *Stop* → tap each marker on the first frame in order → the phone finds the run
-(30 fps pass), times it (full rate in the run window, crop following the runner because a runner 25 m away is only
-~100 px tall), shows splits; with the watch the player confirms the clap frame → *Save*.
+**Markers.** Only two things on the ground are needed: at 0 m and at 30 m (finish zone: 20 m and 30 m), measured by
+tape or steps; pitch lines help (the penalty area is 16.5 m deep,
+[IFAB Law 1](https://www.theifab.com/laws/latest/the-field-of-play/)). The splits every 5 or 10 m are computed lines,
+not markers. On a frame of the clip (a slider picks it, if somebody covers a marker) the two markers lie already
+placed at 20 % and 80 % of the width; the player drags each by a handle below the point, with a 3× magnifier above
+the finger, and moves the chosen one by single video pixels with arrow buttons (VoiceOver: adjustable handles). The
+lines every 5 m are drawn on the picture so a bad fit shows. An optional middle marker (15 m, finish zone 25 m) is
+for a phone that does not stand square to the lane: with it, positions come from the 1-D projective map through the
+three points (exact for a flat lane seen in perspective), otherwise they are linear (`LaneMapping(points:)`).
+
+**Player steps:** set up → choose setup, splits, "I'm wearing the watch", body mass and height (for air resistance;
+body mass is pre-filled from the scale or the previous test, and under 18 it is neither shown nor asked for, the
+after-training card's rule from BODY_COMPOSITION.md §4: the model then uses 75 kg for the air resistance and the
+profile shows N/kg and W/kg without newtons and watts) → *Next*, place the phone as told → *Record* → walk to the start
+(clap once in view if wearing the watch), stand still 2 s, sprint through 30 m → *Stop*; or *Choose a video* → place
+the markers → the phone finds the run and times it → check the splits (with the watch also the clap frame) → *Save*.
+When the analysis fails, the clip is kept: *Adjust the markers* goes back to them as they were, *Retake* deletes it.
+The reason is shown: nobody ran the whole lane, or the times are not a plausible run.
+
+**Finding the runner** (`LaneMotion`, since 23 Dec 2026). Before, the app followed the person nearest the start marker
+in the first frame; a friend standing near the start would be followed instead of a runner who walked in later. Now
+the runner is whoever moves down the whole lane:
+- A band from 2.3 m above to 0.3 m below the marker line is read from the luma plane at about 23 samples per metre,
+  about 15 times a second, and compared with the frame 0.1 s earlier; changed samples (more than 14 grey levels) are
+  counted per column. This needs a phone that stands still.
+- Dynamic programming over (time, metres) finds the path of most movement from the start to past the last marker at
+  2–12 m/s. It is no run when under 75 % of the path shows movement, when it has a still stretch longer than 3 m, or
+  when it averages under 2 m/s [all Inferred].
+- Vision then searches a crop around that path, and the body track is seeded a third of the way down the lane and
+  followed both ways, so somebody standing at the start is not picked up.
+- Where Vision finds nobody at a line, the time comes from the centre of the moving shape; with fewer than two body
+  times it times every line. The result is then marked **less accurate** (`SprintTest.approximateTiming`). The
+  movement start still needs the body pose: without it there is no 30 m time, only segments (or the watch's start).
+
+**Verified:** Swift Testing with synthetic column data (a runner; a bystander moving near the start; the runner
+walking in first; nobody; somebody jogging back; stopping half way; running right to left), synthetic perspective
+points, and band sampling in all four frame orientations. The motion search was first tried as a script on one real
+30 fps clip. **Not verified:** the iPhone code on a device (reading the frames, the picker, the editor's gestures),
+more than one real clip, other light, wind moving the background or camera shake, the accuracy of the shape times
+(their bias against body or photocell times is unknown), and slow-motion videos from the library: an exported slow
+motion may have stretched time, which the app cannot detect (times that are too slow end as implausible).
 
 **Timing:** the torso point (Vision root/hip centre) crosses each marker's line; lines are perpendicular to the lane
 in the picture, right when the runner runs over the markers (same depth as the torso). Crossing times are interpolated
 between frames and must hold for 0.1 s. Frame times are the frames' own presentation times (`FrameClock(times:fps:)`),
-so a frame the camera dropped does not shift every later crossing (before 2 Dec 2026: index ÷ nominal rate). The clap
+so a frame the camera dropped does not shift every later crossing (before 2 Dec 2026: index ÷ nominal rate). A clip
+under 100 fps shows that a crossing time can be off by one frame (1/fps s). The clap
 scrubber opens on the found clap, also when it came in the first 1.5 s (`SprintDetector.clapScrubber`).
 Movement start from video: the torso leaves its still band; for a forward
 start √displacement is extrapolated to zero, a lean back counts as the start [Inferred].
@@ -113,7 +154,7 @@ thresholds.
 
 ## Limits and open points
 
-- Nothing here ran on a real phone yet: the 240 fps format choice, the ultra-wide at 240 fps, Vision on a small
+- Only one real run was tried (above); not checked on devices: the 240 fps format choice, the ultra-wide at 240 fps, Vision on a small
   distant runner, the crop, the clap frame, the watch's 3 g windows around a sprint start and a clap.
 - Detection thresholds were tuned on synthetic signals only; a small set of real clips with manual frame picks (or a
   contact mat / photocells) is needed to measure the real error.
@@ -154,7 +195,7 @@ same way (simulated runners only); sources checked on 30 Nov 2026.
   knee: with both knees and both ankles seen, the knee–ankle pairing whose longer shank is shorter, else the knee nearest
   the planted ankle. At touchdown the swing knee can be as near the planted ankle as the stance knee ("knees together"),
   where "nearest knee" picked the wrong leg on the simulated runner (found 30 Nov; the first version used it). Axes come
-  from the tapped markers, so a tilted phone does not tilt the angles. When filmed at 240 fps the app reads 20–30 m again at the full rate (the run pass reads every second frame).
+  from the placed markers, so a tilted phone does not tilt the angles. When filmed at 240 fps the app reads 20–30 m again at the full rate (the run pass reads every second frame).
 - Speed reasons shown in the app: Hunter et al. 2005 and Clark et al. 2025 (below). The cue ("step down under the hips",
   the foot coming down and back just before landing) is coaching language for the "active touchdown" Hunter et al.
   describe; no source tested it. It is an internal focus (a body part); the research (topic 23, confidence low to medium) favours an external wording, e.g. "push the ground back under you": in sprinting an external focus was slightly faster in less experienced runners (ES 0.22) and an internal one was not better in any reviewed study (Porter et al. 2015; Benz et al. 2016, via secondary sources), but the effect is small and disputed ([McKay et al. 2024](https://sportrxiv.org/index.php/server/preprint/download/304/version/396/612/550), secondary source). No speed gain can be promised. Hints never talk about injuries (`TechniqueLocalizationTests`).

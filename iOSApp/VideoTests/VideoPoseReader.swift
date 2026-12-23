@@ -90,12 +90,79 @@ enum VideoPoseReader {
         return (.up, false)
     }
 
+    /// Changed pixels per column of the lane band about 15 times a second, each frame compared with
+    /// the one about 0.1 s before (`LaneMotion`).
+    static func laneMotion(_ url: URL, info: VideoInfo, band: LaneBand) async throws -> [LaneMotion.Sample] {
+        let asset = AVURLAsset(url: url)
+        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw VideoPoseReaderError.noVideoTrack }
+        return try await Task.detached(priority: .userInitiated) {
+            let reader = try AVAssetReader(asset: asset)
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+            ])
+            output.alwaysCopiesSampleData = false
+            guard reader.canAdd(output) else { throw VideoPoseReaderError.unreadable }
+            reader.add(output)
+            guard reader.startReading() else { throw VideoPoseReaderError.unreadable }
+            let rotation: FrameRotation = switch info.orientation {
+            case .right: .clockwise
+            case .left: .counterClockwise
+            case .down: .half
+            default: .none
+            }
+            let every = max(1, Int((info.fps / 15).rounded()))
+            let gap = max(1, Int((info.fps * 0.1).rounded()))
+            var earlier: [Int: (time: Double, band: [UInt8])] = [:]
+            var samples: [LaneMotion.Sample] = []
+            var index = 0
+            var reading = true
+            while reading {
+                autoreleasepool {
+                    guard let sample = output.copyNextSampleBuffer() else {
+                        reading = false
+                        return
+                    }
+                    defer { index += 1 }
+                    if Task.isCancelled {
+                        reader.cancelReading()
+                        reading = false
+                        return
+                    }
+                    let isCurrent = index % every == 0 && index >= gap
+                    let isEarlier = (index + gap) % every == 0
+                    guard isCurrent || isEarlier, let pixels = CMSampleBufferGetImageBuffer(sample),
+                          CVPixelBufferLockBaseAddress(pixels, .readOnly) == kCVReturnSuccess else { return }
+                    defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
+                    guard let base = CVPixelBufferGetBaseAddressOfPlane(pixels, 0) else { return }
+                    let gray = band.sample(luma: base.assumingMemoryBound(to: UInt8.self),
+                                           width: CVPixelBufferGetWidthOfPlane(pixels, 0),
+                                           height: CVPixelBufferGetHeightOfPlane(pixels, 0),
+                                           bytesPerRow: CVPixelBufferGetBytesPerRowOfPlane(pixels, 0), rotation: rotation)
+                    let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+                    if isCurrent, let before = earlier.removeValue(forKey: index - gap) {
+                        samples.append(LaneMotion.Sample(time: (time + before.time) / 2,
+                                                         columns: LaneBand.changedColumns(gray, before.band, columns: band.columns)))
+                    }
+                    if isEarlier { earlier[index] = (time, gray) }
+                }
+            }
+            return samples
+        }.value
+    }
+
+    /// When the clip was filmed, from its metadata.
+    static func recordingDate(_ url: URL) async -> Date? {
+        guard let item = try? await AVURLAsset(url: url).load(.creationDate) else { return nil }
+        return try? await item.load(.dateValue)
+    }
+
     /// Body poses of every `stride`-th frame in `range` (the whole movie without one). With `follow`,
     /// each frame is searched in a square of `cropSide` pixels around the person last found nearest to
     /// the previous point (starting at `follow`): a runner 20–30 m away is only about 100 px tall in
     /// 1080p, too small for a full-frame search. A frame where the crop finds nobody is searched whole.
+    /// With `focus` the square is instead around the point it gives for the frame's time.
     static func poses(_ url: URL, info: VideoInfo, range: ClosedRange<Double>? = nil, stride: Int = 1,
-                      follow: CGPoint? = nil, cropSide: CGFloat = 0,
+                      follow: CGPoint? = nil, focus: (@Sendable (Double) -> CGPoint)? = nil, cropSide: CGFloat = 0,
                       progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> [PoseFrame] {
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw VideoPoseReaderError.noVideoTrack }
@@ -117,7 +184,7 @@ enum VideoPoseReader {
             let first = range.map { max(0, $0.lowerBound) } ?? 0
             var frames: [PoseFrame] = []
             var index = 0
-            var focus = follow
+            var last = follow
             let context = CIContext()
             var reading = true
             while reading {
@@ -137,13 +204,13 @@ enum VideoPoseReader {
                     guard index % max(1, stride) == 0, let pixels = CMSampleBufferGetImageBuffer(sample) else { return }
                     let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
                     var found: [BodyPoints] = []
-                    if let point = focus, cropSide > 0 {
+                    if let point = focus?(time) ?? last, cropSide > 0 {
                         found = people(in: pixels, info: info, crop: square(around: point, side: cropSide, in: info.size), context: context)
                     }
                     if found.isEmpty { found = people(in: pixels, info: info) }
-                    if let point = focus ?? found.first?.torso,
+                    if let point = last ?? found.first?.torso,
                        let nearest = found.compactMap(\.torso).min(by: { distance($0, point) < distance($1, point) }) {
-                        focus = nearest
+                        last = nearest
                     }
                     frames.append(PoseFrame(time: time, people: found))
                     if index % 30 == 0 { progress(min(1, (time - first) / span)) }
@@ -200,12 +267,12 @@ enum VideoPoseReader {
     }
 
     /// One upright frame for the scrubber or the marker taps.
-    static func image(_ url: URL, at seconds: Double) async -> UIImage? {
+    static func image(_ url: URL, at seconds: Double, maxSide: CGFloat = 1280) async -> UIImage? {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
-        generator.maximumSize = CGSize(width: 1280, height: 1280)
+        generator.maximumSize = CGSize(width: maxSide, height: maxSide)
         guard let result = try? await generator.image(at: CMTime(seconds: max(0, seconds), preferredTimescale: 600)) else { return nil }
         return UIImage(cgImage: result.image)
     }

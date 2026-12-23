@@ -4,7 +4,7 @@ import Foundation
 /// The camera jump and sprint tests (docs/VIDEO_TESTS.md). Results are numbers in the app's store
 /// and backups; the videos are temporary files the test screens delete.
 extension AppModel {
-    static let videoDemoScreens: Set<String> = ["jumptest", "sprinttest", "fitnesstest"]
+    static let videoDemoScreens: Set<String> = ["jumptest", "sprinttest", "sprintmarkers", "fitnesstest"]
 
     func saveVideoTests(_ log: VideoTestLog) {
         videoTests = log
