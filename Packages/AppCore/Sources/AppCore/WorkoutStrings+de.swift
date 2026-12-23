@@ -11,6 +11,8 @@ extension WorkoutStrings {
         bodyAreasTitle: "Kraft und Gleichgewicht nach Bereich",
         bodyAreasIntro: "Allgemeine Kraft- und Gleichgewichtsprogramme für Fußballer, für alle gleich. Wähl aus, was dir gefällt.",
         fitsToday: "Passt heute",
+        anywayNote: "Nur ein Rat: Du kannst es auch heute machen.",
+        startAnywayOnWatch: "Trotzdem auf der Watch starten",
         notToday: "Heute nicht",
         insteadToday: "Stattdessen möglich",
         todaySection: "Heute",

@@ -453,10 +453,17 @@ public enum BackupMerge {
             Key(day: calendar.startOfDay(for: entry.day(in: calendar)), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set,
                 gym: entry.gym?.session, healthRun: entry.healthRun)
         }
-        var seen = Set(phone.map(key))
+        let onPhone = Set(phone.map(key))
+        // A workout done twice in a day on purpose (`GuidedResult.adding(again:)`) comes back as two, a copy of an entry once.
+        struct Moment: Hashable {
+            let key: Key
+            let second: Int
+        }
+        var seen = Set<Moment>()
         var merged = phone
-        for entry in other where seen.insert(key(entry)).inserted {
-            merged.append(entry)
+        for entry in other where !onPhone.contains(key(entry)) {
+            let second = entry.workout == nil ? 0 : Int(entry.day.timeIntervalSince1970)
+            if seen.insert(Moment(key: key(entry), second: second)).inserted { merged.append(entry) }
         }
         return merged.sorted { $0.day < $1.day }
     }

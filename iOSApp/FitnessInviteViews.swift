@@ -52,15 +52,13 @@ struct FitnessInviteCard: View {
                     NavigationLink(value: Route.fitnessTests) {
                         Text(verbatim: s.how).frame(minHeight: 32)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accentFill)
-                    .foregroundStyle(Theme.onAccent)
+                    .buttonStyle(.action(.primary))
                     Button {
                         withAnimation { model.closeFitnessInvite() }
                     } label: {
                         Text(verbatim: s.close).frame(minHeight: 32)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.action(.secondary))
                 }
                 .font(.subheadline.weight(.semibold))
             }

@@ -376,11 +376,9 @@ struct SuggestionRow: View {
             }
             FittingStack(spacing: 10, stackedSpacing: 8) {
                 Button("Start") { model.show(suggestion.start.route) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accentFill)
-                    .foregroundStyle(Theme.onAccent)
+                    .buttonStyle(.action(.primary))
                 Button("Dismiss") { model.markActivity(suggestion, done: false) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.action(.secondary))
             }
             .font(.footnote.weight(.semibold))
         }

@@ -65,7 +65,7 @@ struct BodyView: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.action(.secondary))
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
