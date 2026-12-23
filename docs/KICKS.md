@@ -1,7 +1,37 @@
 # Kicks from the wrist
 
-Only with "Collect kick data" on (Settings, off by default). No extra sensor: the 800 Hz accelerometer the kick data already uses
-(Series 8, Ultra and newer), only while a workout session runs.
+Only with "Collect kick data" on. No extra sensor: the 800 Hz accelerometer (Series 8, Ultra and newer), only while a workout
+session runs.
+
+## When it is on
+While the app is in testing, collection is on by default (decision of 23 Dec 2026), for new and existing installs:
+
+- The iPhone shows a card once, only when the watch has reported the sensor: what is kept, where, that it uses more battery,
+  "OK" or "Turn off". Until it is answered, nothing is collected under the default.
+- `AppSettings.kickDataChoice` holds the player's own choice (the switch, "Turn off"); `nil` follows `kickDataDefault`. An explicit
+  "off" is never overwritten, also not by a restore. Settings saved before the choice existed: "on" counts as the player's choice,
+  "off" may only have been the old default, so the card asks.
+
+## What a session keeps
+- General windows: 2 s around any peak of 3 g, at most one a second, at most 25 in each 5 minutes and 500 in a session. Without
+  the 5-minute share, running fills 500 in about a quarter of an hour (estimate); with it they last at least 100 minutes of play.
+  25 and 5 minutes are a design choice.
+- Strong-kick windows: 2 s around every strong kick, room for 300 of their own. The detector answers 4 to 5 s late, so
+  `StrongKickTracker` keeps the last 10 s of raw samples. A kick whose seconds a general window already holds is not stored again.
+- The strong kick times, the wrist and the watch model.
+
+## Sharing
+Settings, "Share collected kick data": one JSON file (`KickDataExport`) with the kick recordings and the sessions' windows and kick
+times: when it was recorded, match or training, wrist, watch model and a random player number (made at the first share, removed by
+"Delete all data"). No name, date of birth, place, heart rate or session title. Nothing is sent by itself. The iPhone's own backup holds the windows;
+the app's backup file does not (only the strong kick times), so a restore on a new iPhone does not bring them back.
+
+## Size
+Worst case for one match (500 general and 300 strong-kick windows, cut from one player's recordings, measured with
+`CompactSessionCodec` and `KickDataExport` on 23 Dec 2026): about 4.7 MB in the watch's journal, 6.3 MB as the session
+file and in the shared export, about 4.2 MB compressed for the transfer to the iPhone (measured with zlib; the app uses
+LZFSE, not measured). In the app's backup file the windows would add as much per match and pass the 64 MiB restore limit
+after about 15 matches, so they are left out of it.
 
 ## Kick recordings
 "Record kicks" on the watch: 3 minutes of one kind of kick with the player's own count (`KickRecording`). After the player saves
@@ -29,10 +59,9 @@ about 4 to 5 s after it happened; the rest comes when the stream stops.
 
 In a session the times are stored in `SessionRecord.strongKicks` (journal and backup keep them): `nil` when the detector did not
 listen, empty when it found none. Kicks in a pause or a break are dropped. The iPhone's summary shows "Strong kicks (estimate): N".
-No score, trend, load or advice uses it, and the "Full recording for analysis" file leaves the times out.
+No score, trend, load or advice uses it, and the "Full recording for analysis" file leaves the times, their windows and the wrist out.
 
-With collection on, the 800 Hz stream now runs for the whole session; it used to stop once the 500 candidate windows were full.
-The effect on the battery is not measured.
+With collection on, the 800 Hz stream runs for the whole session. The effect on the battery is not measured.
 
 ## Evidence
 The project's own recordings, not a study: one player, one afternoon, watch on the left wrist, truth taken from the kick's sound

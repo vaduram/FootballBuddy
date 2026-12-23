@@ -189,6 +189,8 @@ final class AppModel {
     var showTrainingStart = false
     /// The app tour over everything (`TourView`).
     var showTour = false
+    /// The card that says what kick data is collected (KickRecordingFolder.swift).
+    var showKickNotice = false
     var errorMessage: String?
     /// "Saved" with a tick, shown by `DonePill` for a moment.
     var doneNotice: DoneNotice?
@@ -344,6 +346,8 @@ final class AppModel {
             settings.seasonGoals = ReturnDemo.goals(screen)
             if ["share", "sharesquare", "shareseason", "season", "valuesseason"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
+            // The kick data card was answered, so the other screens show collection on.
+            if screen != "kickconsent" { settings.kickNoticeAnswered = now }
             settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun", "cardfun"].contains(screen)
             // The `values...` screens run with "Values from: Women's football" chosen.
             if ["valuessettings", "valueszones", "valuescard", "valuessummary", "valuesseason"].contains(screen) { settings.setReferenceValues(.women) }
@@ -559,6 +563,9 @@ final class AppModel {
         }
         receiver.onGym = { [weak self] message in
             Task { @MainActor in self?.receiveGym(message) }
+        }
+        receiver.onKickSensor = { [weak self] has in
+            Task { @MainActor in self?.watchReportsKickSensor(has) }
         }
         receiver.onGuidedRun = { [weak self] data in
             Task { @MainActor in self?.ingestGuidedRun(data) }
@@ -1823,12 +1830,59 @@ final class AppModel {
         clearMatchDayWords()
         clearSeasonGoals()
         updateWithoutReindex { $0.clearReferenceValues() }
+        updateWithoutReindex { $0.kickPlayerNumber = nil }
         state.deleteUnreadableCopies()
         setPlayerPhoto(nil)
         celebration = nil
         reload()
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
+    }
+
+    // MARK: Kick data
+
+    private static let kickSensorDefaultsKey = "watchHasKickSensor"
+
+    private func watchReportsKickSensor(_ has: Bool) {
+        UserDefaults.standard.set(has, forKey: Self.kickSensorDefaultsKey)
+        offerKickNotice()
+    }
+
+    /// The card, when it is due and nothing else is on the screen; called again at the next chance.
+    func offerKickNotice() {
+        guard !demo, settings.onboardingDone, !settings.needsLookupAnswer, !showTour, !isSheetShown,
+              settings.kickNoticeDue(watchHasSensor: UserDefaults.standard.bool(forKey: Self.kickSensorDefaultsKey)) else { return }
+        showKickNotice = true
+    }
+
+    func answerKickNotice(turnOff: Bool) {
+        showKickNotice = false
+        update { $0.answerKickNotice(turnOff: turnOff) }
+    }
+
+    /// The one file with everything collected, in the temporary folder for the share sheet.
+    func writeKickDataExport() async throws -> URL {
+        var generator = SystemRandomNumberGenerator()
+        var player = 0
+        update { player = $0.makeKickPlayerNumber(using: &generator) }
+        if player == 0 { player = settings.kickPlayerNumber ?? 0 }
+        let sessions = storedSessionIDs().compactMap { id in
+            (try? library.store.record(id)).flatMap(KickDataExport.Session.init)
+        }.sorted { $0.start < $1.start }
+        let files = demo ? [] : KickRecordingFolder.files()
+        return try await Task.detached(priority: .userInitiated) {
+            let recordings = files.compactMap { (try? Data(contentsOf: $0)).flatMap(KickRecording.decode) }
+            let export = KickDataExport(player: player, recordings: recordings, sessions: sessions)
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(export.fileName)
+            try export.encoded().write(to: url, options: .atomic)
+            return url
+        }.value
+    }
+
+    /// How much there is to share: kick recordings and sessions with kick data.
+    var kickDataCounts: (recordings: Int, sessions: Int) {
+        let sessions = storedSessionIDs().count { (try? library.store.record($0)).flatMap(KickDataExport.Session.init) != nil }
+        return (demo ? 2 : KickRecordingFolder.files().count, sessions)
     }
 
     // MARK: Match diary and season
@@ -1846,6 +1900,7 @@ final class AppModel {
     private var isSheetShown: Bool {
         showCheckIn || showHRV || showWarmUp || showRecordingConsent || shownExplanation != nil || pendingRestore != nil
             || editingPitch != nil || diaryEntry != nil || shareCard != nil || showCardEditor || painSheet != nil || showTrainingStart
+            || showKickNotice
     }
 
     /// The details with what the recording and the fixture list know filled in; nothing is saved
@@ -2908,6 +2963,7 @@ final class AppModel {
         case "summaryfun":
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
         case "settingsfun": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "playforfun"
+        case "kickconsent": showKickNotice = true
         case "settingskicks": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "kickdata"
         case "settingshalf": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "halfbyformat"
         case "watchtips":
@@ -2969,6 +3025,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onPitch: ((PitchCalibration) -> Void)?
     var onGuidedResult: ((GuidedResult) -> Void)?
     var onGym: ((GymWatchMessage) -> Void)?
+    var onKickSensor: ((Bool) -> Void)?
     var onMyRuns: ((MyRunLibrary) -> Void)?
     var onGuidedRun: ((Data) -> Void)?
 
@@ -3106,8 +3163,18 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         isPaired && WCSession.default.isWatchAppInstalled
     }
 
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        receiveKickSensor(applicationContext)
+    }
+
+    private func receiveKickSensor(_ context: [String: Any]) {
+        guard !isInert, let has = context[WatchSettings.kickSensorKey] as? Bool else { return }
+        onKickSensor?(has)
+    }
+
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         pushSettings()
+        receiveKickSensor(session.receivedApplicationContext)
         // A library too large for the context waited for the session.
         if let data = myRuns, data.count > MyRunLibrary.contextByteLimit { transfer(myRuns: data) }
     }

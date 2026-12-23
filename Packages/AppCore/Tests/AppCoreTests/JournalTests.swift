@@ -248,7 +248,7 @@ struct JournalTests {
     /// H14: at most 500 kick windows per recording, live and after a journal replay.
     @Test func aRecordingKeepsAtMostFiveHundredKickWindows() throws {
         var recorder = SessionRecorder(kind: .training, startDate: start)
-        let window = { (i: Int) in MotionWindow(start: Double(i), sampleRate: 800, accelerations: (0..<8).map { _ in (x: 3.5, y: 0, z: 1) }) }
+        let window = { (i: Int) in MotionWindow(start: Double(i * 12), sampleRate: 800, accelerations: (0..<8).map { _ in (x: 3.5, y: 0, z: 1) }) }
         let beforeStart = recorder.add(motionWindow: window(0))
         #expect(!beforeStart)
         recorder.start(at: 0)

@@ -93,7 +93,7 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] IFT: pípání na čáře; konec ve chvíli Stop; po „Ještě běžím“ se GPS znovu spustí a pípání se vrátí po falešném automatickém konci (#523, Z14).
 - [ ] Test kondice: tep z bodovaných minut (Z13) (WP2).
 - [ ] Kalorie ve Zdraví: trénink je má i bez čtení aktivní energie (S14).
-- [ ] Sběr kopů (Series 8+, H14): velikost okna (odhad 5–10 KB), počet oken za zápas, strop 500; velikost záznamu s 500 okny (ROADMAP, PLAN).
+- [ ] Sběr kopů (Series 8+, H14): velikost okna (odhad 5–10 KB), počet oken za zápas, strop 500 (nejvýš 25 za 5 minut) a 300 oken silných kopů; velikost záznamu a zálohy po zápase, přenos z hodinek, výdrž baterie, dotaz na přístup k pohybu při prvním tréninku (KICKS.md).
 - [ ] Počítání opakování (beta, G10): 50 Hz pohybu i se zhasnutým displejem, přesnost po cvicích ±1 v ≥ 90 % sérií, korunka a dvojí klepnutí, baterie. Zapnout nahrávání sérií a nasbírat data. Celý seznam je v `docs/research/GYM.md` §4.7 (ROADMAP, PLAN).
 - [ ] Nový hráč v posilovně: noha dostane ležící addukci (úroveň 1), ne Copenhagen; RDL doma začíná z tabulky činky (20 kg) a je použitelný (#520).
 - [ ] ⚠ Rychlost a kurz od přijímače (B1): ve skutečném záznamu z hodinek mají fixy `speed`, `speedAccuracy`, `course` a `courseAccuracy` (sdílený soubor JSON je bez nich schválně; vidět jsou v záloze, kde je záznam s polem označen `FBS2`); zjistit, které z nich hodinky hlásí jako neplatné (záporné → uloženo jako `nil`) a jak často (při stání, při pomalé chůzi, po startu GPS) (docs/research/STORAGE_TRANSFER_BATTERY.md kap. 5.1a).

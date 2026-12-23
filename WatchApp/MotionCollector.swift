@@ -77,7 +77,7 @@ final class MotionCollector {
     }
 
     /// The kicks found since the last call, empty the first time the sensor delivers; `nil` when there is nothing new.
-    func takeStrongKicks() -> [Double]? {
+    func takeStrongKicks() -> [StrongKickTracker.Kick]? {
         strongKicks?.take()
     }
 }
@@ -86,8 +86,8 @@ final class MotionCollector {
 private final class StrongKickStream: @unchecked Sendable {
     let sessionStart: Date
     private let lock = NSLock()
-    private var detector: StrongKickDetector
-    private var found: [Double]?
+    private var tracker: StrongKickTracker
+    private var found: [StrongKickTracker.Kick]?
     private var heard = false
     private var open = true
 
@@ -95,7 +95,7 @@ private final class StrongKickStream: @unchecked Sendable {
 
     init(sessionStart: Date, sampleRate: Double) {
         self.sessionStart = sessionStart
-        detector = StrongKickDetector(sampleRate: sampleRate)
+        tracker = StrongKickTracker(sampleRate: sampleRate)
     }
 
     /// `true` when there is something to take.
@@ -107,7 +107,7 @@ private final class StrongKickStream: @unchecked Sendable {
             heard = true
             for sample in batch {
                 let a = sample.acceleration
-                let kicks = detector.add(time: sample.timestamp + offset, x: a.x, y: a.y, z: a.z)
+                let kicks = tracker.add(time: sample.timestamp + offset, x: a.x, y: a.y, z: a.z)
                 if !kicks.isEmpty {
                     found = (found ?? []) + kicks
                     new = true
@@ -121,12 +121,12 @@ private final class StrongKickStream: @unchecked Sendable {
         lock.withLock {
             guard open else { return }
             open = false
-            let kicks = detector.finish()
+            let kicks = tracker.finish()
             if !kicks.isEmpty { found = (found ?? []) + kicks }
         }
     }
 
-    func take() -> [Double]? {
+    func take() -> [StrongKickTracker.Kick]? {
         lock.withLock {
             defer { found = nil }
             return found

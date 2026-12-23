@@ -40,7 +40,7 @@ struct KickRecordingTests {
         for language in AppLanguage.allCases {
             let titles = KickDrill.allCases.map { KickStrings.strings(language).title($0) }
             #expect(Set(titles).count == KickDrill.allCases.count && titles.allSatisfy { !$0.isEmpty })
-            #expect(!KickStrings.strings(language).noRecordings.isEmpty)
+            #expect(!KickStrings.strings(language).nothingToShare.isEmpty)
         }
     }
 }

@@ -158,7 +158,11 @@ public enum BackupArchive {
             section(.guidedRuns, try json(contents.guidedRuns), to: &w)
         }
         for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
-            section(.session, try CompactSessionCodec.encode(record), to: &w)
+            // Without the raw wrist windows: about 6 MB a match, and a restore refuses a file over 64 MiB.
+            var kept = record
+            kept.motionWindows = nil
+            kept.strongKickWindows = nil
+            section(.session, try CompactSessionCodec.encode(kept), to: &w)
         }
         return w.data
     }
@@ -401,6 +405,11 @@ public enum BackupMerge {
                 mergedSettings.automaticPitchLookup = settings.automaticPitchLookup
             }
         }
+        // Kick data: what this phone's player said wins, whichever settings are kept; a phone without an answer takes the
+        // backup's, so an explicit "off" is not lost with a new phone.
+        mergedSettings.kickDataChoice = settings.kickDataChoice ?? backup.settings?.kickDataChoice
+        mergedSettings.kickNoticeAnswered = settings.kickNoticeAnswered ?? backup.settings?.kickNoticeAnswered
+        mergedSettings.kickPlayerNumber = settings.kickPlayerNumber ?? backup.settings?.kickPlayerNumber
         // My runs: the phone's, with the backup's added, whichever settings are kept.
         mergedSettings.myRuns = MyRunLibrary.restored(phone: settings.myRuns, backup: backup.settings?.myRuns ?? MyRunLibrary(), now: now)
         // FIFA 11+ history kept in the settings, like the warm-ups it annotates: both sides, whichever settings are kept.

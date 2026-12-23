@@ -55,6 +55,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     /// answer, before a workout needs it. Optional: with an older phone the watch asks at the first start.
     public var healthAsked: Bool?
 
+    /// The one key of the watch's application context to the phone: whether this watch has the 800 Hz accelerometer.
+    public static let kickSensorKey = "kickSensor"
+
     public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate
         self.halfMinutes = halfMinutes

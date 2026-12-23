@@ -667,6 +667,8 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         receiveSettings(context)
         removeConfirmed(context)
         storeReadiness(context)
+        // The phone shows the kick data card only to a player whose watch can collect.
+        try? session.updateApplicationContext([WatchSettings.kickSensorKey: HardwareProbe.current().highRateMotion])
         resendPending()
         resendRepFiles()
         resendRunFiles()

@@ -13,7 +13,9 @@ extension AppSettings {
         probe.saveToHealth = old.saveToHealth
         probe.openGymOnWatch = old.openGymOnWatch
         probe.warmUpReminder = old.warmUpReminder
-        probe.collectKickData = old.collectKickData
+        probe.kickDataChoice = old.kickDataChoice
+        probe.kickNoticeAnswered = old.kickNoticeAnswered
+        probe.kickPlayerNumber = old.kickPlayerNumber
         probe.collectRepMotion = old.collectRepMotion
         probe.waterLockInMatch = old.waterLockInMatch
         probe.halfTimeTips = old.halfTimeTips
