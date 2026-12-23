@@ -455,6 +455,9 @@ final class AppModel {
                     }
                 }
                 self.settings = settings
+                if screen == "baselinefirst", let first = DemoData.fitnessTests(now: now).filter({ $0.fitnessTest?.kind == .submax }).min(by: { $0.startDate < $1.startDate }) {
+                    try? library.save(first, settings: settings, now: now)
+                }
                 if ["fitnesstest", "fitnessmax", "addtraining", "workout"].contains(screen) {
                     for record in DemoData.fitnessTests(now: now, iftPeak: screen == "fitnessmax" ? 189 : nil) {
                         try? library.save(record, settings: settings, now: now)
@@ -2677,7 +2680,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2751,7 +2754,8 @@ final class AppModel {
             let checkIn = recoveryTrends.first { $0.id == "wellness" }
             formPath = [.recovery, .recoveryDetail("wellness", selected: checkIn?.points.last { $0.status == .deviation }?.day)]
         case "body": tab = .form; formPath = [.body]
-        case "fitnesstest": tab = .training; trainingPath = [.fitnessTests]
+        case "fitnesstest", "baselinefirst": tab = .training; trainingPath = [.fitnessTests]
+        case "baselineinvite", "baselineagain": todayScrollTarget = "fitnessInviteCard"
         case "fitnessmax":
             if let test = summaries.first(where: { $0.fitnessTest?.kind == .ift3015 })?.id {
                 sessionsPath = [.summary(test)]

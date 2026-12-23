@@ -32,6 +32,7 @@ extension AppModel {
         updateWithoutReindex {
             $0.clearSeasonGoals()
             $0.clearWelcomeBack()
+            $0.fitnessInviteClosed = []
         }
     }
 }
