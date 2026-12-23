@@ -82,7 +82,7 @@ public enum SessionListing {
         var unclaimed = runs.filter { $0.isFromHealth && $0.workout == nil }
         for entry in log where entry.done && entry.gym == nil {
             if let workout = entry.workout,
-               runs.contains(where: { $0.workout == workout && calendar.isDate($0.start, inSameDayAs: entry.day) }) { continue }
+               runs.contains(where: { $0.workoutIDs.contains(workout) && calendar.isDate($0.start, inSameDayAs: entry.day) }) { continue }
             let activity = OtherActivity(id: UUID(), entry: entry)
             if activity.family == .running,
                let index = unclaimed.firstIndex(where: { calendar.isDate($0.start, inSameDayAs: entry.day) }) {

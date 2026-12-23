@@ -129,6 +129,22 @@ struct EffortEstimateTests {
         #expect(merged.first?.effortEstimated == nil)
     }
 
+    /// A combined session has one estimate for all its parts; rating one of them rates them all and drops the flag.
+    @Test func aSkippedCombinedSessionIsEstimatedOnceAndRatedOnce() throws {
+        let parts = [GuidedResultPart(workout: .fourByFour, minutes: 40, completedWork: 4, totalWork: 4),
+                     GuidedResultPart(workout: .easyRun, minutes: 20, completedWork: 1, totalWork: 1)]
+        let result = GuidedResult(planID: UUID(), workout: .fourByFour, end: day(0).addingTimeInterval(7200), minutes: 60, effort: nil,
+                                  completedWork: 5, totalWork: 5, estimatedEffort: 7, parts: parts)
+        let log = result.logEntries
+        #expect(log.map(\.effort) == [7, 7])
+        #expect(log.allSatisfy { $0.effortEstimated == true && $0.awaitsRating })
+        #expect(WorkoutLoad.sessionLoads(log).reduce(0) { $0 + $1.load } == 420)
+        let rated = try #require(log.first).rated(effort: 9, minutes: 60, in: log)
+        #expect(rated.map(\.effort) == [9, 9])
+        #expect(rated.allSatisfy { $0.effortEstimated == nil })
+        #expect(rated.compactMap(\.minutes).reduce(0, +) == 60)
+    }
+
     /// A crash or a dead battery leaves only the checkpoint: no estimate, the attempt stays unrated.
     @Test func recoveredAttemptStaysUnrated() {
         let checkpoint = GuidedCheckpoint(planID: UUID(), workout: .fourByFour, activeSeconds: 600, completedWork: 1,

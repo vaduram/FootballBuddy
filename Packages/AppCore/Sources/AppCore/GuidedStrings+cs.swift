@@ -78,7 +78,17 @@ extension GuidedStrings {
         summaryMaximum: "max",
         summaryFastestKm: "Nejrychlejší km",
         summaryOnTarget: { "\($0)/\($1) v cíli" },
-        summaryFreePart: { "Volný běh: \($0)" }
+        summaryFreePart: { "Volný běh: \($0)" },
+
+        combineTitle: "Spojit běhy",
+        addPart: "Přidat část",
+        removePart: "Odebrat přidanou část",
+        partsRule: "Jedno rozcvičení, mezi částmi 3 min chůze, jedno vyklusání.",
+        speedFirst: "Sprinty jdou nejlíp s čerstvýma nohama, tedy na začátek.",
+        swapOrder: "Sprinty napřed",
+        nothingToAdd: "Nic dalšího se dnes nehodí.",
+        moveUp: "Posunout nahoru",
+        moveDown: "Posunout dolů"
     )
 }
 

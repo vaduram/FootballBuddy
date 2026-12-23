@@ -202,48 +202,64 @@ struct RunDetailView: View {
         let onTarget: LocalizedStringKey? = judged.isEmpty ? nil : "\(met) of \(judged.count) on target"
         return Card {
             CardHeader(title: "Reps", trailing: onTarget)
-            if typeSize.isAccessibilitySize {
-                ForEach(Array(run.reps.enumerated()), id: \.offset) { index, rep in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text("Rep \(index + 1)").font(.headline)
-                            targetMark(rep.targetMet)
-                        }
-                        Text(repSummary(rep)).font(.subheadline).foregroundStyle(Theme.secondary)
+            if run.workoutIDs.count > 1 {
+                ForEach(Array(run.workoutIDs.enumerated()), id: \.offset) { part, workout in
+                    let reps = run.reps.filter { $0.segment == part }
+                    if !reps.isEmpty {
+                        Text(verbatim: workout.title()).font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
+                        repRows(reps)
                     }
-                    .accessibilityElement(children: .combine)
                 }
             } else {
-                Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 8) {
-                    GridRow {
-                        Text(verbatim: "#")
-                        Text("Time")
-                        Text("Distance")
-                        Text(verbatim: "km/h")
-                        Text(verbatim: "bpm")
-                        Color.clear.frame(width: 20, height: 1)
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-                    ForEach(Array(run.reps.enumerated()), id: \.offset) { index, rep in
-                        GridRow {
-                            Text(verbatim: "\(index + 1)")
-                            Text(verbatim: Format.duration(rep.seconds))
-                            Text(verbatim: rep.meters.map(Self.distance) ?? "--")
-                            Text(verbatim: rep.averageSpeedKmh.map { Fmt.number($0, digits: 1) } ?? "--")
-                            Text(verbatim: rep.averageHeartRate.map { "\(Int($0.rounded()))" } ?? "--")
-                            targetMark(rep.targetMet)
-                        }
-                    }
-                }
-                .font(.subheadline)
-                .monospacedDigit()
+                repRows(run.reps)
             }
             if !judged.isEmpty {
                 Text("On target: the rep kept the pace, distance or heart rate band the plan asked for, with the watch's allowance for GPS and sensor error.")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
             }
+        }
+    }
+
+    /// The reps of one workout, numbered from 1.
+    @ViewBuilder
+    private func repRows(_ reps: [GuidedRunRep]) -> some View {
+        if typeSize.isAccessibilitySize {
+            ForEach(Array(reps.enumerated()), id: \.offset) { index, rep in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text("Rep \(index + 1)").font(.headline)
+                        targetMark(rep.targetMet)
+                    }
+                    Text(repSummary(rep)).font(.subheadline).foregroundStyle(Theme.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } else {
+            Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text(verbatim: "#")
+                    Text("Time")
+                    Text("Distance")
+                    Text(verbatim: "km/h")
+                    Text(verbatim: "bpm")
+                    Color.clear.frame(width: 20, height: 1)
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+                ForEach(Array(reps.enumerated()), id: \.offset) { index, rep in
+                    GridRow {
+                        Text(verbatim: "\(index + 1)")
+                        Text(verbatim: Format.duration(rep.seconds))
+                        Text(verbatim: rep.meters.map(Self.distance) ?? "--")
+                        Text(verbatim: rep.averageSpeedKmh.map { Fmt.number($0, digits: 1) } ?? "--")
+                        Text(verbatim: rep.averageHeartRate.map { "\(Int($0.rounded()))" } ?? "--")
+                        targetMark(rep.targetMet)
+                    }
+                }
+            }
+            .font(.subheadline)
+            .monospacedDigit()
         }
     }
 

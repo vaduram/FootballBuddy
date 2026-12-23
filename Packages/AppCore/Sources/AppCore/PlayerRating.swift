@@ -246,13 +246,13 @@ public enum PlayerRatingCalculator {
             func perNinety(_ list: [SessionSummary], _ value: (SessionSummary) -> Double) -> [Double] {
                 list.map { value($0) / SeasonCalculator.playedMinutes(of: $0) * 90 }
             }
-            let fast: (SessionSummary) -> Double = { SeasonCalculator.highSpeed($0) - SeasonCalculator.sprintMeters($0) }
+            let fast: (SessionSummary) -> Double = { SeasonCalculator.ownHighSpeed($0) - SeasonCalculator.ownSprintMeters($0) }
             scores[.stamina] = score(.stamina, value: per90.kilometres, perMatch: perNinety(matches) { $0.meters / 1000 },
                                      position: position, compare: compare)
             scores[.fastRunning] = score(.fastRunning, value: per90.highSpeedMeters - per90.sprintMeters,
                                          perMatch: perNinety(matches, fast), position: position, compare: compare)
             scores[.sprints] = score(.sprints, value: per90.sprintMeters,
-                                     perMatch: perNinety(matches, SeasonCalculator.sprintMeters), position: position,
+                                     perMatch: perNinety(matches, SeasonCalculator.ownSprintMeters), position: position,
                                      compare: compare)
             if let accelerations = per90.accelerations {
                 let withAccelerations = matches.filter { $0.accelerations != nil }

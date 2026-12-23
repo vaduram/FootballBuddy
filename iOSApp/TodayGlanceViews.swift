@@ -74,7 +74,42 @@ struct SignStatusChip: View {
     }
 }
 
-/// Last night: the hours, the usual range, the stages as one bar and the last seven nights against the usual band.
+/// A card with its own tint and a hairline border, as the sleep (navy) and recovery (warm) cards of the design.
+struct TintedCard<Content: View>: View {
+    let fill: Color
+    let border: Color
+    var spacing: CGFloat = 10
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            content
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(fill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(border, lineWidth: 1))
+    }
+}
+
+/// The moon in a circle and the label, heading the navy cards.
+struct SleepCardLabel: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "moon.fill")
+                .font(.caption)
+                .foregroundStyle(Theme.sleepREM)
+                .frame(width: 28, height: 28)
+                .background(Theme.sleepTintBorder, in: Circle())
+                .accessibilityHidden(true)
+            GlanceLabel(text: text)
+        }
+    }
+}
+
+/// Last night: the hours against the usual, the last seven nights as a line, and the night's stages over time.
 struct SleepGlanceCard: View {
     @Environment(AppModel.self) private var model
 
@@ -86,32 +121,24 @@ struct SleepGlanceCard: View {
             model.scrollToSleepStages = stages != nil
             model.shownExplanation = MetricGuide.explanation(forComponent: "sleep")
         } label: {
-            Card {
+            TintedCard(fill: Theme.sleepTint, border: Theme.sleepTintBorder) {
                 TrailingRow {
-                    GlanceLabel(text: String(localized: "Last night"))
+                    SleepCardLabel(text: String(localized: "Sleep"))
                 } trailing: {
-                    if let today { SignStatusChip(status: today.status) }
+                    if let today, let series { SleepDeltaChip(point: today) }
                 }
                 if let today, let series {
-                    let quote = series.quote(today)
-                    Text(verbatim: L10n.strings(.current).hours(Int((quote.value * 60).rounded())))
-                        .scaledFont(size: 34, weight: .bold, design: .rounded, relativeTo: .largeTitle)
-                        .monospacedDigit()
-                    if let usual = quote.usual {
-                        Text("Your usual: \(Fmt.number(usual.lowerBound, digits: quote.digits))–\(Fmt.number(usual.upperBound, digits: quote.digits) + " h")")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
-                    }
+                    SleepHeadline(point: today, series: series)
                 } else {
                     Text(verbatim: "–").scaledFont(size: 34, weight: .bold, design: .rounded, relativeTo: .largeTitle)
                         .accessibilityHidden(true)
                 }
-                if let stages {
+                if let hypnogram = model.sleepHypnogram, let stages {
+                    SleepHypnogramView(hypnogram: hypnogram, stages: stages)
+                    SleepStageLegend()
+                } else if let stages {
                     SleepStageBar(stages: stages)
                     SleepStageLegend()
-                }
-                if let series, series.points.count > 1 {
-                    SleepNightsChart(points: Array(series.points.suffix(7)))
                 }
             }
         }
@@ -119,14 +146,105 @@ struct SleepGlanceCard: View {
     }
 }
 
-/// The four stage colours with their names, under the stage bar.
+/// How far last night is from the middle of the player's usual range, as the design's chip: more or less sleep, or
+/// "Usual" while it is inside the range. The middle is the centre of the same range the card has always shown.
+private struct SleepDeltaChip: View {
+    let point: RecoveryPoint
+
+    var body: some View {
+        if let delta = SleepDelta(point: point) {
+            let color = delta.more ? Theme.accentOnTint : Theme.heartOnTint
+            Label {
+                if delta.more {
+                    Text("\(duration(delta.minutes)) more")
+                } else {
+                    Text("\(duration(delta.minutes)) less")
+                }
+            } icon: {
+                Image(systemName: delta.more ? "arrow.up" : "arrow.down").font(.caption2.weight(.bold))
+            }
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 3)
+            .foregroundStyle(color)
+            .background(color.opacity(0.16), in: Capsule())
+        } else if point.status == .normal {
+            Text("Usual")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .foregroundStyle(Theme.text)
+                .background(Theme.sleepTintBorder, in: Capsule())
+        } else {
+            SignStatusChip(status: point.status)
+        }
+    }
+
+    private func duration(_ minutes: Int) -> String {
+        minutes < 60 ? L10n.sleepStages.minutes(minutes) : L10n.strings(.current).hours(minutes)
+    }
+}
+
+/// Last night against the middle of the usual range; `nil` inside the range, without a range, or when the gap rounds to nothing.
+private struct SleepDelta {
+    var minutes: Int
+    var more: Bool
+
+    init?(point: RecoveryPoint) {
+        guard let usual = point.usual else { return nil }
+        let minutes = Int((abs(point.value - (usual.lowerBound + usual.upperBound) / 2) * 60).rounded())
+        guard minutes > 0, point.value > usual.upperBound || point.value < usual.lowerBound else { return nil }
+        self.minutes = minutes
+        more = point.value > usual.upperBound
+    }
+}
+
+/// The hours in large type, the usual under it and the last seven nights as a line on the right.
+private struct SleepHeadline: View {
+    let point: RecoveryPoint
+    let series: RecoverySeries
+
+    var body: some View {
+        let quote = series.quote(point)
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: L10n.strings(.current).hours(Int((quote.value * 60).rounded())))
+                    .scaledFont(size: 34, weight: .bold, design: .rounded, relativeTo: .largeTitle)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let usual = point.usual {
+                    Text("Usually \(L10n.strings(.current).hours(Int((((usual.lowerBound + usual.upperBound) / 2) * 60).rounded())))")
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            .layoutPriority(1)
+            if series.points.count > 1 {
+                Spacer(minLength: 0)
+                SleepNightsLine(points: Array(series.points.suffix(7)), usual: point.usual)
+                    .frame(minWidth: 60, maxWidth: 126)
+                    .frame(height: 52)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(usualText(quote)))
+    }
+
+    private func usualText(_ quote: RecoveryQuote) -> String {
+        guard let usual = quote.usual else { return "" }
+        return String(localized: "Your usual: \(Fmt.number(usual.lowerBound, digits: quote.digits))–\(Fmt.number(usual.upperBound, digits: quote.digits) + " h")")
+    }
+}
+
+/// The four stage colours with their names, under the stage picture.
 private struct SleepStageLegend: View {
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             ForEach(SleepStage.allCases) { stage in
-                HStack(spacing: 4) {
+                HStack(spacing: 5) {
                     Circle().fill(SleepStageStyle.color(stage)).frame(width: 8, height: 8)
-                    Text(verbatim: L10n.sleepStages.name(stage)).font(.caption2).foregroundStyle(Theme.secondary)
+                    Text(verbatim: L10n.sleepStages.name(stage)).font(.caption).foregroundStyle(Theme.secondary)
                 }
             }
         }
@@ -134,64 +252,120 @@ private struct SleepStageLegend: View {
     }
 }
 
-/// The last nights as bars with the usual band laid over them; the latest bar in the sleep colour, the earlier ones muted.
-/// The scale starts an hour and a half below the shortest night, so a short night stands out.
-private struct SleepNightsChart: View {
+/// The last nights as a line with a dot each, the usual as a dashed line and the latest night as a larger volt dot.
+private struct SleepNightsLine: View {
     let points: [RecoveryPoint]
+    let usual: ClosedRange<Double>?
 
     var body: some View {
-        let band = points.last?.usual
         let values = points.map(\.value)
-        let bottom = max(0, min(values.min() ?? 0, band?.lowerBound ?? .infinity) - 1.5)
-        let top = max(values.max() ?? 1, band?.upperBound ?? 0) + 0.5
-        let range = max(top - bottom, 1)
-        GeometryReader { geometry in
-            let height = geometry.size.height
-            let y = { (value: Double) -> CGFloat in height * CGFloat((value - bottom) / range) }
-            ZStack(alignment: .bottomLeading) {
-                HStack(alignment: .bottom, spacing: 6) {
-                    ForEach(Array(points.enumerated()), id: \.offset) { index, point in
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(index == points.count - 1 ? Theme.sleepCore : Theme.sleepCore.opacity(0.4))
-                            .frame(height: max(2, y(point.value)))
-                    }
-                }
-                if let band {
-                    Rectangle()
-                        .fill(Theme.accent.opacity(0.16))
-                        .overlay(alignment: .top) { Rectangle().fill(Theme.accent.opacity(0.6)).frame(height: 1) }
-                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.accent.opacity(0.6)).frame(height: 1) }
-                        .frame(height: y(band.upperBound) - y(band.lowerBound))
-                        .offset(y: -y(band.lowerBound))
-                }
+        let centre = usual.map { ($0.lowerBound + $0.upperBound) / 2 }
+        let low = min(values.min() ?? 0, centre ?? .infinity), high = max(values.max() ?? 1, centre ?? 0)
+        let span = max(high - low, 0.5)
+        Canvas { context, size in
+            let inset: CGFloat = 6
+            func x(_ index: Int) -> CGFloat {
+                inset + (size.width - 2 * inset) * CGFloat(index) / CGFloat(max(points.count - 1, 1))
             }
-            .frame(width: geometry.size.width, height: height, alignment: .bottomLeading)
+            func y(_ value: Double) -> CGFloat {
+                inset + (size.height - 2 * inset) * CGFloat(1 - (value - low) / span)
+            }
+            if let centre {
+                var guide = Path()
+                guide.move(to: CGPoint(x: 0, y: y(centre)))
+                guide.addLine(to: CGPoint(x: size.width, y: y(centre)))
+                context.stroke(guide, with: .color(Theme.sleepGuide), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+            }
+            var line = Path()
+            for (index, value) in values.enumerated() {
+                let point = CGPoint(x: x(index), y: y(value))
+                index == 0 ? line.move(to: point) : line.addLine(to: point)
+            }
+            context.stroke(line, with: .color(Theme.sleepCore), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            for (index, value) in values.enumerated() where index < values.count - 1 {
+                let dot = CGRect(x: x(index) - 2.5, y: y(value) - 2.5, width: 5, height: 5)
+                context.fill(Path(ellipseIn: dot), with: .color(Theme.sleepCore))
+            }
+            if let last = values.last {
+                let centre = CGPoint(x: x(values.count - 1), y: y(last))
+                let ring = CGRect(x: centre.x - 6, y: centre.y - 6, width: 12, height: 12)
+                context.fill(Path(ellipseIn: ring), with: .color(Theme.sleepTint))
+                context.fill(Path(ellipseIn: ring.insetBy(dx: 2, dy: 2)), with: .color(Theme.accentFill))
+            }
         }
-        .frame(height: 56)
         .accessibilityHidden(true)
     }
 }
 
-/// The readiness number as a ring with its word; opens the full readiness card.
+/// The night's stages over time as blocks on four levels (awake on top, deep at the bottom), joined by thin lines,
+/// with the first and last time under it.
+private struct SleepHypnogramView: View {
+    let hypnogram: SleepHypnogram
+    let stages: SleepStageBreakdown
+
+    private static let levels: [SleepStage: Int] = [.awake: 0, .rem: 1, .core: 2, .deep: 3]
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Canvas { context, size in
+                let gap: CGFloat = 2
+                let row = (size.height - 3 * gap) / 4
+                let total = max(hypnogram.seconds, 1)
+                func x(_ date: Date) -> CGFloat { size.width * CGFloat(date.timeIntervalSince(hypnogram.start) / total) }
+                func centre(_ stage: SleepStage) -> CGFloat { CGFloat(Self.levels[stage] ?? 0) * (row + gap) + row / 2 }
+                for (before, after) in zip(hypnogram.segments, hypnogram.segments.dropFirst()) {
+                    var link = Path()
+                    link.move(to: CGPoint(x: x(after.start), y: centre(before.stage)))
+                    link.addLine(to: CGPoint(x: x(after.start), y: centre(after.stage)))
+                    context.stroke(link, with: .color(Theme.sleepLink), lineWidth: 1.5)
+                }
+                for segment in hypnogram.segments {
+                    let top = CGFloat(Self.levels[segment.stage] ?? 0) * (row + gap)
+                    let width = max(2, x(segment.end) - x(segment.start) - 1)
+                    let block = CGRect(x: x(segment.start) + 0.5, y: top, width: width, height: row)
+                    context.fill(Path(roundedRect: block, cornerRadius: 3), with: .color(SleepStageStyle.color(segment.stage)))
+                }
+            }
+            .frame(height: 50)
+            HStack {
+                Text(hypnogram.start, format: .dateTime.hour().minute())
+                Spacer()
+                Text(hypnogram.end, format: .dateTime.hour().minute())
+            }
+            .font(.caption2)
+            .foregroundStyle(Theme.secondary)
+            .monospacedDigit()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SleepStage.allCases.map { "\(L10n.sleepStages.name($0)) \(L10n.sleepStages.minutes(stages.minutes($0)))" }
+            .joined(separator: ", "))
+    }
+}
+
+/// The readiness number as a ring with its word as a pill under it; opens the full readiness card.
 struct ReadinessGlanceCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let readiness = model.readiness
         let report = model.readinessScoreReport(for: readiness)
+        let level = report.score?.level ?? readiness.level
         NavigationLink(value: Route.readiness) {
             Card {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .center, spacing: 10) {
                     GlanceLabel(text: L10n.score.name)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if let score = report.score {
-                        ScoreRing(score: score)
-                            .frame(maxWidth: .infinity)
+                        ScoreRing(score: score, size: 92, lineWidth: 9)
+                        Text(verbatim: ReadinessBadge.title(level, ill: readiness.ill))
+                            .font(.footnote.weight(.bold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 3)
+                            .foregroundStyle(level == .unknown ? Theme.text : Theme.onAccent)
+                            .background(level.fill, in: Capsule())
                     } else {
                         ReadinessBadge(level: readiness.level, ill: readiness.ill)
                     }
-                    Text(verbatim: ReadinessBadge.title(report.score?.level ?? readiness.level, ill: readiness.ill))
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
             }
@@ -202,25 +376,57 @@ struct ReadinessGlanceCard: View {
     }
 }
 
+/// Resting heart rate and HRV together: off when either is off the usual, usual when both have a verdict and are not.
+enum RecoveryVerdict {
+    case off, usual, learning
+
+    init(_ readiness: Readiness) {
+        let signs = readiness.components.filter { $0.id == "restingHR" || $0.id == "hrv" }
+        if signs.contains(where: { $0.status == .deviation && !$0.affected }) {
+            self = .off
+        } else if !signs.isEmpty, signs.allSatisfy(\.hasVerdict) {
+            self = .usual
+        } else {
+            self = .learning
+        }
+    }
+}
+
 /// Resting heart rate and HRV, each as its value on a track with the usual band; opens Recovery.
 struct RecoveryGlanceCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let verdict = RecoveryVerdict(model.readiness)
         NavigationLink(value: Route.recovery) {
-            Card {
-                VStack(alignment: .leading, spacing: 12) {
-                    GlanceLabel(text: String(localized: "Recovery"))
-                    ForEach(["restingHR", "hrv"], id: \.self) { id in
-                        if let series = model.recoverySeries(id) {
-                            BandGauge(series: series)
-                        }
+            TintedCard(fill: Theme.recoveryTint, border: Theme.recoveryTintBorder, spacing: 10) {
+                GlanceLabel(text: String(localized: "Recovery"))
+                Label {
+                    Text(title(verdict)).font(.headline).foregroundStyle(Theme.text)
+                } icon: {
+                    Image(systemName: "heart").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.heartOnTint)
+                }
+                ForEach(["restingHR", "hrv"], id: \.self) { id in
+                    if let series = model.recoverySeries(id) {
+                        BandGauge(series: series)
                     }
                 }
-                .frame(maxHeight: .infinity, alignment: .top)
+                HStack(spacing: 5) {
+                    Capsule().fill(Theme.recoveryBand).frame(width: 14, height: 6).accessibilityHidden(true)
+                    Text("Your usual range").font(.caption).foregroundStyle(Theme.secondary)
+                }
+                Spacer(minLength: 0)
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private func title(_ verdict: RecoveryVerdict) -> LocalizedStringKey {
+        switch verdict {
+        case .off: "Off your usual"
+        case .usual: "Within your range"
+        case .learning: "Still learning"
+        }
     }
 }
 
@@ -231,13 +437,13 @@ private struct BandGauge: View {
     var body: some View {
         let point = series.points.last
         let quote = point.map { series.quote($0) }
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: series.title).font(.footnote).foregroundStyle(Theme.secondary)
+                Text(verbatim: series.title).font(.caption).foregroundStyle(Theme.secondary)
                 Spacer(minLength: 4)
                 if let quote {
                     Text(verbatim: "\(Fmt.number(quote.value, digits: quote.digits)) \(series.unit)")
-                        .font(.subheadline.weight(.bold))
+                        .font(.footnote.weight(.bold))
                         .monospacedDigit()
                 }
             }
@@ -259,18 +465,19 @@ private struct BandGauge: View {
         return GeometryReader { geometry in
             let w = geometry.size.width
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.divider).frame(height: 6)
-                Capsule().fill(Theme.accent.opacity(0.45))
-                    .frame(width: max(4, w * (share(usual.upperBound) - share(usual.lowerBound))), height: 6)
+                Capsule().fill(Theme.recoveryTrack).frame(height: 10)
+                Capsule().fill(Theme.recoveryBand)
+                    .frame(width: max(4, w * (share(usual.upperBound) - share(usual.lowerBound))), height: 10)
                     .offset(x: w * share(usual.lowerBound))
                 Circle()
-                    .fill(deviation ? Theme.heartZones[3] : Theme.text)
-                    .frame(width: 12, height: 12)
-                    .offset(x: w * share(value) - 6)
+                    .fill(deviation ? Theme.text : Theme.heartFill)
+                    .overlay(Circle().stroke(Theme.recoveryTint, lineWidth: 2))
+                    .frame(width: 14, height: 14)
+                    .offset(x: w * share(value) - 7)
             }
-            .frame(height: 12)
+            .frame(height: 14)
         }
-        .frame(height: 12)
+        .frame(height: 14)
         .accessibilityHidden(true)
     }
 
@@ -280,54 +487,130 @@ private struct BandGauge: View {
     }
 }
 
-/// After the morning: the night, the number and the recovery in one row that opens the full readiness card.
+/// After the morning: the night, the number and the recovery in one card that opens the full readiness card, each with a
+/// small picture of its own.
 struct MorningRecapCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let readiness = model.readiness
         let report = model.readinessScoreReport(for: readiness)
-        let sleep = model.recoverySeries("sleep")?.points.last.flatMap { Calendar.current.isDateInToday($0.day) ? $0 : nil }
+        let level = report.score?.level ?? readiness.level
+        let sleepSeries = model.recoverySeries("sleep")
+        let sleep = sleepSeries?.points.last.flatMap { Calendar.current.isDateInToday($0.day) ? $0 : nil }
         NavigationLink(value: Route.readiness) {
             Card {
                 TrailingRow {
                     GlanceLabel(text: String(localized: "This morning"))
                 } trailing: {
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
-                        .accessibilityHidden(true)
+                    Text("Details").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
-                HStack(alignment: .top, spacing: 10) {
-                    recapTile(symbol: "moon.zzz.fill", tint: Theme.sleepCore,
-                              value: sleep.map { L10n.strings(.current).hours(Int(($0.value * 60).rounded())) } ?? "–",
-                              caption: String(localized: "Last night"))
-                    recapTile(symbol: "gauge.medium", tint: (report.score?.level ?? readiness.level).fill,
-                              value: report.score.map { String($0.value) } ?? "–",
-                              caption: ReadinessBadge.title(report.score?.level ?? readiness.level, ill: readiness.ill))
-                    recapTile(symbol: "heart.fill", tint: Theme.heart,
-                              value: recoveryWord(readiness),
-                              caption: String(localized: "Recovery"))
+                HStack(alignment: .top, spacing: 8) {
+                    recapTile(value: sleep.map { L10n.strings(.current).hours(Int(($0.value * 60).rounded())) } ?? "–",
+                              caption: String(localized: "Sleep")) {
+                        ZStack {
+                            if let stages = model.sleepStageReport.lastNight { StageDonut(stages: stages) }
+                            Image(systemName: "moon.fill").font(.caption2).foregroundStyle(Theme.sleepREM)
+                        }
+                        .frame(width: 44)
+                    }
+                    recapTile(value: ReadinessBadge.title(level, ill: readiness.ill), caption: L10n.score.name) {
+                        ZStack {
+                            Circle().stroke(Theme.divider, lineWidth: 5)
+                            if let score = report.score {
+                                Circle().trim(from: 0, to: CGFloat(score.value) / 100)
+                                    .stroke(level.fill, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                                    .rotationEffect(.degrees(-90))
+                                Text(String(score.value)).font(.footnote.weight(.bold)).monospacedDigit()
+                            }
+                        }
+                        .padding(3)
+                        .frame(width: 44)
+                    }
+                    recapTile(value: recoveryWord(readiness), caption: String(localized: "Recovery")) {
+                        MiniBand(series: model.recoverySeries("restingHR"))
+                    }
                 }
             }
         }
         .buttonStyle(.plain)
     }
 
-    private func recapTile(symbol: String, tint: Color, value: String, caption: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
-            Text(verbatim: value).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Text(verbatim: caption).font(.caption).foregroundStyle(Theme.secondary).lineLimit(2)
+    private func recoveryWord(_ readiness: Readiness) -> String {
+        switch RecoveryVerdict(readiness) {
+        case .off: String(localized: "Off your usual")
+        case .usual: String(localized: "Within your range")
+        case .learning: String(localized: "Still learning")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
-    /// Resting heart rate and HRV together: off when either is off the usual, usual when both have a verdict and are not.
-    private func recoveryWord(_ readiness: Readiness) -> String {
-        let signs = readiness.components.filter { $0.id == "restingHR" || $0.id == "hrv" }
-        if signs.contains(where: { $0.status == .deviation && !$0.affected }) { return String(localized: "Off your usual") }
-        if !signs.isEmpty, signs.allSatisfy(\.hasVerdict) { return String(localized: "Usual") }
-        return String(localized: "Still learning")
+    private func recapTile<Picture: View>(value: String, caption: String, @ViewBuilder picture: () -> Picture) -> some View {
+        VStack(spacing: 6) {
+            picture()
+                .frame(height: 44)
+                .accessibilityHidden(true)
+            VStack(spacing: 1) {
+                Text(verbatim: value).font(.subheadline.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                Text(verbatim: caption).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The night's four stages as a ring, deep first from the top, as in the design's recap tile.
+private struct StageDonut: View {
+    let stages: SleepStageBreakdown
+
+    var body: some View {
+        let order: [SleepStage] = [.deep, .core, .rem, .awake]
+        let total = max(order.map { stages.seconds($0) }.reduce(0, +), 1)
+        ZStack {
+            ForEach(Array(order.enumerated()), id: \.offset) { index, stage in
+                let before = order.prefix(index).map { stages.seconds($0) }.reduce(0, +)
+                Circle()
+                    .trim(from: CGFloat(before / total), to: CGFloat((before + stages.seconds(stage)) / total))
+                    .stroke(SleepStageStyle.color(stage), lineWidth: 6)
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+        .padding(3)
+    }
+}
+
+/// A sign's usual band on a short track with the dot where the value is, in the recovery card's colours.
+private struct MiniBand: View {
+    let series: RecoverySeries?
+
+    var body: some View {
+        let quote = series.flatMap { series in series.points.last.map { series.quote($0) } }
+        GeometryReader { geometry in
+            let w = geometry.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.recoveryTrack).frame(height: 10)
+                if let usual = quote?.usual, let value = quote?.value {
+                    let width = max(usual.upperBound - usual.lowerBound, 1)
+                    let low = usual.lowerBound - width, high = usual.upperBound + width
+                    let share = { (x: Double) -> CGFloat in CGFloat((min(max(x, low), high) - low) / (high - low)) }
+                    Capsule().fill(Theme.recoveryBand)
+                        .frame(width: max(4, w * (share(usual.upperBound) - share(usual.lowerBound))), height: 10)
+                        .offset(x: w * share(usual.lowerBound))
+                    Circle().fill(Theme.heartFill)
+                        .overlay(Circle().stroke(Theme.card, lineWidth: 2))
+                        .frame(width: 14, height: 14)
+                        .offset(x: w * share(value) - 7)
+                }
+            }
+            .frame(height: 14)
+            .frame(maxHeight: .infinity)
+        }
+        .frame(width: 64)
     }
 }
 

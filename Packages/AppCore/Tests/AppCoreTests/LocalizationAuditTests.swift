@@ -1397,7 +1397,8 @@ extension LocalizationAuditTests {
     static func fields(of s: ValuesStrings) -> [String: [String]] {
         [
             "title": probe(s.title), "men": probe(s.men), "women": probe(s.women), "footer": probe(s.footer),
-            "noReference": probe(s.noReference), "standardZonesWomen": probe(s.standardZonesWomen), "cycleMass": probe(s.cycleMass),
+            "noReference": probe(s.noReference), "standardZonesWomen": probe(s.standardZonesWomen), "standardComparisonWomen": probe(s.standardComparisonWomen),
+            "per90NoteWomen": probe(s.per90NoteWomen), "cycleMass": probe(s.cycleMass),
         ]
     }
 
@@ -1927,6 +1928,15 @@ extension LocalizationAuditTests {
             "summaryFastestKm": probe(s.summaryFastestKm),
             "summaryOnTarget": probe(s.summaryOnTarget),
             "summaryFreePart": probe(s.summaryFreePart),
+            "combineTitle": probe(s.combineTitle),
+            "addPart": probe(s.addPart),
+            "removePart": probe(s.removePart),
+            "partsRule": probe(s.partsRule),
+            "speedFirst": probe(s.speedFirst),
+            "swapOrder": probe(s.swapOrder),
+            "nothingToAdd": probe(s.nothingToAdd),
+            "moveUp": probe(s.moveUp),
+            "moveDown": probe(s.moveDown),
         ]
     }
 }

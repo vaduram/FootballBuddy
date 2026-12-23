@@ -78,7 +78,17 @@ extension GuidedStrings {
         summaryMaximum: "máx.",
         summaryFastestKm: "Km más rápido",
         summaryOnTarget: { "\($0)/\($1) en objetivo" },
-        summaryFreePart: { "Carrera libre: \($0)" }
+        summaryFreePart: { "Carrera libre: \($0)" },
+
+        combineTitle: "Combinar carreras",
+        addPart: "Añadir parte",
+        removePart: "Quitar la parte añadida",
+        partsRule: "Un calentamiento, 3 min caminando entre partes, una vuelta a la calma.",
+        speedFirst: "Los sprints a tope salen mejor en fresco, así que primero.",
+        swapOrder: "Sprints primero",
+        nothingToAdd: "Hoy no cabe nada más.",
+        moveUp: "Subir",
+        moveDown: "Bajar"
     )
 }
 

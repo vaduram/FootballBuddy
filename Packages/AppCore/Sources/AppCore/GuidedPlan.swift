@@ -88,6 +88,10 @@ public struct GuidedStep: Sendable, Hashable {
     public var grouped = false
     /// A mobility set's exercise (Mobility.swift); `exercise` then only stands in for watches that don't know it.
     public var mobility: MobilityExerciseID?
+    /// Which part of a combined session (`GuidedPlan.parts`) the step is of; `nil` in a plain plan and the shared warm-up.
+    public var segment: Int?
+    /// The walk and the drills before a later part of a combined session: not reps of its main set.
+    public var isTransition = false
 
     public init(part: GuidedPart, exercise: Exercise) {
         self.part = part
@@ -103,6 +107,7 @@ extension GuidedStep: Codable {
         case part = "p", exercise = "e", sets = "s", bouts = "b", seconds = "t", meters = "m", reps = "r", side = "d"
         case rest = "rb", restKind = "rk", setRest = "rs", setRestKind = "sk", heartRate = "h", restHeartRate = "hr"
         case paceKmh = "v", effort = "f", cues = "c", grouped = "g", mobility = "mo"
+        case segment = "sg", isTransition = "tn"
     }
 
     public init(from decoder: Decoder) throws {
@@ -126,6 +131,8 @@ extension GuidedStep: Codable {
         cues = (try c.decodeIfPresent([String].self, forKey: .cues) ?? []).compactMap(GuidedCue.init(code:))
         grouped = try c.decodeIfPresent(Bool.self, forKey: .grouped) ?? false
         mobility = try? c.decodeIfPresent(MobilityExerciseID.self, forKey: .mobility)
+        segment = try c.decodeIfPresent(Int.self, forKey: .segment)
+        isTransition = try c.decodeIfPresent(Bool.self, forKey: .isTransition) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -149,6 +156,8 @@ extension GuidedStep: Codable {
         if !cues.isEmpty { try c.encode(cues.map(\.code), forKey: .cues) }
         if grouped { try c.encode(true, forKey: .grouped) }
         try c.encodeIfPresent(mobility, forKey: .mobility)
+        try c.encodeIfPresent(segment, forKey: .segment)
+        if isTransition { try c.encode(true, forKey: .isTransition) }
     }
 
     static func array(_ r: ClosedRange<Int>) -> [Int] { r.lowerBound == r.upperBound ? [r.lowerBound] : [r.lowerBound, r.upperBound] }
@@ -186,11 +195,16 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     /// G17: the day of the 30-15 IFT behind the distances when it was older than 12 weeks as the plan was sent; the watch
     /// says so. `nil` otherwise and in plans from older phones; older watch apps ignore the key.
     public var oldTestDate: Date?
+    /// The workouts of a combined session in order (`GuidedCombo`); `nil` for a plain plan.
+    public var parts: [GuidedPlanPart]?
+    /// Parts the watch may add by itself on the day the plan was sent.
+    public var addable: [GuidedSegment]?
 
     enum CodingKeys: String, CodingKey {
         case mobility = "mo"
         case id, workout = "w", created = "t", level = "l", levels = "n", variant = "v", deload = "d", steps = "s"
         case rounds = "r", exerciseRest = "er", roundRest = "rr", maxHeartRate = "mh", oldTestDate = "ot"
+        case parts = "pt", addable = "ad"
     }
 
     public init(id: UUID = UUID(), workout: WorkoutID, created: Date, level: Int?, levels: Int, variant: WorkoutVariant = .standard,
@@ -211,7 +225,12 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     }
 
     public var activity: WorkoutActivity { workout.workout.activity }
-    public var targetEffort: ClosedRange<Int> { mobility.map { MobilityCatalog.set($0).targetEffort } ?? workout.workout.targetEffort }
+    /// A combined session is as hard as its hardest part (design choice D).
+    public var targetEffort: ClosedRange<Int> {
+        if let mobility { return MobilityCatalog.set(mobility).targetEffort }
+        let targets = (parts ?? []).map(\.workout.workout.targetEffort)
+        return targets.max { $0.upperBound < $1.upperBound } ?? workout.workout.targetEffort
+    }
     /// Runs only: the watch tracks GPS for pace and distance.
     public var usesGPS: Bool { activity == .running }
 
@@ -266,6 +285,8 @@ public enum GuidedRestRole: String, Sendable, Hashable {
     case sets
     /// Between the exercises or rounds of a circuit.
     case circuit
+    /// Between the workouts of a combined session.
+    case part
 }
 
 extension GuidedPlan {
@@ -282,9 +303,13 @@ extension GuidedPlan {
             out += circuitBlocks(main, rounds: rounds)
         } else {
             for (n, i) in main.enumerated() {
-                out += stepBlocks(i)
                 let step = steps[i]
-                if n < main.count - 1, step.sets * step.bouts > 1, !step.grouped, let rest = step.setRest ?? step.rest {
+                if step.isTransition, step.exercise == .walk, let seconds = step.seconds {
+                    out.append(restBlock(i, seconds, .walk, .part))
+                    continue
+                }
+                out += stepBlocks(i)
+                if n < main.count - 1, !steps[main[n + 1]].isTransition, step.sets * step.bouts > 1, !step.grouped, let rest = step.setRest ?? step.rest {
                     out.append(restBlock(i, rest, step.setRest != nil ? step.setRestKind : step.restKind, .sets,
                                          heartRate: step.restHeartRate))
                 }
@@ -570,7 +595,7 @@ public enum GuidedPlanInbox {
 
     /// A newer plan of the same workout (or mobility set) replaces the older one (its level and numbers are current).
     public static func adding(_ plan: GuidedPlan, to plans: [GuidedPlan]) -> [GuidedPlan] {
-        let others = plans.filter { $0.id != plan.id && ($0.workout != plan.workout || $0.mobility?.set != plan.mobility?.set) }
+        let others = plans.filter { $0.id != plan.id && ($0.workoutIDs != plan.workoutIDs || $0.mobility?.set != plan.mobility?.set) }
         return Array(([plan] + others).sorted { $0.created > $1.created }.prefix(capacity))
     }
 

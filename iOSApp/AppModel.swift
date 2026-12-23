@@ -90,6 +90,8 @@ final class AppModel {
     private(set) var summaries: [SessionSummary] = []
     private(set) var wellness: [WellnessEntry] = []
     private(set) var sleepNights: [SleepNight] = []
+    /// This morning's stages over time; `nil` when the night has none (Today then draws the stage bar). Held in memory only.
+    private(set) var sleepHypnogram: SleepHypnogram?
     private(set) var restingHeartRate: [DailyValue] = []
     /// Raw Health samples from every writer; the settings decide which one each night or day uses.
     @ObservationIgnored private var healthSleepSamples: [HealthSleepSample] = []
@@ -121,6 +123,8 @@ final class AppModel {
     var diaryEntry: DiaryEntryTarget?
     /// H10: the sheet that rates a guided workout the watch logged without an effort.
     var guidedEffort: GuidedEffortTarget?
+    /// The demo screen `combine` opens the builder of combined runs on the workout's page.
+    var showsCombineDemo = false
     /// The story or square image being prepared for sharing.
     var shareCard: ShareCardTarget?
     private(set) var warmUps: [Date] = []
@@ -319,11 +323,11 @@ final class AppModel {
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
             settings.seasonGoals = ReturnDemo.goals(screen)
-            if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
+            if ["share", "sharesquare", "shareseason", "season", "valuesseason"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
             settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun", "cardfun"].contains(screen)
             // The `values...` screens run with "Values from: Women's football" chosen.
-            if ["valuessettings", "valueszones", "valuescard", "valuessummary"].contains(screen) { settings.setReferenceValues(.women) }
+            if ["valuessettings", "valueszones", "valuescard", "valuessummary", "valuesseason"].contains(screen) { settings.setReferenceValues(.women) }
             if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
@@ -437,6 +441,7 @@ final class AppModel {
                 wellness = DemoData.wellness(now: now).filter { !["checkin", "evening"].contains(screen) || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
                 if screen == "matchmorning", !sleepNights.isEmpty { sleepNights[0].asleepSeconds = 5.2 * 3600 }
+                sleepHypnogram = sleepNights.first { Calendar.current.isDate($0.day, inSameDayAs: now) }.flatMap(DemoData.hypnogram(of:))
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 sleepMeasurements = DemoData.sleepMeasurements(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
@@ -560,6 +565,8 @@ final class AppModel {
     func applyHealthSources() {
         guard !demo else { return }
         sleepNights = HealthSourceSelector.sleepNights(healthSleepSamples, choice: settings.sleepSource, calendar: .current)
+        sleepHypnogram = sleepNights.first { Calendar.current.isDateInToday($0.day) }
+            .flatMap { SleepHypnogram.lastNight(samples: healthSleepSamples, night: $0) }
         restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
                                                                  calendar: .current)
         library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: Date())
@@ -946,10 +953,28 @@ final class AppModel {
         guard receiver.isPaired else { return .notPaired }
         let planner = workoutPlanner
         let workout = id.workout
-        let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout),
-                                      permit: planner.availability(id, goal: goal).permit, anchors: workoutAnchors)
-        guard receiver.send(plan) else { return .appMissing }
+        // A run carries what the watch may add to it (`GuidedPlan.addable`).
+        let plan = workout.activity == .running
+            ? planner.guidedPlan([id], anchors: workoutAnchors, goal: goal)
+            : GuidedPlanner.plan(workout, progress: planner.progress(workout),
+                                 permit: planner.availability(id, goal: goal).permit, anchors: workoutAnchors)
+        guard let plan, receiver.send(plan) else { return .appMissing }
         sentToWatch[id] = Date()
+        return await WatchAppLauncher.open(plan.activity)
+    }
+
+    /// The planner the builder of combined runs asks; the demo has no match near, so its screen shows the choice.
+    var combinePlanner: WorkoutPlanner {
+        demo ? WorkoutPlanner(today: Date(), calendar: .current, matchDays: [], schedule: WeeklySchedule(sessions: []), readiness: .green)
+            : workoutPlanner
+    }
+
+    /// "Start on watch" for several runs in one session (`CombineRunsView`).
+    func sendToWatch(parts: [WorkoutID]) async -> GuidedLaunchOutcome {
+        if demo { return .opened }
+        guard receiver.isPaired else { return .notPaired }
+        guard let plan = workoutPlanner.guidedPlan(parts, anchors: workoutAnchors), receiver.send(plan) else { return .appMissing }
+        for id in parts { sentToWatch[id] = Date() }
         return await WatchAppLauncher.open(plan.activity)
     }
 
@@ -967,8 +992,9 @@ final class AppModel {
         activityLog = updated
         saveActivityLog()
         // H10: no effort from the watch: ask for it later, as after a match.
-        if !demo, result.logEntry.awaitsRating {
-            EffortReminder.scheduleGuided(result.workout, end: result.end, minutes: result.minutes)
+        // A combined session asks once, under its last workout, which carries the end time.
+        if !demo, let last = result.logEntries.last, last.awaitsRating, let workout = last.workout {
+            EffortReminder.scheduleGuided(workout, end: result.end, minutes: result.minutes)
         }
     }
 
@@ -980,7 +1006,9 @@ final class AppModel {
         activityLog = updated
         saveActivityLog()
         if let session = entry.gym?.session { rateGymSession(session, effort: effort, minutes: minutes) }
-        if !demo, let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
+        if !demo, let last = entry.sessionEntries(in: activityLog).last, let workout = last.workout {
+            EffortReminder.cancelGuided(workout, end: last.day)
+        }
     }
 
     // MARK: Mobility and yoga sets
@@ -2553,7 +2581,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "combine", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2709,6 +2737,12 @@ final class AppModel {
             scrollToSleepCharts = true
         case "summary", "summaryestimated", "summarysmall": if let latest { sessionsPath = [.summary(latest)] }
         case "rundetail": if let run = guidedRuns.runs.last(where: { $0.workout == .fourByFour }) { sessionsPath = [.summary(run.id)] }
+        case "rundetailcombined":
+            guidedRuns.add(DemoData.combinedRun(now: Date()))
+            if let run = guidedRuns.runs.last(where: { $0.workoutIDs.count > 1 }) { sessionsPath = [.summary(run.id)] }
+        case "combine":
+            todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fourByFour)]
+            showsCombineDemo = true
         case "rundetailhealth": if let run = guidedRuns.runs.last(where: \.isFromHealth) { sessionsPath = [.summary(run.id)] }
         case "valuessummary":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match)] }
@@ -2731,7 +2765,7 @@ final class AppModel {
         case "editrecording":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match), .editRecording(match)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
-        case "season", "seasonmirror", "seasongoal", "seasongoaledit", "seasoncounters": tab = .form; formPath = [.season]
+        case "season", "valuesseason", "seasonmirror", "seasongoal", "seasongoaledit", "seasoncounters": tab = .form; formPath = [.season]
         case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }
         case "summaryfun":
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
