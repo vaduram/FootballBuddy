@@ -225,7 +225,12 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     }
 
     public var activity: WorkoutActivity { workout.workout.activity }
-    public var targetEffort: ClosedRange<Int> { mobility.map { MobilityCatalog.set($0).targetEffort } ?? workout.workout.targetEffort }
+    /// A combined session is as hard as its hardest part (design choice D).
+    public var targetEffort: ClosedRange<Int> {
+        if let mobility { return MobilityCatalog.set(mobility).targetEffort }
+        let targets = (parts ?? []).map(\.workout.workout.targetEffort)
+        return targets.max { $0.upperBound < $1.upperBound } ?? workout.workout.targetEffort
+    }
     /// Runs only: the watch tracks GPS for pace and distance.
     public var usesGPS: Bool { activity == .running }
 

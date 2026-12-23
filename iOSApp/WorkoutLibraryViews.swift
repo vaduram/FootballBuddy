@@ -532,6 +532,8 @@ struct WorkoutLogSheet: View {
     let workout: Workout
     @State var minutes: Int
     @State var effort: Int
+    /// `effort` starts on the watch's estimate from the data, not on a rating.
+    var estimated = false
     let onSave: (Int, Int) -> Void
 
     var body: some View {
@@ -546,7 +548,10 @@ struct WorkoutLogSheet: View {
                         LabeledContent(s.effortLabel, value: "\(effort)")
                     }
                 } footer: {
-                    Text(verbatim: s.targetEffort(WorkoutFormat.range(workout.targetEffort)))
+                    VStack(alignment: .leading, spacing: 4) {
+                        if estimated { EstimateNote() }
+                        Text(verbatim: s.targetEffort(WorkoutFormat.range(workout.targetEffort)))
+                    }
                 }
             }
             .navigationTitle(s.howDidItGo)
@@ -568,8 +573,15 @@ struct WorkoutLogSheet: View {
     }
 }
 
-/// H10: the effort of a guided workout the watch logged without one: the library's Done sheet, preset to the watch's minutes
-/// and the workout's target effort, as on the watch.
+/// The sheets' mark for an effort that starts on an estimate.
+struct EstimateNote: View {
+    var body: some View {
+        Label("Estimate from your data", systemImage: "waveform.path.ecg")
+    }
+}
+
+/// H10: the rating of a guided workout or gym session the watch logged without one: the library's Done sheet or the gym's
+/// finish sheet, preset to the watch's minutes and estimate, or the target effort without one.
 struct GuidedEffortSheet: View {
     @Environment(AppModel.self) private var model
     let target: GuidedEffortTarget
@@ -580,7 +592,14 @@ struct GuidedEffortSheet: View {
             let session = target.entry.sessionEntries(in: model.activityLog)
             // An entry awaiting an effort always has minutes; 30 only satisfies the type.
             WorkoutLogSheet(workout: id.workout, minutes: max(1, session.reduce(0) { $0 + ($1.minutes ?? 0) }),
-                            effort: id.workout.targetEffort.upperBound) { minutes, effort in
+                            effort: target.entry.effort ?? id.workout.targetEffort.upperBound,
+                            estimated: target.entry.effortEstimated == true) { minutes, effort in
+                model.rateGuidedWorkout(target.entry, minutes: minutes, effort: effort)
+            }
+        } else if let gym = target.entry.gym {
+            let range = gym.template.workout.targetEffort
+            GymFinishSheet(minutes: target.entry.minutes ?? 30, effort: target.entry.effort ?? range.upperBound, target: range,
+                           estimated: target.entry.effortEstimated == true) { minutes, effort in
                 model.rateGuidedWorkout(target.entry, minutes: minutes, effort: effort)
             }
         }

@@ -186,6 +186,8 @@ public enum IntensityClass: String, Sendable, Hashable, CaseIterable {
 public enum LoadSource: String, Sendable, Hashable {
     /// The player's effort rating × active minutes.
     case rated
+    /// An effort filled in from the data after a skipped question (`EffortEstimate`) × minutes.
+    case estimatedEffort
     /// Heart-rate TRIMP × the player's effort-per-TRIMP ratio.
     case heartRate
     /// The player's usual load per minute for that kind of session × active minutes.

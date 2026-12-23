@@ -326,7 +326,7 @@ struct WeekPlanView: View {
                             Label(entry.workout?.title() ?? entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
                                 .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
                         } trailing: {
-                            if entry.awaitsEffort {
+                            if entry.awaitsRating {
                                 Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
                                     .font(.footnote)
                                     .buttonStyle(.borderless)

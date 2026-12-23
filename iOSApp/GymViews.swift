@@ -517,7 +517,8 @@ struct GymSessionView: View {
         .sheet(isPresented: $finishing) {
             if let running = model.gymSession {
                 let target = GymRules.classify(running.performedPlan).targetEffort
-                GymFinishSheet(minutes: running.minutesSoFar(now: Date()), effort: target.upperBound, target: target) { minutes, effort in
+                GymFinishSheet(minutes: running.minutesSoFar(now: Date()), effort: EffortEstimate.gym(running), target: target,
+                               estimated: true) { minutes, effort in
                     finishedID = model.finishGymSession(minutes: minutes, effort: effort)
                 }
             }
@@ -943,6 +944,8 @@ struct GymFinishSheet: View {
     @State var minutes: Int
     @State var effort: Int
     let target: ClosedRange<Int>
+    /// `effort` starts on the estimate from the sets, not on a rating.
+    var estimated = false
     let onSave: (Int, Int) -> Void
 
     var body: some View {
@@ -957,7 +960,10 @@ struct GymFinishSheet: View {
                         LabeledContent(s.effortLabel, value: "\(effort)")
                     }
                 } footer: {
-                    Text(verbatim: s.targetEffort(WorkoutFormat.range(target)))
+                    VStack(alignment: .leading, spacing: 4) {
+                        if estimated { EstimateNote() }
+                        Text(verbatim: s.targetEffort(WorkoutFormat.range(target)))
+                    }
                 }
             }
             .navigationTitle(s.howDidItGo)
@@ -997,6 +1003,12 @@ struct GymSummaryContent: View {
     @Environment(AppModel.self) private var model
     let id: UUID
 
+    private func effortLine(_ session: GymSessionLog) -> String {
+        guard let effort = session.effort else { return "" }
+        let value = session.effortEstimated == true ? String(localized: "about \(effort)") : "\(effort)"
+        return " · " + L10n.workouts.effortLabel + " " + value
+    }
+
     var body: some View {
         let g = L10n.gym
         let session = model.gymLog.sessions.first { $0.id == id }
@@ -1007,9 +1019,16 @@ struct GymSummaryContent: View {
                         Text(verbatim: session.request.partsTitle() + " · " + session.request.variant.title()).font(.title3.bold())
                         Text(verbatim: session.date.formatted(date: .abbreviated, time: .shortened)
                              + (session.minutes.map { " · " + L10n.workouts.duration("\($0)") } ?? "")
-                             + (session.effort.map { " · " + L10n.workouts.effortLabel + " \($0)" } ?? ""))
+                             + effortLine(session))
                             .font(.subheadline)
                             .foregroundStyle(Theme.secondary)
+                        if session.effortEstimated == true,
+                           let entry = model.activityLog.first(where: { $0.gym?.session == session.id && $0.awaitsRating }) {
+                            Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
+                                .font(.subheadline.weight(.semibold))
+                                .buttonStyle(.bordered)
+                                .tint(Theme.accent)
+                        }
                     }
                     ForEach(session.exercises) { item in
                         let point = model.gymLog.history(item.exercise).first { $0.date == session.date }

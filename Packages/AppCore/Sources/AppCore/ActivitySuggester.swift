@@ -68,11 +68,15 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     public var gym: GymEntryTag?
     /// The mobility or yoga set, when the player logged one (Mobility.swift); `workout` is then `nil`.
     public var mobility: MobilitySetKey?
+    /// `effort` was filled in from the data because the player skipped the question (`EffortEstimate`): it counts in the
+    /// load, nothing learns from it, and the player can still rate the session. `nil` for a rating.
+    public var effortEstimated: Bool?
     /// The guided session this entry is one part of, when it combined several workouts (`GuidedResult.logEntries`).
     public var session: UUID?
 
     public init(day: Date, kind: ActivityKind, done: Bool, workout: WorkoutID? = nil, minutes: Int? = nil, effort: Int? = nil,
-                partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil, session: UUID? = nil) {
+                partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil,
+                effortEstimated: Bool? = nil, session: UUID? = nil) {
         self.day = day
         self.kind = kind
         self.done = done
@@ -82,6 +86,7 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
         self.partial = partial
         self.gym = gym
         self.mobility = mobility
+        self.effortEstimated = effortEstimated
         self.session = session
     }
 

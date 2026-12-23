@@ -93,6 +93,8 @@ final class GuidedWorkoutController {
     var lastRepMeters: Int?
     /// The effort picker's value (CR-10).
     var effort = 5
+    /// What the heart rate of this cardio session suggests; `nil` for other work or without a usable heart rate.
+    private(set) var effortEstimate: Int?
     var result: GuidedResult?
     var savedOnLowBattery = false
     var batteryWarning = false
@@ -118,6 +120,8 @@ final class GuidedWorkoutController {
     @ObservationIgnored var prepareStrap: (@MainActor () -> Void)?
     /// The max heart rate the phone sent, for plans from older phones that do not carry one.
     @ObservationIgnored var watchMaxHeartRate: (@MainActor () -> Double?)?
+    /// The resting heart rate and ratio behind the effort estimate, as the phone sent them.
+    @ObservationIgnored var watchEffortScale: (@MainActor () -> EffortScale?)?
     /// CI screenshots of the plan screen scroll to the pace and rest options, those of the summary to its last numbers.
     @ObservationIgnored private(set) var demoShowsOptions = false
     /// The CI screenshot of a combined plan scrolls to its second part.
@@ -820,8 +824,14 @@ final class GuidedWorkoutController {
             screen = .finished
             play(.failure)
         } else {
-            // The picker starts where a free session's does: a planned target would anchor the rating (decision P12).
-            effort = 5
+            // The picker opens on the estimate from the heart rate, else on the plan's target (Martin, 22.12.; it replaces
+            // the fixed start of decision P12).
+            effortEstimate = plan.estimatesEffortFromHeartRate ? EffortEstimate.fromHeartRate(
+                samples: runHeartRates, seconds: max(0, recorded),
+                maxHeartRate: plan.maxHeartRate ?? watchMaxHeartRate?() ?? AppSettings.fallbackMaxHeartRate,
+                scale: watchEffortScale?() ?? EffortScale())
+                .map { plan.effortEstimate(heartRate: $0, completedWork: finished.completedWork, totalWork: finished.totalWork) } : nil
+            effort = effortEstimate ?? plan.targetEffort.upperBound
             screen = .effort
         }
     }
@@ -845,6 +855,8 @@ final class GuidedWorkoutController {
     func saveEffort(_ value: Int?) {
         guard screen == .effort, var finished = result else { return }
         finished.effort = GuidedResult.effort(value, mobility: finished.mobility)
+        // Skipped (or the wrist went down on the question): the estimate is saved, flagged as no rating.
+        if finished.effort == nil, let plan { finished.estimatedEffort = effortEstimate ?? plan.targetEffort.upperBound }
         result = finished
         if !demo, let plan { reps.finishWorkout(plan, sync: sync) }
         send(finished)
@@ -950,7 +962,7 @@ final class GuidedWorkoutController {
     }
 
     private func recordHeartRate(_ bpm: Double, at date: Date) {
-        guard plan?.usesGPS == true, date >= sessionStart else { return }
+        guard plan.map({ $0.usesGPS || $0.estimatesEffortFromHeartRate }) == true, date >= sessionStart else { return }
         runHeartRates.append(HeartRateSample(time: date.timeIntervalSince(sessionStart), bpm: bpm))
     }
 
@@ -1125,7 +1137,8 @@ final class GuidedWorkoutController {
             plan = fourByFour
             result = GuidedResult(planID: fourByFour.id, workout: .fourByFour, end: Date(), minutes: 38, effort: nil,
                                   completedWork: fourByFour.workBlockCount, totalWork: fourByFour.workBlockCount)
-            effort = 5
+            effortEstimate = 8
+            effort = 8
             screen = .effort
         case "guideddone":
             plan = fourByFour

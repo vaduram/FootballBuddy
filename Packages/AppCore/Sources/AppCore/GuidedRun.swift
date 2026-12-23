@@ -289,11 +289,14 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public var totalWork: Int
     /// The mobility or yoga set of the plan; `workout` is then `.mobility`.
     public var mobility: MobilitySetKey?
+    /// What the watch filled in from the data when the player skipped the question (`EffortEstimate`). Kept apart from
+    /// `effort`, so it is never taken for a rating. Absent from a recovered checkpoint: that attempt stays unrated.
+    public var estimatedEffort: Int?
     /// What each workout of a combined session did; `nil` for a plain one.
     public var parts: [GuidedResultPart]?
 
     public init(planID: UUID, workout: WorkoutID, end: Date, minutes: Int, effort: Int?, completedWork: Int, totalWork: Int,
-                mobility: MobilitySetKey? = nil, parts: [GuidedResultPart]? = nil) {
+                mobility: MobilitySetKey? = nil, estimatedEffort: Int? = nil, parts: [GuidedResultPart]? = nil) {
         self.planID = planID
         self.workout = workout
         self.end = end
@@ -302,6 +305,7 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         self.completedWork = completedWork
         self.totalWork = totalWork
         self.mobility = mobility
+        self.estimatedEffort = estimatedEffort
         self.parts = parts
     }
 
@@ -317,9 +321,12 @@ public struct GuidedResult: Codable, Sendable, Hashable {
 
     /// A mobility set is logged as mobility without a library workout, so it never counts as M1.
     public var logEntry: ActivityLogEntry {
-        ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
-                         minutes: minutes, effort: Self.effort(effort, mobility: mobility),
-                         partial: completedWork < totalWork ? true : nil, mobility: mobility)
+        let rating = Self.effort(effort, mobility: mobility)
+        let estimate = rating == nil ? estimatedEffort.map { EffortEstimate.clamped($0) } : nil
+        return ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
+                                minutes: minutes, effort: rating ?? estimate,
+                                partial: completedWork < totalWork ? true : nil, mobility: mobility,
+                                effortEstimated: estimate == nil ? nil : true)
     }
 
     /// What goes to the log: one entry, or one per part of a combined session, each with its own minutes, so the plan and
@@ -327,13 +334,15 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     /// session's effort × minutes once. The parts carry the session's id: rating one rates them all.
     public var logEntries: [ActivityLogEntry] {
         guard let parts, !parts.isEmpty else { return [logEntry] }
+        let rating = Self.effort(effort, mobility: nil)
+        let estimate = rating == nil ? estimatedEffort.map { EffortEstimate.clamped($0) } : nil
         var later = parts.reduce(0) { $0 + $1.minutes }
         return parts.map { part in
             later -= part.minutes
             return ActivityLogEntry(day: end.addingTimeInterval(-Double(later) * 60), kind: part.workout.workout.logKind, done: true,
-                                    workout: part.workout, minutes: part.minutes, effort: Self.effort(effort, mobility: nil),
+                                    workout: part.workout, minutes: part.minutes, effort: rating ?? estimate,
                                     partial: part.completedWork < part.totalWork ? true : nil,
-                                    session: parts.count > 1 ? planID : nil)
+                                    effortEstimated: estimate == nil ? nil : true, session: parts.count > 1 ? planID : nil)
         }
     }
 
@@ -343,9 +352,9 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         logEntries.reduce(log) { log, entry in entry.isAlreadyLogged(in: log, calendar: calendar) ? log : log + [entry] }
     }
 
-    /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question, the
-    /// wrist going down on it, a dead battery or a crash leave a library workout unrated; a mobility set always
-    /// carries its fixed effort.
+    /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question or the
+    /// wrist going down on it saves the watch's estimate, flagged; a dead battery or a crash leave a library workout
+    /// unrated; a mobility set always carries its fixed effort.
     /// An unrated library workout can still be rated on the iPhone afterwards (`ActivityLogEntry.awaitsEffort`, H10).
     public var countsInLoad: Bool { !WorkoutLoad.sessionLoads(logEntries).isEmpty }
 
@@ -399,15 +408,17 @@ extension ActivityLogEntry {
 
     /// "Done" on a library workout's page. The watch's result for it may have come in while the Done sheet was open:
     /// the day keeps that one entry, so the workout counts once, and takes the effort given here when the watch sent
-    /// none (a skipped question), so it counts at all.
+    /// no rating (a skipped question: none, or an estimate from the data).
     public func addingDone(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
         guard let index = log.firstIndex(where: { isSameDone(as: $0, calendar: calendar) }) else { return log + [self] }
-        guard log[index].effort == nil, let effort else { return log }
+        guard log[index].effort == nil || log[index].effortEstimated == true, let effort else { return log }
         var updated = log
         updated[index].effort = effort
+        updated[index].effortEstimated = effortEstimated
         if let session = log[index].session {
-            for other in updated.indices where updated[other].session == session && updated[other].effort == nil {
+            for other in updated.indices where updated[other].session == session && updated[other].awaitsRating {
                 updated[other].effort = effort
+                updated[other].effortEstimated = effortEstimated
             }
         }
         return updated
@@ -421,6 +432,10 @@ extension ActivityLogEntry {
         done && effort == nil && minutes != nil && workout != nil && gym == nil && mobility == nil
     }
 
+    /// The player can still rate it: no effort at all, or one filled in from the data (a skipped question on the watch,
+    /// guided workouts and gym sessions).
+    public var awaitsRating: Bool { awaitsEffort || (done && effortEstimated == true && minutes != nil) }
+
     /// The entries of the same combined session, this one included; just this one for anything else.
     public func sessionEntries(in log: [ActivityLogEntry]) -> [ActivityLogEntry] {
         guard let session else { return [self] }
@@ -428,12 +443,12 @@ extension ActivityLogEntry {
     }
 
     /// The log with this entry rated: `effort` (0–10) and the `minutes` the player confirmed. Unchanged when the entry is no
-    /// longer in the log as it was (rated meanwhile with Done, undone) or does not await an effort. For a part of a combined
+    /// longer in the log as it was (rated meanwhile with Done, undone) or does not await a rating. For a part of a combined
     /// session the minutes are the whole session's: every part gets the effort and its share of them.
     public func rated(effort: Int, minutes: Int, in log: [ActivityLogEntry]) -> [ActivityLogEntry] {
-        guard awaitsEffort, let index = log.firstIndex(of: self) else { return log }
+        guard awaitsRating, let index = log.firstIndex(of: self) else { return log }
         var updated = log
-        let group = session.map { session in log.indices.filter { log[$0].session == session && log[$0].awaitsEffort } } ?? [index]
+        let group = session.map { session in log.indices.filter { log[$0].session == session && log[$0].awaitsRating } } ?? [index]
         let recorded = group.reduce(0) { $0 + (log[$1].minutes ?? 0) }
         var left = max(1, minutes), recordedLeft = recorded
         for (n, i) in group.enumerated() {
@@ -442,6 +457,7 @@ extension ActivityLogEntry {
                 : Int((Double(left) * Double(own) / Double(recordedLeft)).rounded())
             updated[i].effort = min(10, max(0, effort))
             updated[i].minutes = max(1, share)
+            updated[i].effortEstimated = nil
             left -= share
             recordedLeft -= own
         }

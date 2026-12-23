@@ -347,7 +347,7 @@ extension AppModel {
                     switch PhoneReminder(identifier: sent.identifier) {
                     case .effort(let id)?: return rated.contains(id)
                     case .guidedEffort(let workout, let end)?:
-                        return log.contains { $0.workout == workout && abs($0.day.timeIntervalSince(end)) < 1 && !$0.awaitsEffort }
+                        return log.contains { $0.workout == workout && abs($0.day.timeIntervalSince(end)) < 1 && !$0.awaitsRating }
                     default: return false
                     }
                 case .weeklyReview, .bedtime, .plan:
@@ -447,7 +447,7 @@ extension AppModel {
             tab = .today
             // Rated meanwhile (Done on the workout's page) or undone: Today only.
             guidedEffort = activityLog.first {
-                $0.awaitsEffort && $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: end)
+                $0.awaitsRating && $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: end)
             }.map { GuidedEffortTarget(entry: $0) }
         }
     }

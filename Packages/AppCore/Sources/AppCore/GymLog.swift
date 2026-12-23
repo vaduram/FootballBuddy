@@ -25,20 +25,23 @@ public struct GymSessionLog: Codable, Sendable, Hashable, Identifiable {
     public var exercises: [GymExerciseLog]
     public var minutes: Int?
     public var effort: Int?
+    /// `effort` was filled in from the data (`EffortEstimate.gym`), not given by the player.
+    public var effortEstimated: Bool?
 
     public init(id: UUID = UUID(), date: Date, request: GymSetRequest, exercises: [GymExerciseLog], minutes: Int? = nil,
-                effort: Int? = nil) {
+                effort: Int? = nil, effortEstimated: Bool? = nil) {
         self.id = id
         self.date = date
         self.request = request
         self.exercises = exercises
         self.minutes = minutes
         self.effort = effort
+        self.effortEstimated = effortEstimated
     }
 
     public var setCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
 
-    private enum CodingKeys: String, CodingKey { case id, date, request, exercises, minutes, effort }
+    private enum CodingKeys: String, CodingKey { case id, date, request, exercises, minutes, effort, effortEstimated }
 
     /// An exercise this version does not know is left out; the rest of the session stays.
     public init(from decoder: Decoder) throws {
@@ -49,6 +52,7 @@ public struct GymSessionLog: Codable, Sendable, Hashable, Identifiable {
         exercises = c.decodeLenientList(GymExerciseLog.self, forKey: .exercises, in: decoder)
         minutes = try? c.decodeIfPresent(Int.self, forKey: .minutes)
         effort = try? c.decodeIfPresent(Int.self, forKey: .effort)
+        effortEstimated = try? c.decodeIfPresent(Bool.self, forKey: .effortEstimated)
     }
 }
 
@@ -100,6 +104,14 @@ public struct GymLog: Codable, Sendable, Hashable {
     }
 
     public mutating func remove(_ id: UUID) { sessions.removeAll { $0.id == id } }
+
+    /// The player's rating given afterwards for a session saved with an estimate.
+    public mutating func rate(_ id: UUID, effort: Int, minutes: Int) {
+        guard let index = sessions.firstIndex(where: { $0.id == id }) else { return }
+        sessions[index].effort = effort
+        sessions[index].minutes = minutes
+        sessions[index].effortEstimated = nil
+    }
 
     public mutating func setDisliked(_ exercise: Exercise, _ disliked: Bool) {
         self.disliked.removeAll { $0 == exercise }
@@ -247,9 +259,10 @@ public struct GymSessionState: Codable, Sendable, Hashable {
 
     /// The finished session for the diary, dated at its last set (`now` when the sets carry no time); exercises
     /// without a set are left out.
-    public func finished(minutes: Int?, effort: Int?, at now: Date) -> GymSessionLog {
+    /// Without a rating (`effort` nil) the watch's `estimate` is saved, flagged.
+    public func finished(minutes: Int?, effort: Int?, estimate: Int? = nil, at now: Date) -> GymSessionLog {
         GymSessionLog(id: id, date: lastSetTime ?? now, request: plan.request, exercises: logs.filter { !$0.sets.isEmpty },
-                      minutes: minutes, effort: effort)
+                      minutes: minutes, effort: effort ?? estimate, effortEstimated: effort == nil && estimate != nil ? true : nil)
     }
 
     /// Minutes from the start to the last set (or `now`), rounded, within what the finish sheet offers.

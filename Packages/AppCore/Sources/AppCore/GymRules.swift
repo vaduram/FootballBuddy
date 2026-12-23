@@ -166,7 +166,8 @@ public enum GymRules {
         let c = classify(plan.keeping(Set(session.exercises.filter { !$0.sets.isEmpty }.map(\.exercise))))
         return ActivityLogEntry(day: session.date, kind: c.logKind, done: true, minutes: session.minutes, effort: session.effort,
                                 gym: GymEntryTag(template: c.template, workoutClass: c.workoutClass, category: c.category,
-                                                 includes: c.includes, session: session.id, part: session.request.part))
+                                                 includes: c.includes, session: session.id, part: session.request.part),
+                                effortEstimated: session.effortEstimated)
     }
 
     /// Minutes for the plan: a warm-up, then every set's work and rest and a minute to set up each exercise (D).
