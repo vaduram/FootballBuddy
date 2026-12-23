@@ -50,6 +50,15 @@ struct RecordingConsentSheet: View {
     @Environment(\.dismiss) private var dismiss
     let files: [URL]
 
+    private var shareLabel: some View {
+        let ready = agreed && !files.isEmpty
+        return Text("Share")
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(ready ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
+            .foregroundStyle(ready ? Theme.onAccent : Theme.secondary)
+    }
+
     var body: some View {
         let agreed = model.settings.recordingSharingConsent != nil
         NavigationStack {
