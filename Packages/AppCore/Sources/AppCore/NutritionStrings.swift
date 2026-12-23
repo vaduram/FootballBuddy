@@ -142,7 +142,7 @@ public struct NutritionStrings: Sendable {
 public struct RecoveryCardText: Sendable, Hashable {
     public struct Row: Sendable, Hashable, Identifiable {
         public enum Kind: String, Sendable, Hashable {
-            case carbs, meal, breakfast, protein, examples, fluid, salt, alcohol, sleep
+            case refuel, now, later, last, carbs, meal, breakfast, protein, examples, fluid, salt, alcohol, sleep
         }
 
         public var kind: Kind
@@ -160,8 +160,11 @@ public struct RecoveryCardText: Sendable, Hashable {
 
     public func row(_ kind: Row.Kind) -> Row? { rows.first { $0.kind == kind } }
 
-    /// Today's short version: what to eat first and the first fluid line.
+    /// Today's short version: what to eat first and the first fluid line; with a refuel plan every meal of it.
     public var summaryLines: [String] {
+        if let refuel = row(.refuel) {
+            return refuel.lines.prefix(1) + rows.filter { [.now, .later, .last].contains($0.kind) }.map { ([$0.label + ":"] + $0.lines).joined(separator: " ") }
+        }
         let food = rows.first { [.carbs, .meal].contains($0.kind) }?.lines.first
         return [food, row(.fluid)?.lines.first].compactMap { $0 }
     }
@@ -238,34 +241,67 @@ extension NutritionStrings {
         if advice.breakfast {
             add(.breakfast, breakfastLabel, [advice.breakfastCarbs.map(breakfast) ?? breakfastPlain])
         }
-        switch advice.protein {
-        case let .grams(perMeal, perDay):
-            add(.protein, proteinLabel, [proteinGrams(perMeal.lowerBound, perMeal.upperBound, perDay.lowerBound, perDay.upperBound)])
-        case .gramsWithoutMass(let perMeal):
-            let grams = RecoveryNutrition.proteinExampleGrams
-            let foods = MealExamples.proteinPortions(grams, vegetarian: advice.vegetarianExamples).map { portion($0.food, $0.amount) }
-            add(.protein, proteinLabel, [proteinPlain(perMeal.lowerBound, perMeal.upperBound, Int(grams), or(foods))])
-        case .everyMeal:
-            add(.protein, proteinLabel, [proteinEveryMeal])
+        if let plan = advice.refuel {
+            // The general amounts move to the "Why?" screen; here only what this session asks for.
+            rows = refuelRows(plan, advice: advice, language: language)
+        } else {
+            addGeneralFood()
         }
-        add(.examples, examplesLabel, advice.examples.map { item in
-            let text = example(item)
-            switch item.role {
-            case .meal: return text
-            case .alternative: return orExample(text)
-            case .light: return notHungry(text)
-            case .breakfast: return breakfastExample(text)
-            case .hourly: return hourlyExample(text)
-            }
-        })
         add(.fluid, fluidLabel, fluidLines(advice, language: language))
         add(.salt, saltLabel, [saltNote])
         if advice.alcohol { add(.alcohol, alcoholLabel, [alcoholNote]) }
         if advice.caffeineBeforeSleep { add(.sleep, sleepLabel, [caffeineNote]) }
 
-        return RecoveryCardText(title: advice.isMatch ? titleAfterMatch : titleAfterTraining, headline: headline(advice.gap),
+        let title = advice.isRun ? RefuelStrings.strings(language).titleAfterRun : advice.isMatch ? titleAfterMatch : titleAfterTraining
+        return RecoveryCardText(title: title, headline: headline(advice.gap),
                                 rows: rows, note: advice.massCheckDue ? massCheck : nil,
                                 footer: advice.usesMass ? footerMass : footerPlain)
+
+        func addGeneralFood() {
+            switch advice.protein {
+            case let .grams(perMeal, perDay):
+                add(.protein, proteinLabel, [proteinGrams(perMeal.lowerBound, perMeal.upperBound, perDay.lowerBound, perDay.upperBound)])
+            case .gramsWithoutMass(let perMeal):
+                let grams = RecoveryNutrition.proteinExampleGrams
+                let foods = MealExamples.proteinPortions(grams, vegetarian: advice.vegetarianExamples).map { portion($0.food, $0.amount) }
+                add(.protein, proteinLabel, [proteinPlain(perMeal.lowerBound, perMeal.upperBound, Int(grams), or(foods))])
+            case .everyMeal:
+                add(.protein, proteinLabel, [proteinEveryMeal])
+            }
+            add(.examples, examplesLabel, advice.examples.map { item in
+                let text = example(item)
+                switch item.role {
+                case .meal: return text
+                case .alternative: return orExample(text)
+                case .light: return notHungry(text)
+                case .breakfast: return breakfastExample(text)
+                case .hourly: return hourlyExample(text)
+                }
+            })
+        }
+    }
+
+    private func refuelRows(_ plan: RefuelPlan, advice: RecoveryAdvice, language: AppLanguage) -> [RecoveryCardText.Row] {
+        let s = RefuelStrings.strings(language)
+        var rows = [RecoveryCardText.Row(kind: .refuel, label: advice.isRun ? s.replaceRun : advice.isMatch ? s.replaceMatch : s.replaceTraining,
+                                         lines: [s.amount(plan.carbs.lowerBound, plan.carbs.upperBound, plan.protein.lowerBound, plan.protein.upperBound),
+                                                 plan.fromHeartRate ? s.basisHeartRate : s.basisEffort])]
+        for (index, step) in plan.steps.enumerated() where !(advice.breakfast && step.when == .tomorrowBreakfast) {
+            let kind: RecoveryCardText.Row.Kind = index == 0 ? .now : index == 1 ? .later : .last
+            let lines = [example(step.meal)]
+            if let row = rows.firstIndex(where: { $0.kind == kind }) {
+                rows[row].lines += lines
+            } else {
+                rows.append(RecoveryCardText.Row(kind: kind, label: s.label(step.when), lines: lines))
+            }
+        }
+        if advice.breakfast {
+            let meal = advice.examples.first { $0.role == .breakfast }
+            rows.append(RecoveryCardText.Row(kind: .breakfast, label: breakfastLabel,
+                                             lines: [advice.breakfastCarbs.map(breakfast) ?? breakfastPlain] + [meal.map(example)].compactMap { $0 }))
+        }
+        rows.append(RecoveryCardText.Row(kind: .meal, label: s.otherMealsLabel, lines: [s.otherMeals]))
+        return rows
     }
 
     func drinkLine(_ drink: FluidDrink, language: AppLanguage) -> String {
@@ -306,7 +342,16 @@ extension NutritionStrings {
     public func why(_ advice: RecoveryAdvice, language: AppLanguage = .current) -> [RecoveryWhySection] {
         let rules = advice.isMinor ? whyMinor
             : advice.knownAdult ? Array(whyRules.dropLast()) + [whyAlcohol, whyCaffeine] + Array(whyRules.suffix(1)) : whyRules
-        var sections = [RecoveryWhySection(title: whyRulesTitle, lines: rules)]
+        var sections: [RecoveryWhySection] = []
+        if advice.refuel != nil {
+            let s = RefuelStrings.strings(language)
+            var general = advice
+            general.refuel = nil
+            let day = card(general, language: language).rows.filter { [.carbs, .protein].contains($0.kind) }
+            sections = [RecoveryWhySection(title: s.whyTitle, lines: s.why),
+                        RecoveryWhySection(title: s.wholeDayTitle, lines: day.map { $0.label + ": " + $0.lines.joined(separator: " ") })]
+        }
+        sections.append(RecoveryWhySection(title: whyRulesTitle, lines: rules))
         if !advice.isMinor {
             let carbs = MealExamples.carbohydrateTable().map { portion($0.food, $0.amount) }
             let protein = MealExamples.proteinTable(vegetarian: advice.vegetarianExamples).map { portion($0.food, $0.amount) }
@@ -316,7 +361,7 @@ extension NutritionStrings {
         return sections + [
             RecoveryWhySection(title: whySpecialTitle, lines: whySpecial),
             RecoveryWhySection(title: disclaimerTitle, lines: [disclaimer]),
-            RecoveryWhySection(title: sourcesTitle, lines: RecoveryNutrition.references),
+            RecoveryWhySection(title: sourcesTitle, lines: RecoveryNutrition.references + (advice.refuel == nil ? [] : SessionRefuel.references)),
         ]
     }
 
