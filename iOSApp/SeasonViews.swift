@@ -193,7 +193,7 @@ struct SeasonView: View {
             if let trend = summary.trend {
                 Text(SeasonStrings.current.trend(trend)).font(.subheadline.weight(.semibold))
             }
-            Text(SeasonStrings.current.per90Note)
+            Text(SeasonStrings.current.per90Note(for: model.settings.referenceValues))
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
             if let formatNote = summary.formatNote() {

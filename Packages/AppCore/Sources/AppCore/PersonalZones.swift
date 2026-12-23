@@ -156,8 +156,8 @@ public struct SpeedThresholds: Codable, Sendable, Hashable {
         highSpeedSource == .aerobicSpeed ? highSpeedKmh : Self.standardHighSpeedKmh
     }
 
-    /// The men's standard bands, which the season's per-90 numbers, the card, the load model and the community always use
-    /// (`SessionAnalysis.standardHighSpeedMeters`); another standard pair does not count.
+    /// The men's standard bands, which the load model and the community always use, and the season's per-90 numbers and the
+    /// card with men's values (`SessionAnalysis.standardHighSpeedMeters`); another standard pair does not count.
     public var isMenStandard: Bool {
         isStandard && highSpeedKmh == Self.standardHighSpeedKmh && sprintKmh == Self.standardSprintKmh
     }

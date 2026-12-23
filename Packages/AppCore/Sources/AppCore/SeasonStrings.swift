@@ -47,6 +47,14 @@ public struct SeasonStrings: Sendable {
         return "±0 %"
     }
 
+    /// How the per-90 numbers are made; with women's values the entries are the women's standard ones.
+    public func per90Note(for values: ReferenceValues, language: AppLanguage = .current) -> String {
+        guard values == .women else { return per90Note }
+        return ValuesStrings.strings(language).per90NoteWomen(String(Self.gpsPercent),
+                                                              MetricStrings.wholeOrTenth(values.standardHighSpeedKmh, language),
+                                                              MetricStrings.wholeOrTenth(values.standardSprintKmh, language))
+    }
+
     public func trend(_ trend: SeasonTrend) -> String {
         let distance = Self.percent(trend.kilometresChange), sprints = Self.percent(trend.sprintsChange)
         switch trend.basis {

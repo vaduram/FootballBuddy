@@ -66,8 +66,8 @@ public enum RunningTrendCalculator {
             let minutes = SeasonCalculator.playedMinutes(of: s)
             let value: Double
             switch metric {
-            case .highSpeed: value = personal ? s.highSpeedMeters : (s.standardHighSpeedMeters ?? s.highSpeedMeters)
-            case .sprints: value = Double(personal ? s.sprints : (s.standardSprints ?? s.sprints))
+            case .highSpeed: value = personal ? s.highSpeedMeters : (s.womenStandardHighSpeedMeters ?? s.standardHighSpeedMeters ?? s.highSpeedMeters)
+            case .sprints: value = Double(personal ? s.sprints : (s.womenStandardSprints ?? s.standardSprints ?? s.sprints))
             }
             return value / minutes * 90
         }

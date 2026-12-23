@@ -321,11 +321,11 @@ final class AppModel {
             settings.cardName = "Martin V."
             settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
             settings.seasonGoals = ReturnDemo.goals(screen)
-            if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
+            if ["share", "sharesquare", "shareseason", "season", "valuesseason"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
             settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun", "cardfun"].contains(screen)
             // The `values...` screens run with "Values from: Women's football" chosen.
-            if ["valuessettings", "valueszones", "valuescard", "valuessummary"].contains(screen) { settings.setReferenceValues(.women) }
+            if ["valuessettings", "valueszones", "valuescard", "valuessummary", "valuesseason"].contains(screen) { settings.setReferenceValues(.women) }
             if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
@@ -2719,7 +2719,7 @@ final class AppModel {
         case "editrecording":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match), .editRecording(match)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
-        case "season", "seasonmirror", "seasongoal", "seasongoaledit", "seasoncounters": tab = .form; formPath = [.season]
+        case "season", "valuesseason", "seasonmirror", "seasongoal", "seasongoaledit", "seasoncounters": tab = .form; formPath = [.season]
         case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }
         case "summaryfun":
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }

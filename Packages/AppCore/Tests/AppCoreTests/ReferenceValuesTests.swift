@@ -176,6 +176,83 @@ struct ReferenceValuesTests {
         #expect(zip(menSummaries, womenSummaries).contains { $0.highSpeedMeters < $1.highSpeedMeters })
     }
 
+    // MARK: The player's own standard bands (D12c)
+
+    @Test func menSummariesCarryNoWomensNumbersAndTheirJsonHasNoNewKey() throws {
+        for summary in summaries(AppSettings()) {
+            #expect(summary.womenStandardHighSpeedMeters == nil && summary.womenStandardSprintMeters == nil && summary.womenStandardSprints == nil)
+            #expect(!text(try JSONEncoder().encode(summary)).contains("womenStandard"))
+        }
+        #expect(SessionSummary.currentAnalysisVersion == 17)
+    }
+
+    @Test func womenSummariesCountTheOwnBandsAtNineteenAndTwentyThree() throws {
+        let men = summaries(AppSettings())
+        let women = summaries(women())
+        for (m, w) in zip(men, women) {
+            // The demo player has no personal entries, so the entries in use are the women's standard ones.
+            #expect(w.womenStandardHighSpeedMeters == w.highSpeedMeters)
+            #expect(w.womenStandardSprints == w.sprints)
+            #expect((w.womenStandardHighSpeedMeters ?? -1) >= (m.standardHighSpeedMeters ?? 0))
+            #expect((w.womenStandardSprintMeters ?? -1) >= (m.standardSprintMeters ?? 0))
+        }
+        #expect(zip(men, women).contains { ($1.womenStandardHighSpeedMeters ?? 0) > ($0.standardHighSpeedMeters ?? 0) })
+    }
+
+    @Test func aPersonalEntryDoesNotChangeTheWomensOwnBands() throws {
+        let record = try #require(library().first { $0.kind == .match })
+        let plain = SessionAnalysis(record: record, settings: women(), context: AnalysisContext(currentYear: 2026))
+        for (top, aerobic) in Self.anchors {
+            let context = AnalysisContext(currentYear: 2026, personalTopSpeedKmh: top, aerobicSpeedKmh: aerobic)
+            let analysis = SessionAnalysis(record: record, settings: women(), context: context)
+            #expect(analysis.womenStandardHighSpeedMeters == plain.womenStandardHighSpeedMeters, "\(String(describing: top)) \(String(describing: aerobic))")
+            #expect(analysis.womenStandardSprintMeters == plain.womenStandardSprintMeters)
+            #expect(analysis.womenStandardSprints == plain.womenStandardSprints)
+        }
+    }
+
+    @Test func theSeasonCardAndTrendsReadTheOwnBandsAndWhatIsSharedStaysMens() throws {
+        let men = SeasonCalculator.qualifyingMatches(summaries(AppSettings()))
+        let women = SeasonCalculator.qualifyingMatches(summaries(women()))
+        let menPer90 = try #require(SeasonCalculator.per90(men))
+        let womenPer90 = try #require(SeasonCalculator.per90(women))
+        #expect(womenPer90.highSpeedMeters >= menPer90.highSpeedMeters && womenPer90.sprintMeters >= menPer90.sprintMeters)
+        #expect(womenPer90.highSpeedMeters > menPer90.highSpeedMeters)
+        #expect(womenPer90.kilometres == menPer90.kilometres)
+        // The shared numbers and the load model read the men's bands whatever the choice.
+        #expect(SharedMatchTotals(men) == SharedMatchTotals(women))
+        #expect(zip(men, women).allSatisfy { SeasonCalculator.highSpeed($0) == SeasonCalculator.highSpeed($1) })
+        // A men's summary reads its own numbers as before.
+        #expect(men.allSatisfy { SeasonCalculator.ownHighSpeed($0) == SeasonCalculator.highSpeed($0) })
+    }
+
+    @Test func aSummaryWhoseOwnBandsDoNotMatchTheChoiceIsRecomputed() {
+        let men = summaries(AppSettings())
+        let women = summaries(women())
+        #expect(men.allSatisfy { $0.ownBandsDiffer(from: .women) && !$0.ownBandsDiffer(from: .men) })
+        #expect(women.allSatisfy { $0.ownBandsDiffer(from: .men) && !$0.ownBandsDiffer(from: .women) })
+    }
+
+    @Test func theTextsNameTheEntriesInUseInEverySixLanguages() {
+        for language in AppLanguage.allCases {
+            let zones = L10n.metrics(language)
+            let footer = zones.standardComparisonText(for: .women, language: language)
+            #expect(footer != zones.standardComparison, "\(language)")
+            #expect(footer.contains("19") && footer.contains("23") && footer.contains(Format.number(19.8, digits: 1, language: language)), "\(language)")
+            #expect(zones.standardComparisonText(for: .men, language: language) == zones.standardComparison)
+            let season = SeasonStrings.strings(language)
+            let note = season.per90Note(for: .women, language: language)
+            #expect(note != season.per90Note && note.contains("19") && note.contains("23"), "\(language)")
+            #expect(!note.contains(Format.number(19.8, digits: 1, language: language)), "\(language)")
+            #expect(season.per90Note(for: .men, language: language) == season.per90Note)
+            let card = PlayerCardStrings.strings(language)
+            let fast = card.explanation(.fastRunning, values: .women, language: language)
+            #expect(fast.contains("19") && fast.contains("23") && !fast.contains(Format.number(19.8, digits: 1, language: language)), "\(language)")
+            #expect(!card.explanation(.sprints, values: .women, language: language).contains(Format.number(25.2, digits: 1, language: language)))
+            #expect(card.explanation(.fastRunning, values: .men, language: language) == card.explanation(.fastRunning))
+        }
+    }
+
     @Test func theDemoLibraryAnalysedWithTheKeyAbsentIsTheSameAsWithMen() {
         var explicit = AppSettings()
         explicit.valuesFrom = .men
