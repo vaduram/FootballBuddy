@@ -49,11 +49,11 @@ extension AppModel {
 /// The runs of the demo screens (CI screenshots).
 enum DemoRuns {
     static func intervals(now: Date) -> MyRun {
-        let work = RunStep(kind: .work, end: .distance(400), paceKmh: 14.4...15.0)
-        let rest = RunStep(kind: .recovery, end: .time(90))
+        let work = RunStep(.work, .distance(400), paceKmh: 14.4...15.0)
+        let rest = RunStep(.recovery, .time(90))
         return MyRun(id: UUID(uuidString: "6F9C1C39-2B7B-4C56-9B0A-0D8C1E4A6A01")!, created: now.addingTimeInterval(-86_400 * 9),
-                     warmUp: RunStep(kind: .warmUp, end: .time(600)), blocks: [RunBlock(repeats: 6, steps: [work, rest])],
-                     coolDown: RunStep(kind: .coolDown, end: .time(300)))
+                     warmUp: RunStep(.warmUp, .time(600)), blocks: [RunBlock(repeats: 6, steps: [work, rest])],
+                     coolDown: RunStep(.coolDown, .time(300)))
     }
 
     static func library(now: Date) -> MyRunLibrary {

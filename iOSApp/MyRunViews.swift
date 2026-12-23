@@ -549,14 +549,12 @@ private struct RunStepEditor: View {
             EmptyView()
         case .time(let seconds):
             stepper(GuidedFormat.time(seconds)) { up in
-                let size: Int = seconds < 60 || (!up && seconds == 60) ? 10 : seconds < 300 || (!up && seconds == 300) ? 15
-                    : seconds < 1200 || (!up && seconds == 1200) ? 60 : 300
+                let size = Self.rung(seconds, up: up, [(60, 10), (300, 15), (1200, 60)], above: 300)
                 step.end = RunEnd.time(seconds + (up ? size : -size)).clamped
             }
         case .distance(let meters):
             stepper(MyRunFormat.distance(meters)) { up in
-                let size: Int = meters < 1000 || (!up && meters == 1000) ? 50 : meters < 3000 || (!up && meters == 3000) ? 100
-                    : meters < 10_000 || (!up && meters == 10_000) ? 500 : 1000
+                let size = Self.rung(meters, up: up, [(1000, 50), (3000, 100), (10_000, 500)], above: 1000)
                 step.end = RunEnd.distance(meters + (up ? size : -size)).clamped
             }
         case .energy(let kcal):
@@ -592,10 +590,16 @@ private struct RunStepEditor: View {
         }
         if let seconds = step.pacerSeconds {
             stepper(s.inTime + " " + Format.duration(Double(seconds))) { up in
-                let size: Int = seconds < 600 || (!up && seconds == 600) ? 10 : 60
+                let size = Self.rung(seconds, up: up, [(600, 10)], above: 60)
                 step.pacerSeconds = min(RunLimits.seconds.upperBound, max(RunLimits.seconds.lowerBound, seconds + (up ? size : -size)))
             }
         }
+    }
+
+    /// The size of one tap: finer for small values, the same size up to a border and back down from it.
+    private static func rung(_ value: Int, up: Bool, _ rungs: [(below: Int, size: Int)], above: Int) -> Int {
+        for rung in rungs where value < rung.below || (!up && value == rung.below) { return rung.size }
+        return above
     }
 
     private func stepper(_ text: String, change: @escaping (Bool) -> Void) -> some View {
