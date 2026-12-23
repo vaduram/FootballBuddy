@@ -50,9 +50,8 @@ struct RecordingConsentSheet: View {
     @Environment(\.dismiss) private var dismiss
     let files: [URL]
 
-    private var shareLabel: some View {
-        let ready = agreed && !files.isEmpty
-        return Text("Share")
+    private func shareLabel(ready: Bool) -> some View {
+        Text("Share")
             .font(.headline)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(ready ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
@@ -112,11 +111,11 @@ struct RecordingConsentSheet: View {
                     .buttonStyle(.press)
                     .accessibilityAddTraits(agreed ? .isSelected : [])
                     if agreed, !files.isEmpty {
-                        ShareLink(items: files) { shareLabel }.buttonStyle(.press)
+                        ShareLink(items: files) { shareLabel(ready: true) }.buttonStyle(.press)
                     } else {
                         ReasonButton(reason: agreed ? FeedbackStrings.current.nothingRecorded : FeedbackStrings.current.needsAgreement) {
                         } label: {
-                            shareLabel
+                            shareLabel(ready: false)
                         }
                         .buttonStyle(.press)
                     }
