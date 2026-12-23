@@ -375,8 +375,9 @@ final class AppModel {
                 if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }
             }
             if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
-            // `trainingbreak`: the season is over, so no match is on the calendar.
-            if screen == "trainingbreak" || screen == "todaytraining" {
+            // `trainingbreak`: the season is over, so no match is on the calendar. The others need a day without one: a match
+            // closes the workout (`workoutretry`) and keeps the plan card from saying the day is done (`todaydone`).
+            if ["trainingbreak", "todaytraining", "todaydone", "workoutretry"].contains(screen ?? "") {
                 fixtures = []
                 settings.nextMatchDate = nil
             }
@@ -841,8 +842,9 @@ final class AppModel {
     var weekPlan: [PlannedDay] {
         var days = phoneDay.weekPlan(readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
                                      adjustment: trainingAdjustment)
-        // Demo screen `todaytraining`: a session planned today whatever the demo's readiness leaves, so its step shows.
-        if demoScreen == "todaytraining", var planned = days.compactMap({ $0.suggestions.first }).first {
+        // Demo screens `todaytraining` and `planstart`: a session planned today whatever the demo's readiness leaves, so its
+        // step or row shows.
+        if demoScreen == "todaytraining" || demoScreen == "planstart", var planned = days.compactMap({ $0.suggestions.first }).first {
             planned.day = days[0].day
             days[0].suggestions = [planned]
         }
