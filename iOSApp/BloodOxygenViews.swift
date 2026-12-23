@@ -33,7 +33,11 @@ struct BloodOxygenCard: View {
                         Text(verbatim: readingTime(latest.date, now: now)).font(.subheadline).foregroundStyle(Theme.secondary)
                     }
                     .accessibilityElement(children: .combine)
-                    if report.latestIsBelow95 { line(s.lowHint) }
+                    if let pair = report.followUp {
+                        line(s.followUp(percentText(pair.before.percent), percentText(pair.after.percent), pair.minutesBetween))
+                    }
+                    if report.offersSteps { BloodOxygenSteps() }
+                    if report.offersSteps || report.followUp != nil { line(s.lowHint) }
                     line(report.usual.map { s.usual(Int($0.lowerBound.rounded()), Int($0.upperBound.rounded())) }
                         ?? s.usualLater(SleepDetailChartBuilder.minimumNights))
                 }
@@ -47,7 +51,8 @@ struct BloodOxygenCard: View {
                 Text(verbatim: s.measureNow).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
             }
             .tint(Theme.accent)
-            BloodOxygenBreathingLink()
+            // With the steps, their second one is the link.
+            if !report.offersSteps { BloodOxygenBreathingLink() }
             Text(verbatim: s.breathingNote).font(.footnote).foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: s.footer).font(.footnote).foregroundStyle(Theme.secondary)
@@ -82,18 +87,68 @@ struct BloodOxygenMatchRow: View {
         let s = BloodOxygenStrings.current
         let today = report.today.last
         return Card {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: s.title).font(.headline).accessibilityAddTraits(.isHeader)
-                Text(verbatim: today.map { "\(percentText($0.percent)), \(readingTime($0.date, now: now))" } ?? s.notToday)
-                    .font(.subheadline)
-                    .monospacedDigit()
+            NavigationLink(value: Route.bloodOxygen) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: s.title).font(.headline)
+                        Text(verbatim: today.map { "\(percentText($0.percent)), \(readingTime($0.date, now: now))" } ?? s.notToday)
+                            .font(.subheadline)
+                            .monospacedDigit()
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            if today != nil && report.latestIsBelow95 {
+            .buttonStyle(.press)
+            if report.offersSteps {
                 Text(verbatim: s.lowHint).font(.footnote).foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             BloodOxygenBreathingLink()
         }
+    }
+}
+
+/// What to try after a low reading: sit, breathe slowly, measure again. Before playing, the warm-up.
+private struct BloodOxygenSteps: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let s = BloodOxygenStrings.current
+        let minutes = MobilityCatalog.set(MobilitySetKey(.breathing, .short)).plannedMinutes
+        VStack(alignment: .leading, spacing: 8) {
+            step(1, s.stepSit)
+            NavigationLink(value: Route.mobilitySet(.breathing)) {
+                HStack {
+                    step(2, s.stepBreathe(minutes))
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.bold()).accessibilityHidden(true)
+                }
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.press)
+            step(3, s.stepMeasure)
+            // No warm-up on a day marked ill or after a pain-log emergency, as on the advice card.
+            if !model.painBlocksSuggestions && !model.readiness.ill {
+                Text(verbatim: s.warmUp).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                Button {
+                    model.showWarmUp = true
+                } label: {
+                    Text(verbatim: s.warmUpAction).font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private func step(_ number: Int, _ text: String) -> some View {
+        Text(verbatim: "\(number). \(text)").font(.subheadline).multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -17,6 +17,8 @@ enum Route: Hashable {
     case editRecording(UUID)
     case records
     case recovery
+    /// Recovery, scrolled to the blood oxygen card.
+    case bloodOxygen
     case watchNumbers
     /// The full readiness card, from Today's glance.
     case readiness
@@ -483,7 +485,7 @@ final class AppModel {
                 sleepHypnogram = sleepNights.first { Calendar.current.isDate($0.day, inSameDayAs: now) }.flatMap(DemoData.hypnogram(of:))
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 sleepMeasurements = DemoData.sleepMeasurements(now: now)
-                sleepMeasurements[.oxygenSaturation, default: []] += DemoData.daytimeOxygen(now: now)
+                sleepMeasurements[.oxygenSaturation, default: []] += DemoData.daytimeOxygen(now: now, todayPercent: screen == "bloodoxygenlow" ? 93 : nil)
                 watchNumbers = DemoData.watchNumbers(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
                 morningHRV = DemoData.morningHRV(now: now)
@@ -2736,7 +2738,7 @@ final class AppModel {
         case "habits": tab = .form; formPath = [.habits]
         case "records", "recordstraining", "recordsrun", "recordsgym", "recordssleep": tab = .form; formPath = [.records]
         case "watchnumbers": tab = .form; formPath = [.watchNumbers]
-        case "recovery", "recoverytrends", "bloodoxygen": tab = .form; formPath = [.recovery]
+        case "recovery", "recoverytrends", "bloodoxygen", "bloodoxygenlow": tab = .form; formPath = [.recovery]
         case "recoveryday":
             tab = .form
             let checkIn = recoveryTrends.first { $0.id == "wellness" }

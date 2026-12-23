@@ -14,6 +14,12 @@ public struct BloodOxygenStrings: Sendable {
     public let measureNow: String
     public let howTo: String
     public let lowHint: String
+    public let followUp: @Sendable (String, String, Int) -> String
+    public let stepSit: String
+    public let stepBreathe: @Sendable (Int) -> String
+    public let stepMeasure: String
+    public let warmUp: String
+    public let warmUpAction: String
     public let breathing: String
     public let breathingNote: String
     public let footer: String
@@ -41,7 +47,13 @@ public struct BloodOxygenStrings: Sendable {
         notToday: "No reading today",
         measureNow: "Measure now",
         howTo: "Open Blood Oxygen on your watch. Sit still, wrist flat on a table or your lap, watch face up. Tap Start and wait 15 seconds. Needs Series 6 or later or Ultra, not SE. Football Buddy can't start it for you.",
-        lowHint: "Below 95% is often movement, cold hands or a loose strap: sit still and measure again. If low values repeat or you feel unwell, ask a doctor.",
+        lowHint: "A low number is often movement, cold hands or a loose strap. If low values repeat or you feel unwell, ask a doctor.",
+        followUp: { "\($0) → \($1), \($2) min later" },
+        stepSit: "Sit still, warm your hand, wear the strap snug.",
+        stepBreathe: { "Slow breathing, \($0) minutes." },
+        stepMeasure: "Measure again on the watch.",
+        warmUp: "Before a match or training, the warm-up is what gets your breathing and blood flow going.",
+        warmUpAction: "Open the warm-up",
         breathing: "Calm down before a match or training: slow breathing",
         breathingNote: "It's for calm, not for a higher number: healthy blood at low altitude is already nearly full of oxygen.",
         footer: "Most people have 95–100%, some are normally lower. Not for medical use. It doesn't change your readiness or load.")
@@ -56,7 +68,13 @@ public struct BloodOxygenStrings: Sendable {
         notToday: "Dnes bez měření",
         measureNow: "Změřit teď",
         howTo: "Otevři na hodinkách Kyslík v krvi. Seď v klidu, zápěstí polož naplocho na stůl nebo na nohu, displejem nahoru. Klepni na Start a počkej 15 sekund. Potřebuješ Series 6 a novější nebo Ultra, ne SE. Football Buddy měření spustit neumí.",
-        lowHint: "Hodnota pod 95 % bývá často z pohybu, studených rukou nebo volného řemínku: seď v klidu a změř se znovu. Když se nízké hodnoty opakují nebo ti není dobře, zeptej se lékaře.",
+        lowHint: "Nízké číslo bývá často z pohybu, studených rukou nebo volného řemínku. Když se nízké hodnoty opakují nebo ti není dobře, zeptej se lékaře.",
+        followUp: { "\($0) → \($1), o \($2) min později" },
+        stepSit: "Seď v klidu, zahřej si ruku a řemínek utáhni, aby hodinky přiléhaly.",
+        stepBreathe: { "Pomalé dýchání, \($0) minuty." },
+        stepMeasure: "Změř se na hodinkách znovu.",
+        warmUp: "Před zápasem nebo tréninkem rozproudí dech a krev rozcvička.",
+        warmUpAction: "Otevřít rozcvičku",
         breathing: "Zklidni se před zápasem nebo tréninkem: pomalé dýchání",
         breathingNote: "Je to pro klid, ne pro vyšší číslo: zdravá krev v nížině je kyslíkem skoro plná i tak.",
         footer: "Většina lidí má 95–100 %, někdo má běžně méně. Neslouží k lékařským účelům. Připravenost ani zátěž nemění.")
@@ -71,7 +89,13 @@ public struct BloodOxygenStrings: Sendable {
         notToday: "Heute keine Messung",
         measureNow: "Jetzt messen",
         howTo: "Öffne Blutsauerstoff auf der Uhr. Sitz still, Handgelenk flach auf dem Tisch oder Oberschenkel, Display nach oben. Tippe auf Start und warte 15 Sekunden. Nötig ist Series 6 oder neuer oder Ultra, nicht SE. Football Buddy kann die Messung nicht starten.",
-        lowHint: "Unter 95 % liegt oft an Bewegung, kalten Händen oder lockerem Armband: sitz still und miss noch einmal. Wenn niedrige Werte sich wiederholen oder du dich unwohl fühlst, frag ärztlichen Rat.",
+        lowHint: "Ein niedriger Wert liegt oft an Bewegung, kalten Händen oder lockerem Armband. Wenn niedrige Werte sich wiederholen oder du dich unwohl fühlst, frag ärztlichen Rat.",
+        followUp: { "\($0) → \($1), \($2) Min. später" },
+        stepSit: "Sitz still, wärm deine Hand, trag das Armband eng anliegend.",
+        stepBreathe: { "Langsam atmen, \($0) Minuten." },
+        stepMeasure: "Miss noch einmal mit der Uhr.",
+        warmUp: "Vor Spiel oder Training bringt das Aufwärmen Atmung und Kreislauf in Gang.",
+        warmUpAction: "Aufwärmen öffnen",
         breathing: "Vor Spiel oder Training runterkommen: langsam atmen",
         breathingNote: "Das ist für die Ruhe, nicht für eine höhere Zahl: gesundes Blut ist im Flachland schon fast voll mit Sauerstoff.",
         footer: "Die meisten haben 95–100 %, manche sind normal darunter. Nicht für medizinische Zwecke. Bereitschaft und Belastung ändert der Wert nicht.")
@@ -86,7 +110,13 @@ public struct BloodOxygenStrings: Sendable {
         notToday: "Pas de mesure aujourd'hui",
         measureNow: "Mesurer maintenant",
         howTo: "Ouvre Oxygène sanguin sur ta montre. Reste immobile, poignet à plat sur une table ou ta cuisse, écran vers le haut. Touche Démarrer et attends 15 secondes. Il faut une Series 6 ou plus récente ou une Ultra, pas une SE. Football Buddy ne peut pas lancer la mesure.",
-        lowHint: "Sous 95 %, c'est souvent un mouvement, des mains froides ou un bracelet trop lâche : reste immobile et recommence. Si les valeurs basses se répètent ou si tu ne te sens pas bien, demande à un médecin.",
+        lowHint: "Un chiffre bas vient souvent d'un mouvement, de mains froides ou d'un bracelet trop lâche. Si les valeurs basses se répètent ou si tu ne te sens pas bien, demande à un médecin.",
+        followUp: { "\($0) → \($1), \($2) min plus tard" },
+        stepSit: "Reste immobile, réchauffe ta main, serre bien le bracelet.",
+        stepBreathe: { "Respiration lente, \($0) minutes." },
+        stepMeasure: "Mesure à nouveau sur la montre.",
+        warmUp: "Avant un match ou un entraînement, c'est l'échauffement qui lance ta respiration et ta circulation.",
+        warmUpAction: "Ouvrir l'échauffement",
         breathing: "Te calmer avant un match ou un entraînement : respiration lente",
         breathingNote: "C'est pour le calme, pas pour un chiffre plus haut : à basse altitude, un sang en bonne santé est déjà presque plein d'oxygène.",
         footer: "La plupart des gens ont 95–100 %, certains sont normalement plus bas. Pas à usage médical. Ça ne change ni ta forme du jour ni ta charge.")
@@ -101,7 +131,13 @@ public struct BloodOxygenStrings: Sendable {
         notToday: "Hoy sin medición",
         measureNow: "Medir ahora",
         howTo: "Abre Oxígeno en Sangre en el reloj. Quédate quieto, con la muñeca plana sobre una mesa o el muslo y la pantalla hacia arriba. Toca Iniciar y espera 15 segundos. Hace falta Series 6 o posterior o Ultra, no SE. Football Buddy no puede iniciar la medición.",
-        lowHint: "Por debajo del 95 % suele ser movimiento, manos frías o la correa floja: quédate quieto y mide otra vez. Si los valores bajos se repiten o te encuentras mal, consulta a un médico.",
+        lowHint: "Un número bajo suele deberse a movimiento, manos frías o la correa floja. Si los valores bajos se repiten o te encuentras mal, consulta a un médico.",
+        followUp: { "\($0) → \($1), \($2) min después" },
+        stepSit: "Quédate quieto, calienta la mano y ajusta bien la correa.",
+        stepBreathe: { "Respiración lenta, \($0) minutos." },
+        stepMeasure: "Vuelve a medir en el reloj.",
+        warmUp: "Antes de un partido o entrenamiento, el calentamiento es lo que activa la respiración y la circulación.",
+        warmUpAction: "Abrir el calentamiento",
         breathing: "Calmarte antes de un partido o entrenamiento: respiración lenta",
         breathingNote: "Es para la calma, no para subir el número: a poca altitud, la sangre sana ya está casi llena de oxígeno.",
         footer: "La mayoría tiene 95–100 %, algunas personas tienen menos de forma normal. No es para uso médico. No cambia tu preparación ni tu carga.")
@@ -116,7 +152,13 @@ public struct BloodOxygenStrings: Sendable {
         notToday: "Dziś bez pomiaru",
         measureNow: "Zmierz teraz",
         howTo: "Otwórz na zegarku Tlen we krwi. Siedź spokojnie, nadgarstek płasko na stole lub udzie, tarczą do góry. Stuknij Start i poczekaj 15 sekund. Potrzebny jest Series 6 lub nowszy albo Ultra, nie SE. Football Buddy nie potrafi uruchomić pomiaru.",
-        lowHint: "Wynik poniżej 95 % to często ruch, zimne ręce albo luźny pasek: siedź spokojnie i zmierz jeszcze raz. Jeśli niskie wartości się powtarzają albo źle się czujesz, zapytaj lekarza.",
+        lowHint: "Niski wynik to często ruch, zimne ręce albo luźny pasek. Jeśli niskie wartości się powtarzają albo źle się czujesz, zapytaj lekarza.",
+        followUp: { "\($0) → \($1), \($2) min później" },
+        stepSit: "Siedź spokojnie, ogrzej dłoń, zapnij pasek tak, by zegarek przylegał.",
+        stepBreathe: { "Wolne oddychanie, \($0) minuty." },
+        stepMeasure: "Zmierz na zegarku jeszcze raz.",
+        warmUp: "Przed meczem lub treningiem oddech i krążenie rozkręca rozgrzewka.",
+        warmUpAction: "Otwórz rozgrzewkę",
         breathing: "Wycisz się przed meczem lub treningiem: wolne oddychanie",
         breathingNote: "To dla spokoju, nie dla wyższej liczby: zdrowa krew na nizinach i tak jest prawie pełna tlenu.",
         footer: "Większość ludzi ma 95–100 %, niektórzy normalnie mniej. Nie służy do celów medycznych. Nie zmienia gotowości ani obciążenia.")

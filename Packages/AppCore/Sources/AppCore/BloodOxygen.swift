@@ -10,6 +10,19 @@ public struct BloodOxygenReading: Sendable, Equatable {
     }
 }
 
+/// A newer reading shortly after a low one. Shown side by side, with no word on what made the difference.
+public struct BloodOxygenFollowUp: Sendable, Equatable {
+    public var before: BloodOxygenReading
+    public var after: BloodOxygenReading
+
+    public var minutesBetween: Int { max(1, Int((after.date.timeIntervalSince(before.date) / 60).rounded())) }
+
+    public init(before: BloodOxygenReading, after: BloodOxygenReading) {
+        self.before = before
+        self.after = after
+    }
+}
+
 /// What the Recovery card and the match-day row say about the blood oxygen the watch wrote to Health. Shown only:
 /// none of it feeds readiness, load or any score, and no value is judged healthy or ill (SENSORS_AND_SAMPLING.md 1.3).
 public struct BloodOxygenReport: Sendable, Equatable {
@@ -24,21 +37,33 @@ public struct BloodOxygenReport: Sendable, Equatable {
 
     public var isEmpty: Bool { latest == nil && lastNight == nil }
 
-    /// Only adds the "measure again" hint.
-    public var latestIsBelow95: Bool { latest.map { $0.percent.rounded() < BloodOxygen.hintBelow } ?? false }
+    /// Today's latest reading came within half an hour after a low one.
+    public var followUp: BloodOxygenFollowUp?
 
-    public init(latest: BloodOxygenReading?, today: [BloodOxygenReading], usual: ClosedRange<Double>?, lastNight: Double?) {
+    /// Under 95 %, or under the player's usual range; compared as the whole percents the player sees.
+    public func isLow(_ reading: BloodOxygenReading) -> Bool {
+        let shown = reading.percent.rounded()
+        return shown < BloodOxygen.lowBelow || usual.map { shown < $0.lowerBound.rounded() } ?? false
+    }
+
+    /// Today's latest reading is low: the card offers to sit, breathe calmly and measure again.
+    public var offersSteps: Bool { today.last.map(isLow) ?? false }
+
+    public init(latest: BloodOxygenReading?, today: [BloodOxygenReading], usual: ClosedRange<Double>?, lastNight: Double?,
+                followUp: BloodOxygenFollowUp? = nil) {
         self.latest = latest
         self.today = today
         self.usual = usual
         self.lastNight = lastNight
+        self.followUp = followUp
     }
 }
 
 /// Design choices: a reading inside a night's sleep window counts as sleep. The usual range is built like the bands of the
 /// Sleep sheet, from one value per day (the median of that day's readings), so a day with many readings counts once.
 public enum BloodOxygen {
-    public static let hintBelow = 95.0
+    public static let lowBelow = 95.0
+    public static let followUpWithin: TimeInterval = 30 * 60
     /// Anything outside is a broken sample, not a measurement.
     static let plausible = 50.0...100.0
 
@@ -67,7 +92,13 @@ public enum BloodOxygen {
         let lastNight = nights.first { calendar.isDate($0.day, inSameDayAs: now) }
             .flatMap { SleepDetailChartBuilder.nightValue($0, metric: .oxygenSaturation, samples: valid) }
 
-        return BloodOxygenReport(latest: awake.last, today: awake.filter { $0.date >= start }, usual: usual, lastNight: lastNight)
+        var report = BloodOxygenReport(latest: awake.last, today: awake.filter { $0.date >= start }, usual: usual,
+                                       lastNight: lastNight)
+        if let after = report.today.last, let before = awake.dropLast().last, before.date < after.date,
+           after.date.timeIntervalSince(before.date) <= followUpWithin, report.isLow(before) {
+            report.followUp = BloodOxygenFollowUp(before: before, after: after)
+        }
+        return report
     }
 
     /// The match-day row shows while a match of today has not kicked off yet; one without a kickoff time counts all day.

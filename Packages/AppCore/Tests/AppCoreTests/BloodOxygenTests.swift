@@ -36,7 +36,7 @@ struct BloodOxygenTests {
         let empty = BloodOxygenReport(latest: nil, today: [], usual: nil, lastNight: nil)
         #expect(report == empty)
         #expect(report.isEmpty)
-        #expect(!report.latestIsBelow95)
+        #expect(!report.offersSteps)
     }
 
     @Test func onlyNightReadingsGiveTheNightAverageAndNoLatest() {
@@ -97,11 +97,50 @@ struct BloodOxygenTests {
         #expect(report.today.map(\.percent) == [97, 98])
     }
 
-    @Test func theHintIsForAReadingThatShowsBelow95() {
+    @Test func lowIsUnder95AsShownAndOnlyTodayOffersTheSteps() {
         let now = Self.date(5, 20, 12)
-        #expect(Self.report([Self.sample(Self.date(5, 20, 9), 94)], now: now).latestIsBelow95)
+        #expect(Self.report([Self.sample(Self.date(5, 20, 9), 94)], now: now).offersSteps)
         // Shown as 95 %.
-        #expect(!Self.report([Self.sample(Self.date(5, 20, 9), 94.6)], now: now).latestIsBelow95)
+        #expect(!Self.report([Self.sample(Self.date(5, 20, 9), 94.6)], now: now).offersSteps)
+        #expect(!Self.report([Self.sample(Self.date(5, 19, 18), 92)], now: now).offersSteps)
+    }
+
+    @Test func lowIsAlsoUnderTheUsualRange() {
+        let usual = (10..<17).map { Self.sample(Self.date(5, $0, 12), 99) }
+        let now = Self.date(5, 20, 12)
+        #expect(Self.report(usual + [Self.sample(Self.date(5, 20, 9), 97)], now: now).offersSteps)
+        #expect(!Self.report([Self.sample(Self.date(5, 20, 9), 97)], now: now).offersSteps)
+    }
+
+    @Test func aReadingSoonAfterALowOneIsPairedWithIt() {
+        let low = Self.sample(Self.date(5, 20, 9), 93)
+        let report = Self.report([low, Self.sample(Self.date(5, 20, 9, 6), 97)], now: Self.date(5, 20, 12))
+        let pair = BloodOxygenFollowUp(before: BloodOxygenReading(date: Self.date(5, 20, 9), percent: 93),
+                                       after: BloodOxygenReading(date: Self.date(5, 20, 9, 6), percent: 97))
+        let minutes = 6
+        #expect(report.followUp == pair)
+        #expect(report.followUp?.minutesBetween == minutes)
+        #expect(!report.offersSteps)
+    }
+
+    @Test func thePairNeedsALowReadingWithinHalfAnHourBefore() {
+        let now = Self.date(5, 20, 12)
+        let low = Self.sample(Self.date(5, 20, 9), 93)
+        #expect(Self.report([low, Self.sample(Self.date(5, 20, 9, 30), 97)], now: now).followUp != nil)
+        #expect(Self.report([low, Self.sample(Self.date(5, 20, 9, 31), 97)], now: now).followUp == nil)
+        #expect(Self.report([Self.sample(Self.date(5, 20, 9), 97), Self.sample(Self.date(5, 20, 9, 6), 98)], now: now).followUp == nil)
+        // Still low: paired, and the steps stay.
+        let still = Self.report([low, Self.sample(Self.date(5, 20, 9, 6), 94)], now: now)
+        #expect(still.followUp != nil)
+        #expect(still.offersSteps)
+        // Only a reading of today gets a pair.
+        let yesterday = [Self.sample(Self.date(5, 19, 18), 93), Self.sample(Self.date(5, 19, 18, 5), 97)]
+        #expect(Self.report(yesterday, now: now).followUp == nil)
+    }
+
+    @Test func theShortBreathingSetTakesThreeMinutes() {
+        let three = 3
+        #expect(MobilityCatalog.set(MobilitySetKey(.breathing, .short)).plannedMinutes == three)
     }
 
     @Test func theMatchRowShowsUntilTheKickoff() {
