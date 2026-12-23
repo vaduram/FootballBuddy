@@ -3,7 +3,7 @@ import Foundation
 
 /// Guided runs the watch recorded (docs/RUN_LOG.md): kept next to the sessions, listed under their own chip in Sessions.
 extension AppModel {
-    static let runDemoScreens: Set<String> = ["sessionsruns", "rundetail", "rundetailhealth", "records", "todaytraining",
+    static let runDemoScreens: Set<String> = ["sessionsruns", "rundetail", "rundetailhealth", "records", "recordstraining", "recordsrun", "recordsgym", "recordssleep", "todaytraining",
                                               "todayloadrate", "todaydone"]
 
     func saveGuidedRuns(_ log: GuidedRunLog) {
