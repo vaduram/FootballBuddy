@@ -105,10 +105,10 @@ struct BloodOxygenTests {
         #expect(!Self.report([Self.sample(Self.date(5, 19, 18), 92)], now: now).offersSteps)
     }
 
-    @Test func lowIsAlsoUnderTheUsualRange() {
+    @Test func theUsualRangeDoesNotMakeAReadingLow() {
         let usual = (10..<17).map { Self.sample(Self.date(5, $0, 12), 99) }
         let now = Self.date(5, 20, 12)
-        #expect(Self.report(usual + [Self.sample(Self.date(5, 20, 9), 97)], now: now).offersSteps)
+        #expect(!Self.report(usual + [Self.sample(Self.date(5, 20, 9), 97)], now: now).offersSteps)
         #expect(!Self.report([Self.sample(Self.date(5, 20, 9), 97)], now: now).offersSteps)
     }
 
@@ -136,11 +136,6 @@ struct BloodOxygenTests {
         // Only a reading of today gets a pair.
         let yesterday = [Self.sample(Self.date(5, 19, 18), 93), Self.sample(Self.date(5, 19, 18, 5), 97)]
         #expect(Self.report(yesterday, now: now).followUp == nil)
-    }
-
-    @Test func theShortBreathingSetTakesThreeMinutes() {
-        let three = 3
-        #expect(MobilityCatalog.set(MobilitySetKey(.breathing, .short)).plannedMinutes == three)
     }
 
     @Test func theMatchRowShowsUntilTheKickoff() {

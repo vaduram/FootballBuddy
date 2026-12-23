@@ -40,13 +40,11 @@ public struct BloodOxygenReport: Sendable, Equatable {
     /// Today's latest reading came within half an hour after a low one.
     public var followUp: BloodOxygenFollowUp?
 
-    /// Under 95 %, or under the player's usual range; compared as the whole percents the player sees.
-    public func isLow(_ reading: BloodOxygenReading) -> Bool {
-        let shown = reading.percent.rounded()
-        return shown < BloodOxygen.lowBelow || usual.map { shown < $0.lowerBound.rounded() } ?? false
-    }
+    /// Under 95 %, compared as the whole percent the player sees. Not against the usual range: that is narrower than the
+    /// watch's own error of about ±4 points.
+    public func isLow(_ reading: BloodOxygenReading) -> Bool { reading.percent.rounded() < BloodOxygen.lowBelow }
 
-    /// Today's latest reading is low: the card offers to sit, breathe calmly and measure again.
+    /// Today's latest reading is low: the card offers to sit still and measure again.
     public var offersSteps: Bool { today.last.map(isLow) ?? false }
 
     public init(latest: BloodOxygenReading?, today: [BloodOxygenReading], usual: ClosedRange<Double>?, lastNight: Double?,

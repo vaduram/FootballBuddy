@@ -2322,9 +2322,9 @@ extension LocalizationAuditTests {
 extension LocalizationAuditTests {
     static func fields(of s: BloodOxygenStrings) -> [String: [String]] {
         ["title": probe(s.title), "percent": probe(s.percent), "usual": probe(s.usual), "usualLater": probe(s.usualLater),
-         "lastNight": probe(s.lastNight), "empty": probe(s.empty), "notToday": probe(s.notToday),
+         "lastNight": probe(s.lastNight), "empty": probe(s.empty),
          "measureNow": probe(s.measureNow), "howTo": probe(s.howTo), "lowHint": probe(s.lowHint),
-         "followUp": probe(s.followUp), "stepSit": probe(s.stepSit), "stepBreathe": probe(s.stepBreathe),
+         "followUp": probe(s.followUp), "stepSit": probe(s.stepSit),
          "stepMeasure": probe(s.stepMeasure), "warmUp": probe(s.warmUp), "warmUpAction": probe(s.warmUpAction),
          "breathing": probe(s.breathing), "breathingNote": probe(s.breathingNote), "footer": probe(s.footer)]
     }

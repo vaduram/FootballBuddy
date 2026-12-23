@@ -51,8 +51,7 @@ struct BloodOxygenCard: View {
                 Text(verbatim: s.measureNow).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
             }
             .tint(Theme.accent)
-            // With the steps, their second one is the link.
-            if !report.offersSteps { BloodOxygenBreathingLink() }
+            BloodOxygenBreathingLink()
             Text(verbatim: s.breathingNote).font(.footnote).foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: s.footer).font(.footnote).foregroundStyle(Theme.secondary)
@@ -68,8 +67,8 @@ struct BloodOxygenCard: View {
     }
 }
 
-/// On a match day before the kickoff, for a player whose watch has measured it at least once: today's latest reading
-/// and the way to the breathing set.
+/// On a match day before the kickoff, for a player who measured it today: the reading and the way to the breathing set.
+/// Without one it stays away: a reading before a match says nothing about how it will go.
 struct BloodOxygenMatchRow: View {
     @Environment(AppModel.self) private var model
     let now: Date
@@ -77,21 +76,20 @@ struct BloodOxygenMatchRow: View {
     var body: some View {
         if BloodOxygen.matchAhead(fixtures: model.fixtures, now: now, calendar: .current) {
             let report = model.bloodOxygen(now: now)
-            if report.latest != nil {
-                row(report)
+            if let today = report.today.last {
+                row(report, today: today)
             }
         }
     }
 
-    private func row(_ report: BloodOxygenReport) -> some View {
+    private func row(_ report: BloodOxygenReport, today: BloodOxygenReading) -> some View {
         let s = BloodOxygenStrings.current
-        let today = report.today.last
         return Card {
             NavigationLink(value: Route.bloodOxygen) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: s.title).font(.headline)
-                        Text(verbatim: today.map { "\(percentText($0.percent)), \(readingTime($0.date, now: now))" } ?? s.notToday)
+                        Text(verbatim: "\(percentText(today.percent)), \(readingTime(today.date, now: now))")
                             .font(.subheadline)
                             .monospacedDigit()
                     }
@@ -112,27 +110,15 @@ struct BloodOxygenMatchRow: View {
     }
 }
 
-/// What to try after a low reading: sit, breathe slowly, measure again. Before playing, the warm-up.
+/// What to do after a low reading: sit still and measure again. Before playing, the warm-up.
 private struct BloodOxygenSteps: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let s = BloodOxygenStrings.current
-        let minutes = MobilityCatalog.set(MobilitySetKey(.breathing, .short)).plannedMinutes
         VStack(alignment: .leading, spacing: 8) {
             step(1, s.stepSit)
-            NavigationLink(value: Route.mobilitySet(.breathing)) {
-                HStack {
-                    step(2, s.stepBreathe(minutes))
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.bold()).accessibilityHidden(true)
-                }
-                .foregroundStyle(Theme.accent)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.press)
-            step(3, s.stepMeasure)
+            step(2, s.stepMeasure)
             // No warm-up on a day marked ill or after a pain-log emergency, as on the advice card.
             if !model.painBlocksSuggestions && !model.readiness.ill {
                 Text(verbatim: s.warmUp).font(.subheadline).fixedSize(horizontal: false, vertical: true)
