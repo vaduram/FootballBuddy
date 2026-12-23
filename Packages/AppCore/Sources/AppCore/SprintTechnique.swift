@@ -277,7 +277,7 @@ public enum TechniqueAnalyzer {
         var contact: Double? { toeOff.map { $0 - time } }
     }
 
-    /// `samples`: the tracked runner, in time order, read at `fps`. `lane`: the tapped markers.
+    /// `samples`: the tracked runner, in time order, read at `fps`. `lane`: the placed markers.
     public static func analyze(_ samples: [PoseSample], fps: Double, lane: LaneMapping) -> SprintTechnique {
         func notice(_ reason: TechniqueNotice, found: Int = 0) -> SprintTechnique {
             SprintTechnique(notice: reason, analysedFPS: fps, stepsFound: found)
