@@ -285,23 +285,23 @@ struct StartAgainTests {
 
     @Test func aFinishedSessionTakesItsPlannedOneOffTheList() {
         let planned = [suggestion(.easyRun, workout: .easyRun), suggestion(.mobility), suggestion(.gymStrength)]
-        let none = TodayTraining.planned(planned, done: [])
+        let none = TodayTraining.planned(planned, done: [], log: [])
         #expect(none.count == 3)
         let afterRun = TodayTraining.done(log: [], runs: GuidedRunLog(runs: [run()]), gym: GymLog(), on: noon, calendar: calendar)
-        #expect(TodayTraining.planned(planned, done: afterRun).map(\.kind) == [.mobility, .gymStrength])
+        #expect(TodayTraining.planned(planned, done: afterRun, log: []).map(\.kind) == [.mobility, .gymStrength])
         // A crash: partial and unrated, with or without a recording of the run.
         let crashed = result(.easyRun, effort: nil, done: 1, of: 3, minutes: 5).logEntry
         for runs in [GuidedRunLog(), GuidedRunLog(runs: [run()])] {
             let afterCrash = TodayTraining.done(log: [crashed], runs: runs, gym: GymLog(), on: noon, calendar: calendar)
             #expect(afterCrash == [.entry(crashed)])
-            #expect(TodayTraining.planned(planned, done: afterCrash).count == 3)
-            #expect(TodayTraining.closing(afterCrash).isEmpty)
+            #expect(TodayTraining.planned(planned, done: afterCrash, log: []).count == 3)
+            #expect(TodayTraining.closing(afterCrash, log: []).isEmpty)
         }
         // A part the player rated counts as done.
         let rated = result(.easyRun, effort: 5, done: 1, of: 3, minutes: 12).logEntry
         let afterRated = TodayTraining.done(log: [rated], runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)
-        #expect(TodayTraining.planned(planned, done: afterRated).map(\.kind) == [.mobility, .gymStrength])
-        #expect(TodayTraining.closing(afterRated).count == 1)
+        #expect(TodayTraining.planned(planned, done: afterRated, log: []).map(\.kind) == [.mobility, .gymStrength])
+        #expect(TodayTraining.closing(afterRated, log: []).count == 1)
     }
 
     @Test func theLoadCardOffersTheLatestUnratedWorkoutOfToday() {
@@ -333,20 +333,20 @@ struct StartAgainTests {
     @Test func finishedWorkClosesTheDayRatedOrNot() {
         let unrated = result(effort: nil).logEntry
         let items = TodayTraining.done(log: [unrated], runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)
-        #expect(TodayTraining.closing(items).count == 1)
+        #expect(TodayTraining.closing(items, log: []).count == 1)
         let rated = TodayTraining.done(log: [manual()], runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)
-        #expect(TodayTraining.closing(rated).count == 1)
+        #expect(TodayTraining.closing(rated, log: []).count == 1)
         let runs = TodayTraining.done(log: [], runs: GuidedRunLog(runs: [run()]), gym: GymLog(), on: noon, calendar: calendar)
-        #expect(TodayTraining.closing(runs).count == 1)
-        #expect(TodayTraining.closing([]).isEmpty)
+        #expect(TodayTraining.closing(runs, log: []).count == 1)
+        #expect(TodayTraining.closing([], log: []).isEmpty)
     }
 
     @Test func aHealthRunShowsAsDoneButLeavesThePlanAsItIs() {
         let health = GuidedRunRecord(id: UUID(), planID: nil, workout: nil, start: noon, seconds: 1800, healthSource: "Strava")
         let items = TodayTraining.done(log: [], runs: GuidedRunLog(runs: [health]), gym: GymLog(), on: noon, calendar: calendar)
         #expect(items == [.run(health)])
-        #expect(TodayTraining.closing(items).isEmpty)
-        #expect(TodayTraining.planned([suggestion(.easyRun)], done: items).count == 1)
+        #expect(TodayTraining.closing(items, log: []).isEmpty)
+        #expect(TodayTraining.planned([suggestion(.easyRun)], done: items, log: []).count == 1)
         // A running entry of the same day stands for it: one row, and the entry closes the day.
         let logged = TodayTraining.done(log: [manual(.easyRun)], runs: GuidedRunLog(runs: [health]), gym: GymLog(), on: noon,
                                         calendar: calendar)
@@ -358,6 +358,6 @@ struct StartAgainTests {
                                      mobility: MobilitySetKey(.breathing, .short))
         let items = TodayTraining.done(log: [short], runs: GuidedRunLog(), gym: GymLog(), on: noon, calendar: calendar)
         #expect(items.count == 1)
-        #expect(TodayTraining.closing(items).isEmpty)
+        #expect(TodayTraining.closing(items, log: []).isEmpty)
     }
 }

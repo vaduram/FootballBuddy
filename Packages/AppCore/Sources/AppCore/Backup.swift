@@ -447,10 +447,11 @@ public enum BackupMerge {
             let workout: WorkoutID?
             let mobility: MobilitySetID?
             let gym: UUID?
+            let healthRun: UUID?
         }
         func key(_ entry: ActivityLogEntry) -> Key {
             Key(day: calendar.startOfDay(for: entry.day(in: calendar)), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set,
-                gym: entry.gym?.session)
+                gym: entry.gym?.session, healthRun: entry.healthRun)
         }
         var seen = Set(phone.map(key))
         var merged = phone

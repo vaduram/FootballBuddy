@@ -13,7 +13,7 @@ struct TodayPlanCard: View {
         let done = model.todayDone
         let today = model.weekPlan.first
         // The week plan already drops what a finished session rules out; a break plan's second unit of the day stays (L21).
-        let planned = TodayTraining.planned(today?.suggestions ?? [], done: done)
+        let planned = TodayTraining.planned(today?.suggestions ?? [], done: done, log: model.activityLog)
         let finished = !closing.isEmpty && planned.isEmpty
         let session = today?.teamSessions.first
         let rest = done.filter { item in !closing.contains { $0.id == item.id } }

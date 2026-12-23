@@ -8,9 +8,25 @@ extension AppModel {
 
     func saveGuidedRuns(_ log: GuidedRunLog) {
         guidedRuns = log
-        guard !demo else { return }
-        state.saveGuidedRuns(log)
+        if !demo { state.saveGuidedRuns(log) }
+        syncHealthRunLoad()
     }
+
+    /// One activity-log entry per run from Apple Health, so it counts in load and fatigue (`HealthRunLoad`).
+    func syncHealthRunLoad() {
+        let updated = withHealthRuns(activityLog, removesOrphans: true)
+        if updated != activityLog { replaceActivityLog(updated) }
+    }
+
+    func withHealthRuns(_ log: [ActivityLogEntry], removesOrphans: Bool) -> [ActivityLogEntry] {
+        let football = summaries.map { RunSpan(start: $0.startDate, seconds: $0.recordedSeconds) }
+        return HealthRunLoad.reconciled(log, runs: guidedRuns, football: football, now: Date(), removesOrphans: removesOrphans) { run in
+            HealthRunLoad.effort(run, maxHeartRate: currentMaxHeartRate, scale: EffortScale(loadCalibration))
+        }
+    }
+
+    /// The entry a Health run counts with in the load.
+    func healthRunEntry(_ id: UUID) -> ActivityLogEntry? { activityLog.first { $0.healthRun == id } }
 
     static let healthRunAccessAskedKey = "healthRunAccessAsked"
 
@@ -56,6 +72,8 @@ extension AppModel {
             log.add(GuidedRunBuilder.build(input, heartZones: zones.heart, speedZones: zones.speed))
             saveGuidedRuns(log)
         }
+        // A football session may have arrived since for a run counted before.
+        syncHealthRunLoad()
     }
 
     func deleteGuidedRun(_ id: UUID) {
@@ -67,12 +85,14 @@ extension AppModel {
 
     /// The effort the watch sent with the run, else the one rated on the iPhone afterwards for that workout and day.
     func effort(of run: GuidedRunRecord) -> Int? {
+        if let entry = healthRunEntry(run.id) { return entry.effort }
         guard let workout = run.workout else { return nil }
         return run.effort ?? activityLog.first { $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: run.start) }?.effort
     }
 
     /// The run's effort is the watch's estimate (the question was skipped), not a rating.
     func effortIsEstimate(of run: GuidedRunRecord) -> Bool {
+        if let entry = healthRunEntry(run.id) { return entry.effortEstimated == true }
         guard run.effort == nil, let workout = run.workout else { return false }
         return activityLog.first { $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: run.start) }?.effortEstimated == true
     }

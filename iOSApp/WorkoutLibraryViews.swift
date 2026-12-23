@@ -535,7 +535,8 @@ struct WorkoutStepsCard: View {
 /// Minutes and effort for the load; preset to the plan.
 struct WorkoutLogSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let workout: Workout
+    /// `nil` for a run from Apple Health, which has no target.
+    let workout: Workout?
     @State var minutes: Int
     @State var effort: Int
     /// `effort` starts on the watch's estimate from the data, not on a rating.
@@ -556,7 +557,7 @@ struct WorkoutLogSheet: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if estimated { EstimateNote() }
-                        Text(verbatim: s.targetEffort(WorkoutFormat.range(workout.targetEffort)))
+                        if let workout { Text(verbatim: s.targetEffort(WorkoutFormat.range(workout.targetEffort))) }
                     }
                 }
             }
@@ -599,6 +600,11 @@ struct GuidedEffortSheet: View {
             // An entry awaiting an effort always has minutes; 30 only satisfies the type.
             WorkoutLogSheet(workout: id.workout, minutes: max(1, session.reduce(0) { $0 + ($1.minutes ?? 0) }),
                             effort: target.entry.effort ?? id.workout.targetEffort.upperBound,
+                            estimated: target.entry.effortEstimated == true) { minutes, effort in
+                model.rateGuidedWorkout(target.entry, minutes: minutes, effort: effort)
+            }
+        } else if target.entry.healthRun != nil {
+            WorkoutLogSheet(workout: nil, minutes: target.entry.minutes ?? 30, effort: target.entry.effort ?? EffortEstimate.fallback,
                             estimated: target.entry.effortEstimated == true) { minutes, effort in
                 model.rateGuidedWorkout(target.entry, minutes: minutes, effort: effort)
             }
