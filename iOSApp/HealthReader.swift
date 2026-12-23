@@ -113,6 +113,43 @@ enum HealthReader {
         return result
     }
 
+    static let watchNumberTypes: [(number: WatchNumber, identifier: HKQuantityTypeIdentifier)] = [
+        (.vo2max, .vo2Max),
+        (.heartRateRecovery, .heartRateRecoveryOneMinute),
+        (.activeEnergy, .activeEnergyBurned),
+        (.strideLength, .runningStrideLength),
+    ]
+
+    static func watchNumbers(days: Int, calendar: Calendar = .current) async -> [WatchNumber: [DailyValue]] {
+        guard HKHealthStore.isHealthDataAvailable(),
+              let start = calendar.date(byAdding: .day, value: -days, to: calendar.startOfDay(for: Date())) else { return [:] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: nil)
+        var result: [WatchNumber: [DailyValue]] = [:]
+        for entry in watchNumberTypes {
+            let type = HKQuantityType(entry.identifier)
+            let unit: HKUnit
+            switch entry.number {
+            case .vo2max: unit = HKUnit(from: "ml/kg*min")
+            case .heartRateRecovery: unit = .count().unitDivided(by: .minute())
+            case .activeEnergy: unit = .kilocalorie()
+            case .strideLength: unit = .meter()
+            }
+            // Statistics by day: Health adds the energy of the iPhone and the watch up without counting it twice, and a run's
+            // many stride samples become one mean.
+            let sums = entry.number == .activeEnergy
+            let descriptor = HKStatisticsCollectionQueryDescriptor(
+                predicate: .quantitySample(type: type, predicate: predicate),
+                options: sums ? .cumulativeSum : .discreteAverage,
+                anchorDate: start, intervalComponents: DateComponents(day: 1)
+            )
+            guard let collection = try? await descriptor.result(for: store) else { continue }
+            result[entry.number] = collection.statistics().compactMap { day in
+                (sums ? day.sumQuantity() : day.averageQuantity()).map { DailyValue(day: day.startDate, value: $0.doubleValue(for: unit)) }
+            }
+        }
+        return result
+    }
+
     /// The year from the date of birth in the Health app. `nil` both when it isn't filled in and
     /// when reading it isn't allowed: HealthKit doesn't tell the two apart.
     static func birthYear() -> Int? {

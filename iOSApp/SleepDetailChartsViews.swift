@@ -28,7 +28,7 @@ struct SleepDetailChartsSection: View {
     }
 }
 
-private struct ChartCard<Content: View>: View {
+struct ChartCard<Content: View>: View {
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
     let value: String?
@@ -59,7 +59,7 @@ private struct ChartCard<Content: View>: View {
     }
 }
 
-private struct DateCaptions: View {
+struct DateCaptions: View {
     let first: Date?
     let last: Date?
 
@@ -176,7 +176,7 @@ private struct SleepSeriesCard: View {
         let latest = series.latest?.value
         ChartCard(title: title, subtitle: subtitle, value: latest.map(format),
                   usual: series.usual.map { String(localized: "Your usual: \(formatNumber($0.lowerBound))–\(formatNumber($0.upperBound) + unitSuffix)") }) {
-            SleepSeriesChart(series: series, color: color)
+            SleepSeriesChart(values: series.values, usual: series.usual, color: color)
             DateCaptions(first: series.values.first?.day, last: series.values.last?.day)
             if series.kind == .heartRateVariability {
                 Text("Your watch measures HRV at random moments, so one night is noisy and reads lower than a chest strap. Look at the trend, not one night.")
@@ -239,40 +239,41 @@ private struct SleepSeriesCard: View {
     private func format(_ value: Double) -> String { formatNumber(value) + unitSuffix }
 }
 
-private struct SleepSeriesChart: View {
-    let series: SleepSeries
+struct SleepSeriesChart: View {
+    let values: [NightValue]
+    let usual: ClosedRange<Double>?
     let color: Color
 
     var body: some View {
-        let values = series.values.compactMap(\.value)
-        let low = min(values.min() ?? 0, series.usual?.lowerBound ?? .infinity)
-        let high = max(values.max() ?? 1, series.usual?.upperBound ?? -.infinity)
+        let known = values.compactMap(\.value)
+        let low = min(known.min() ?? 0, usual?.lowerBound ?? .infinity)
+        let high = max(known.max() ?? 1, usual?.upperBound ?? -.infinity)
         let pad = max((high - low) * 0.15, 0.001)
         let bottom = low - pad
         let range = (high + pad) - bottom
         GeometryReader { geometry in
             let width = geometry.size.width
             let height = geometry.size.height
-            let step = width / CGFloat(max(series.values.count, 1))
+            let step = width / CGFloat(max(values.count, 1))
             let point = { (index: Int, value: Double) -> CGPoint in
                 CGPoint(x: step * (CGFloat(index) + 0.5), y: height - height * CGFloat((value - bottom) / range))
             }
             ZStack(alignment: .bottomLeading) {
-                if let band = series.usual {
+                if let band = usual {
                     UsualBand(band: band, bottom: bottom, range: range, height: height)
                 }
                 Path { path in
                     var previous: Int?
-                    for (index, night) in series.values.enumerated() {
+                    for (index, night) in values.enumerated() {
                         guard let value = night.value else { previous = nil; continue }
                         if previous != nil { path.addLine(to: point(index, value)) } else { path.move(to: point(index, value)) }
                         previous = index
                     }
                 }
                 .stroke(color.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
-                ForEach(Array(series.values.enumerated()), id: \.offset) { index, night in
+                ForEach(Array(values.enumerated()), id: \.offset) { index, night in
                     if let value = night.value {
-                        let isLast = night.day == series.latest?.day
+                        let isLast = night.day == values.last { $0.value != nil }?.day
                         Circle()
                             .fill(color)
                             .frame(width: isLast ? 10 : 6, height: isLast ? 10 : 6)
