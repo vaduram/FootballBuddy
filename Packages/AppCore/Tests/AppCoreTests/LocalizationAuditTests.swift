@@ -80,6 +80,7 @@ struct LocalizationAuditTests {
         Table(name: "BloodOxygenStrings", fields: { fields(of: BloodOxygenStrings.strings($0)) },
               instance: { BloodOxygenStrings.strings($0) }),
         Table(name: "IFTMaxStrings", fields: { fields(of: IFTMaxStrings.strings($0)) }, instance: { IFTMaxStrings.strings($0) }),
+        Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -2331,5 +2332,16 @@ extension LocalizationAuditTests {
          "followUp": probe(s.followUp), "stepSit": probe(s.stepSit),
          "stepMeasure": probe(s.stepMeasure), "warmUp": probe(s.warmUp), "warmUpAction": probe(s.warmUpAction),
          "breathing": probe(s.breathing), "breathingNote": probe(s.breathingNote), "footer": probe(s.footer)]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: KickStrings) -> [String: [String]] {
+        ["title": probe(s.title), "shortPass": probe(s.shortPass), "longPass": probe(s.longPass), "shot": probe(s.shot),
+         "noKicks": probe(s.noKicks), "minutes": probe(s.minutes), "hint": probe(s.hint), "getReady": probe(s.getReady),
+         "stop": probe(s.stop), "howMany": probe(s.howMany), "save": probe(s.save), "discard": probe(s.discard),
+         "saved": probe(s.saved), "failed": probe(s.failed), "share": probe(s.share), "noRecordings": probe(s.noRecordings),
+         "shareNote": probe(s.shareNote), "found": probe(s.found), "yourCount": probe(s.yourCount), "estimate": probe(s.estimate),
+         "estimateNote": probe(s.estimateNote)]
     }
 }

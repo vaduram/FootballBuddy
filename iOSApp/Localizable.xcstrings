@@ -875,36 +875,36 @@
         }
       }
     },
-    "%lld possible kicks recorded, %lld labelled by your marks. They train kick detection; counts come in a later version.": {
+    "%lld possible kicks recorded, %lld labelled by your marks. They help build kick detection.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zaznamenané možné kopy: %1$lld, z toho označené tvými značkami: %2$lld. Slouží k učení detekce kopů; počty přijdou v další verzi."
+            "value": "Zaznamenané možné kopy: %1$lld, z toho označené tvými značkami: %2$lld. Pomáhají vyvíjet detekci kopů."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mögliche Schüsse aufgezeichnet: %1$lld, davon mit deinen Markierungen: %2$lld. Sie trainieren die Schusserkennung; Zahlen kommen in einer späteren Version."
+            "value": "Mögliche Schüsse aufgezeichnet: %1$lld, davon mit deinen Markierungen: %2$lld. Sie helfen, die Schusserkennung zu entwickeln."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frappes possibles enregistrées : %1$lld, dont marquées par toi : %2$lld. Elles entraînent la détection des frappes ; les comptes arriveront dans une version ultérieure."
+            "value": "Frappes possibles enregistrées : %1$lld, dont marquées par toi : %2$lld. Elles aident à mettre au point la détection des frappes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posibles golpeos registrados: %1$lld, marcados por ti: %2$lld. Sirven para entrenar la detección de golpeos; los recuentos llegarán en una versión posterior."
+            "value": "Posibles golpeos registrados: %1$lld, marcados por ti: %2$lld. Sirven para desarrollar la detección de golpeos."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zarejestrowane możliwe strzały: %1$lld, oznaczone przez ciebie: %2$lld. Służą do nauki wykrywania strzałów; liczniki pojawią się w kolejnej wersji."
+            "value": "Zarejestrowane możliwe strzały: %1$lld, oznaczone przez ciebie: %2$lld. Pomagają rozwijać wykrywanie strzałów."
           }
         }
       }

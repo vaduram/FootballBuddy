@@ -58,7 +58,7 @@ soubor otevřený při zamčení; po zavření se klíč smaže.
 | `FootballBuddyPainLog.store` | deník bolesti | C (S13) |
 | `Body/restored.json`, `PlayerCard/photo.bin` | měření z obnovené zálohy, fotka na kartě | A (spuštění na pozadí v zamčeném telefonu je do dalšího spuštění neuvidí; odvozeno, neověřeno) |
 | `RepRecordings/` | pohyb zápěstí u počítaných setů | C |
-| `KickRecordings/` | pohyb zápěstí v nahrávkách kopů, jejich druh a počet | C |
+| `KickRecordings/` | pohyb zápěstí v nahrávkách kopů, jejich druh, počet a časy nalezených silných kopů | C |
 | `pitch-lookup-cache.json` | odpovědi Overpass: hřiště v okolí tréninků, 180 dní, nejvýš 60 oblastí | C; patří k hřištím, „Smazat vše“ ji nechá |
 | `Sessions/` + klíče v UserDefaults | kopie z doby před SwiftData | C; smaže ji „Smazat vše“ |
 | `SessionsFallback/` + suite `com.martin.footballbuddy.fallback` | zápisy ze spuštění, kdy SwiftData nešla otevřít | C; sloučí se při dalším spuštění, smaže ji „Smazat vše“ |
