@@ -45,11 +45,18 @@ for app in $apps; do
 	only=()
 	for name in "$@"; do only+=("-only-testing:$scheme/$name"); done
 	echo "=== $scheme on $device $udid"
-	xcodebuild -project "$project" -scheme "$scheme" -destination "id=$udid" -derivedDataPath build-ui \
-		-resultBundlePath "$out/$app.xcresult" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
-		${only[@]+"${only[@]}"} test 2>&1 | tee "$out/$app.log" \
-		| grep -E "error:|Test Case .*(passed|failed)|\*\* TEST|\*\* BUILD|Executed "
-	[ "${PIPESTATUS[0]}" -eq 0 ] || rc=1
+	# A slow Mac sometimes boots the simulator and Xcode still does not see it; the next try does.
+	for try in 1 2 3; do
+		rm -rf "$out/$app.xcresult"
+		xcodebuild -project "$project" -scheme "$scheme" -destination "id=$udid" -derivedDataPath build-ui \
+			-resultBundlePath "$out/$app.xcresult" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+			${only[@]+"${only[@]}"} test 2>&1 | tee "$out/$app.log" \
+			| grep -E "error:|Test Case .*(passed|failed)|\*\* TEST|\*\* BUILD|Executed "
+		code=${PIPESTATUS[0]}
+		grep -q "Unable to find a device matching" "$out/$app.log" || break
+		echo "Xcode did not see the simulator (try $try of 3)."
+	done
+	[ "$code" -eq 0 ] || rc=1
 	results="$results $app"
 done
 
