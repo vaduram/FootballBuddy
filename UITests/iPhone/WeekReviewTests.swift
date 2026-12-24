@@ -1,0 +1,37 @@
+import XCTest
+
+/// "Your week" under the Sessions tab.
+final class WeekReviewTests: PhoneTestCase {
+    private func openWeek() {
+        open(.sessions)
+        tap(button("Your week", partly: true))
+        expect(app.navigationBars["Your week"])
+    }
+
+    func testSessionAndRecoveryLinksOpen() {
+        launchDemo("weekreview")
+        expect(app.navigationBars["Your week"])
+        tap(saMatching(app.buttons, "label CONTAINS %@ AND label MATCHES %@", "Training", "(?s).*[0-9]+ min.*"), "a session")
+        expect(app.navigationBars.buttons["Export"])
+        back()
+        tap(app.buttons["Recovery"])
+        expect(app.navigationBars["Recovery"])
+    }
+
+    func testLoadIsExplained() {
+        launchDemo("weekreview")
+        tapButton("About Training load")
+        tap(app.buttons["Done"])
+        expectGone(app.buttons["Done"], "the explanation")
+    }
+
+    func testSessionWithoutTheWatchIsAddedFromTheWeek() {
+        launchEmpty()
+        openWeek()
+        tapButton("Add a session")
+        expect(app.navigationBars["Session without the watch"])
+        tap(app.navigationBars.buttons["Save"])
+        back()
+        expect(saRows("Training").firstMatch, "the added session in the list")
+    }
+}
