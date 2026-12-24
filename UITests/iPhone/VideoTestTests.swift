@@ -58,8 +58,11 @@ final class VideoTestTests: PhoneTestCase {
         expectGone(element("Without the watch the finish zone", partly: true))
         tapButton("10 m")
         trainingExpectSelected(button("10 m"))
-        reveal(element("Body mass", partly: true), "body mass")
-        reveal(element("Height", partly: true), "height")
+        // The steppers of the body mass and the height.
+        trainingStep(0)
+        expectText("76 kg")
+        trainingStep(1)
+        expectText("1.79 m")
         tapButton("Next")
         expectText("The camera is not available here.")
         app.navigationBars.buttons["Cancel"].tap()
@@ -74,9 +77,8 @@ final class VideoTestTests: PhoneTestCase {
         // The picker covers the form and brings its own Cancel.
         let next = button("Next")
         trainingExpectValue(next, NSPredicate(format: "hittable == false"), "The photo picker should cover the form")
-        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"]))
-        expect(close.firstMatch, "the picker's Cancel")
-        close.allElementsBoundByIndex.last(where: { $0.isHittable })?.tap()
+        // The picker is another process and its Cancel is not always found by name: it is at the top left of the sheet.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.095, dy: 0.126)).tap()
         trainingExpectValue(next, NSPredicate(format: "hittable == true"), "Cancelling returns to the form")
     }
 

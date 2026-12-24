@@ -15,7 +15,8 @@ final class BodyFitnessTests: PhoneTestCase {
     func testFitnessHistoryOpensItsSession() {
         launchDemo("fitnesstest")
         expect(app.navigationBars["Fitness test"])
-        let row = saMatching(app.buttons, "label MATCHES %@", "(?s).*(Mon|Tue|Wed|Thu|Fri|Sat|Sun).*")
+        // The conditions of the run ("Evening · 14 °C") tell a test's row from the camera tests' links.
+        let row = saMatching(app.buttons, "label CONTAINS %@ AND label MATCHES %@", " °C", "(?s).*(Mon|Tue|Wed|Thu|Fri|Sat|Sun).*")
         tap(row, "a test in the history")
         expect(app.navigationBars.buttons["Export"], "the session of the test")
     }
@@ -23,7 +24,7 @@ final class BodyFitnessTests: PhoneTestCase {
     func testFitnessResultOnTheSummary() {
         launchDemo("fitnessmax")
         expect(app.navigationBars.buttons["Export"])
-        expect(reveal(element("30-15", partly: true)), "the result")
+        revealText("30-15")
     }
 
     func testEmptyFitnessTests() {

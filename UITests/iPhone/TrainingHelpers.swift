@@ -18,7 +18,7 @@ extension PhoneTestCase {
 
     /// Flips a switch by its knob: a tap in the middle of a form row does not flip it.
     func trainingFlip(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let item = app.switches[label]
+        let item = app.switches.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
         reveal(item, "switch \(label)", file: file, line: line)
         let before = item.value as? String
         item.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
@@ -31,7 +31,7 @@ extension PhoneTestCase {
     func trainingMenuItem(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let items = app.buttons.matching(NSPredicate(format: "label ==[c] %@", label))
         expect(items.firstMatch, "menu item \(label)", file: file, line: line)
-        guard let item = items.allElementsBoundByIndex.last(where: { $0.frame.width > 100 }) else {
+        guard let item = items.allElementsBoundByIndex.last(where: { $0.frame.width > 100 && $0.isHittable }) else {
             XCTFail("No menu item \(label)", file: file, line: line)
             return
         }
@@ -53,8 +53,11 @@ extension PhoneTestCase {
     /// The last button with exactly this label: a dialog's button comes after the one that opened it.
     func trainingTapLast(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let items = app.buttons.matching(NSPredicate(format: "label ==[c] %@", label))
-        expect(items.firstMatch, "button \(label)", file: file, line: line)
-        items.allElementsBoundByIndex.last?.tap()
+        guard let item = waitForFront(items, last: true) else {
+            XCTFail("Not on the screen, or covered: button \(label)", file: file, line: line)
+            return
+        }
+        item.tap()
     }
 
     func trainingExpectValue(_ element: XCUIElement, _ predicate: NSPredicate, _ what: String,
@@ -74,6 +77,11 @@ extension PhoneTestCase {
         expect(app.navigationBars["How did it go?"], "log sheet", file: file, line: line)
         tapButton("Save", file: file, line: line)
         expectGone(app.navigationBars["How did it go?"], "log sheet", file: file, line: line)
+    }
+
+    /// Training → Team training. The week card above names today's team training too.
+    func trainingOpenSchedule() {
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Team training")).firstMatch, "the Team training row")
     }
 
     /// Training → All trainings.

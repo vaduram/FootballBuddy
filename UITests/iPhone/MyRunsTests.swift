@@ -31,6 +31,13 @@ final class MyRunsTests: PhoneTestCase {
         tap(menus.firstMatch, "the run's menu")
     }
 
+    /// The menu of the open step; a tap while the rows still move opens nothing, so it is tried twice.
+    private func openStepMenu() {
+        let menu = menus.firstMatch
+        tap(menu, "step menu")
+        if !button("Duplicate step").waitForExistence(timeout: 5) { tap(menu, "step menu") }
+    }
+
     private func pick(_ picker: String, _ option: String) {
         tapButton(picker, partly: true)
         trainingMenuItem(option)
@@ -131,11 +138,11 @@ final class MyRunsTests: PhoneTestCase {
         expectGone(button("Remove block"), "Remove block with one block left")
 
         // The open step's menu: duplicate, then the copy can move and be removed.
-        tap(app.buttons.matching(identifier: "Edit run").firstMatch, "step menu")
+        openStepMenu()
         trainingMenuItem("Duplicate step")
-        tap(app.buttons.matching(identifier: "Edit run").firstMatch, "step menu")
+        openStepMenu()
         trainingMenuItem("Move down")
-        tap(app.buttons.matching(identifier: "Edit run").firstMatch, "step menu")
+        openStepMenu()
         expect(button("Move up"), "Move up of the second step")
         trainingMenuItem("Remove step")
 

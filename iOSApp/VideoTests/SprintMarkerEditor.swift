@@ -196,7 +196,8 @@ struct SprintMarkerEditor: View {
         // Global: the handle moves with the drag, so its own coordinates would not.
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { value in
-                if dragging != handle {
+                // The demo screen starts with `dragging` set, before any drag.
+                if dragging != handle || dragFrom == nil {
                     dragging = handle
                     selected = handle
                     dragFrom = markers[handle]

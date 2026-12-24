@@ -89,10 +89,19 @@ final class GymTests: PhoneTestCase {
 
     func testWholeSessionToSummaryAndHistory() {
         trainingLaunch()
-        startSession()
+        openBuilder()
+        // Legs start with jumps, which have no weight to change.
+        tapButton("Chest")
+        tapButton("Legs")
+        trainingExpectSelected(button("Legs"), false)
+        tapButton("Start")
+        expectText("Set 1 of")
         expectText("Exercise 1 of")
         tapButton("Finish")
         expectText("Log at least one set first.")
+        // The hint covers the screen until a tap beside it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+        expectGone(element("Log at least one set first."))
 
         let weight = app.staticTexts["Working weight"]
         expect(weight, "working weight")

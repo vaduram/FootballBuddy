@@ -41,7 +41,38 @@ class AppTestCase: XCTestCase {
     }
 
     private func first(_ query: XCUIElementQuery, _ text: String, partly: Bool) -> XCUIElement {
-        query.matching(NSPredicate(format: partly ? "label CONTAINS[c] %@" : "label ==[c] %@", text)).firstMatch
+        matching(query, text, partly: partly).firstMatch
+    }
+
+    private func matching(_ query: XCUIElementQuery, _ text: String, partly: Bool) -> XCUIElementQuery {
+        query.matching(NSPredicate(format: partly ? "label CONTAINS[c] %@" : "label ==[c] %@", text))
+    }
+
+    /// Whether a tap would reach it. The tab bar lets a row behind it look tappable.
+    func isInFront(_ element: XCUIElement) -> Bool {
+        guard element.exists, element.isHittable else { return false }
+        #if os(iOS)
+        let bar = app.tabBars.firstMatch
+        if bar.exists, bar.frame.minY > app.frame.midY, element.frame.midY > bar.frame.minY,
+           bar.buttons.firstMatch.isHittable { return false }
+        #endif
+        return true
+    }
+
+    /// The first (or last) match a tap would reach: a screen under a sheet keeps its elements in the tree.
+    func front(_ query: XCUIElementQuery, last: Bool = false) -> XCUIElement? {
+        let all = query.allElementsBoundByIndex
+        return last ? all.last(where: isInFront) : all.first(where: isInFront)
+    }
+
+    /// As `front`, for something that is still on its way.
+    func waitForFront(_ query: XCUIElementQuery, last: Bool = false, within seconds: TimeInterval = AppTestCase.patience) -> XCUIElement? {
+        let end = Date(timeIntervalSinceNow: seconds)
+        repeat {
+            if let found = front(query, last: last) { return found }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+        } while Date() < end
+        return nil
     }
 
     // MARK: Expecting
@@ -73,18 +104,47 @@ class AppTestCase: XCTestCase {
     }
 
     func tapButton(_ text: String, partly: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
-        tap(button(text, partly: partly), "button \"\(text)\"", file: file, line: line)
+        reveal(any: matching(app.buttons, text, partly: partly), "button \"\(text)\"", file: file, line: line)?.tap()
+    }
+
+    /// Scrolls until the text is in view, whichever of the elements that contain it.
+    func revealText(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        reveal(any: matching(app.descendants(matching: .any), text, partly: true), "\"\(text)\"", file: file, line: line)
     }
 
     @discardableResult
     func reveal(_ element: XCUIElement, _ what: String? = nil, swipes: Int = 12, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        if element.waitForExistence(timeout: 5), element.isHittable { return element }
-        for _ in 0..<swipes {
-            app.swipeUp(velocity: .slow)
-            if element.exists, element.isHittable { return element }
-        }
+        if element.waitForExistence(timeout: 5), isInFront(element) { return element }
+        if scroll(swipes, until: { isInFront(element) }) { return element }
         XCTFail("Not on the screen, or covered: \(what ?? "\(element)")", file: file, line: line)
         return element
+    }
+
+    /// The first match in front, after scrolling to it when needed.
+    @discardableResult
+    func reveal(any query: XCUIElementQuery, _ what: String, swipes: Int = 12, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement? {
+        var found = waitForFront(query, within: 5)
+        if found == nil {
+            _ = scroll(swipes) {
+                found = front(query)
+                return found != nil
+            }
+        }
+        if found == nil { XCTFail("Not on the screen, or covered: \(what)", file: file, line: line) }
+        return found
+    }
+
+    /// Down the page, then back up: a test may start in the middle.
+    private func scroll(_ swipes: Int, until done: () -> Bool) -> Bool {
+        for _ in 0..<swipes {
+            app.swipeUp(velocity: .slow)
+            if done() { return true }
+        }
+        for _ in 0..<swipes {
+            app.swipeDown(velocity: .slow)
+            if done() { return true }
+        }
+        return false
     }
 
     /// A picture kept in the report, also when the test passes.

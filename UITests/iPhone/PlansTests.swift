@@ -42,7 +42,7 @@ final class PlansTests: PhoneTestCase {
         expectText("Your plan")
         tapButton("Stop plan")
         trainingCancelDialog("Stop the plan?")
-        expectText("Your plan")
+        expect(button("Stop plan"), "the running plan")
         tapButton("Stop plan")
         expectText("Stop the plan?")
         trainingTapLast("Stop plan")
@@ -52,7 +52,7 @@ final class PlansTests: PhoneTestCase {
     func testDemoRunningPlan() {
         launchDemo("plans")
         expectText("Your plan")
-        expectText("Active")
+        revealText("Active")
     }
 
     func testBreakQuestionnaireToPlanAndChange() {

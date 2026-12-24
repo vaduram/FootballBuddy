@@ -15,7 +15,7 @@ final class SeasonTests: PhoneTestCase {
     func testSeasonNumbersAndCardSheet() {
         launchDemo("season")
         for text in ["Matches", "Minutes played", "Goals", "Assists", "Your average rating"] {
-            expect(reveal(element(text, partly: true)), text)
+            revealText(text)
         }
         tap(app.navigationBars.buttons["Share card"])
         expect(app.navigationBars["Share card"])
@@ -74,6 +74,6 @@ final class SeasonTests: PhoneTestCase {
         relaunch()
         openSeason()
         tapButton("Edit card")
-        XCTAssertEqual(expect(saField("Name on card")).value as? String, "Martin")
+        XCTAssertEqual(reveal(saField("Name on card")).value as? String, "Martin")
     }
 }

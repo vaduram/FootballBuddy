@@ -3,7 +3,7 @@ import XCTest
 /// The weekly team trainings and the extra activities with their suggestions.
 final class ScheduleTests: PhoneTestCase {
     private func openSchedule() {
-        tapButton("Team training", partly: true)
+        trainingOpenSchedule()
         expect(app.navigationBars["Training schedule"])
     }
 
@@ -73,7 +73,8 @@ final class ScheduleTests: PhoneTestCase {
         open(.me)
         tapButton("Club, fixtures", partly: true)
         trainingFlip("Suggest extra activities")
-        for chip in ["Easy run", "Swimming"] {
+        // Not a run: with no trainings entered the app assumes two a week and then plans no extra running.
+        for chip in ["Mobility", "Swimming"] {
             tapButton(chip)
             trainingExpectSelected(button(chip))
         }
