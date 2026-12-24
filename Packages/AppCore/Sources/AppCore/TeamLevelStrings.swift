@@ -34,6 +34,8 @@ public struct TeamLevelStrings: Sendable {
     public let keepUpHint: String
     /// Back from the player's own count to the estimate.
     public let useEstimate: String
+    /// Over a week plan without a single extra: the guessed number of team trainings (2 or more) is why.
+    public let emptyWeek: @Sendable (Int) -> String
 
     public static var current: TeamLevelStrings { strings(.current) }
 
@@ -107,7 +109,8 @@ extension TeamLevelStrings {
         nextLevelFolded: "One level up",
         ownMedian: { "Middle player of your competition: \($0)" },
         keepUpHint: "You aim to keep up with your competition, so the next level stays folded.",
-        useEstimate: "Use the estimate"
+        useEstimate: "Use the estimate",
+        emptyWeek: { "No extras this week. We don't know how often your team trains, so we count on \($0) \(simplePlural($0, "training", "trainings")) a week, and with that you need no extra running. If your team trains less, change it and the plan adds more." }
     )
 
     static let cs = TeamLevelStrings(
@@ -167,7 +170,8 @@ extension TeamLevelStrings {
         nextLevelFolded: "O úroveň výš",
         ownMedian: { "Prostřední hráč tvé soutěže: \($0)" },
         keepUpHint: "Chceš držet krok se svou soutěží, proto je vyšší úroveň sbalená.",
-        useEstimate: "Použít odhad"
+        useEstimate: "Použít odhad",
+        emptyWeek: { "Tento týden nic navíc. Nevíme, kolikrát týdně tvůj tým trénuje, takže bereme \($0) \(czechPlural($0, one: "trénink", few: "tréninky", many: "tréninků")) týdně a při tom běhání navíc nepotřebuješ. Pokud trénujete méně, změň to a plán ti něco přidá." }
     )
 
     static let de = TeamLevelStrings(
@@ -227,7 +231,8 @@ extension TeamLevelStrings {
         nextLevelFolded: "Eine Stufe höher",
         ownMedian: { "Mittlerer Spieler deiner Liga: \($0)" },
         keepUpHint: "Du willst mit deiner Liga mithalten, daher bleibt die nächste Stufe eingeklappt.",
-        useEstimate: "Schätzung verwenden"
+        useEstimate: "Schätzung verwenden",
+        emptyWeek: { "Diese Woche nichts Zusätzliches. Wir wissen nicht, wie oft dein Team trainiert, und rechnen mit \($0) \(simplePlural($0, "Training", "Trainings")) pro Woche; damit brauchst du kein zusätzliches Laufen. Trainiert ihr seltener, ändere es, dann kommt mehr in den Plan." }
     )
 
     static let fr = TeamLevelStrings(
@@ -287,7 +292,8 @@ extension TeamLevelStrings {
         nextLevelFolded: "Un niveau au-dessus",
         ownMedian: { "Joueur médian de ton championnat : \($0)" },
         keepUpHint: "Tu veux tenir le rythme de ton championnat, le niveau au-dessus reste donc replié.",
-        useEstimate: "Utiliser l’estimation"
+        useEstimate: "Utiliser l’estimation",
+        emptyWeek: { "Rien en plus cette semaine. Nous ne savons pas combien de fois ton équipe s’entraîne : nous comptons \($0) \($0 <= 1 ? "entraînement" : "entraînements") par semaine, et avec ça tu n’as pas besoin de courir en plus. Si elle s’entraîne moins, change-le et le plan en ajoutera." }
     )
 
     static let es = TeamLevelStrings(
@@ -347,7 +353,8 @@ extension TeamLevelStrings {
         nextLevelFolded: "Un nivel más arriba",
         ownMedian: { "Jugador medio de tu competición: \($0)" },
         keepUpHint: "Quieres estar al nivel de tu competición, así que el nivel superior queda plegado.",
-        useEstimate: "Usar la estimación"
+        useEstimate: "Usar la estimación",
+        emptyWeek: { "Nada extra esta semana. No sabemos cuántas veces entrena tu equipo, así que contamos con \($0) \(simplePlural($0, "entrenamiento", "entrenamientos")) por semana, y con eso no necesitas carrera extra. Si entrenáis menos, cámbialo y el plan añadirá más." }
     )
 
     static let pl = TeamLevelStrings(
@@ -407,6 +414,7 @@ extension TeamLevelStrings {
         nextLevelFolded: "Poziom wyżej",
         ownMedian: { "Środek stawki twoich rozgrywek: \($0)" },
         keepUpHint: "Chcesz dotrzymać kroku swoim rozgrywkom, więc wyższy poziom jest zwinięty.",
-        useEstimate: "Użyj szacunku"
+        useEstimate: "Użyj szacunku",
+        emptyWeek: { "W tym tygodniu nic dodatkowego. Nie wiemy, jak często trenuje twoja drużyna, więc zakładamy \($0) \(slavicPlural($0, one: "trening", few: "treningi", many: "treningów")) w tygodniu, a przy tym dodatkowe bieganie nie jest potrzebne. Jeśli trenujecie rzadziej, zmień to, a plan doda więcej." }
     )
 }

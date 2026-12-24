@@ -157,6 +157,20 @@ public struct PhoneDay {
         return painLog.gate(week, now: now, calendar: calendar)
     }
 
+    /// Why `week` has no extras, when only the app's guess at the team's trainings is the reason: with one training a week
+    /// the same days would get some. `nil` when the player entered the number or something else keeps the week empty.
+    public func emptyWeekNote(_ week: [PlannedDay], readiness: Readiness, load: LoadTrend, memory: TrainingMemory,
+                              plan: PlanSnapshot?, adjustment: TrainingAdjustment, language: AppLanguage = .current) -> String? {
+        let estimate = settings.teamSessionsEstimate
+        guard settings.suggestExtraActivities, estimate.isEstimate, estimate.count >= 2,
+              week.allSatisfy({ $0.suggestions.isEmpty && $0.logged.isEmpty }) else { return nil }
+        var fewer = self
+        fewer.settings.teamTrainingsPerWeek = 1
+        let other = fewer.weekPlan(readiness: readiness, load: load, memory: memory, plan: plan, adjustment: adjustment)
+        guard other.contains(where: { !$0.suggestions.isEmpty }) else { return nil }
+        return TeamLevelStrings.strings(language).emptyWeek(estimate.count)
+    }
+
     /// Without a running plan the eased caps still reach the suggester as a plan week; its interval reason
     /// ("Your plan has…") is swapped for one that fits.
     public static func unplannedReasons(_ days: [PlannedDay], adjustment: TrainingAdjustment, planRunning: Bool) -> [PlannedDay] {

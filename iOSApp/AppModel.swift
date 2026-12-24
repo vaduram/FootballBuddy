@@ -969,6 +969,13 @@ final class AppModel {
         return days
     }
 
+    func emptyWeekNote(_ days: [PlannedDay]) -> String? {
+        // Demo screen `weekempty`: the demo player has matches and a plan, so the note never comes up by itself.
+        if demoScreen == "weekempty" { return TeamLevelStrings.current.emptyWeek(LevelDefaults.fallbackTeamSessions) }
+        return phoneDay.emptyWeekNote(days, readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
+                               adjustment: trainingAdjustment)
+    }
+
     func updateSchedule(_ schedule: WeeklySchedule) {
         updateClub { $0.schedule = schedule }
         rescheduleWarmUpReminders()
@@ -3077,7 +3084,7 @@ final class AppModel {
             calendarSuggestion = FixtureCalendarSuggestion(calendarID: "demo-calendar", calendarTitle: "Sokol Lipová – muži",
                                                            club: DemoData.club, matchCount: 14)
         case "schedule": tab = .training; trainingPath = [.schedule]
-        case "week": tab = .training; trainingPath = [.week]
+        case "week", "weekempty": tab = .training; trainingPath = [.week]
         case "guidedeffort":
             tab = .training
             trainingPath = [.week]
