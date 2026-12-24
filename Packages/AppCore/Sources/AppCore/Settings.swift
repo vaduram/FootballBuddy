@@ -90,9 +90,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Keep the wrist motion of counted strength sets with the confirmed count, to tune rep counting (beta). Off by
     /// default: storing it waits for Martin's decision 10 in GYM.md §6.6. Stays on the watch and iPhone.
     public var collectRepMotion = false
-    /// Water Lock on the watch while a match records (decision C22): rain, sweat and tackles do not touch the screen. Off by
-    /// default, because whether it helps in football is untested and a locked screen cannot be tapped (`WatchPlayPolicy`).
-    public var waterLockInMatch = false
+    /// Water Lock on the watch while a match, training, run or cycling workout records, so nothing is pressed by accident. On by
+    /// default (Martin, 24 Dec 2026; it was a match-only option, off, before: C22). The old key `waterLockInMatch` is not read:
+    /// its `false` was the default, not a choice.
+    public var waterLock = true
     /// Two short lines on the watch's half-time screen and one vibration during the break (`HalfTimeTips`). Off by default
     /// (decision C25: every prompt is optional); a match only.
     public var halfTimeTips = false
@@ -262,7 +263,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         kickNoticeAnswered = try? c.decodeIfPresent(Date.self, forKey: .kickNoticeAnswered)
         kickPlayerNumber = try? c.decodeIfPresent(Int.self, forKey: .kickPlayerNumber)
         collectRepMotion = try c.decodeIfPresent(Bool.self, forKey: .collectRepMotion) ?? d.collectRepMotion
-        waterLockInMatch = try c.decodeIfPresent(Bool.self, forKey: .waterLockInMatch) ?? d.waterLockInMatch
+        waterLock = try c.decodeIfPresent(Bool.self, forKey: .waterLock) ?? d.waterLock
         halfTimeTips = try c.decodeIfPresent(Bool.self, forKey: .halfTimeTips) ?? d.halfTimeTips
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
         trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays

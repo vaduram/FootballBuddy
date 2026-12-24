@@ -656,9 +656,11 @@ final class WorkoutController {
         if isPaused {
             recorder?.resume(at: now)
             health.resume()
+            lockScreenIfWanted()
             startMotionIfWanted()
             log(buffer.drain(then: .resume, at: now))
         } else {
+            ScreenLock.cancel()
             recorder?.pause(at: now)
             health.pause()
             log(buffer.drain(then: .pause, at: now))
@@ -676,6 +678,7 @@ final class WorkoutController {
         recorder?.endPeriod(at: time)
         log(buffer.drain(then: .endPeriod, at: time))
         health.pause()
+        ScreenLock.cancel()
         screen = .halftime
     }
 
@@ -691,15 +694,9 @@ final class WorkoutController {
         screen = .workout
     }
 
-    /// Water Lock, when the player chose it for matches (decision C22). Apple: it can be enabled only "when the app is running in
-    /// the foreground during an active workout or location session", on a watch whose `waterResistanceRating` is `.wr50`, and
-    /// "remains active until the user unlocks it. You can't programmatically unlock the watch." The rating also has `.wr100`
-    /// (Apple Watch Ultra), which that sentence does not name; the call is made there too and only `.ipx7` is left out.
     private func lockScreenIfWanted() {
-        guard !demo, WatchPlayPolicy.locksScreen(kind, optionOn: phoneSettings?.waterLockInMatch) else { return }
-        let device = WKInterfaceDevice.current()
-        guard device.waterResistanceRating != .ipx7 else { return }
-        device.enableWaterLock()
+        guard !demo, WatchPlayPolicy.locksScreen(optionOn: phoneSettings?.waterLock) else { return }
+        ScreenLock.lock()
     }
 
     private static let refereeNoticeKey = "refereeNoticeSeen"

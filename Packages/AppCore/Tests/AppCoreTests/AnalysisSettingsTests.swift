@@ -10,7 +10,7 @@ import Testing
         ("warmUpReminder", { $0.warmUpReminder.toggle() }),
         ("collectKickData", { $0.collectKickData.toggle() }),
         ("collectRepMotion", { $0.collectRepMotion.toggle() }),
-        ("waterLockInMatch", { $0.waterLockInMatch.toggle() }),
+        ("waterLock", { $0.waterLock.toggle() }),
         ("halfTimeTips", { $0.halfTimeTips.toggle() }),
         ("checkInReminderHour", { $0.checkInReminderHour = 7 }),
         ("checkInHourChosen", { $0.checkInHourChosen.toggle() }),

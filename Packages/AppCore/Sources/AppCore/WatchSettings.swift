@@ -12,9 +12,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     public var collectMotion: Bool?
     /// Keep the motion of counted strength sets (`AppSettings.collectRepMotion`). Optional: older phones do not send it.
     public var collectRepMotion: Bool?
-    /// Turn Water Lock on after a match starts (`AppSettings.waterLockInMatch`). Optional: older phones do not send it, and
+    /// Turn Water Lock on after an activity starts (`AppSettings.waterLock`). Optional: older phones do not send it, and
     /// their watch leaves the screen unlocked.
-    public var waterLockInMatch: Bool?
+    public var waterLock: Bool?
     /// Show the half-time lines and play the break vibration (`AppSettings.halfTimeTips`). Optional: older phones do not send it,
     /// and their watch shows neither.
     public var halfTimeTips: Bool?
@@ -72,7 +72,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         halfMinutes = try c.decode(Int.self, forKey: .halfMinutes)
         collectMotion = try? c.decodeIfPresent(Bool.self, forKey: .collectMotion)
         collectRepMotion = try? c.decodeIfPresent(Bool.self, forKey: .collectRepMotion)
-        waterLockInMatch = try? c.decodeIfPresent(Bool.self, forKey: .waterLockInMatch)
+        waterLock = try? c.decodeIfPresent(Bool.self, forKey: .waterLock)
         halfTimeTips = try? c.decodeIfPresent(Bool.self, forKey: .halfTimeTips)
         teamSessions = try? c.decodeIfPresent([TeamSession].self, forKey: .teamSessions)
         upcomingMatches = try? c.decodeIfPresent([WatchMatch].self, forKey: .upcomingMatches)
@@ -96,7 +96,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
                 calendar: Calendar = Trends.weekCalendar(), analysis: AnalysisContext? = nil) {
         self.init(maxHeartRate: maxHeartRate, halfMinutes: settings.defaultHalfMinutes, collectMotion: settings.collectKickData)
         collectRepMotion = settings.collectRepMotion
-        waterLockInMatch = settings.waterLockInMatch
+        waterLock = settings.waterLock
         halfTimeTips = settings.halfTimeTips
         teamSessions = settings.schedule.sessions
         teamPause = TrainingPlanner.teamPause(settings.trainingPlan, from: now, calendar: calendar)
