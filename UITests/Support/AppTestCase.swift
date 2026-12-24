@@ -140,12 +140,26 @@ class AppTestCase: XCTestCase {
     /// Down the page, then back up: a test may start in the middle.
     private func scroll(_ swipes: Int, until done: () -> Bool) -> Bool {
         for step in 0..<(2 * swipes) {
-            if step < swipes { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+            swipe(up: step < swipes)
             // A tap while the page still glides only stops it.
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4))
             if done() { return true }
         }
         return false
+    }
+
+    /// Above the keyboard while it is up: a swipe that starts on its keys scrolls nothing.
+    private func swipe(up: Bool) {
+        #if os(iOS)
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists, keyboard.frame.minY < app.frame.maxY {
+            let low = (keyboard.frame.minY - 70) / app.frame.height, high = 0.25
+            func point(_ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)) }
+            point(up ? low : high).press(forDuration: 0.05, thenDragTo: point(up ? high : low))
+            return
+        }
+        #endif
+        if up { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
     }
 
     /// A picture kept in the report, also when the test passes.
