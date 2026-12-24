@@ -50,7 +50,10 @@ class AppTestCase: XCTestCase {
 
     /// Whether a tap would reach it. The tab bar lets a row behind it look tappable.
     func isInFront(_ element: XCUIElement) -> Bool {
-        guard element.exists, element.isHittable else { return false }
+        guard element.exists else { return false }
+        // Asking whether something without a size can be tapped fails the test.
+        let place = element.frame
+        guard place.width > 0, place.height > 0, place.intersects(app.frame), element.isHittable else { return false }
         #if os(iOS)
         let bar = app.tabBars.firstMatch
         if bar.exists, bar.frame.minY > app.frame.midY, element.frame.midY > bar.frame.minY,
