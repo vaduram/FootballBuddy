@@ -768,3 +768,39 @@ struct BreakPlanTests {
             == BreakPlanner.phases(plan, setup: stored, calendar: calendar).map(\.phase))
     }
 }
+
+/// The dates the questionnaire offers: a break never ends before it starts.
+struct BreakReturnDateTests {
+    let calendar = AdviceWorld.calendar
+    /// Wednesday 2 December 2026.
+    let today = AdviceWorld.now
+
+    func start(_ setup: BreakPlanSetup) -> Date {
+        BreakPlanner.plan(setup, today: today, calendar: calendar).startWeek(calendar)
+    }
+
+    @Test(arguments: [nil, -30, -24, -3, -1, 0, 2, 4, 10]) func theSuggestedReturnComesAfterTheStart(_ lastMatch: Int?) {
+        var setup = BreakPlanSetup()
+        setup.lastMatch = lastMatch.map { AdviceWorld.day($0, hour: 15) }
+        let earliest = BreakPlanner.earliestReturn(after: setup.lastMatch, today: today, calendar: calendar)
+        let team = BreakPlanner.suggestedTeamStart(setup, today: today, calendar: calendar)
+        #expect(earliest > today)
+        #expect(earliest >= start(setup))
+        #expect(team >= earliest)
+        setup.teamStart = team
+        let match = BreakPlanner.suggestedFirstMatch(setup, today: today, calendar: calendar)
+        #expect(calendar.dateComponents([.day], from: team, to: match).day == TrainingPlanner.preseasonLeadDays)
+        #expect(team > start(setup))
+        // Without a team date the first match alone must not end the break before it starts either.
+        setup.teamStart = nil
+        setup.firstMatch = BreakPlanner.suggestedFirstMatch(setup, today: today, calendar: calendar)
+        let end = BreakPlanner.end(setup, calendar: calendar)
+        #expect(end.map { $0 > start(setup) } == true)
+    }
+
+    @Test func theTeamIsBackThreeWeeksAfterALastMatchToday() {
+        var setup = BreakPlanSetup()
+        setup.lastMatch = today
+        #expect(BreakPlanner.suggestedTeamStart(setup, today: today, calendar: calendar) == AdviceWorld.day(21, hour: 12))
+    }
+}

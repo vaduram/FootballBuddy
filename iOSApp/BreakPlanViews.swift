@@ -149,13 +149,22 @@ struct BreakQuestionnaireView: View {
     @ViewBuilder
     private func dates(_ s: BreakStrings) -> some View {
         Section {
-            OptionalDateRow(title: s.lastMatch, date: $setup.lastMatch)
-            OptionalDateRow(title: s.teamStart, date: $setup.teamStart)
-            OptionalDateRow(title: s.firstMatch, date: $setup.firstMatch)
+            let earliest = BreakPlanner.earliestReturn(after: setup.lastMatch, today: Date())
+            OptionalDateRow(title: s.lastMatch, date: $setup.lastMatch, suggested: Calendar.current.startOfDay(for: Date()))
+            OptionalDateRow(title: s.teamStart, date: $setup.teamStart,
+                            suggested: BreakPlanner.suggestedTeamStart(setup, today: Date()), earliest: earliest)
+            OptionalDateRow(title: s.firstMatch, date: $setup.firstMatch,
+                            suggested: BreakPlanner.suggestedFirstMatch(setup, today: Date()), earliest: earliest)
         } header: {
             Text(s.datesQuestion)
         } footer: {
             Text(s.datesFooter)
+        }
+        // A later last match must not leave the break ending before it starts.
+        .onChange(of: setup.lastMatch) { _, lastMatch in
+            let earliest = BreakPlanner.earliestReturn(after: lastMatch, today: Date())
+            if let date = setup.teamStart, date < earliest { setup.teamStart = earliest }
+            if let date = setup.firstMatch, date < earliest { setup.firstMatch = earliest }
         }
     }
 
@@ -398,14 +407,19 @@ struct BreakQuestionnaireView: View {
 private struct OptionalDateRow: View {
     let title: String
     @Binding var date: Date?
+    /// The date the picker opens on.
+    let suggested: Date
+    var earliest: Date?
 
     var body: some View {
         Toggle(title, isOn: Binding(
             get: { date != nil },
-            set: { on in date = on ? (date ?? Calendar.current.startOfDay(for: Date())) : nil }
+            set: { on in date = on ? (date ?? suggested) : nil }
         ))
         if let value = date {
-            DatePicker(title, selection: Binding(get: { value }, set: { date = $0 }), displayedComponents: .date)
+            // A date chosen earlier stays in the range, or the picker would show another day than the plan uses.
+            DatePicker(title, selection: Binding(get: { value }, set: { date = $0 }),
+                       in: (earliest.map { min($0, value) } ?? .distantPast)..., displayedComponents: .date)
                 .labelsHidden()
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }

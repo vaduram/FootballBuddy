@@ -109,12 +109,14 @@ final class PlansTests: PhoneTestCase {
         expect(app.navigationBars["Your break"])
         expectText("Week by week to the first team training")
         app.navigationBars.buttons["Start the plan"].tap()
-        expectText("This week's days")
+        // The last match is today, so the break starts next Monday; the team is back three weeks from today.
+        expectText("Starts ")
+        revealText("Ends at your first team training on")
 
         relaunch()
         open(.training)
         openPlans()
-        expectText("This week's days")
+        expectText("Starts ")
         tapButton("Change answers")
         expect(app.navigationBars["Plan your break"])
         next()
