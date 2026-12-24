@@ -65,6 +65,13 @@ final class KickRecorderController {
     }
 
     func record(_ drill: KickDrill) {
+        // No sensor in the demo: straight to the recording screen, without a countdown or samples.
+        if demo, screen == .pick {
+            self.drill = drill
+            ends = Date().addingTimeInterval(KickRecording.seconds)
+            screen = .recording
+            return
+        }
         guard !demo, screen == .pick, isOtherWorkoutOpen?() != true else { return }
         self.drill = drill
         countdown = KickRecording.countdownSeconds
@@ -96,6 +103,10 @@ final class KickRecorderController {
 
     /// The player's Stop.
     func stop() {
+        if demo, screen == .recording {
+            kicks = 0
+            screen = .count
+        }
         guard screen == .recording, !demo else { return }
         run?.cancel()
         Task { await finish() }
@@ -119,6 +130,10 @@ final class KickRecorderController {
     }
 
     func save() {
+        if demo, screen == .count {
+            counted = drill == .noKicks ? 0 : (kicks > 0 ? kicks : nil)
+            screen = .saved
+        }
         guard screen == .count, !demo, let recorder else { return }
         let samples = recorder.take()
         self.recorder = nil
@@ -138,7 +153,7 @@ final class KickRecorderController {
     }
 
     func discard() {
-        guard screen == .count, !demo else { return }
+        guard screen == .count else { return }
         recorder = nil
         screen = .pick
     }

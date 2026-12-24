@@ -136,7 +136,9 @@ struct RunGoalView: View {
             if guided.goalKind == .pacer {
                 HStack(spacing: 4) {
                     pacerValue(MyRunFormat.distance(v.pacerMeters), selected: !pacerEditsTime) { pacerEditsTime = false }
+                        .accessibilityIdentifier("run.pacerDistance")
                     pacerValue(GuidedFormat.time(v.pacerMinutes * 60), selected: pacerEditsTime) { pacerEditsTime = true }
+                        .accessibilityIdentifier("run.pacerTime")
                 }
                 Text(verbatim: RunFormat.pace(secondsPerKilometer: Double(v.pacerMinutes * 60) / Double(v.pacerMeters) * 1000) + " /km")
                     .font(.footnote)
@@ -148,6 +150,7 @@ struct RunGoalView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("run.goalValue")
             }
             Text(verbatim: s.lastSetting).font(.caption2).foregroundStyle(Theme.secondary)
             Button {

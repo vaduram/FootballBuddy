@@ -180,6 +180,12 @@ final class GymWatchController {
     private func start(_ plan: GymWatchPlan) {
         var fresh = plan
         fresh.state.started = Date()
+        // The demo's session lives only in memory: a stored one would show up in later launches.
+        guard !demo else {
+            ahead = nil
+            adopt(fresh)
+            return
+        }
         GymWatchInbox.change { $0.start(fresh) }
         ahead = nil
         adopt(fresh)
@@ -193,7 +199,7 @@ final class GymWatchController {
         finishedOnPhone = false
         setsLogged = live.state.setsDone
         sessionStart = live.state.started
-        UserDefaults.standard.set(true, forKey: Self.activeKey)
+        if !demo { UserDefaults.standard.set(true, forKey: Self.activeKey) }
         beginHealth()
         if live.state.allDone {
             screen = .done
@@ -504,6 +510,7 @@ final class GymWatchController {
             watch.state.log(GymSetLog(load: first?.load, reps: item.prescription.reps, rating: .right, suggested: first?.load,
                                       target: item.prescription.reps, time: Date()), at: 0)
             plan = watch
+            setsLogged = watch.state.setsDone
             heartRate = 118
             rest = Rest(ends: Date().addingTimeInterval(52), seconds: max(60, item.prescription.restSeconds), after: 0)
             screen = .rest

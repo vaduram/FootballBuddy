@@ -87,6 +87,7 @@ private struct KickCountView: View {
                     .digitalCrownRotation($crown, from: 0, through: 200, by: 1, sensitivity: .medium,
                                           isContinuous: false, isHapticFeedbackEnabled: true)
                     .onChange(of: crown) { kicks.kicks = max(0, Int(crown.rounded())) }
+                    .accessibilityIdentifier("kick.count")
             }
             Button { kicks.save() } label: { Text(verbatim: s.save) }.tint(Theme.accent)
             Button { kicks.discard() } label: { Text(verbatim: s.discard).font(.footnote).foregroundStyle(Theme.secondary) }
