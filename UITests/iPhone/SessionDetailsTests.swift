@@ -63,7 +63,7 @@ final class SessionDetailsTests: PhoneTestCase {
         launchEmpty()
         saAddSession("Training")
         open(.today)
-        expect(revealText("After training"), "the card after the session")
+        revealText("After training")
         open(.form)
         tap(button("Personal records", partly: true))
         tap(app.buttons["records.area.training"])

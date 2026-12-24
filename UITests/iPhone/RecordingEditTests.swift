@@ -26,11 +26,11 @@ final class RecordingEditTests: PhoneTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         tap(app.buttons["Trim"], "the trim hint")
         expectGone(app.buttons["Trim"], "the applied hint")
-        expect(revealText("On the pitch:"), "before and after")
+        revealText("On the pitch:")
         tap(app.navigationBars.buttons["Save"])
         expectGone(app.navigationBars["Edit recording"])
         tap(button("Edit recording"))
-        expect(revealText("No changes yet."), "the saved cut")
+        revealText("No changes yet.")
         expectGone(app.buttons["Trim"], "the hint that was applied and saved")
     }
 
@@ -41,7 +41,7 @@ final class RecordingEditTests: PhoneTestCase {
         tap(button("Edit recording"))
         expect(app.navigationBars["Edit recording"])
         expect(element("Half 1"))
-        expect(revealText("Half 2"), "the second half")
+        revealText("Half 2")
         let start = offRows.count
         XCTAssertGreaterThan(start, 0)
 
@@ -88,7 +88,7 @@ final class RecordingEditTests: PhoneTestCase {
         expect(minutes, "the minute wheel")
         minutes.adjust(toPickerWheelValue: "12")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
-        expect(revealText("On the pitch:"), "before and after")
+        revealText("On the pitch:")
         tap(app.navigationBars.buttons["Save"])
         expectGone(app.navigationBars["Edit recording"])
     }

@@ -6,10 +6,10 @@ final class AfterTrainingTests: PhoneTestCase {
         launchEmpty()
         saAddSession("Training")
         tap(saRows("Training").firstMatch)
-        expect(revealText("After training"), "the card")
+        revealText("After training")
         tap(button("Why these amounts?", partly: true))
         expect(app.navigationBars["Why these amounts"])
-        expect(revealText("Sources"), "the sources")
+        revealText("Sources")
         back()
         expect(app.navigationBars.buttons["Export"])
     }

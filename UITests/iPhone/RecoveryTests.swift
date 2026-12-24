@@ -30,7 +30,7 @@ final class RecoveryTests: PhoneTestCase {
         if stages.value as? String == "Show sleep stages" { stages.tap() }
         XCTAssertEqual(stages.value as? String, "Hide sleep stages")
         tap(saMatching(app.buttons, "label BEGINSWITH %@", "Deep"), "the deep sleep row")
-        expect(revealText("HOW STRONG IS THE EVIDENCE"), "the stage's page")
+        revealText("HOW STRONG IS THE EVIDENCE")
         back()
         stages.tap()
         XCTAssertEqual(stages.value as? String, "Show sleep stages")
@@ -40,7 +40,7 @@ final class RecoveryTests: PhoneTestCase {
 
     func testSleepCharts() {
         launchDemo("sleepcharts")
-        expect(revealText("LAST 14 NIGHTS"), "the charts")
+        revealText("LAST 14 NIGHTS")
         tap(button("How it works"))
         tap(app.buttons["Done"])
         expectGone(app.buttons["Done"], "the sleep sheet")
@@ -48,9 +48,9 @@ final class RecoveryTests: PhoneTestCase {
 
     func testBloodOxygen() {
         launchDemo("bloodoxygenlow")
-        expect(revealText("Blood oxygen"), "the card")
+        revealText("Blood oxygen")
         tapButton("Measure now")
-        expect(revealText("Open Blood Oxygen on your watch."), "how to measure")
+        revealText("Open Blood Oxygen on your watch.")
         tapButton("Calm down before a match or training", partly: true)
         expectGone(app.navigationBars["Recovery"], "Recovery under the breathing set")
         back()
@@ -60,8 +60,8 @@ final class RecoveryTests: PhoneTestCase {
     func testWatchNumbers() {
         launchDemo("watchnumbers")
         expect(app.navigationBars["Estimates from the watch"])
-        expect(revealText("VO₂max"), "VO2max")
-        expect(revealText("Estimates by the watch. Follow the trend"), "the note")
+        revealText("VO₂max")
+        revealText("Estimates by the watch. Follow the trend")
     }
 
     func testEmptyWatchNumbers() {

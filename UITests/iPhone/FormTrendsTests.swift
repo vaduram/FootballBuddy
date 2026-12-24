@@ -52,7 +52,7 @@ final class FormTrendsTests: PhoneTestCase {
     func testEmptyFormSaysWhatIsMissing() {
         launchEmpty()
         open(.form)
-        expect(revealText("No sessions yet."), "no top speed")
-        expect(revealText("No matches yet."), "no match distance")
+        revealText("No sessions yet.")
+        revealText("No matches yet.")
     }
 }
