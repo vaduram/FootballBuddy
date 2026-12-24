@@ -23,6 +23,7 @@ extension ScoreStrings {
         learning: { needed, have, total in
             "Liczba pojawi się, gdy wynik będzie miało co najmniej \(slavicPlural(needed, one: "1 wskaźnik", few: "\(needed) wskaźniki", many: "\(needed) wskaźników")) (teraz \(have) z \(total))."
         },
+        affectedInside: { "Dziś oznaczone jako zmienione, więc przesuwa liczbę tylko w obrębie jej koloru: \($0)." },
         ill: "Źle się czujesz: dziś bez liczby. Odpocznij.",
         changeUp: { "O \($0) więcej niż wczoraj. Największa zmiana: \($1)." },
         changeDown: { "O \($0) mniej niż wczoraj. Największa zmiana: \($1)." },

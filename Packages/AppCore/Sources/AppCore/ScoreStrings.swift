@@ -48,6 +48,8 @@ public struct ScoreStrings: Sendable {
     public let provisional: String
     /// Signs needed, signs with a result, signs.
     public let learning: @Sendable (Int, Int, Int) -> String
+    /// The affected signs that are in the number only because it would be missing without them.
+    public let affectedInside: @Sendable (String) -> String
     public let ill: String
     /// Points, the sign that changed most.
     public let changeUp: @Sendable (Int, String) -> String

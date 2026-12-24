@@ -2202,6 +2202,7 @@ extension LocalizationAuditTests {
             "off": probe(s.off),
             "expectedAfterMatch": probe(s.expectedAfterMatch),
             "adding": probe(s.adding),
+            "affectedInside": probe(s.affectedInside),
             "taking": probe(s.taking),
             "allNearUsual": probe(s.allNearUsual),
             "restNearUsual": probe(s.restNearUsual),

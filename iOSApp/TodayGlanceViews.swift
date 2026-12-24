@@ -365,6 +365,13 @@ struct ReadinessGlanceCard: View {
                             .background(level.fill, in: Capsule())
                     } else {
                         ReadinessBadge(level: readiness.level, ill: readiness.ill)
+                        if let reason = report.lines.first {
+                            Text(verbatim: reason)
+                                .font(.caption)
+                                .foregroundStyle(Theme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)

@@ -102,10 +102,10 @@ public enum ReadinessScoring {
     // MARK: Number
 
     /// The number for `readiness`, the light of `date` built from `input`. `nil` on a day marked ill (unless
-    /// `illDayCap` is set) and with fewer than `minimumSigns` signs that have a result.
+    /// `illDayCap` is set) and with fewer than `minimumSigns` signs (`signsInNumber`).
     public static func score(_ readiness: Readiness, input: ReadinessInput, at date: Date? = nil, calendar: Calendar) -> ReadinessScore? {
         if readiness.ill && illDayCap == nil { return nil }
-        let judged = readiness.components.filter(\.hasVerdict)
+        let judged = signsInNumber(readiness)
         guard judged.count >= minimumSigns else { return nil }
         let date = date ?? input.now
         let context = input.context(calendar: calendar)
@@ -123,6 +123,15 @@ public enum ReadinessScoring {
         }
         return ReadinessScore(value: value, level: readiness.level, contributions: ordered(contributions),
                               provisional: readiness.provisional, judged: judged.count, signs: readiness.components.count)
+    }
+
+    /// The signs with a result. When too few are left only because the morning is marked (EveningContext.swift), the affected
+    /// heart signs come in too: they move the number inside its colour and are never off, so an honest check-in does not
+    /// take away the number the player saw before it.
+    static func signsInNumber(_ readiness: Readiness) -> [ReadinessComponent] {
+        let judged = readiness.components.filter(\.hasVerdict)
+        guard !judged.isEmpty, judged.count < minimumSigns else { return judged }
+        return readiness.components.filter { $0.hasVerdict || $0.affected }
     }
 
     /// One sign in the formula: its place in the band (−1…+1) and whether it is off.
