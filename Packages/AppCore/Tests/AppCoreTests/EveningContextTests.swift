@@ -53,6 +53,30 @@ private func evaluate(_ input: ReadinessInput, language: AppLanguage = .en) -> R
 private func sign(_ id: String, _ readiness: Readiness) -> ReadinessComponent? { readiness.components.first { $0.id == id } }
 
 struct EveningMarksMorningTests {
+    /// A new player: the check-in is still learning, no HRV. Sleep and the resting heart rate give the number before the check-in;
+    /// alcohol in it marks the resting heart rate as affected and only sleep has a verdict.
+    @Test func aMarkedCheckInDoesNotTakeTheNumberAway() throws {
+        func morning(_ entries: [WellnessEntry], heart: Double) -> ReadinessInput {
+            ReadinessInput(now: now, wellness: entries, sleep: (0...30).map { night(-$0, 7.8) },
+                           morningHeartRate: (8...40).map { DailyValue(day: day(-$0), value: 50 + Double($0 % 3)) }
+                               + (0...6).map { DailyValue(day: day(-$0), value: heart) }, morningHRV: [])
+        }
+        func report(_ input: ReadinessInput) -> ReadinessScoreReport {
+            ReadinessScoring.report(evaluate(input), input: input, calendar: calendar, language: .en)
+        }
+        let before = report(morning([], heart: 51)), after = report(morning([entry(0, alcohol: .oneOrTwo)], heart: 51))
+        #expect(evaluate(morning([entry(0, alcohol: .oneOrTwo)], heart: 51)).judged == 1)
+        #expect(try #require(after.score).value == before.score?.value)
+        #expect(after.lines.contains { $0.contains("Marked as affected") })
+        #expect(!before.lines.contains { $0.contains("Marked as affected") })
+
+        // Far above the usual: it lowers the number, but the light and its colour stay as sleep decides.
+        let high = try #require(report(morning([entry(0, alcohol: .oneOrTwo)], heart: 62)).score)
+        #expect(high.level == .green && high.signsOff == 0)
+        #expect(ReadinessScoring.band(.green)?.contains(high.value) == true)
+        #expect(high.value < (after.score?.value ?? 0))
+    }
+
     @Test func withoutAMarkTheSameMorningIsRed() {
         let control = evaluate(input())
 

@@ -23,6 +23,7 @@ extension ScoreStrings {
         learning: { needed, have, total in
             "Číslo se ukáže, až bude mít výsledek aspoň \(czechPlural(needed, one: "1 ukazatel", few: "\(needed) ukazatele", many: "\(needed) ukazatelů")) (teď \(have) ze \(total))."
         },
+        affectedInside: { "Dnes označeno jako ovlivněné, takže číslem hýbe jen v rámci jeho barvy: \($0)." },
         ill: "Není ti dobře: dnes bez čísla. Odpočívej.",
         changeUp: { "O \($0) víc než včera. Hlavní změna: \($1)." },
         changeDown: { "O \($0) míň než včera. Hlavní změna: \($1)." },

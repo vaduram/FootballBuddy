@@ -21,6 +21,7 @@ extension ScoreStrings {
         restNearUsual: "Las demás señales están cerca de tus valores habituales.",
         provisional: "Provisional: falta el cuestionario de hoy y aún puede cambiar mucho el número.",
         learning: { "El número aparece cuando al menos \($0) señales tengan resultado (ahora \($1) de \($2))." },
+        affectedInside: { "Marcado como afectado hoy, así que solo mueve el número dentro de su color: \($0)." },
         ill: "No te encuentras bien: hoy sin número. Descansa.",
         changeUp: { "\($0) más que ayer. Mayor cambio: \($1)." },
         changeDown: { "\($0) menos que ayer. Mayor cambio: \($1)." },

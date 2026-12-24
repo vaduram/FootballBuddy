@@ -21,6 +21,7 @@ extension ScoreStrings {
         restNearUsual: "Die anderen Zeichen liegen nah an deinen üblichen Werten.",
         provisional: "Vorläufig: Der heutige Check-in fehlt und kann die Zahl noch deutlich ändern.",
         learning: { "Die Zahl erscheint, sobald mindestens \($0) Zeichen ein Ergebnis haben (jetzt \($1) von \($2))." },
+        affectedInside: { "Heute als beeinflusst markiert, bewegt die Zahl also nur innerhalb ihrer Farbe: \($0)." },
         ill: "Du fühlst dich krank: heute keine Zahl. Ruh dich aus.",
         changeUp: { "\($0) mehr als gestern. Größte Änderung: \($1)." },
         changeDown: { "\($0) weniger als gestern. Größte Änderung: \($1)." },

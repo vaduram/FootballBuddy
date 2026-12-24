@@ -21,6 +21,7 @@ extension ScoreStrings {
         restNearUsual: "The other signs are close to your usual values.",
         provisional: "Provisional: today's check-in is missing and can still change the number a lot.",
         learning: { "The number appears once at least \($0) signs have a result (now \($1) of \($2))." },
+        affectedInside: { "Marked as affected today, so it moves the number only within its colour: \($0)." },
         ill: "You marked yourself ill: no number today. Rest.",
         changeUp: { "\($0) more than yesterday. Biggest change: \($1)." },
         changeDown: { "\($0) less than yesterday. Biggest change: \($1)." },

@@ -54,7 +54,10 @@ extension ReadinessScoring {
         let context = input.context(calendar: calendar)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: input.now))
             .flatMap { score(on: $0, input: input, context: context, calendar: calendar) }
-        return ReadinessScoreReport(score: today, lines: sentences(today, yesterday: yesterday, language: language, matchDay: input.matchToday))
+        var lines = sentences(today, yesterday: yesterday, language: language, matchDay: input.matchToday)
+        let affected = signsInNumber(readiness).filter(\.affected).map { signName($0.id, language: language) }
+        if !affected.isEmpty { lines.append(t.affectedInside(L10n.readiness(language).joinAnd(affected))) }
+        return ReadinessScoreReport(score: today, lines: lines)
     }
 
     /// The sentences under the number. They quote the same whole points as the bars, and name only signs with at
