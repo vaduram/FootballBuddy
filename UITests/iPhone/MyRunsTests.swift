@@ -35,7 +35,12 @@ final class MyRunsTests: PhoneTestCase {
     private func openStepMenu() {
         let menu = menus.firstMatch
         tap(menu, "step menu")
-        if !button("Duplicate step").waitForExistence(timeout: 5) { tap(menu, "step menu") }
+        if button("Duplicate step").waitForExistence(timeout: 5) { return }
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        if button("Duplicate step").waitForExistence(timeout: 5) { return }
+        shot("step-menu")
+        let seen = app.buttons.allElementsBoundByIndex.map { "\($0.label) \($0.frame.integral)\($0.isHittable ? "" : " covered")" }
+        XCTFail("The step menu did not open. Buttons: \(seen.joined(separator: "; "))")
     }
 
     private func pick(_ picker: String, _ option: String) {

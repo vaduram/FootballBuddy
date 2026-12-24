@@ -53,8 +53,7 @@ extension PhoneTestCase {
     /// The last button with exactly this label: a dialog's button comes after the one that opened it.
     func trainingTapLast(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let items = app.buttons.matching(NSPredicate(format: "label ==[c] %@", label))
-        guard let item = waitForFront(items, last: true) else {
-            XCTFail("Not on the screen, or covered: button \(label)", file: file, line: line)
+        guard let item = waitForFront(items, last: true, within: 5) ?? reveal(any: items, "button \(label)", file: file, line: line) else {
             return
         }
         item.tap()
