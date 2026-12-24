@@ -40,10 +40,16 @@ struct MatchWidgetView: View {
 
     /// "Sat 17:00 · home"; the day alone without a kick-off time.
     private func when(_ match: ReadinessSnapshot.NextMatch) -> String {
-        var parts = [match.date(in: .current).formatted(.dateTime.weekday(.abbreviated).day().month(.defaultDigits))]
-        if match.hasKickoffTime { parts.append(kickOff(match)) }
-        if let isHome = match.isHome { parts.append(isHome ? strings.home : strings.away) }
-        return parts.joined(separator: " · ")
+        [dayAndTime(match), place(match)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func dayAndTime(_ match: ReadinessSnapshot.NextMatch) -> String {
+        let day = match.date(in: .current).formatted(.dateTime.weekday(.abbreviated).day().month(.defaultDigits))
+        return match.hasKickoffTime ? "\(day) · \(kickOff(match))" : day
+    }
+
+    private func place(_ match: ReadinessSnapshot.NextMatch) -> String? {
+        match.isHome.map { $0 ? strings.home : strings.away }
     }
 
     private func kickOff(_ match: ReadinessSnapshot.NextMatch) -> String {
@@ -125,6 +131,19 @@ struct MatchWidgetView: View {
     // MARK: Home screen
 
     #if os(iOS)
+    /// One line, or the place on its own line where the widget is too narrow.
+    private func whenLines(_ match: ReadinessSnapshot.NextMatch) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text(when(match)).lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(dayAndTime(match)).lineLimit(1).minimumScaleFactor(0.8)
+                if let place = place(match) { Text(place).lineLimit(1) }
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(Theme.secondary)
+    }
+
     private func home(wide: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             WidgetHeading(title: strings.nextMatch, symbol: "soccerball", tint: Theme.heart)
@@ -136,7 +155,7 @@ struct MatchWidgetView: View {
                             .lineLimit(1).minimumScaleFactor(0.6).widgetAccentable()
                         Text(name(match)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                             .lineLimit(2).minimumScaleFactor(0.8)
-                        Text(when(match)).font(.caption).foregroundStyle(Theme.secondary).lineLimit(2)
+                        whenLines(match)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if wide, let after = snapshot?.matchAfterUpcoming(now: now) {
@@ -144,7 +163,7 @@ struct MatchWidgetView: View {
                             Text(PlayerWidgetStrings.current.then).font(.caption2.weight(.bold)).foregroundStyle(Theme.secondary)
                             Text(name(after)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                                 .lineLimit(2).minimumScaleFactor(0.8)
-                            Text(when(after)).font(.caption).foregroundStyle(Theme.secondary).lineLimit(2)
+                            whenLines(after)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }

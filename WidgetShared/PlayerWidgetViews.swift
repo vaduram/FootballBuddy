@@ -250,7 +250,7 @@ struct LastSessionWidgetView: View {
                         if let top = last.topSpeed { row(strings.topSpeed, Format.speedKmh(top)) }
                         if let sprints = last.sprints { row(strings.sprints, String(sprints)) }
                     }
-                    .frame(maxWidth: .infinity)
+                    .frame(width: 150)
                 }
                 if let share = last.distanceOfUsual {
                     Text(strings.ofUsualDistance(share)).font(.caption).foregroundStyle(Theme.accent).lineLimit(1)
@@ -266,8 +266,9 @@ struct LastSessionWidgetView: View {
     private func row(_ name: String, _ value: String) -> some View {
         HStack(spacing: 6) {
             Text(name).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 4)
-            Text(value).font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Theme.text).lineLimit(1).privacySensitive()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(value).font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Theme.text).lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false).privacySensitive()
         }
         .accessibilityElement(children: .combine)
     }
