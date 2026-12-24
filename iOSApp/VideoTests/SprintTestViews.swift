@@ -446,6 +446,7 @@ struct SprintCaptureFlow: View {
     @State private var clipURL: URL?
     @State private var markers = SprintMarkers(width: 1920, height: 1080, setup: .wholeRun)
     @State private var markerTime = 0.0
+    @State private var picking = false
     @State private var picked: PhotosPickerItem?
     @State private var work: Task<Void, Never>?
 
@@ -486,6 +487,9 @@ struct SprintCaptureFlow: View {
                 }
             }
         }
+        // On the whole flow, not on the setup form: the form goes away as soon as a video is chosen, while the picker is still
+        // closing, and a picker that loses the view that opened it can close this screen too.
+        .photosPicker(isPresented: $picking, selection: $picked, matching: .videos, preferredItemEncoding: .current)
         .onAppear {
             bodyMass = SprintTest.setupBodyMass(isMinor: model.isBodyMinor, scaleKg: model.latestBodyMassKg,
                                                 previousTestKg: model.videoTests.sprints.last?.bodyMassKg)
@@ -573,7 +577,7 @@ struct SprintCaptureFlow: View {
                 }
             }
             Section {
-                PhotosPicker(selection: $picked, matching: .videos, preferredItemEncoding: .current) {
+                Button { picking = true } label: {
                     Label { Text(verbatim: s.chooseVideo) } icon: { Image(systemName: "photo.on.rectangle") }
                         .frame(maxWidth: .infinity)
                 }
@@ -653,6 +657,8 @@ struct SprintCaptureFlow: View {
                 VideoPoseReader.delete(video?.url)
                 return
             }
+            // The markers come only after the picker is gone.
+            while picking, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
             clipURL = video?.url
             guard let url = video?.url, let info = try? await VideoPoseReader.info(url) else {
                 stage = .failed(nil, L10n.video.videoUnreadable)
