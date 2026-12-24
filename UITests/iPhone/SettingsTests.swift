@@ -72,7 +72,7 @@ final class ProfileSettingsTests: PhoneTestCase {
 }
 
 final class WatchSettingsTests: PhoneTestCase {
-    private let switches = ["Water Lock in matches", "Half-time tips on the watch", "I play for fun", "Match day card",
+    private let switches = ["Half-time tips on the watch", "I play for fun", "Match day card",
                             "Help improve rep counting"]
 
     func testEverySwitchStays() {
@@ -92,13 +92,14 @@ final class WatchSettingsTests: PhoneTestCase {
     func testSwitchesThatStartOnStayOff() {
         launchEmpty()
         tmOpenGroup("Watch and match")
-        for label in ["Open the gym session on the watch", "Collect kick data"] {
+        for label in ["Lock the watch screen during activities", "Open the gym session on the watch", "Collect kick data"] {
             tmExpectSwitch(label, on: true)
             tmFlip(label)
             tmExpectSwitch(label, on: false)
         }
         relaunch()
         tmOpenGroup("Watch and match")
+        tmExpectSwitch("Lock the watch screen during activities", on: false)
         tmExpectSwitch("Open the gym session on the watch", on: false)
         tmExpectSwitch("Collect kick data", on: false)
     }
