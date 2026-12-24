@@ -164,8 +164,15 @@ class AppTestCase: XCTestCase {
             point(up ? low : high).press(forDuration: 0.05, thenDragTo: point(up ? high : low))
             return
         }
+        #elseif os(watchOS)
+        // A swipe glides over a whole screen of the watch and past what the test looks for; a drag that rests at its end does not.
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.75 : 0.35))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.35 : 0.75))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
         #endif
+        #if !os(watchOS)
         if up { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+        #endif
     }
 
     /// A picture kept in the report, also when the test passes.
