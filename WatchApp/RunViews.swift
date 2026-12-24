@@ -116,6 +116,8 @@ struct RunGoalView: View {
         }
     }
 
+    private var steps: Double { Double(value) / Double(bounds.by) }
+
     private func set(_ new: Int) {
         let limits = bounds
         let clamped = min(limits.through, max(limits.from, new))
@@ -167,18 +169,19 @@ struct RunGoalView: View {
         }
         .focusable()
         .focused($focused)
-        .digitalCrownRotation($crown, from: Double(bounds.from), through: Double(bounds.through), by: Double(bounds.by),
+        // In steps, not metres: one step of a hundred metres would take as much turning as a hundred minutes.
+        .digitalCrownRotation($crown, from: Double(bounds.from) / Double(bounds.by), through: Double(bounds.through) / Double(bounds.by), by: 1,
                               sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
         .onAppear {
-            crown = Double(value)
+            crown = steps
             focused = true
         }
-        .onChange(of: pacerEditsTime) { crown = Double(value) }
-        .onChange(of: crown) { set(Int((crown / Double(bounds.by)).rounded()) * bounds.by) }
+        .onChange(of: pacerEditsTime) { crown = steps }
+        .onChange(of: crown) { set(Int(crown.rounded()) * bounds.by) }
         .accessibilityElement(children: .contain)
         .accessibilityAdjustableAction { direction in
             set(value + (direction == .increment ? bounds.by : -bounds.by))
-            crown = Double(value)
+            crown = steps
         }
     }
 

@@ -27,7 +27,7 @@ final class WatchGuidedTests: WatchTestCase {
         expectGone(element("Paused"))
         tapButton("End")
         expectText("End the workout?")
-        tapButton("Cancel")
+        closeDialog()
         expect(button("Pause"), "the workout goes on")
         tapButton("End")
         tapButton("Discard")

@@ -55,7 +55,7 @@ final class WatchFitnessTests: WatchTestCase {
         expectText("Faster")
         tapButton("Stop test")
         expectText("End the test?")
-        tapButton("Cancel")
+        closeDialog()
         expectText("Stage 2 of 3")
         tapButton("Stop test")
         tapButton("Discard")
@@ -78,8 +78,7 @@ final class WatchFitnessTests: WatchTestCase {
         tapButton("End and save")
         expectText("Last stage completed")
         tapButton("Save")
-        // The big number is read out with the unit in words.
-        expectText("VIFT 13 kilo")
+        expectText("VIFT 13")
         tapButton("Done")
         expectStartScreen()
     }

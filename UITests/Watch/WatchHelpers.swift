@@ -62,5 +62,10 @@ extension WatchTestCase {
         shown.tap()
     }
 
+    /// Leaves a confirmation dialog by the cross in its corner, which has no text of its own.
+    func closeDialog() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.155, dy: 0.143)).tap()
+    }
+
     var effortQuestion: XCUIElement { element("How hard was it?") }
 }

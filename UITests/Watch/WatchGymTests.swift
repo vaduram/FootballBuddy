@@ -54,7 +54,7 @@ final class WatchGymTests: WatchTestCase {
         launchDemo("gymwatchrest")
         tapButton("End")
         expectText("End the workout?")
-        tapButton("Cancel")
+        closeDialog()
         expect(button("Continue"), "the rest goes on")
         tapButton("End")
         tapButton("End and save")

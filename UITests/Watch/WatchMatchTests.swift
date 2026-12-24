@@ -69,7 +69,7 @@ final class WatchMatchTests: WatchTestCase {
         launchDemo("controls")
         tapButton("End")
         expect(button("End session"))
-        tapButton("Cancel")
+        closeDialog()
         expectGone(button("End session"))
         expectOnScreen(button("End"))
         XCTAssertFalse(effortQuestion.exists)
