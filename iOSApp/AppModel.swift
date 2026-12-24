@@ -1789,12 +1789,12 @@ final class AppModel {
         UserDefaults.standard.set(data, forKey: Self.pendingEffortsKey)
     }
 
-    /// Forgets what was worked out for a session, so the next read sees its current kind and data.
     private func forgetOpenedSessions() {
         cache.removeAll()
         cacheRevision += 1
     }
 
+    /// Forgets what was worked out for a session, so the next read sees its current kind and data.
     private func invalidate(_ id: UUID) {
         cache[id] = nil
         cacheRevision += 1
