@@ -264,6 +264,8 @@ final class AppModel {
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored var watchCatalogueTask: Task<Void, Never>?
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
+    /// Goes up when a session in `cache` is saved again: a screen that reads only `session(_:)` would not redraw otherwise.
+    private var cacheRevision = 0
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
     @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool, hardExtrasOffDays: Int)?
     @ObservationIgnored private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
@@ -1659,6 +1661,7 @@ final class AppModel {
     }
 
     func session(_ id: UUID) -> (record: SessionRecord, analysis: SessionAnalysis)? {
+        _ = cacheRevision
         if let cached = cache[id] { return cached }
         guard let opened = try? library.open(id, settings: settings, now: Date()) else { return nil }
         cache[id] = opened
@@ -1787,8 +1790,14 @@ final class AppModel {
     }
 
     /// Forgets what was worked out for a session, so the next read sees its current kind and data.
+    private func forgetOpenedSessions() {
+        cache.removeAll()
+        cacheRevision += 1
+    }
+
     private func invalidate(_ id: UUID) {
         cache[id] = nil
+        cacheRevision += 1
         halfTimeSplits[id] = nil
     }
 
@@ -1863,7 +1872,7 @@ final class AppModel {
             try? library.delete(id)
             EffortReminder.cancel(id)
         }
-        cache.removeAll()
+        forgetOpenedSessions()
         halfTimeSplits.removeAll()
         pendingEfforts = []
         savePendingEfforts()
@@ -2307,7 +2316,7 @@ final class AppModel {
         // Only when the analysis reads what changed (AppSettings.changesAnalysis).
         if AppSettings.changesAnalysis(from: previous, to: next) {
             startReindex(.all)
-            cache.removeAll()
+            forgetOpenedSessions()
         }
         reload()
         receiver.watchSettings = currentWatchSettings(next)
@@ -2439,7 +2448,7 @@ final class AppModel {
                 if !job.skipped.isEmpty {
                     Self.reindexLog.error("Reindex kept \(job.skipped.count) unreadable sessions as they were")
                 }
-                cache.removeAll()
+                forgetOpenedSessions()
                 reload()
                 break
             }
@@ -2665,7 +2674,7 @@ final class AppModel {
         halfTimeSplits.removeAll()
         if result.playerPhoto != playerPhoto { setPlayerPhoto(result.playerPhoto) }
         saveFixtures(result.fixtures)
-        cache.removeAll()
+        forgetOpenedSessions()
         update { $0 = result.settings }
         community.attach(to: self)
         reload()
@@ -2866,7 +2875,7 @@ final class AppModel {
         isReindexing = false
         endRestoreBackgroundTask()
         removeRestoreFile()
-        cache.removeAll()
+        forgetOpenedSessions()
         reload()
         backupMessage = Self.restoreMessage(saved: job.saved, failed: job.total - job.saved, alreadyOnPhone: run.alreadyOnPhone,
                                             skippedSessions: run.skippedSessions, skippedEntries: run.skippedEntries)
