@@ -72,6 +72,7 @@ final class PitchTests: PhoneTestCase {
         expectGone(saField("Pitch name"))
         tap(app.navigationBars.buttons["Save"])
         expectGone(app.navigationBars["Pitch for this match"])
-        expectText("Pitch outline placed by hand on the map")
+        // The corners were not moved.
+        expectText("Pitch outline from four corners marked on the watch")
     }
 }

@@ -55,6 +55,9 @@ class AppTestCase: XCTestCase {
         let bar = app.tabBars.firstMatch
         if bar.exists, bar.frame.minY > app.frame.midY, element.frame.midY > bar.frame.minY,
            bar.buttons.firstMatch.isHittable { return false }
+        // Nor does the keyboard with its row of suggestions hide what is behind it.
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists, element.frame.midY > keyboard.frame.minY - 45 { return false }
         #endif
         return true
     }
@@ -136,12 +139,10 @@ class AppTestCase: XCTestCase {
 
     /// Down the page, then back up: a test may start in the middle.
     private func scroll(_ swipes: Int, until done: () -> Bool) -> Bool {
-        for _ in 0..<swipes {
-            app.swipeUp(velocity: .slow)
-            if done() { return true }
-        }
-        for _ in 0..<swipes {
-            app.swipeDown(velocity: .slow)
+        for step in 0..<(2 * swipes) {
+            if step < swipes { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+            // A tap while the page still glides only stops it.
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4))
             if done() { return true }
         }
         return false

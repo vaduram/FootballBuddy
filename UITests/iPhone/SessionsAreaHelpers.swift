@@ -38,6 +38,26 @@ extension PhoneTestCase {
         )).firstMatch
     }
 
+    /// A text field or view that holds `text`; once filled it no longer has its placeholder.
+    func saFilled(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "(elementType == %ld OR elementType == %ld) AND value == %@",
+            Int(XCUIElement.ElementType.textField.rawValue), Int(XCUIElement.ElementType.textView.rawValue), text
+        )).firstMatch
+    }
+
+    /// A chip above the Sessions list; the row of chips scrolls sideways.
+    func saFilter(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let chip = app.buttons["sessions.filter.\(name)"]
+        expect(chip, "filter \(name)", file: file, line: line)
+        for left in [true, true, false, false, false] where !chip.isHittable {
+            let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "sessions.filter."))
+            guard let shown = waitForFront(row, last: left, within: 5) else { break }
+            if left { shown.swipeLeft() } else { shown.swipeRight() }
+        }
+        tap(chip, "filter \(name)", file: file, line: line)
+    }
+
     /// Deletes what the field holds and types `text`; the cursor is put behind the last letter first.
     func saReplace(_ field: XCUIElement, with text: String, file: StaticString = #filePath, line: UInt = #line) {
         reveal(field, file: file, line: line)

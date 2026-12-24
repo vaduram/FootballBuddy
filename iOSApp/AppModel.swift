@@ -3539,7 +3539,8 @@ extension AppModel {
         let box = PitchFinder.searchBox(for: track)
             ?? (corners.count == 4 ? GeoBox.around(PitchCalibration(name: "", corners: corners).center,
                                                    radiusMeters: PitchFinder.searchRadiusMeters) : nil)
-        if let box, settings.pitchLookupGate == .send {
+        // The demo and the UI tests never ask the public server.
+        if let box, settings.pitchLookupGate == .send, !demo {
             let kept = await PitchLookup.shared.hasCachedAnswer(for: box)
             let first = await PitchLookup.shared.pitches(in: box)
             var found = Self.mappedMatch(first, track: track, corners: corners)

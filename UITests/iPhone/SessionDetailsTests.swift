@@ -35,15 +35,18 @@ final class SessionDetailsTests: PhoneTestCase {
         XCTAssertEqual(saField("Team name").value as? String, "Rovers")
         XCTAssertTrue(reveal(app.buttons["Effort 9, Very hard"]).isSelected)
         XCTAssertEqual(reveal(app.switches["Hard day outside football"]).value as? String, "1")
-        XCTAssertEqual(reveal(saField("How did it go?")).value as? String, "Felt good")
+        reveal(saFilled("Felt good"), "the note")
     }
 
     func testPitchAndDrinkAreSaved() {
         launchDemo("details")
         expect(app.navigationBars["Details"])
-        tap(saMatching(app.buttons, "label CONTAINS %@ OR value CONTAINS %@ OR label == %@ OR label CONTAINS %@",
-                       "Guess from track", "Guess from track", "Home ground", "Polní"), "the pitch menu")
-        tap(app.buttons["Home ground"])
+        let menu = saMatching(app.descendants(matching: .any), "(elementType == 9 OR elementType == 14) AND (label CONTAINS %@ OR value CONTAINS %@)",
+                              "Home ground", "Home ground")
+        tap(menu, "the pitch menu")
+        trainingMenuItem("Guess from track")
+        tap(saMatching(app.buttons, "label CONTAINS %@ OR value CONTAINS %@", "Guess from track", "Guess from track"), "the pitch menu")
+        trainingMenuItem("Home ground")
         expectText("Drank during the session")
         saPlus(app.buttons.matching(NSPredicate(format: "identifier ENDSWITH %@ OR label ENDSWITH %@", "Increment", "Increment")).count - 1,
                times: 3)

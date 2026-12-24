@@ -59,7 +59,7 @@ final class MatchDiaryTests: PhoneTestCase {
         XCTAssertTrue(reveal(app.segmentedControls.buttons["Forward"]).isSelected)
         XCTAssertTrue(reveal(app.buttons["Rating 8 of 10"]).isSelected)
         XCTAssertTrue(reveal(saMatching(app.buttons, "label ENDSWITH %@", "4 / 5")).isSelected)
-        XCTAssertEqual(reveal(saField("How did it go?")).value as? String, "Windy")
+        reveal(saFilled("Windy"), "the note")
     }
 
     func testGoalkeeperCounters() {
@@ -91,7 +91,8 @@ final class MatchDiaryTests: PhoneTestCase {
         XCTAssertTrue(app.buttons.matching(identifier: "Positioning").element(boundBy: 0).isSelected)
         saReplace(answerFields.element(boundBy: 0), with: "Early runs")
         tap(app.buttons.matching(identifier: "Communication").element(boundBy: 1), "Communication next time")
-        saReplace(answerFields.element(boundBy: 1), with: "Call louder")
+        // The filled field may have lost its placeholder, so the empty one is the last.
+        saReplace(answerFields.element(boundBy: answerFields.count - 1), with: "Call louder")
         tap(app.navigationBars.buttons["Save"])
         for text in ["Positioning", "Early runs", "Communication", "Call louder"] { expectText(text) }
 

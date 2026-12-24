@@ -9,18 +9,18 @@ final class RunDetailTests: PhoneTestCase {
     func testRunShowsItsNumbers() {
         launchDemo("rundetail")
         for text in ["Distance", "Avg speed", "Avg pace", "Top speed", "Avg heart rate", "Max heart rate"] {
-            expect(reveal(element(text, partly: true)), text)
+            revealText(text)
         }
-        expect(reveal(element("Reps", partly: true)), "Reps")
-        expect(reveal(element("Route", partly: true)), "Route")
+        revealText("Reps")
+        revealText("Route")
     }
 
     func testCombinedRunShowsBothParts() {
         launchDemo("rundetailcombined")
         expectText(" + ")
-        expect(reveal(element("Reps", partly: true)), "Reps")
-        expect(reveal(element("4 × 4 min")), "the first part's heading")
-        expect(reveal(element("Sprints")), "the second part's heading")
+        revealText("Reps")
+        revealText("4 × 4 min")
+        revealText("Sprints")
     }
 
     func testEffortIsAddedLater() {

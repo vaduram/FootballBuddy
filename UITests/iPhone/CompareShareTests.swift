@@ -20,10 +20,10 @@ final class CompareShareTests: PhoneTestCase {
             .matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Distance", "This session")).firstMatch
         expect(distance, "the distance row")
         let before = distance.value as? String
-        tap(button("Change"))
+        tapButton("Change", partly: true)
         let others = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", " · "))
-        expect(others.firstMatch, "other sessions")
-        others.element(boundBy: others.count - 1).tap()
+        guard let other = waitForFront(others, last: true) else { return XCTFail("No other sessions to choose") }
+        other.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", before ?? ""), object: distance)
         XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 10), .completed, "The comparison did not change")
     }
@@ -47,11 +47,11 @@ final class CompareShareTests: PhoneTestCase {
         openShareCard()
         tap(app.segmentedControls.buttons["Square"])
         XCTAssertTrue(app.segmentedControls.buttons["Square"].isSelected)
+        expectGone(element("Maximum heart rate"), "heart rate on the card before it is chosen")
+        saFlip("Include heart rate")
         expect(element("Maximum heart rate"), "heart rate on the card")
         saFlip("Include heart rate")
         expectGone(element("Maximum heart rate"), "heart rate on the card")
-        saFlip("Include heart rate")
-        expect(element("Maximum heart rate"))
         tap(app.navigationBars.buttons["Close"])
         expectGone(app.navigationBars["Share card"])
     }
