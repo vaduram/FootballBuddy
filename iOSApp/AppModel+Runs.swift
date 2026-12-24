@@ -75,7 +75,7 @@ extension AppModel {
         var log = guidedRuns
         log.remove(id)
         saveGuidedRuns(log)
-        sessionsPath = sessionsPath.filter { $0 != .summary(id) }
+        closeScreens(of: id)
     }
 
     /// The effort the watch sent with the run, else the one rated on the iPhone afterwards for that workout and day.

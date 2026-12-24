@@ -1213,7 +1213,7 @@ final class AppModel {
         activityLog = ActivityLogRetention.retained(activityLog, now: Date(), calendar: .current)
         refreshAchievements()
         rescheduleMissedDayReminders()
-        guard !demo else { return }
+        guard savesEntries else { return }
         state.saveActivityLog(activityLog)
     }
 
@@ -1829,7 +1829,7 @@ final class AppModel {
 
     /// A deleted session's screens leave every tab, with what was pushed on top of them: deleting from
     /// Records or Today must not leave the player on an empty Details screen.
-    private func closeScreens(of id: UUID) {
+    func closeScreens(of id: UUID) {
         func trimmed(_ path: [Route]) -> [Route] {
             path.firstIndex { $0.sessionID == id }.map { Array(path.prefix($0)) } ?? path
         }

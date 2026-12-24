@@ -110,7 +110,7 @@ final class SessionAddTests: PhoneTestCase {
 }
 
 /// The match schedule behind the Sessions tab.
-final class FixtureTests: PhoneTestCase {
+final class FixtureEditTests: PhoneTestCase {
     private func openSchedule() {
         open(.sessions)
         tap(button("Match schedule", partly: true))

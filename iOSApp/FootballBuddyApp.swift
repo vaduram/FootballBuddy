@@ -40,6 +40,17 @@ struct RootView: View {
             .fullScreenCover(isPresented: $model.showTour) { TourView() }
             .sheet(item: $model.painSheet) { PainFlowSheet(start: $0) }
             .sheet(item: $model.guidedEffort) { GuidedEffortSheet(target: $0) }
+            // Opened from Today and from Recovery on the Form tab.
+            .sheet(item: $model.shownExplanation) { explanation in
+                NavigationStack {
+                    MetricInfoView(explanation: explanation)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { model.shownExplanation = nil }
+                            }
+                        }
+                }
+            }
             // Started from Today, from Training's start sheet or from a reminder.
             .sheet(isPresented: $model.showWarmUp) { WarmUpView() }
             .alert("Backup", isPresented: Binding(
