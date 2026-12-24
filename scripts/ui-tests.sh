@@ -39,12 +39,16 @@ for app in $apps; do
 	fi
 	xcrun simctl boot "$udid" 2>/dev/null || true
 	xcrun simctl bootstatus "$udid" -b >/dev/null
+	# simctl boots without a window; on a Mac someone sits at, show the taps.
+	[ -n "${CI:-}" ] || open -a Simulator --args -CurrentDeviceUDID "$udid" || true
 	# The software keyboard, which the tests type on, hides while a hardware keyboard is connected.
 	[ -z "${CI:-}" ] || defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false 2>/dev/null || true
 
 	only=()
 	for name in "$@"; do only+=("-only-testing:$scheme/$name"); done
 	echo "=== $scheme on $device $udid"
+	echo "Building the app first. Nothing more is printed until the first test ends, on the first run that takes several minutes."
+	echo "To watch it, in a second Terminal window: tail -f $PWD/$out/$app.log"
 	# On GitHub a query sometimes times out while the simulator still warms up: a failed test runs once more there, and the
 	# report names every test that needed it.
 	again=()
