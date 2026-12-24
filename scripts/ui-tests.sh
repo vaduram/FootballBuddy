@@ -45,12 +45,16 @@ for app in $apps; do
 	only=()
 	for name in "$@"; do only+=("-only-testing:$scheme/$name"); done
 	echo "=== $scheme on $device $udid"
+	# On GitHub a query sometimes times out while the simulator still warms up: a failed test runs once more there, and the
+	# report names every test that needed it.
+	again=()
+	[ -z "${CI:-}" ] || again=(-retry-tests-on-failure -test-iterations 2)
 	# A slow Mac sometimes boots the simulator and Xcode still does not see it; the next try does.
 	for try in 1 2 3; do
 		rm -rf "$out/$app.xcresult"
 		xcodebuild -project "$project" -scheme "$scheme" -destination "id=$udid" -derivedDataPath build-ui \
 			-resultBundlePath "$out/$app.xcresult" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
-			${only[@]+"${only[@]}"} test 2>&1 | tee "$out/$app.log" \
+			${again[@]+"${again[@]}"} ${only[@]+"${only[@]}"} test 2>&1 | tee "$out/$app.log" \
 			| grep -E "error:|Test Case .*(passed|failed)|\*\* TEST|\*\* BUILD|Executed "
 		code=${PIPESTATUS[0]}
 		grep -q "Unable to find a device matching" "$out/$app.log" || break

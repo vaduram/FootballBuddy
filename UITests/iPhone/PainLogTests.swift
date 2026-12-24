@@ -10,11 +10,14 @@ final class PainLogTests: PhoneTestCase {
     /// Answers every safety question that is on the screen, scrolling to the end of the form.
     private func answerAll(_ answer: String) {
         let open = app.buttons.matching(NSPredicate(format: "label == %@", answer))
-        for _ in 0..<12 {
-            for choice in open.allElementsBoundByIndex where isInFront(choice) && !choice.isSelected {
-                choice.tap()
+        // Back up only for a question the way down missed; the form says so under the last one.
+        for up in [true, false] where up || element("Answer every question to save.").exists {
+            for _ in 0..<12 {
+                for choice in open.allElementsBoundByIndex where isInFront(choice) && !choice.isSelected {
+                    choice.tap()
+                }
+                swipe(up: up)
             }
-            swipe(up: true)
         }
     }
 

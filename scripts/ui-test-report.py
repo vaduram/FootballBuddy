@@ -60,6 +60,7 @@ def main():
     base = pathlib.Path(sys.argv[1])
     report = base / "report"
     failed = []
+    second = []
     lines = []
     broken = False
     for app in sys.argv[2:]:
@@ -80,6 +81,9 @@ def main():
         for suite, node in tests:
             result = node.get("result", "?")
             mark = {"Passed": "ok", "Failed": "**FAILED**", "Skipped": "skipped"}.get(result, result)
+            if result == "Passed" and any(True for _ in messages(node)):
+                mark = "ok, 2nd try"
+                second.append((app, suite, node))
             lines.append(f"| {mark} | {suite} / {node.get('name', '')} | {node.get('duration', '')} |")
             if result == "Failed":
                 failed.append((app, suite, node, shots.get(node.get("nodeIdentifier", "").replace("()", ""), [])))
@@ -94,6 +98,11 @@ def main():
             head.append("")
     elif not broken:
         head += ["Every test passed.", ""]
+    if second:
+        head += [f"## {len(second)} passed only on the second try", ""]
+        for app, suite, node in second:
+            head += [f"- {app}: {suite} / {node.get('name', '')}: {next(messages(node))}"]
+        head.append("")
     (report / "report.md").write_text("\n".join(head + lines))
     print("\n".join(head))
     return 1 if broken else 0
