@@ -5,7 +5,7 @@ import UserNotifications
 
 @main
 struct FootballBuddyApp: App {
-    @State private var model = AppModel()
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
 
     init() {
         ClockStyle.followsDevice = true
@@ -15,8 +15,11 @@ struct FootballBuddyApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(model)
+                .environment(delegate.model)
                 .tint(Theme.accent)
+        }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await AppModel.refreshInBackground()
         }
     }
 }
@@ -60,9 +63,11 @@ struct RootView: View {
             // The background reindex goes while the app is in front, the onboarding included (docs/PERFORMANCE.md, T1).
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active {
+                    model.cameToFront()
                     model.resumeReindex()
                 } else if phase == .background {
                     model.pauseReindex()
+                    if !model.demo { BackgroundRefresh.schedule() }
                 }
             }
             // A .footballbuddy file opened from Files, Mail or AirDrop.
@@ -99,6 +104,7 @@ struct RootView: View {
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
             .onChange(of: scenePhase, initial: true) { oldPhase, phase in
                 if phase == .active {
+                    model.cameToFront()
                     model.rollDay()
                     model.openRequestedScreen()
                     model.settleReminders()

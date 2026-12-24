@@ -48,6 +48,9 @@ targets:
         # Only the system's HTTPS (URLSession, CloudKit): exempt from export documentation (docs/TESTFLIGHT.md).
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
+        # The background refresh that picks up what the watch sent while the iPhone was out of reach (BackgroundWork.swift).
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.martin.footballbuddy.refresh]
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false

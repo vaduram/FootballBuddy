@@ -34,8 +34,8 @@ The row under the share: the player picks a folder once (usually one the owner s
 - One file per session with wrist windows and per kick recording (`KickDataExport`), named
   `kick-<player number>-<yyyyMMdd-HHmm UTC>-<short id>.json`; writing again replaces it. A session with only strong-kick times
   (restored from a backup) is not sent, so it cannot replace a full file.
-- Written after a session or recording arrives from the watch, at app start and when the app comes to the front, one after
-  another, off the main thread. What fails stays waiting; no alert.
+- Written after a session or recording arrives from the watch (also with the app in the background, AUTOMATION.md §3c), at app
+  start, when the app comes to the front and in the background refresh, one after another, off the main thread. What fails stays waiting; no alert.
 - `KickFolder.json` in Application Support holds the bookmark and the ledger (`KickFolderState`); it is in no backup file of the
   app. Choosing a folder starts a new ledger. "Turn off" and "Delete all data" forget both; files in the folder stay.
 - The app only knows it wrote the file. It cannot tell whether iCloud uploaded it or the owner got it.

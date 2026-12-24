@@ -366,6 +366,25 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
+    /// Only a live message makes iOS run the phone app in the background; it then takes what is queued. Out of reach it fails
+    /// and the next chance follows: the phone comes near while this app runs, this app comes to the front, or the phone's own
+    /// background refresh.
+    private func wakePhone() {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.sendMessage(PhoneWake.message, replyHandler: nil, errorHandler: { _ in })
+    }
+
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable, isWaitingForPhone else { return }
+        wakePhone()
+    }
+
+    private var isWaitingForPhone: Bool {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return false }
+        let queued = WCSession.default.outstandingFileTransfers.count + WCSession.default.outstandingUserInfoTransfers.count
+        return queued > 0 || (try? FileManager.default.contentsOfDirectory(atPath: outbox.path))?.isEmpty == false
+    }
+
     var pendingTransfers: Int {
         WCSession.isSupported() ? WCSession.default.outstandingFileTransfers.count : 0
     }
@@ -384,6 +403,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         let id = url.deletingPathExtension().lastPathComponent
         WCSession.default.transferFile(url, metadata: ["type": "session", "id": id])
+        wakePhone()
         resendLock.withLock {
             var policy = resendPolicy()
             _ = policy.idsToQueue(outbox: [url.lastPathComponent], inFlight: [], now: Date())
@@ -396,6 +416,8 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     /// foreground.
     func resendPending() {
         resendKickFiles()
+        // Delivered to the phone's system but not taken by the app yet: it only has to run.
+        if isWaitingForPhone { wakePhone() }
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
               let files = try? FileManager.default.contentsOfDirectory(at: outbox, includingPropertiesForKeys: nil) else { return }
         let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
@@ -410,6 +432,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         for file in files where due.contains(file.lastPathComponent) {
             guard WCSession.default.activationState == .activated else { return }
             WCSession.default.transferFile(file, metadata: ["type": "session", "id": file.deletingPathExtension().lastPathComponent])
+            wakePhone()
         }
     }
 
@@ -454,6 +477,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     func sendPitch(_ pitch: PitchCalibration) {
         guard WCSession.isSupported(), let info = try? PitchMarking.userInfo(pitch) else { return }
         WCSession.default.transferUserInfo(info)
+        wakePhone()
     }
 
     private static let pendingGuidedResultsKey = "pendingGuidedResults"
@@ -471,6 +495,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             return
         }
         WCSession.default.transferUserInfo(info)
+        wakePhone()
     }
 
     /// On the main queue, like the controllers that add to the list.
@@ -480,6 +505,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         UserDefaults.standard.removeObject(forKey: Self.pendingGuidedResultsKey)
         for data in pending {
             WCSession.default.transferUserInfo([GuidedResult.userInfoKey: data])
+            wakePhone()
         }
     }
 
@@ -524,6 +550,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     private func transferKickFile(_ url: URL) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         WCSession.default.transferFile(url, metadata: ["type": KickRecording.transferType, "id": url.lastPathComponent])
+        wakePhone()
     }
 
     private func resendKickFiles() {
@@ -556,6 +583,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     private func transferRunFile(_ url: URL) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         WCSession.default.transferFile(url, metadata: ["type": GuidedRunRecording.transferType, "id": url.lastPathComponent])
+        wakePhone()
     }
 
     private func resendRunFiles() {
@@ -569,6 +597,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     private func transferRepFile(_ url: URL) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         WCSession.default.transferFile(url, metadata: ["type": RepRecordingBatch.transferType, "id": url.lastPathComponent])
+        wakePhone()
     }
 
     private func resendRepFiles() {
@@ -612,6 +641,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         }
         UserDefaults.standard.removeObject(forKey: Self.pendingRunsKey)
         WCSession.default.transferUserInfo([MyRunLibrary.userInfoKey: data])
+        wakePhone()
     }
 
     private func sendPendingRuns() {
@@ -636,6 +666,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             return
         }
         WCSession.default.transferUserInfo(info)
+        wakePhone()
     }
 
     private func sendPendingGym() {
@@ -644,6 +675,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         UserDefaults.standard.removeObject(forKey: Self.pendingGymKey)
         for data in pending {
             WCSession.default.transferUserInfo([GymWatchMessage.userInfoKey: data])
+            wakePhone()
         }
     }
 
@@ -687,6 +719,8 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        // A long file may arrive after the phone app went back to sleep.
+        if error == nil { wakePhone() }
         if fileTransfer.file.metadata?["type"] as? String == GuidedRunRecording.transferType {
             if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
             return
