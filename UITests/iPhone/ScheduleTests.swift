@@ -102,7 +102,7 @@ final class ScheduleTests: PhoneTestCase {
         expectText("We don't know how often your team trains")
         // Its row leads to where the number is set.
         tapButton("Team trainings a week", partly: true)
-        tmStep("club.teamTrainings", up: false)
+        tmStep("club.trainings", up: false)
         expectText("1× a week")
         app.navigationBars.buttons.firstMatch.tap()
         expect(app.navigationBars["Week plan"])
