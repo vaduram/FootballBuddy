@@ -8,7 +8,7 @@ import WidgetKit
 enum ReadinessSnapshotStore {
     static let appGroup = "group.com.martin.footballbuddy"
 
-    private static var defaults: UserDefaults? {
+    fileprivate static var defaults: UserDefaults? {
         guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil else { return nil }
         return UserDefaults(suiteName: appGroup)
     }
@@ -32,5 +32,24 @@ enum ReadinessSnapshotStore {
     static func save(_ snapshot: ReadinessSnapshot) {
         guard let data = try? snapshot.encoded() else { return }
         save(data)
+    }
+}
+
+/// The same container for the iPhone's "My week" and "Last session" widgets.
+enum PlayerWidgetStore {
+    static let weekKind = "FootballBuddyWeek"
+    static let lastSessionKind = "FootballBuddyLastSession"
+
+    static func load() -> PlayerWidgetData? {
+        ReadinessSnapshotStore.defaults?.data(forKey: PlayerWidgetData.storageKey).flatMap(PlayerWidgetData.decode)
+    }
+
+    static func save(_ new: PlayerWidgetData) {
+        guard let defaults = ReadinessSnapshotStore.defaults, let data = try? new.encoded() else { return }
+        let old = load()
+        guard old != new else { return }
+        defaults.set(data, forKey: PlayerWidgetData.storageKey)
+        if old?.days != new.days { WidgetCenter.shared.reloadTimelines(ofKind: weekKind) }
+        if old?.last != new.last { WidgetCenter.shared.reloadTimelines(ofKind: lastSessionKind) }
     }
 }

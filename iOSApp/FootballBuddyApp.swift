@@ -94,7 +94,9 @@ struct RootView: View {
     @ViewBuilder
     private var content: some View {
         @Bindable var model = model
-        if model.settings.onboardingDone && !model.settings.needsLookupAnswer {
+        if model.demoScreen == "widgets" {
+            WidgetsDemoView()
+        } else if model.settings.onboardingDone && !model.settings.needsLookupAnswer {
             TabView(selection: $model.tab) {
                 TodayView()
                     .tabItem { Label("Today", systemImage: "sun.max") }

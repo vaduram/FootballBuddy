@@ -18,6 +18,7 @@ struct LocalizationAuditTests {
         Table(name: "InsightStrings", fields: { fields(of: L10n.insights($0)) }, instance: { L10n.insights($0) }),
         Table(name: "ScheduleStrings", fields: { fields(of: L10n.schedule($0)) }, instance: { L10n.schedule($0) }),
         Table(name: "CommunityStrings", fields: { fields(of: L10n.communityStrings($0)) }, instance: { L10n.communityStrings($0) }),
+        Table(name: "PlayerWidgetStrings", fields: { fields(of: PlayerWidgetStrings.strings($0)) }, instance: { PlayerWidgetStrings.strings($0) }),
         Table(name: "WidgetStrings", fields: { fields(of: WidgetStrings.strings($0)) }, instance: { WidgetStrings.strings($0) }),
         Table(name: "PitchStrings", fields: { fields(of: PitchStrings.strings($0)) }, instance: { PitchStrings.strings($0) }),
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
@@ -943,6 +944,25 @@ extension LocalizationAuditTests {
             "numbered": probe(s.numbered),
             "markingHint": probe(s.markingHint),
             "markingResult": probe(s.markingResult),
+        ]
+    }
+
+    static func fields(of s: PlayerWidgetStrings) -> [String: [String]] {
+        [
+            "myWeek": probe(s.myWeek),
+            "myWeekDescription": probe(s.myWeekDescription),
+            "matchDescription": probe(s.matchDescription),
+            "lastSession": probe(s.lastSession),
+            "lastSessionDescription": probe(s.lastSessionDescription),
+            "freeDay": probe(s.freeDay),
+            "nothingPlanned": probe(s.nothingPlanned),
+            "noSessionYet": probe(s.noSessionYet),
+            "then": probe(s.then),
+            "distance": probe(s.distance),
+            "topSpeed": probe(s.topSpeed),
+            "sprints": probe(s.sprints),
+            "time": probe(s.time),
+            "ofUsualDistance": probe(s.ofUsualDistance),
         ]
     }
 

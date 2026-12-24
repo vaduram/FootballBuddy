@@ -21,6 +21,23 @@ Rozšíření widgetů na hodinkách (`WatchComplication`) nese ještě komplika
 
 Rozšíření widgetů na iPhonu (`iOSWidgets`) nese od iOS 18 ovládací prvky Ranní dotazník a Přidat trénink (Ovládací centrum, zamčená obrazovka, Akční tlačítko). Když systém spustí jejich akci v rozšíření (aplikace neběží), rozšíření nechá obrazovku v App Group (`ControlRequest`, platí 2 minuty) a aplikace ji otevře, jakmile se zobrazí. Podrobnosti v `docs/AUTOMATION.md` §5.
 
+## Další zápas, Můj týden, Poslední výkon
+
+Revize 24. 12. 2026: Připravenost zůstává. Zápas ukazovala jen na posledním řádku (a ten ráno zabere výzva k dotazníku), plán na týden ani odehrané výkony žádný widget neměl.
+
+| Widget | Velikosti | Obsah | Klepnutí |
+|---|---|---|---|
+| Další zápas | malý, střední, zamčená obrazovka (kruh, obdélník, řádek); hodinky (obdélník, kruh, roh, řádek) | kolik dní zbývá, soupeř, den, výkop, doma/venku; střední i zápas po něm | Zápasy |
+| Můj týden | malý, střední, obdélník na zamčené obrazovce | střední: 7 dní ikonami, dnešek a další den s programem slovy; malý a obdélník: tři nejbližší dny | plán týdne |
+| Poslední výkon | malý, střední, obdélník na zamčené obrazovce | vzdálenost (bez GPS čas), soupeř nebo druh, datum, nejvyšší rychlost, sprinty; střední i čas a kolik % obvyklé vzdálenosti to bylo | ten trénink nebo zápas |
+
+- **Proč tyhle tři:** jeden widget má podle [HIG Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets) nést jednu jednoduchou myšlenku spojenou s účelem aplikace a otevřít přesně to, co ukazuje. Odpočet do zápasu je u fotbalových widgetů běžný ([Clubscreen](https://skoroapps.com/clubscreen/), [FanBadge](https://apps.apple.com/gh/app/fanbadge-football-fan-widgets/id6761380741)), skóre regenerace, zátěže a spánku mají [WHOOP](https://support.whoop.com/s/article/How-to-Add-the-WHOOP-iOS-Widget) a [Athlytic](https://apps.apple.com/us/app/athlytic-fitness-recovery/id1543571755). Které widgety lidé opravdu používají, průzkum nedoložil; výběr je úsudek.
+- **Bez otevření aplikace:** odpočet i týden se posunou o půlnoci samy. Známé jsou dva zápasy a sedm dní od posledního otevření, pak widget požádá o otevření aplikace.
+- **Obvyklá vzdálenost** je medián 3–8 předchozích výkonů stejného druhu za 90 dní; výkony s GPS jen z části se nepočítají. Volba aplikace, ne číslo ze studie.
+- **Soukromí:** čísla posledního výkonu jsou `privacySensitive` jako připravenost (S12). `PlayerWidgetData` zůstává v App Group iPhonu, na hodinky nejde.
+- **Snímky:** obrazovka `widgets` v demo režimu ukazuje widgety uvnitř aplikace, protože CI plochu nefotí.
+- **Nepřidáno:** spánek zvlášť (je v Připravenosti), odznaky a série (netýkají se dneška), Live Activity (nahrává se na hodinkách).
+
 ## Jak se data dostanou do widgetu
 
 1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes (včetně příznaku „nemocný“: widget pak píše „Dnes odpočinek“ místo počtu ukazatelů mimo normál; číslo `score` a body ukazatelů `points` jsou volitelné, takže starší snapshot se dál přečte): po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu, při každém otevření aplikace a při odchodu z ní (tím se do widgetu dostanou i změny, které snapshot samy neposílají, třeba důležitý zápas nebo otázky na úroveň). Snapshot nese další zápas a zápas po něm (`followingMatch`, volitelný).

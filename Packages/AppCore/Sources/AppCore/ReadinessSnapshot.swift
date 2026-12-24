@@ -202,6 +202,12 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         }
     }
 
+    /// The match after `upcomingMatch`, as far as the snapshot knows it.
+    public func matchAfterUpcoming(now: Date, calendar: Calendar = .current) -> NextMatch? {
+        guard let first = upcomingMatch(now: now, calendar: calendar), first == nextMatch else { return nil }
+        return followingMatch
+    }
+
     /// Whole days until the next match (0 = today); `nil` without one or when it is over.
     public func daysToNextMatch(now: Date, calendar: Calendar = .current) -> Int? {
         guard let match = upcomingMatch(now: now, calendar: calendar) else { return nil }
