@@ -146,6 +146,7 @@ struct WatchRootView: View {
                 controller.appDidEnterBackground()
                 guided.appDidEnterBackground()
             } else if phase == .active {
+                ScreenLock.becameActive()
                 controller.resendPendingTransfers()
                 controller.askHealthAheadOfStart()
             }

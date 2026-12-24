@@ -118,9 +118,9 @@ struct HalfTimeTipsTests {
     }
 
     @Test func anOlderWatchIgnoresTheNewKeyAndKeepsTheRest() throws {
-        let json = #"{"maxHeartRate":187,"halfMinutes":40,"halfTimeTips":true,"waterLockInMatch":true}"#
+        let json = #"{"maxHeartRate":187,"halfMinutes":40,"halfTimeTips":true,"waterLock":true}"#
         let decoded = try JSONDecoder().decode(WatchSettings.self, from: Data(json.utf8))
-        #expect(decoded.maxHeartRate == 187 && decoded.halfMinutes == 40 && decoded.waterLockInMatch == true)
+        #expect(decoded.maxHeartRate == 187 && decoded.halfMinutes == 40 && decoded.waterLock == true)
         let wrongType = try JSONDecoder().decode(WatchSettings.self, from: Data(#"{"maxHeartRate":187,"halfMinutes":40,"halfTimeTips":"yes"}"#.utf8))
         #expect(wrongType.halfTimeTips == nil)
         #expect(wrongType.maxHeartRate == 187)

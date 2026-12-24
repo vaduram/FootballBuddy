@@ -54,26 +54,41 @@ struct WatchPlayTests {
         #expect(!WatchPlayPolicy.needsRefereeNotice(.training, alreadySeen: false))
     }
 
-    @Test func waterLockIsForMatchesAndOnlyWhenChosen() {
-        #expect(!WatchPlayPolicy.locksScreen(.match, optionOn: nil))
-        #expect(!WatchPlayPolicy.locksScreen(.match, optionOn: false))
-        #expect(WatchPlayPolicy.locksScreen(.match, optionOn: true))
-        #expect(!WatchPlayPolicy.locksScreen(.training, optionOn: true))
+    @Test func waterLockFollowsTheOption() {
+        #expect(WatchPlayPolicy.locksScreen(optionOn: true))
+        #expect(!WatchPlayPolicy.locksScreen(optionOn: false))
+        #expect(!WatchPlayPolicy.locksScreen(optionOn: nil))
     }
 
-    @Test func waterLockIsOffByDefaultAndTravelsToTheWatch() throws {
+    @Test func aGuidedRunLocksOnlyWhenNoStepWaitsForATap() {
+        func block(_ seconds: Int?, meters: Int? = nil, kcal: Int? = nil) -> GuidedBlock {
+            GuidedBlock(kind: .work, part: .main, step: 0, seconds: seconds, meters: meters, kcal: kcal)
+        }
+        let timed = block(60), far = block(nil, meters: 400), energy = block(nil, kcal: 100), open = block(nil)
+        #expect(WatchPlayPolicy.locksScreen(.running, blocks: [timed, far, energy], optionOn: true))
+        #expect(WatchPlayPolicy.locksScreen(.cycling, blocks: [timed], optionOn: true))
+        // An open goal and an open end: only End is left to press.
+        #expect(WatchPlayPolicy.locksScreen(.running, blocks: [open], optionOn: true))
+        #expect(WatchPlayPolicy.locksScreen(.running, blocks: [timed, open], optionOn: true))
+        #expect(!WatchPlayPolicy.locksScreen(.running, blocks: [open, timed], optionOn: true))
+        #expect(!WatchPlayPolicy.locksScreen(.gym, blocks: [timed], optionOn: true))
+        #expect(!WatchPlayPolicy.locksScreen(.running, blocks: [timed], optionOn: false))
+        #expect(!WatchPlayPolicy.locksScreen(.running, blocks: [timed], optionOn: nil))
+    }
+
+    @Test func waterLockIsOnByDefaultAndTravelsToTheWatch() throws {
         var app = AppSettings()
-        #expect(!app.waterLockInMatch)
-        #expect(WatchSettings(settings: app, maxHeartRate: 190).waterLockInMatch == false)
-        app.waterLockInMatch = true
-        let settings = WatchSettings(settings: app, maxHeartRate: 190)
-        let decoded = try #require(WatchSettings(context: try settings.context()))
-        #expect(decoded.waterLockInMatch == true)
-        let oldApp = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
-        #expect(!oldApp.waterLockInMatch)
+        #expect(app.waterLock)
+        #expect(WatchSettings(settings: app, maxHeartRate: 190).waterLock == true)
+        app.waterLock = false
+        #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(app)).waterLock == false)
+        let decoded = try #require(WatchSettings(context: try WatchSettings(settings: app, maxHeartRate: 190).context()))
+        #expect(decoded.waterLock == false)
+        // The match-only option was off by default, so its stored `false` says nothing.
+        let oldApp = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"waterLockInMatch":false}"#.utf8))
+        #expect(oldApp.waterLock)
         let oldWatch = try JSONDecoder().decode(WatchSettings.self, from: Data(#"{"maxHeartRate":190,"halfMinutes":45}"#.utf8))
-        #expect(oldWatch.waterLockInMatch == nil)
-        #expect(!WatchPlayPolicy.locksScreen(.match, optionOn: oldWatch.waterLockInMatch))
+        #expect(oldWatch.waterLock == nil)
     }
 
     @Test func theNoticesNeverSayTheWatchIsAllowedNorToCoverIt() {

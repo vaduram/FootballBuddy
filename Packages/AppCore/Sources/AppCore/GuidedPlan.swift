@@ -301,6 +301,8 @@ public struct GuidedBlock: Sendable, Hashable {
     public var kcal: Int?
 
     public var isManual: Bool { seconds == nil }
+    /// Nothing but the player ends it.
+    public var waitsForTap: Bool { seconds == nil && meters == nil && kcal == nil }
 }
 
 public enum GuidedRestRole: String, Sendable, Hashable {
