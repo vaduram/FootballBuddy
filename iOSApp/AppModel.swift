@@ -335,12 +335,13 @@ final class AppModel {
             settings.myRuns = DemoRuns.library(now: Date())
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
-            if screen != "routine" {
+            // `weekempty`: a new player whose team trainings the app only guesses, with nothing but easy runs picked.
+            if !["routine", "weekempty"].contains(screen) {
                 settings.schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60),
                                                               TeamSession(weekday: 5, startMinutes: 18 * 60)])
             }
             settings.suggestExtraActivities = true
-            settings.extraActivities = [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
+            settings.extraActivities = screen == "weekempty" ? [.easyRun] : [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
             settings.bedtimeReminder = true
             settings.habitQuestions = true
             settings.eveningMarks = ["evening", "affected"].contains(screen)
@@ -967,6 +968,11 @@ final class AppModel {
             days[0].suggestions = [planned]
         }
         return days
+    }
+
+    func emptyWeekNote(_ days: [PlannedDay]) -> String? {
+        phoneDay.emptyWeekNote(days, readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
+                               adjustment: trainingAdjustment)
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {
@@ -3077,7 +3083,7 @@ final class AppModel {
             calendarSuggestion = FixtureCalendarSuggestion(calendarID: "demo-calendar", calendarTitle: "Sokol Lipová – muži",
                                                            club: DemoData.club, matchCount: 14)
         case "schedule": tab = .training; trainingPath = [.schedule]
-        case "week": tab = .training; trainingPath = [.week]
+        case "week", "weekempty": tab = .training; trainingPath = [.week]
         case "guidedeffort":
             tab = .training
             trainingPath = [.week]

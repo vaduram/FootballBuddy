@@ -48,6 +48,7 @@ extension LocalizationAuditTests {
             "ownMedian": probe(s.ownMedian),
             "keepUpHint": probe(s.keepUpHint),
             "useEstimate": probe(s.useEstimate),
+            "emptyWeek": probe(s.emptyWeek),
         ]
     }
 

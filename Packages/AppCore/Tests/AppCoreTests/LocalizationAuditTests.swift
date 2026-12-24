@@ -172,7 +172,7 @@ extension LocalizationAuditTests {
         ("GymStrings", "contacts"), ("GymStrings", "sessionsCount"), ("GymStrings", "nextTimeReps"),
         ("MobilityStrings", "breaths"),
         ("BreakStrings", "daysValue"), ("BreakStrings", "weeksCount"), ("BreakStrings", "reasonTeamPreseason"),
-        ("TeamLevelStrings", "fromSchedule"), ("TeamLevelStrings", "levelEstimate"),
+        ("TeamLevelStrings", "fromSchedule"), ("TeamLevelStrings", "levelEstimate"), ("TeamLevelStrings", "emptyWeek"),
         ("IntentStrings", "lastSessionWithoutGPS"),
         ("BodyStrings", "aboutTheSame"),
         ("BodyStrings", "down"),
