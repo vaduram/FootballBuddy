@@ -474,7 +474,10 @@ struct RunBuilderView: View {
                     }
                 }
             } label: {
-                Label(s.editRun, systemImage: "ellipsis.circle").labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 32)
+                // The whole row opens the menu, not only its small icon.
+                Label(s.editRun, systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
         }
     }
