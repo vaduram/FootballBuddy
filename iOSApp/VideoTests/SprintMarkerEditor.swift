@@ -177,6 +177,7 @@ struct SprintMarkerEditor: View {
                 .highPriorityGesture(drag(handle, scale: scale))
                 .accessibilityElement()
                 .accessibilityLabel(Text(verbatim: name(handle)))
+                .accessibilityIdentifier("sprint.handle.\(handle)")
                 .accessibilityValue(Text(verbatim: "\(Int(((markers[handle]?.x ?? 0) / markers.width * 100).rounded())) %"))
                 .accessibilityAdjustableAction { direction in
                     selected = handle
