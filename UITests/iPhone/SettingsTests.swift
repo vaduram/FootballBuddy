@@ -145,9 +145,11 @@ final class ReminderSettingsTests: PhoneTestCase {
         tmOpenGroup("Reminders and check-in")
         tmFlip("Morning check-in")
         tmExpectSwitch("Morning check-in", on: true)
-        expectText("08:00")
+        // The demo's nights end at 6:50, so the app offers seven o'clock by itself.
+        expectText("07:00")
+        expectText("Follows when you usually wake up")
         tmStep("settings.checkInTime")
-        expectText("09:00")
+        expectText("08:00")
         for label in ["FIFA 11+ on training days", "Bedtime"] {
             tmFlip(label)
             tmExpectSwitch(label, on: true)
@@ -160,7 +162,7 @@ final class ReminderSettingsTests: PhoneTestCase {
         relaunch()
         tmOpenGroup("Reminders and check-in")
         tmExpectSwitch("Morning check-in", on: true)
-        expectText("09:00")
+        expectText("08:00")
         tmExpectSwitch("FIFA 11+ on training days", on: true)
         expect(tmRow("Team training", "Not set"))
         tmExpectSwitch("Bedtime", on: true)

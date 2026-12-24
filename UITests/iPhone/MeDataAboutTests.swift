@@ -36,7 +36,7 @@ final class BackupAndDeleteTests: PhoneTestCase {
         openData()
         tapButton("Back up all data")
         expect(button("Share backup (0 sessions)", partly: true))
-        reveal(element("Last backup", partly: true))
+        revealText("Last backup")
     }
 
     func testRestoreSheetCancel() {
@@ -144,7 +144,7 @@ final class AboutTests: PhoneTestCase {
     func testAboutPagesAndNotices() {
         launchEmpty()
         tmOpenGroup("About the app")
-        reveal(element("Version", partly: true))
+        revealText("Version")
         tapButton("What the app is and is not")
         expectText("It is not a medical device.")
         tapButton("The watch in a league match")

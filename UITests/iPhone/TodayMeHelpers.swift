@@ -9,7 +9,12 @@ extension PhoneTestCase {
 
     func tmFlip(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let toggle = reveal(tmSwitch(label), "switch \"\(label)\"", file: file, line: line)
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        let before = toggle.value as? String
+        let thumb = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5))
+        thumb.tap()
+        // A tap while the screen is still sliding in is lost.
+        let flipped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", before ?? ""), object: toggle)
+        if XCTWaiter().wait(for: [flipped], timeout: 5) != .completed, toggle.exists, toggle.value as? String == before { thumb.tap() }
     }
 
     func tmExpectSwitch(_ label: String, on: Bool, file: StaticString = #filePath, line: UInt = #line) {
@@ -47,9 +52,20 @@ extension PhoneTestCase {
 
     /// The first or second button of a stepper with an identifier.
     func tmStep(_ identifier: String, up: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
+        let end = up ? "Increment" : "Decrement"
+        let buttons = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND (identifier ENDSWITH %@ OR label == %@)",
+                                                       identifier, end, end))
+        if let button = waitForFront(buttons, within: 5) {
+            button.tap()
+            return
+        }
         let stepper = app.steppers.matching(identifier: identifier).firstMatch
-        reveal(stepper, "stepper \(identifier)", file: file, line: line)
-        stepper.buttons.element(boundBy: up ? 1 : 0).tap()
+        if stepper.exists {
+            reveal(stepper.buttons.element(boundBy: up ? 1 : 0), "stepper \(identifier)", file: file, line: line).tap()
+            return
+        }
+        reveal(any: buttons, "stepper \(identifier); on the screen: \(app.steppers.allElementsBoundByIndex.map { "\($0.identifier) \($0.label)" })",
+               file: file, line: line)?.tap()
     }
 
     /// Empties a text field that has text, then types.

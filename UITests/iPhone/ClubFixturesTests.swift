@@ -259,7 +259,8 @@ final class PitchListTests: PhoneTestCase {
         expect(options.firstMatch)
         menu("Delete")
         tapButton("Delete")
-        expectText("No sessions yet")
+        expectGone(element("Home ground"))
+        expectText("Pitch at Polní")
     }
 
     func testAEDAnswerAndNote() {

@@ -16,6 +16,8 @@ struct PressButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
+                // A custom style takes taps only where the label draws: the gap between a row's title and its value did nothing.
+                .contentShape(Rectangle())
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
                 .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.75 : 1)
                 .animation(configuration.isPressed ? .easeOut(duration: 0.08) : .spring(duration: 0.3, bounce: 0.35),
