@@ -335,13 +335,12 @@ final class AppModel {
             settings.myRuns = DemoRuns.library(now: Date())
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
-            // `weekempty`: a new player whose team trainings the app only guesses, with nothing but easy runs picked.
-            if !["routine", "weekempty"].contains(screen) {
+            if screen != "routine" {
                 settings.schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60),
                                                               TeamSession(weekday: 5, startMinutes: 18 * 60)])
             }
             settings.suggestExtraActivities = true
-            settings.extraActivities = screen == "weekempty" ? [.easyRun] : [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
+            settings.extraActivities = [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
             settings.bedtimeReminder = true
             settings.habitQuestions = true
             settings.eveningMarks = ["evening", "affected"].contains(screen)
@@ -971,7 +970,9 @@ final class AppModel {
     }
 
     func emptyWeekNote(_ days: [PlannedDay]) -> String? {
-        phoneDay.emptyWeekNote(days, readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
+        // Demo screen `weekempty`: the demo player has matches and a plan, so the note never comes up by itself.
+        if demoScreen == "weekempty" { return TeamLevelStrings.current.emptyWeek(LevelDefaults.fallbackTeamSessions) }
+        return phoneDay.emptyWeekNote(days, readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
                                adjustment: trainingAdjustment)
     }
 
