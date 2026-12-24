@@ -58,9 +58,25 @@ class AppTestCase: XCTestCase {
         // Nor does the keyboard with its row of suggestions hide what is behind it.
         let keyboard = app.keyboards.firstMatch
         if keyboard.exists, element.frame.midY > keyboard.frame.minY - 45 { return false }
+        // The strip of the home indicator takes taps for itself.
+        if element.frame.midY > app.frame.maxY - 30 { return false }
+        if element.frame.midY < 200, isUnderNavigationBar(element) { return false }
         #endif
         return true
     }
+
+    #if os(iOS)
+    /// The page scrolls on under the bar, and what is there still counts as hittable. A bar behind a sheet covers nothing.
+    private func isUnderNavigationBar(_ element: XCUIElement) -> Bool {
+        let frame = element.frame, label = element.label
+        return app.navigationBars.allElementsBoundByIndex.contains { bar in
+            guard bar.frame.contains(CGPoint(x: frame.midX, y: frame.midY)), bar.buttons.firstMatch.exists,
+                  bar.buttons.firstMatch.isHittable else { return false }
+            return !bar.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+                .allElementsBoundByIndex.contains { $0.frame == frame }
+        }
+    }
+    #endif
 
     /// The first (or last) match a tap would reach: a screen under a sheet keeps its elements in the tree.
     func front(_ query: XCUIElementQuery, last: Bool = false) -> XCUIElement? {
