@@ -33,6 +33,7 @@ struct StretchesCard: View {
                 Button(strings.restore) { confirmRestore = true }
                     .font(.subheadline.weight(.semibold))
                     .frame(minHeight: 44, alignment: .leading)
+                    .accessibilityIdentifier("session.restoreRecording")
             }
             NavigationLink(value: Route.editRecording(id)) {
                 Text(verbatim: strings.entryTitle).font(.subheadline.weight(.semibold))
