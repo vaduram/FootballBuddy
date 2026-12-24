@@ -44,7 +44,9 @@ final class MyRunsTests: PhoneTestCase {
             expect(app.navigationBars[goal])
             if goal == "Open goal" { expectText("Runs until you end it.") }
             if goal == "Calories" { expectText("Calories are the watch’s estimate") }
-            tapButton("Start on watch")
+            // Saved runs under the sheet have the same button, so the last one is tapped, once the sheet's end is in view.
+            reveal(button("Save to My runs"), "Save to My runs")
+            trainingTapLast("Start on watch")
             expectText("open on your watch")
             tapButton("Save to My runs")
             expectText("In My runs")

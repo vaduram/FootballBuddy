@@ -114,7 +114,9 @@ final class GymTests: PhoneTestCase {
         reveal(element("· Right", partly: true), "the logged set")
         tapButton("Undo the last set")
         expectGone(element("· Right", partly: true))
-        logSet()
+        // Finish from the rest screen: no stepper under the finish sheet.
+        tapButton("A couple left", partly: true)
+        expect(button("Continue"), "rest")
 
         tapButton("Finish")
         expect(app.navigationBars["How did it go?"])

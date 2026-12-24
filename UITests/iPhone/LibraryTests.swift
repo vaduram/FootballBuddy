@@ -117,7 +117,7 @@ final class LibraryTests: PhoneTestCase {
         tapButton("Start on watch")
         expectText("open on your watch")
         expect(button("Start again on watch"))
-        expectText("Done")
+        expect(button("Done"), "Done stays after sending")
     }
 
     func testCombineWorkouts() {
@@ -125,7 +125,9 @@ final class LibraryTests: PhoneTestCase {
         openEasyRun()
         tapButton("Add part")
         expect(app.navigationBars["Combine runs"])
-        expectGone(button("Start on watch"), "start with one part", within: 2)
+        // The page under the sheet has its own button: none that can be tapped with one part.
+        let starts = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Start on watch"))
+        XCTAssertFalse(starts.allElementsBoundByIndex.contains { $0.isHittable }, "Start with one part")
         tapButton("Acceleration: hill sprints")
         expectText("About")
         expect(button("Remove added part"))
@@ -140,7 +142,7 @@ final class LibraryTests: PhoneTestCase {
         let down = app.buttons.matching(identifier: "Move down").firstMatch
         tap(down, "Move down")
         expect(button("Speed first"), "offer to put speed first again")
-        tapButton("Start on watch")
+        trainingTapLast("Start on watch")
         expectText("open on your watch")
         tapButton("Remove added part")
         expectGone(button("Remove added part"))
