@@ -8902,40 +8902,6 @@
         }
       }
     },
-    "Record training and matches on your Apple Watch. See how far and how fast you ran, your sprints, heart rate and where you played.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nahrávej tréninky a zápasy na Apple Watch. Uvidíš, kolik a jak rychle jsi naběhal, své sprinty, tep a kde na hřišti jsi hrál."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeichne Training und Spiele auf deiner Apple Watch auf. Sieh, wie weit und wie schnell du gelaufen bist, deine Sprints, die Herzfrequenz und wo du gespielt hast."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistre entraînements et matchs sur ton Apple Watch. Vois la distance parcourue, ta vitesse, tes sprints, ta fréquence cardiaque et où tu as joué."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Graba entrenamientos y partidos en tu Apple Watch. Mira cuánto y qué tan rápido corriste, tus sprints, tu frecuencia cardiaca y dónde jugaste."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nagrywaj treningi i mecze na Apple Watch. Zobacz, ile i jak szybko biegałeś, swoje sprinty, tętno i gdzie grałeś."
-          }
-        }
-      }
-    },
     "Recording, stay still": {
       "localizations": {
         "cs": {
@@ -30803,6 +30769,244 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wszystko za jednym razem, także dla zegarka: treningi, tętno, HRV, sen, data urodzenia i pomiary ciała. Włącz wszystko w oknie, a aplikacja nie zapyta ponownie."
+          }
+        }
+      }
+    },
+    "Be ready for match day.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buď připravený na zápas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sei bereit für den Spieltag."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llega listo al partido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sois prêt pour le match."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bądź gotowy na mecz."
+          }
+        }
+      }
+    },
+    "In the morning: how ready you are": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ráno víš, jak na tom jsi"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens: wie bereit du bist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por la mañana: cómo estás"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le matin : ta forme du jour"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rano: jak się masz"
+          }
+        }
+      }
+    },
+    "Readiness from your sleep, resting heart rate and how you feel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připravenost ze spánku, klidového tepu a toho, jak se cítíš."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Bereitschaft aus Schlaf, Ruhepuls und deinem Gefühl."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu disposición según el sueño, el pulso en reposo y cómo te sientes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculée d'après ton sommeil, ta fréquence cardiaque au repos et tes sensations."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gotowość na podstawie snu, tętna spoczynkowego i samopoczucia."
+          }
+        }
+      }
+    },
+    "On the pitch: your watch measures": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na hřišti měří hodinky"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Platz: deine Uhr misst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el campo: tu reloj mide"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur le terrain : ta montre mesure"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na boisku: mierzy zegarek"
+          }
+        }
+      }
+    },
+    "Sprints, distance, heart rate and a map of where you played.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprinty, vzdálenost, tep a mapa, kde jsi hrál."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprints, Distanz, Herzfrequenz und eine Karte, wo du gespielt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprints, distancia, frecuencia cardiaca y un mapa de dónde jugaste."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprints, distance, fréquence cardiaque et une carte de tes zones de jeu."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprinty, dystans, tętno i mapa, gdzie grałeś."
+          }
+        }
+      }
+    },
+    "Afterwards: what comes next": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potom víš, co dál"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach: wie es weitergeht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después: qué toca ahora"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensuite : la suite du programme"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potem: co dalej"
+          }
+        }
+      }
+    },
+    "What to train, when to ease off and how you are improving.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co trénovat, kdy ubrat a jak se zlepšuješ."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du trainierst, wann du kürzertrittst und wie du dich verbesserst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué entrenar, cuándo aflojar y cómo vas mejorando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quoi travailler, quand lever le pied et comment tu progresses."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co trenować, kiedy odpuścić i jak robisz postępy."
           }
         }
       }

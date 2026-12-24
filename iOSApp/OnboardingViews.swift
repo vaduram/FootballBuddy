@@ -75,29 +75,35 @@ struct OnboardingView: View {
         .buttonStyle(.press)
     }
 
-    /// Scrolls at accessibility text sizes, where the text no longer fits one screen and would be cut off.
-    @ViewBuilder
+    /// Scrolls when the text does not fit one screen: a small phone or a large text size.
     private var welcome: some View {
-        if typeSize.isAccessibilitySize {
-            ScrollView { welcomeContent }
-        } else {
+        ViewThatFits(in: .vertical) {
             welcomeContent
+            ScrollView { welcomeContent }
         }
     }
 
     private var welcomeContent: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 20) {
             PitchCanvas(heatmap: nil, arrows: [PitchArrow(from: (0.2, 0.25), to: (0.78, 0.7))], orientation: .vertical)
-                .frame(maxHeight: 320)
-                .frame(height: typeSize.isAccessibilitySize ? 160 : nil)
+                .frame(minHeight: 110, idealHeight: 110, maxHeight: 220)
                 .frame(maxWidth: .infinity)
                 // A picture of the idea, not the player's data: its sprint summary would mislead here.
                 .accessibilityHidden(true)
-            Text("Football Buddy").scaledFont(size: 36, weight: .heavy).accessibilityAddTraits(.isHeader)
-            Text("Record training and matches on your Apple Watch. See how far and how fast you ran, your sprints, heart rate and where you played.")
-                .font(.body)
-                .foregroundStyle(Theme.secondary)
-            Spacer()
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Football Buddy").font(.headline).foregroundStyle(Theme.accent)
+                Text("Be ready for match day.").scaledFont(size: 32, weight: .heavy).accessibilityAddTraits(.isHeader)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 16) {
+                WelcomePoint(symbol: "bolt.fill", title: "In the morning: how ready you are",
+                             detail: "Readiness from your sleep, resting heart rate and how you feel.")
+                WelcomePoint(symbol: "soccerball", title: "On the pitch: your watch measures",
+                             detail: "Sprints, distance, heart rate and a map of where you played.")
+                WelcomePoint(symbol: "chart.line.uptrend.xyaxis", title: "Afterwards: what comes next",
+                             detail: "What to train, when to ease off and how you are improving.")
+            }
+            Spacer(minLength: 0)
             primary("Get started") { step = 1 }
             RestoreOnWelcome()
             Text("Works with Apple Watch Series 4 or newer")
@@ -270,6 +276,25 @@ private struct WearAdviceNote: View {
                 .foregroundStyle(Theme.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct WelcomePoint: View {
+    let symbol: String
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(Theme.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
