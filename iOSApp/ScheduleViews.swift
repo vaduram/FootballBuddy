@@ -296,6 +296,7 @@ struct WeekPlanView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let week = model.weekPlan
         List {
             Section {
                 PlanLinkRow()
@@ -310,7 +311,18 @@ struct WeekPlanView: View {
                         .foregroundStyle(Theme.secondary)
                 }
             }
-            ForEach(model.weekPlan) { day in
+            if let note = model.emptyWeekNote(week) {
+                Section {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                    NavigationLink(value: Route.club) {
+                        LabeledContent(TeamLevelStrings.current.trainingsQuestion,
+                                       value: TeamLevelStrings.current.timesAWeek(model.settings.teamPerWeek))
+                    }
+                }
+            }
+            ForEach(week) { day in
                 Section {
                     if day.isMatchDay {
                         Label(day.matchLabel ?? L10n.schedule().noteMatchDay, systemImage: "soccerball")
