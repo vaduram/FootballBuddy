@@ -27,10 +27,14 @@ on:
         default: default
         options: [default, large, accessibility, accessibility_max]
       tests:
-        description: "iPhone persistence tests (iOSAppTests, about 4 min)"
+        description: "yes: iPhone persistence tests (iOSAppTests, about 4 min); ui-iphone or ui-watch: only the UI tests of one app (docs/UI_TESTS.md)"
         type: choice
         default: "no"
-        options: ["no", "yes"]
+        options: ["no", "yes", ui-iphone, ui-watch]
+      ui_only:
+        description: "UI tests: only these classes or tests, separated by spaces (e.g. CheckInTests SessionsTests/testDelete)"
+        type: string
+        default: ""
       paid_run:
         description: "Allow this macOS run while the repository is private (billed: about $0.06 per minute)"
         type: boolean
@@ -49,7 +53,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-apple-${{ github.ref }}
+  # The two UI test runs of a branch go side by side.
+  group: ci-apple-${{ github.ref }}-${{ startsWith(inputs.tests, 'ui-') && inputs.tests || 'app' }}
   cancel-in-progress: true
 
 env:
@@ -67,6 +72,7 @@ env:
   TEXT_SIZE: ${{ inputs.text_size || 'default' }}
   TESTS: ${{ inputs.tests || 'no' }}
   EXTRA_SCREENS: ${{ inputs.extra_screens || '' }}
+  UI_ONLY: ${{ inputs.ui_only || '' }}
 
 jobs:
   build:
@@ -74,7 +80,7 @@ jobs:
     if: ${{ !github.event.repository.private || inputs.paid_run }}
     runs-on: ${{ inputs.device == 'duo' && 'xcode-27' || 'macos-26' }}
     # The full set (all) took 45 min on a slow runner; the iPhone set alone (ios, ~72 screens) reached 45.6 min.
-    timeout-minutes: ${{ (inputs.device == 'duo' || inputs.screens == 'all' || inputs.screens == 'ios') && 90 || 45 }}
+    timeout-minutes: ${{ (inputs.device == 'duo' || inputs.screens == 'all' || inputs.screens == 'ios' || startsWith(inputs.tests, 'ui-')) && 90 || 45 }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -99,6 +105,7 @@ jobs:
       # The app ships for iPhone only; the ipad run builds it for iPad too, so an iPad simulator
       # shows the regular-width layout that iPhone Duo uses when it is open.
       - name: Build iOS with embedded watch app (simulator)
+        if: ${{ !startsWith(inputs.tests, 'ui-') }}
         run: |
           FAMILY=""
           if [ "$DEVICE" = "ipad" ]; then FAMILY="TARGETED_DEVICE_FAMILY=1,2"; fi
@@ -107,6 +114,7 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO $FAMILY build
 
       - name: Build watchOS (simulator)
+        if: ${{ !startsWith(inputs.tests, 'ui-') }}
         run: |
           xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme WatchApp \
             -destination 'generic/platform=watchOS Simulator' \
@@ -115,6 +123,7 @@ jobs:
       # App Store Connect reads the version from the built bundles: a repeated build number is refused, and the
       # extensions and the watch app must carry the iPhone app's version (docs/TESTFLIGHT.md).
       - name: Check bundle versions
+        if: ${{ !startsWith(inputs.tests, 'ui-') }}
         run: |
           want_version=$(awk -F'"' '/^    MARKETING_VERSION:/ {print $2; exit}' project.yml)
           want_build=$(awk -F'"' '/^    CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml)
@@ -139,6 +148,17 @@ jobs:
           xcodebuild -project FootballBuddy.xcodeproj -scheme iOSAppTests \
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
 
+      - name: UI tests (${{ env.TESTS }})
+        if: ${{ startsWith(inputs.tests, 'ui-') }}
+        run: bash scripts/ui-tests.sh "${TESTS#ui-}" $UI_ONLY
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: ${{ always() && startsWith(inputs.tests, 'ui-') }}
+        with:
+          name: ui-tests
+          path: ui-test-results/report/
+          if-no-files-found: ignore
+
       - name: Export localizations
         if: ${{ inputs.export_l10n }}
         continue-on-error: true
@@ -157,7 +177,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Screenshots (${{ env.SCREENS }}, ${{ env.LANGUAGE }}, ${{ env.DEVICE }}, text ${{ env.TEXT_SIZE }})
-        if: ${{ env.SCREENS != 'none' }}
+        if: ${{ env.SCREENS != 'none' && !startsWith(inputs.tests, 'ui-') }}
         run: |
           mkdir -p shots
           case "$LANGUAGE" in
@@ -175,54 +195,9 @@ jobs:
           esac
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
-          ALL_IOS="today explain insights checkin painconsent pain painresult warmup hrv hrvauto sessions summary pitch pitchzones sprints details compare matchdiary share trends season weekreview achievements celebration records recovery recoveryday fitnesstest bedtime habits plans routine settings speedzones heartrate healthsources consent welcome access empty fixtures club clubstep calendarsuggest backup pitchsetup pitchedit pitches schedule week addtraining workout jumptest sprinttest sprintmarkers community playercard league levels friends body sleepstages sleepcharts sharesquare shareseason achievementlevels challengehistory workoutmobility exercises exercise exercisestill mobility mobilityset gym gymswap gymsession gymsummary gymhistory aftertraining watchstep summaryestimated pitchestimated shareestimated"
-          ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnesscourse fitnessgps fitnessrun fitnessift fitnessend fitnessdone guidedplan guidedwaiting guidedwork guidedrest guidedstrength guideddone guidedrunplan guidedsprintplan guidedpace guidedhrrest guidedreps guidedrepconfirm guidedmobility guidedhold"
-          ALL_IOS="$ALL_IOS score"
-          ALL_IOS="$ALL_IOS breakquiz breakplan"
-          ALL_IOS="$ALL_IOS summarycharts"
-          ALL_IOS="$ALL_IOS reindexing"
-          ALL_IOS="$ALL_IOS guidedeffort"
-          ALL_WATCH="$ALL_WATCH guidedupdate guidedeffort referee"
-          ALL_IOS="$ALL_IOS lookupstep lookupask weatherfailed"
-          ALL_IOS="$ALL_IOS painmild"
-          ALL_IOS="$ALL_IOS illnessoffer safetylibrary safetycollapse safetyheart safetyrecovery safetyankle"
-          ALL_IOS="$ALL_IOS watchsettings about aboutreferee"
-          ALL_IOS="$ALL_IOS widgettap widgettapgym notificationsoff healthsave fixtureteams"
-          ALL_IOS="$ALL_IOS editrecording matchstretches"
-          ALL_WATCH="$ALL_WATCH liveoff controlsoff"
-          ALL_IOS="$ALL_IOS weekplan remindercounts"
-          ALL_IOS="$ALL_IOS cardgk cardfun"
-          ALL_IOS="$ALL_IOS sleepsettings matchmorning recoverytrends"
-          ALL_IOS="$ALL_IOS recordstraining recordsrun recordsgym recordssleep"
-          ALL_IOS="$ALL_IOS evening affected"
-          ALL_IOS="$ALL_IOS matchdaymorning matchdayoffer matchdaykickoff matchdayedit matchdaysettings"
-          ALL_IOS="$ALL_IOS summarysmall pitchsmall sharesmall"
-          ALL_IOS="$ALL_IOS watchtips"
-          ALL_IOS="$ALL_IOS aftertrainingveg nutritionsettings"
-          ALL_WATCH="$ALL_WATCH halftimetips halftimenow"
-          ALL_WATCH="$ALL_WATCH gymwatch gymwatchrate gymwatchrest gymwatchstart gymwatcheffort"
-          ALL_WATCH="$ALL_WATCH kickwatch kickwatchlive kickwatchcount"
-          ALL_IOS="$ALL_IOS welcomeback returnsbadge challengeswap seasongoal seasongoaledit"
-          ALL_IOS="$ALL_IOS matchdiarycounters matchdiarykeeper matchdiaryreflect summarydiary seasoncounters"
-          ALL_IOS="$ALL_IOS fitnessmax"
-          ALL_IOS="$ALL_IOS matchdaykeeper aboutrefereekeeper"
-          ALL_IOS="$ALL_IOS training trainingstart trainingbreak me"
-          ALL_IOS="$ALL_IOS todayday todayevening todayload todaymatch"
-          ALL_IOS="$ALL_IOS gymrest gymdone"
-          ALL_IOS="$ALL_IOS gymparts gympartsset"
-          ALL_IOS="$ALL_IOS breakgoals breakplangoals breakmissed"
-          ALL_IOS="$ALL_IOS kickconsent settingskicks kickfolder"
-          ALL_WATCH="$ALL_WATCH pitchstart pitchdone"
-          ALL_WATCH="$ALL_WATCH watchtoday watchall watchrest"
-          ALL_WATCH="$ALL_WATCH guidedfree guidedsummary guidedsummarymore"
-          ALL_IOS="$ALL_IOS sessionsruns rundetail rundetailhealth"
-          ALL_IOS="$ALL_IOS todaytraining todayloadrate workoutretry workoutanyway todaydone planstart"
-          ALL_IOS="$ALL_IOS combine rundetailcombined"
-          ALL_WATCH="$ALL_WATCH guidedcombo guidedaddpart guidedpartrest"
-          ALL_IOS="$ALL_IOS valuessettings valueszones valuescard valuessummary valuesseason"
-          ALL_IOS="$ALL_IOS bloodoxygen bloodoxygenlow"
-          ALL_IOS="$ALL_IOS myruns runbuilder"
-          ALL_WATCH="$ALL_WATCH rungoals runlive runsummary"
+          # The UI tests open the same screens (UITests/DemoScreens-*.txt).
+          ALL_IOS=$(tr '\n' ' ' < UITests/DemoScreens-iPhone.txt)
+          ALL_WATCH=$(tr '\n' ' ' < UITests/DemoScreens-Watch.txt)
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

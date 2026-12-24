@@ -8,7 +8,7 @@ extension AppModel {
 
     func saveGuidedRuns(_ log: GuidedRunLog) {
         guidedRuns = log
-        if !demo { state.saveGuidedRuns(log) }
+        if savesEntries { state.saveGuidedRuns(log) }
         syncHealthRunLoad()
     }
 

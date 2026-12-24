@@ -27,10 +27,19 @@ final class PainLogStore {
     private let context: ModelContext?
     private var memory = PainLog()
 
-    init(inMemory: Bool) {
+    convenience init(inMemory: Bool) {
         let schema = Schema([PainLogEntity.self])
-        let configuration = ModelConfiguration(Self.storeName, schema: schema, isStoredInMemoryOnly: inMemory,
-                                               cloudKitDatabase: .none)
+        self.init(schema: schema, configuration: ModelConfiguration(Self.storeName, schema: schema, isStoredInMemoryOnly: inMemory,
+                                                                    cloudKitDatabase: .none))
+    }
+
+    /// A store in a file of its own (the UI tests).
+    convenience init(file: URL) {
+        let schema = Schema([PainLogEntity.self])
+        self.init(schema: schema, configuration: ModelConfiguration(Self.storeName, schema: schema, url: file, cloudKitDatabase: .none))
+    }
+
+    private init(schema: Schema, configuration: ModelConfiguration) {
         do {
             let container = try ModelContainer(for: schema, configurations: configuration)
             let context = ModelContext(container)

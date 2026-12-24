@@ -7,7 +7,8 @@
 #                                     export: true uploads the compiler-extracted strings) and print the new run id
 #                                     APPEARANCE=light for light-mode iPhone screenshots
 #                                     TEXT_SIZE=large, accessibility (AX3) or accessibility_max (AX5) for Dynamic Type screenshots
-#                                     TESTS=yes also runs the iPhone persistence tests
+#                                     TESTS=yes also runs the iPhone persistence tests; TESTS=ui-iphone or ui-watch runs only
+#                                     the UI tests of that app (UI_ONLY="CheckInTests SessionsTests/testDelete" for some of them)
 #                                     PAID_RUN=true allows a (billed) macOS run once the repository is private
 #                                     DEVICE=duo (iPhone Duo, Xcode 27.1) or DEVICE=ipad (regular-width proxy)
 #                                     EXTRA_SCREENS="score recovery watch:referee" adds demo screens to the chosen set
@@ -58,6 +59,7 @@ run)
     extra=""
     [ -n "${TESTS:-}" ] && extra=",\"tests\":\"$TESTS\""
     [ -n "${EXTRA_SCREENS:-}" ] && extra="$extra,\"extra_screens\":\"$EXTRA_SCREENS\""
+    [ -n "${UI_ONLY:-}" ] && extra="$extra,\"ui_only\":\"$UI_ONLY\""
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
         -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\"${APPEARANCE:+,\"appearance\":\"$APPEARANCE\"}${TEXT_SIZE:+,\"text_size\":\"$TEXT_SIZE\"}${PAID_RUN:+,\"paid_run\":\"$PAID_RUN\"}${DEVICE:+,\"device\":\"$DEVICE\"}$extra}}" >/dev/null
     # A failed poll (network, bad JSON) must not end the script before the run id is known.
@@ -132,7 +134,7 @@ shots)
     ls "$dir"
     ;;
 *)
-    sed -n '2,12p' "$0"
+    sed -n '2,22p' "$0"
     exit 1
     ;;
 esac

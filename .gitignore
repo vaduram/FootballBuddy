@@ -29,3 +29,8 @@ design-canvas/
 
 .DS_Store
 xcuserdata/
+
+# UI tests (scripts/ui-tests.sh)
+ui-test-results/
+build-ui/
+__pycache__/

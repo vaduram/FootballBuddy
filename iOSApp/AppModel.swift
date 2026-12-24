@@ -213,6 +213,8 @@ final class AppModel {
     /// Scale readings from Health and restored backups; empty while body measurements are off.
     var bodyReadings: [BodyReading] = []
     let demo: Bool
+    /// What the player enters is written to the store: always in the real app, in a demo run only on the UI tests' own store.
+    let savesEntries: Bool
     /// Comparison with other players and friends; nothing is shared before the player opts in.
     @ObservationIgnored let community: CommunityModel
     /// The onboarding step to open; the `access` and `clubstep` demo screens start further in.
@@ -311,15 +313,17 @@ final class AppModel {
         onboardingStartStep = !demo ? 0 : screen == "watchstep" ? 4 : screen == "lookupstep" ? 3 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
         demoScreen = demo ? screen : nil
 
-        let stores = demo ? Persistence.makeDemo() : Persistence.make()
+        let uiTest = UITestRun(arguments: arguments)
+        savesEntries = !demo || uiTest != nil
+        let stores = uiTest?.openStores() ?? (demo ? Persistence.makeDemo() : Persistence.make())
         library = SessionLibrary(store: stores.sessions)
         state = stores.state
         container = stores.container
         storeKind = stores.kind
-        painStore = PainLogStore(inMemory: demo)
+        painStore = uiTest.map { PainLogStore(file: $0.painLogFile) } ?? PainLogStore(inMemory: demo)
         kickFolder = demo ? nil : KickFolderFiles.load()
 
-        if demo {
+        if demo && uiTest == nil {
             var settings = AppSettings()
             settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep", "watchstep"].contains(screen)
             settings.birthYear = 1992
@@ -543,7 +547,7 @@ final class AppModel {
         } else {
             // Nothing is being shared or filmed at launch, so the copies an earlier run left in tmp can go.
             Self.removeTemporaryExports()
-            settings = stores.state.loadSettings() ?? AppSettings()
+            settings = stores.state.loadSettings() ?? uiTest?.firstSettings ?? AppSettings()
             wellness = stores.state.loadWellness()
             morningHRV = stores.state.loadMorningHRV()
             morningHeartRate = stores.state.loadMorningHeartRate()
@@ -553,7 +557,7 @@ final class AppModel {
             warmUps = stores.state.loadWarmUps()
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
-            playerPhoto = PlayerPhotoStore.load()
+            if !demo { playerPhoto = PlayerPhotoStore.load() }
             painLog = painStore.load()
             videoTests = stores.state.loadVideoTests()
             gymLog = stores.state.loadGymLog()
@@ -1810,7 +1814,7 @@ final class AppModel {
 
     func dismissHalfTimeSplit(_ id: UUID) {
         dismissedSplits.insert(id.uuidString)
-        if !demo { state.saveDismissedHalfTimeSplits(dismissedSplits.sorted()) }
+        if savesEntries { state.saveDismissedHalfTimeSplits(dismissedSplits.sorted()) }
     }
 
     func delete(_ id: UUID) {
@@ -1877,7 +1881,7 @@ final class AppModel {
         state.saveWarmUps(warmUps)
         saveActivityLog()
         dismissedSplits = []
-        if !demo { state.saveDismissedHalfTimeSplits([]) }
+        if savesEntries { state.saveDismissedHalfTimeSplits([]) }
         updateWithoutReindex {
             $0.achievementDates = nil
             $0.achievementLedger = nil
