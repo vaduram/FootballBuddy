@@ -204,7 +204,6 @@ final class BodySettingsTests: PhoneTestCase {
     func testNutritionSettingsStay() {
         launchEmpty()
         tmOpenGroup("Body, nutrition and pain")
-        tmFlip("After-training card")
         tmExpectSwitch("After-training card", on: true)
         tmPick("Approximate body mass", "about 75 kg")
         tmFlip("Include body mass in backups")
@@ -216,6 +215,12 @@ final class BodySettingsTests: PhoneTestCase {
         expect(tmRow("Approximate body mass", "about 75 kg"))
         tmExpectSwitch("Include body mass in backups", on: true)
         tmExpectSwitch("Vegetarian examples", on: true)
+        tmFlip("After-training card")
+        expectGone(tmRow("Approximate body mass"))
+
+        relaunch()
+        tmOpenGroup("Body, nutrition and pain")
+        tmExpectSwitch("After-training card", on: false)
     }
 }
 

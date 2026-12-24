@@ -52,7 +52,7 @@ final class ClubTests: PhoneTestCase {
         relaunch()
         openClub()
         reveal(tmRow("Level", "Regional amateur"))
-        revealText("3× a week")
+        expectText("3× a week")
         reveal(tmRow("What you aim for", "Get better"))
     }
 
