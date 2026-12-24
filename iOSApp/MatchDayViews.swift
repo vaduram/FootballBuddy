@@ -282,6 +282,7 @@ struct MatchDayWordsForm: View {
         let s = MatchDayStrings.current
         return Section {
             TextEditor(text: $routine)
+                .accessibilityIdentifier("matchday.routine")
                 .frame(minHeight: 120)
                 .overlay(alignment: .topLeading) {
                     if routine.isEmpty {

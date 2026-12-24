@@ -20,6 +20,7 @@ struct MeView: View {
                         }
                         .buttonStyle(.press)
                         .accessibilityHint(Text("Edit card"))
+                        .accessibilityIdentifier("me.playerCard")
                         Text("Tap the card to add your photo and name. The card stays on this iPhone; others see only what you share below.")
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
