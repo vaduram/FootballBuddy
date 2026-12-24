@@ -311,6 +311,7 @@ struct RecordsView: View {
                                     withAnimation { proxy.scrollTo(option, anchor: .center) }
                                 }
                                 .id(option)
+                                .accessibilityIdentifier("records.area.\(option.rawValue)")
                             }
                         }
                         .padding(.horizontal, 20)

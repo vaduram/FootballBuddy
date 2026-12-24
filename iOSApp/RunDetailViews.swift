@@ -121,6 +121,7 @@ struct RunDetailView: View {
             } label: {
                 Label("Delete run", systemImage: "trash")
             }
+            .accessibilityIdentifier("run.delete")
         }
         .confirmationDialog("Delete this run?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete run", role: .destructive) { model.deleteGuidedRun(id) }

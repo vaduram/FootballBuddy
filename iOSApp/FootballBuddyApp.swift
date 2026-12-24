@@ -439,6 +439,7 @@ extension SessionsView {
     private var filterChips: some View {
         ForEach(SessionListing.filters(runs: runs, gym: gymSessions, other: others), id: \.self) { option in
             FilterChip(title: option.chipTitle, selected: filter == option) { filter = option }
+                .accessibilityIdentifier("sessions.filter.\(option)")
         }
     }
 
