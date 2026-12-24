@@ -6,15 +6,19 @@ struct StartView: View {
     @Environment(FitnessTestController.self) private var fitnessTest
     @Environment(GuidedWorkoutController.self) private var guided
     @Environment(KickRecorderController.self) private var kicks
+    @Environment(GymWatchController.self) private var gym
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            content(match: FixtureAutofill.currentMatch(controller.upcomingMatches, now: context.date))
+            content(match: FixtureAutofill.currentMatch(controller.upcomingMatches, now: context.date), now: context.date)
         }
     }
 
-    private func content(match: WatchMatch?) -> some View {
-        ScrollView {
+    private func content(match: WatchMatch?, now: Date) -> some View {
+        let today = WatchToday.of(guided.catalogue, now: now, calendar: .current, done: WatchDoneStore.load(now: now),
+                                  matchNow: match != nil)
+        let offered = Set(today.entries.map(\.kind))
+        return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Football Buddy")
                     .font(.headline)
@@ -23,18 +27,35 @@ struct StartView: View {
                     MatchNowTile(match: match, halves: controller.halves, halfMinutes: controller.halfMinutes) {
                         controller.choose(.match)
                     }
-                } else {
+                }
+                WatchTodayView(today: today, highlightsFirst: match == nil, now: now)
+                if match == nil && !offered.contains(.match) {
                     StartTile(title: "Match", subtitle: "\(controller.halves) × \(controller.halfMinutes) min", symbol: "soccerball") {
                         controller.choose(.match)
                     }
                 }
-                StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run") {
-                    controller.choose(.training)
+                if !offered.contains(.training) {
+                    StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run") {
+                        controller.choose(.training)
+                    }
                 }
                 RunTile()
-                GymWatchTile()
+                if !offered.contains(.gym) || gym.offerIsRunning {
+                    GymWatchTile()
+                }
                 if let plan = guided.freshPlan {
                     GuidedPlanTile(plan: plan, highlighted: true) { guided.open(plan) }
+                }
+                if guided.catalogue?.items.isEmpty == false {
+                    Button {
+                        guided.openCatalogue()
+                    } label: {
+                        Label { Text(verbatim: WatchStartStrings.current.allWorkouts) } icon: { Image(systemName: "list.bullet") }
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+                    }
+                    .buttonStyle(.plain)
                 }
                 HStack(spacing: 10) {
                     StatusDot(title: "GPS", on: controller.capabilities.gps)
@@ -72,16 +93,18 @@ struct StartView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
-                Button {
-                    guided.open()
-                } label: {
-                    Label { Text(verbatim: L10n.guided.title) } icon: { Image(systemName: "list.bullet.clipboard") }
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                        .frame(maxWidth: .infinity)
+                if !guided.plans.isEmpty || guided.planNeedsUpdate {
+                    Button {
+                        guided.open()
+                    } label: {
+                        Label { Text(verbatim: L10n.guided.title) } icon: { Image(systemName: "list.bullet.clipboard") }
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 2)
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 2)
                 if controller.collectMotion {
                     Button {
                         kicks.open()

@@ -748,6 +748,7 @@ final class WorkoutController {
         self.recorder = recorder
         breakSuggestion = nil
         log(buffer.drain(then: .finish, at: time))
+        if !demo { WatchDoneStore.add(record.kind.rawValue, complete: true) }
         guard !demo else {
             finishedRecord = record
             screen = askEffort ? .effort : .finished

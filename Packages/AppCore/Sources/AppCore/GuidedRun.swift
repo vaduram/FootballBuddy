@@ -323,6 +323,8 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public var estimatedEffort: Int?
     /// What each workout of a combined session did; `nil` for a plain one.
     public var parts: [GuidedResultPart]?
+    /// Started on the watch after the same workout was already done that day: logged beside the first one.
+    public var again: Bool?
 
     public init(planID: UUID, workout: WorkoutID, end: Date, minutes: Int, effort: Int?, completedWork: Int, totalWork: Int,
                 mobility: MobilitySetKey? = nil, estimatedEffort: Int? = nil, parts: [GuidedResultPart]? = nil) {

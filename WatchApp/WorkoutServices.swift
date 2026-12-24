@@ -718,6 +718,13 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         storeReadiness(applicationContext)
     }
 
+    /// The only file the iPhone sends: the catalogue of workouts. It is gone when this returns.
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard file.metadata?["type"] as? String == WatchCatalogue.transferType, let data = try? Data(contentsOf: file.fileURL)
+        else { return }
+        WatchCatalogueStore.receive(data)
+    }
+
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
         // A long file may arrive after the phone app went back to sleep.
         if error == nil { wakePhone() }

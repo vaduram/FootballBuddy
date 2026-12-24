@@ -20,6 +20,7 @@ struct GuidedRootView: View {
             case .finished: GuidedSummaryView()
             case .runMenu: RunMenuView()
             case .runGoal: RunGoalView()
+            case .catalogue: WatchAllWorkoutsView()
             }
         }
         .sheet(isPresented: $guided.pickingPart) { GuidedAddPartView() }
@@ -164,6 +165,18 @@ struct GuidedOverviewView: View {
                     if let plan = guided.plan {
                         Text(verbatim: GuidedFormat.title(plan)).font(.headline).foregroundStyle(Theme.accent)
                         Text(verbatim: GuidedFormat.subtitle(plan)).font(.caption2).foregroundStyle(Theme.secondary)
+                        if let advice = guided.planAdvice {
+                            Text(verbatim: advice.reason)
+                                .font(.caption2)
+                                .foregroundStyle(Theme.warningFill)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if advice.showsNext {
+                                Text(verbatim: WorkoutFormat.next(advice.next, today: Date(), calendar: .current))
+                                    .font(.caption2)
+                                    .foregroundStyle(Theme.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
                         if let note = GuidedFormat.oldTestNote(plan) {
                             Text(verbatim: note)
                                 .font(.caption2)
@@ -239,16 +252,20 @@ private struct GuidedStartButton: View {
     @Environment(GuidedWorkoutController.self) private var guided
 
     var body: some View {
-        Button {
-            guided.start()
-        } label: {
-            Text(verbatim: guided.strings.start).frame(maxWidth: .infinity)
+        // As on the iPhone: no start for a sore area or illness.
+        if guided.planAdvice?.anyway != false {
+            Button {
+                guided.start()
+            } label: {
+                Text(verbatim: guided.planAdvice == nil ? guided.strings.start : WatchStartStrings.current.startAnyway)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+            .foregroundStyle(Theme.onAccent)
+            .doubleTapPrimaryAction()
+            .padding(.top, 4)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Theme.accent)
-        .foregroundStyle(Theme.onAccent)
-        .doubleTapPrimaryAction()
-        .padding(.top, 4)
     }
 }
 

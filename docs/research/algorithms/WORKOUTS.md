@@ -841,6 +841,8 @@ The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differ
 
 **Body-area routines (decided 4 Dec 2026, G14):** B1–B4 rest 30 s between sets and bouts (`GuidedPlanner.bodyAreaSetRest`), as light exercises rather than strength training (a design choice, no source). Their plans take 10–15 min (ankle balance), 12–21 min (calf strength), 11–15 min (knee strength) and 9–10 min (back and trunk); the catalogue and PAIN.md §3 state these lengths. The 15-s move to the next exercise or side stays (M12).
 
+Since 24 Dec 2026 the watch also starts these plans without the iPhone, from a catalogue sent ahead (docs/AUTOMATION.md 3d, in Czech).
+
 ### 5.2 Heart-rate taps on the watch
 
 During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist only by this rule (`GuidedNudger`). The tap says what to do, with the same two patterns as a pace tap (§5.4, replacing decision C22 on Martin's request of 22 Dec 2026): a heart rate above the band plays the buzz (slow down), one below it the double taps (speed up); the level (1–3) is how far beyond the band's edge the reading is: 8 bpm → 2, 15 bpm → 3 (D). The words on the screen ("Faster", "Slower") are always there; the haptic is not the only message. A block with pace taps (§5.4) gets those instead; the pace taps’ "screen only" switch does not silence the heart-rate taps:
