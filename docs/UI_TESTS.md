@@ -11,6 +11,7 @@ bash scripts/ui-tests.sh
 ```
 
 - `bash scripts/ui-tests.sh iphone` nebo `watch` pustí jen jednu aplikaci, `bash scripts/ui-tests.sh iphone CheckInTests` jen jednu třídu.
+- Okno simulátoru se otevře samo a je v něm vidět, jak testy klikají. Neklikej do něj, test by spadl. Než se objeví první test, aplikace se překládá, napoprvé i několik minut.
 - Běží jen v simulátoru. Aplikace a data ve skutečném iPhonu a hodinkách se nedotknou.
 - Výsledek je `ui-test-results/report/report.md` se snímky; `ui-test-results/FootballBuddy-ui-tests.zip` je totéž k předání.
 - V Xcode jdou testy pustit i přes schémata `iOSAppUITests` a `WatchAppUITests` (Cmd+U).
