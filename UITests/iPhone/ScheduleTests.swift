@@ -74,7 +74,7 @@ final class ScheduleTests: PhoneTestCase {
         tapButton("Club, fixtures", partly: true)
         trainingFlip("Suggest extra activities")
         // Not a run: with no trainings entered the app assumes two a week and then plans no extra running.
-        for chip in ["Mobility", "Swimming"] {
+        for chip in ["Mobility / yoga", "Swimming"] {
             tapButton(chip)
             trainingExpectSelected(button(chip))
         }

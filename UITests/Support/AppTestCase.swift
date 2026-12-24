@@ -138,7 +138,7 @@ class AppTestCase: XCTestCase {
     }
 
     @discardableResult
-    func reveal(_ element: XCUIElement, _ what: String? = nil, swipes: Int = 12, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+    func reveal(_ element: XCUIElement, _ what: String? = nil, swipes: Int = 16, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         if element.waitForExistence(timeout: 5), isInFront(element) { return element }
         if scroll(swipes, until: { isInFront(element) }) { return element }
         XCTFail("Not on the screen, or covered: \(what ?? "\(element)")", file: file, line: line)
@@ -147,7 +147,7 @@ class AppTestCase: XCTestCase {
 
     /// The first match in front, after scrolling to it when needed.
     @discardableResult
-    func reveal(any query: XCUIElementQuery, _ what: String, swipes: Int = 12, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement? {
+    func reveal(any query: XCUIElementQuery, _ what: String, swipes: Int = 16, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement? {
         var found = waitForFront(query, within: 5)
         if found == nil {
             _ = scroll(swipes) {
@@ -170,25 +170,21 @@ class AppTestCase: XCTestCase {
         return false
     }
 
-    /// Above the keyboard while it is up: a swipe that starts on its keys scrolls nothing.
+    /// A drag that rests at its end, so nothing glides past or under the next tap. On the iPhone it stays above the keyboard,
+    /// whose keys scroll nothing, and above the tab bar: touched there, the chosen tab goes back to its first screen.
     private func swipe(up: Bool) {
+        var low: CGFloat = 0.75, high: CGFloat = 0.35
         #if os(iOS)
-        let keyboard = app.keyboards.firstMatch
-        if keyboard.exists, keyboard.frame.minY < app.frame.maxY {
-            let low = (keyboard.frame.minY - 70) / app.frame.height, high = 0.25
-            func point(_ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)) }
-            point(up ? low : high).press(forDuration: 0.05, thenDragTo: point(up ? high : low))
-            return
+        low = 0.8
+        high = 0.25
+        for bar in [app.keyboards.firstMatch, app.tabBars.firstMatch] where bar.exists {
+            let top = bar.frame.minY
+            if top > app.frame.midY, top < app.frame.maxY { low = min(low, (top - 60) / app.frame.height) }
         }
-        #elseif os(watchOS)
-        // A swipe glides over a whole screen of the watch and past what the test looks for; a drag that rests at its end does not.
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.75 : 0.35))
-        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.35 : 0.75))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
         #endif
-        #if !os(watchOS)
-        if up { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
-        #endif
+        func point(_ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)) }
+        point(up ? low : high).press(forDuration: 0.05, thenDragTo: point(up ? high : low), withVelocity: .default,
+                                     thenHoldForDuration: 0.1)
     }
 
     /// A picture kept in the report, also when the test passes.
