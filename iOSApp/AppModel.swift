@@ -199,6 +199,12 @@ final class AppModel {
     var kickFolderWaiting = 0
     @ObservationIgnored private var kickFolderRunning = false
     @ObservationIgnored private var kickFolderRunAgain = false
+    /// The running write, for whoever keeps the app awake until it is done.
+    @ObservationIgnored private(set) var kickFolderTask: Task<Void, Never>?
+    /// Set while the app stays awake for files from the watch (`waitForWatch`).
+    @ObservationIgnored var watchWaitEnds: Date?
+    /// The player has seen the app since it was launched; until then a launch in the background publishes nothing that needs Health.
+    @ObservationIgnored private(set) var openedSinceLaunch = false
     /// Changes when the folder is chosen or forgotten, so a run in progress stops.
     @ObservationIgnored private var kickFolderGeneration = 0
     var errorMessage: String?
@@ -561,28 +567,47 @@ final class AppModel {
         open(screen: screen)
 
         receiver.onSessionData = { [weak self] data, transferID in
-            Task { @MainActor in self?.ingest(data, transferID: transferID) }
+            BackgroundHold.run("session") {
+                self?.ingest(data, transferID: transferID)
+                await self?.kickFolderTask?.value
+            }
         }
         receiver.onPitch = { [weak self] pitch in
-            Task { @MainActor in self?.rememberMarkedPitch(pitch) }
+            BackgroundHold.run("pitch") {
+                self?.rememberMarkedPitch(pitch)
+            }
         }
         receiver.onGuidedResult = { [weak self] result in
-            Task { @MainActor in self?.logGuidedResult(result) }
+            BackgroundHold.run("workout") {
+                self?.logGuidedResult(result)
+            }
         }
         receiver.onMyRuns = { [weak self] library in
-            Task { @MainActor in self?.receiveMyRuns(library) }
+            BackgroundHold.run("runs") {
+                self?.receiveMyRuns(library)
+            }
         }
         receiver.onGym = { [weak self] message in
-            Task { @MainActor in self?.receiveGym(message) }
+            BackgroundHold.run("gym") {
+                self?.receiveGym(message)
+            }
         }
         receiver.onKickSensor = { [weak self] has in
             Task { @MainActor in self?.watchReportsKickSensor(has) }
         }
         receiver.onKickRecording = { [weak self] in
-            Task { @MainActor in self?.sendKickFolder() }
+            BackgroundHold.run("kicks") {
+                self?.sendKickFolder()
+                await self?.kickFolderTask?.value
+            }
         }
         receiver.onGuidedRun = { [weak self] data in
-            Task { @MainActor in self?.ingestGuidedRun(data) }
+            BackgroundHold.run("run") {
+                self?.ingestGuidedRun(data)
+            }
+        }
+        receiver.onWake = { [weak self] in
+            BackgroundHold.run("wake") { await self?.waitForWatch(seconds: PhoneWake.waitSeconds) }
         }
         receiver.isInert = demo
         receiver.myRuns = settings.myRuns.encoded()
@@ -594,6 +619,17 @@ final class AppModel {
     /// The model Siri and Shortcuts read and navigate (PhoneIntents.swift).
     static weak var current: AppModel?
 
+
+    /// The app came to the front the first time since its launch. A launch in the background, maybe on a locked iPhone, could not
+    /// read Health or the card photo.
+    func cameToFront() {
+        guard !openedSinceLaunch else { return }
+        openedSinceLaunch = true
+        guard !demo else { return }
+        if playerPhoto == nil { playerPhoto = PlayerPhotoStore.load() }
+        receiver.phoneOpened()
+        scheduleCloudBackup()
+    }
 
     // MARK: Today
 
@@ -1923,7 +1959,7 @@ final class AppModel {
             return
         }
         kickFolderRunning = true
-        Task {
+        kickFolderTask = Task {
             repeat {
                 kickFolderRunAgain = false
                 await writeKickFolder()
@@ -2830,7 +2866,8 @@ final class AppModel {
     /// Keeps the latest backup in the app's iCloud Drive folder. Without the iCloud entitlement
     /// (unsigned builds, a free developer account) the folder is nil and this does nothing.
     private func scheduleCloudBackup() {
-        guard !demo, restoreRun == nil else { return }
+        // Before the app was opened the card photo may be missing (`cameToFront`), and the copy would lose it.
+        guard !demo, openedSinceLaunch, restoreRun == nil else { return }
         cloudBackupTask?.cancel()
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
@@ -3157,6 +3194,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onGym: ((GymWatchMessage) -> Void)?
     var onKickSensor: ((Bool) -> Void)?
     var onKickRecording: (() -> Void)?
+    var onWake: (() -> Void)?
     var onMyRuns: ((MyRunLibrary) -> Void)?
     var onGuidedRun: ((Data) -> Void)?
 
@@ -3195,6 +3233,13 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     private var storedWatchSettings: WatchSettings?
     private var storedReadiness: Data?
     private var storedMyRuns: Data?
+    private var opened = false
+
+    /// From now on the phone's own settings and readiness go out (`PhoneWake.contextBase`).
+    func phoneOpened() {
+        lock.withLock { opened = true }
+        pushSettings()
+    }
 
     /// My runs for the watch: in the application context while they fit, else queued as a transfer of their own.
     var myRuns: Data? {
@@ -3270,9 +3315,10 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     private func pushSettings() {
         guard !isInert, WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired else { return }
         lock.withLock {
-            var context = (try? storedWatchSettings?.context()) ?? [:]
+            var fresh = (try? storedWatchSettings?.context()) ?? [:]
+            if let storedReadiness { fresh[ReadinessSnapshot.storageKey] = storedReadiness }
+            var context = PhoneWake.contextBase(opened: opened, fresh: fresh, last: WCSession.default.applicationContext)
             context[WatchSettings.ackedKey] = acked
-            if let storedReadiness { context[ReadinessSnapshot.storageKey] = storedReadiness }
             if let storedMyRuns, storedMyRuns.count <= MyRunLibrary.contextByteLimit {
                 context[MyRunLibrary.userInfoKey] = storedMyRuns
             }
@@ -3320,6 +3366,11 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
 
     func sessionDidDeactivate(_ session: WCSession) {
         session.activate()
+    }
+
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard !isInert, PhoneWake.isWake(message) else { return }
+        onWake?()
     }
 
     /// The file is deleted when this returns, so it is read here.

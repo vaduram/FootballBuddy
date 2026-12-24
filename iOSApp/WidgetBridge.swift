@@ -15,7 +15,7 @@ extension AppModel {
     }
 
     func publishWidgetSnapshot() {
-        guard !demo else { return }
+        guard !demo, openedSinceLaunch else { return }
         let snapshot = readinessSnapshot
         guard let data = try? snapshot.encoded() else { return }
         ReadinessSnapshotStore.save(data)

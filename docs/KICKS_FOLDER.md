@@ -22,6 +22,12 @@ Názvy tlačítek podle [Apple: Share files and folders in iCloud Drive on iPhon
 Jeden soubor na trénink nebo zápas a jeden na nahrávku kopů: `kick-<číslo hráče>-<rrrrMMdd-HHmm v UTC>-<id>.json`
 (obsah jako sdílený soubor v [KICKS.md](KICKS.md)). Stejná data mají stejný název, takže se nezdvojují.
 
+## Kdy soubor přijde
+Aplikaci na iPhonu není potřeba otevírat: hodinky ji po uložení probudí na pozadí. Když iPhone není v dosahu (šatna), dorazí data,
+až budou zařízení u sebe a otevře se aplikace na hodinkách nebo na iPhonu, případně až iOS sám spustí obnovu na pozadí (v Nastavení
+iPhonu musí být povolená „Aktualizace na pozadí“). Kdo aplikaci na iPhonu zavírá tažením v přepínači, možná ji bude muset otevřít.
+Na zařízení zatím neověřeno.
+
 ## Starej se o to
 - Soubory si **pravidelně stahuj a ze složky mazej**: zabírají tvoje místo na iCloudu (účastníkovi se sdílená složka do místa
   nepočítá, [Apple](https://support.apple.com/en-us/108922)). Zápas má nejvýš asi 6 MB (odhad z nejhoršího případu, KICKS.md).
