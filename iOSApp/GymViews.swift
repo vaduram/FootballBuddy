@@ -364,6 +364,7 @@ struct GymPlannedRow: View {
                 Text(verbatim: GymFormat.how(item.prescription)).font(.caption).foregroundStyle(Theme.secondary)
             }
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("gym.exercise")
             Spacer(minLength: 4)
             Button(action: onSwap) {
                 Image(systemName: "arrow.triangle.2.circlepath")

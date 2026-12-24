@@ -165,6 +165,7 @@ struct JumpHistoryRow: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("video.jumpRow")
     }
 }
 
