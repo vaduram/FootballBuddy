@@ -29,6 +29,7 @@ final class MatchDiaryTests: PhoneTestCase {
     func testResultFormatMinutesGoalsCounterRatingAndNoteAreSaved() {
         addMatchAndOpenDiary()
         saReplace(saField("Team name"), with: "Rovers")
+        app.typeText("\n")  // the keyboard would leave only a strip of the page
         tap(app.segmentedControls.buttons["Away"])
         tap(app.buttons["Add score"])
         saPlus(0, times: 2)

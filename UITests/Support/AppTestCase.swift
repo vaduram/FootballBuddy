@@ -162,10 +162,10 @@ class AppTestCase: XCTestCase {
         return found
     }
 
-    /// Down the page, then back up: a test may start in the middle.
+    /// Down the page, then back up: a test may start in the middle. Back up in smaller steps, for what the way down jumped over.
     private func scroll(_ swipes: Int, until done: () -> Bool) -> Bool {
-        for step in 0..<(2 * swipes) {
-            swipe(up: step < swipes)
+        for step in 0..<(3 * swipes) {
+            swipe(up: step < swipes, share: step < swipes ? 1 : 0.6)
             // A tap while the page still glides only stops it.
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4))
             if done() { return true }
@@ -175,7 +175,7 @@ class AppTestCase: XCTestCase {
 
     /// A drag that rests at its end, so nothing glides past or under the next tap. On the iPhone it stays above the keyboard,
     /// whose keys scroll nothing, and above the tab bar: touched there, the chosen tab goes back to its first screen.
-    func swipe(up: Bool) {
+    func swipe(up: Bool, share: CGFloat = 1) {
         var low: CGFloat = 0.75, high: CGFloat = 0.35
         #if os(iOS)
         low = 0.8
@@ -185,9 +185,10 @@ class AppTestCase: XCTestCase {
             if top > app.frame.midY, top < app.frame.maxY { low = min(low, (top - 60) / app.frame.height) }
         }
         #endif
+        high = low - (low - high) * share
         func point(_ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)) }
         point(up ? low : high).press(forDuration: 0.05, thenDragTo: point(up ? high : low), withVelocity: .default,
-                                     thenHoldForDuration: 0.1)
+                                     thenHoldForDuration: 0.2)
     }
 
     /// A picture kept in the report, also when the test passes.
