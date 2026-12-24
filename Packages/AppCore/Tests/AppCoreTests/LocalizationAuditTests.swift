@@ -81,6 +81,8 @@ struct LocalizationAuditTests {
         Table(name: "BloodOxygenStrings", fields: { fields(of: BloodOxygenStrings.strings($0)) },
               instance: { BloodOxygenStrings.strings($0) }),
         Table(name: "IFTMaxStrings", fields: { fields(of: IFTMaxStrings.strings($0)) }, instance: { IFTMaxStrings.strings($0) }),
+        Table(name: "WatchStartStrings", fields: { fields(of: WatchStartStrings.strings($0)) },
+              instance: { WatchStartStrings.strings($0) }),
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
     ]
 
@@ -2338,6 +2340,11 @@ extension LocalizationAuditTests {
 }
 
 extension LocalizationAuditTests {
+    static func fields(of s: WatchStartStrings) -> [String: [String]] {
+        ["today": probe(s.today), "allWorkouts": probe(s.allWorkouts), "openPhoneOnce": probe(s.openPhoneOnce),
+         "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match)]
+    }
+
     static func fields(of s: KickStrings) -> [String: [String]] {
         ["title": probe(s.title), "autoTitle": probe(s.autoTitle), "autoText": probe(s.autoText),
          "chooseFolder": probe(s.chooseFolder), "chooseAgain": probe(s.chooseAgain), "autoOff": probe(s.autoOff),

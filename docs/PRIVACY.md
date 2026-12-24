@@ -68,7 +68,8 @@ soubor otevřený při zamčení; po zavření se klíč smaže.
 | App Group `group.com.martin.footballbuddy` | snímek pro widgety: úroveň a skóre připravenosti, stav 4 signálů, typ doporučení, nemoc, zátěž 7 dní, další dva zápasy | C; widgety nic jiného nečtou, z deníku bolesti jen typ dne |
 | `tmp` | kopie pro sdílení (souhrn tréninku je zapisuje při každém otevření), záloha, CSV deníku bolesti, video testu (natočené i kopie videa vybraného z knihovny přes systémový výběr, bez povolení k Fotkám) | C; mažou se při spuštění aplikace a se „Smazat vše“ (`TemporaryExports`) |
 | Hodinky: `Journal/`, `Outbox/`, fronta nahrávek opakování | běžící a neodeslané tréninky | C výslovně: žurnál se musí otevřít i na zamčených hodinkách po pádu (research/STORAGE_TRANSFER_BATTERY.md); žurnál se smaže po předání do fronty, fronta po potvrzení z iPhonu |
-| Hodinky: UserDefaults, App Group | nastavení z iPhonu, snímek pro komplikace | C |
+| Hodinky: UserDefaults, App Group | nastavení z iPhonu, snímek pro komplikace, co se dnes na hodinkách dokončilo | C |
+| Hodinky: `watch-catalogue.json` (Application Support); iPhone: `watch-catalogue-sent.json` (kopie naposledy odeslaného) | plány všech tréninků s osobními tepy a tempy, program na 7 dní (soupeř, čas týmového tréninku), proč se co nedoporučuje (může jmenovat bolavou partii nebo nemoc), dnešní sada do posilovny s váhami | C; jde jen mezi iPhonem a jeho hodinkami přes WatchConnectivity; po „Smazat všechna data“ ho nahradí prázdný, jakmile se k hodinkám dostane |
 
 Běžná záloha iPhonu (iCloud, Finder) obsahuje Application Support, UserDefaults i App Group, `tmp` ne. Deník bolesti v ní zůstává; souhlas i patička v Nastavení to od 4. 12. 2026 říkají
 („a v záloze tvého iPhonu“, S10).

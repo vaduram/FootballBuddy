@@ -260,6 +260,7 @@ final class AppModel {
     @ObservationIgnored private let container: ModelContainer?
     @ObservationIgnored private let storeKind: Persistence.Stores.Kind
     @ObservationIgnored let receiver = WatchReceiver()
+    @ObservationIgnored var watchCatalogueTask: Task<Void, Never>?
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
     @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool, hardExtrasOffDays: Int)?
@@ -609,6 +610,15 @@ final class AppModel {
         receiver.onWake = { [weak self] in
             BackgroundHold.run("wake") { await self?.waitForWatch(seconds: PhoneWake.waitSeconds) }
         }
+        receiver.onCatalogueFailed = { [weak self] in
+            Task { @MainActor in self?.forgetSentWatchCatalogue() }
+        }
+        receiver.onWatchChanged = { [weak self] reinstalled in
+            Task { @MainActor in
+                if reinstalled { self?.forgetSentWatchCatalogue() }
+                self?.syncWatchCatalogue()
+            }
+        }
         receiver.isInert = demo
         receiver.myRuns = settings.myRuns.encoded()
         receiver.watchSettings = currentWatchSettings(settings)
@@ -628,6 +638,7 @@ final class AppModel {
         guard !demo else { return }
         if playerPhoto == nil { playerPhoto = PlayerPhotoStore.load() }
         receiver.phoneOpened()
+        syncWatchCatalogue()
         scheduleCloudBackup()
     }
 
@@ -963,6 +974,7 @@ final class AppModel {
         rescheduleWarmUpReminders()
         rescheduleWeeklyReview()
         receiver.watchSettings = currentWatchSettings(settings)
+        syncWatchCatalogue()
     }
 
     func markActivity(_ suggestion: ActivitySuggestion, done: Bool) {
@@ -1078,13 +1090,7 @@ final class AppModel {
         }
         guard receiver.isPaired else { return .notPaired }
         let planner = workoutPlanner
-        let workout = id.workout
-        // A run carries what the watch may add to it (`GuidedPlan.addable`).
-        let plan = workout.activity == .running
-            ? planner.guidedPlan([id], anchors: workoutAnchors, goal: goal)
-            : GuidedPlanner.plan(workout, progress: planner.progress(workout),
-                                 permit: planner.availability(id, goal: goal).permit, anchors: workoutAnchors)
-        guard let plan, receiver.send(plan) else { return .appMissing }
+        guard let plan = planner.watchPlan(id, goal: goal, anchors: workoutAnchors), receiver.send(plan) else { return .appMissing }
         if planner.isDoneToday(id) {
             updateWithoutReindex { $0.repeatPlans = Array(($0.repeatPlans + [plan.id]).suffix(20)) }
         }
@@ -1121,7 +1127,7 @@ final class AppModel {
     /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue. A workout the
     /// player already logged with Done that day is not logged again. Without an effort the phone asks for one later (H10).
     func logGuidedResult(_ result: GuidedResult) {
-        let updated = result.adding(to: activityLog, calendar: .current, again: settings.repeatPlans.contains(result.planID))
+        let updated = result.adding(to: activityLog, calendar: .current, again: settings.repeatPlans.contains(result.planID) || result.again == true)
         guard updated != activityLog else { return }
         // A better result replaced an attempt of the day: its effort reminder is obsolete.
         if !demo {
@@ -1197,6 +1203,7 @@ final class AppModel {
     }
 
     private func saveActivityLog() {
+        defer { syncWatchCatalogue() }
         // An entry the player just logged may stand for a run from Apple Health. A restore brings the log before its runs.
         activityLog = withHealthRuns(activityLog, removesOrphans: false)
         activityLog = ActivityLogRetention.retained(activityLog, now: Date(), calendar: .current)
@@ -1560,6 +1567,7 @@ final class AppModel {
     func syncWatchSettings(loaded: [SessionSummary]? = nil) {
         let watch = currentWatchSettings(settings, loaded: loaded)
         if receiver.watchSettings != watch { receiver.watchSettings = watch }
+        syncWatchCatalogue()
     }
 
     private static let failedTransfersKey = "failedTransfers"
@@ -3197,6 +3205,9 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onWake: (() -> Void)?
     var onMyRuns: ((MyRunLibrary) -> Void)?
     var onGuidedRun: ((Data) -> Void)?
+    var onCatalogueFailed: (() -> Void)?
+    /// `true`: the watch or its app may be new.
+    var onWatchChanged: ((Bool) -> Void)?
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         guard !isInert else { return }
@@ -3352,6 +3363,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         pushSettings()
         receiveKickSensor(session.receivedApplicationContext)
+        onWatchChanged?(false)
         // A library too large for the context waited for the session.
         if let data = myRuns, data.count > MyRunLibrary.contextByteLimit { transfer(myRuns: data) }
     }
@@ -3360,6 +3372,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     /// did not reach it, and nothing else would send one until the next change.
     func sessionWatchStateDidChange(_ session: WCSession) {
         pushSettings()
+        onWatchChanged?(true)
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -3371,6 +3384,10 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         guard !isInert, PhoneWake.isWake(message) else { return }
         onWake?()
+    }
+
+    func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        catalogueSent(session, fileTransfer, error: error)
     }
 
     /// The file is deleted when this returns, so it is read here.

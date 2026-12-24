@@ -123,6 +123,9 @@ final class GymWatchController {
         NotificationCenter.default.addObserver(forName: GymWatchInbox.notification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.inboxChanged() }
         }
+        NotificationCenter.default.addObserver(forName: WatchCatalogueStore.notification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.inboxVersion += 1 }
+        }
         NotificationCenter.default.addObserver(forName: GymLaunchInbox.notification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.launchFromPhone() }
         }
@@ -139,7 +142,21 @@ final class GymWatchController {
         _ = inboxVersion
         let store = GymWatchInbox.load()
         if let live = store.live, live.isFresh(now: Date()) { return live }
-        return ahead
+        return ahead ?? catalogueSet
+    }
+
+    /// Today's set from the catalogue, when none was sent ahead: the iPhone was not opened today.
+    private var catalogueSet: GymWatchPlan? {
+        let now = Date()
+        let done = WatchDoneStore.load(now: now).keys.contains(WatchCatalogue.Entry.Kind.gym.rawValue)
+        guard !demo, !done else { return nil }
+        return WatchCatalogueStore.load()?.gymStart(now: now, calendar: .current)
+    }
+
+    /// Why the catalogue's set is not advised today.
+    var offerAdvice: WatchCatalogue.Advice? {
+        guard !offerIsRunning, ahead == nil, catalogueSet != nil else { return nil }
+        return WatchCatalogueStore.load()?.gymAdvice(now: Date(), calendar: .current)
     }
 
     var offerIsRunning: Bool {
@@ -154,8 +171,8 @@ final class GymWatchController {
         let store = GymWatchInbox.load()
         if let live = store.live, live.isFresh(now: Date()) {
             adopt(live)
-        } else if let ahead {
-            start(ahead)
+        } else if let set = ahead ?? catalogueSet {
+            start(set)
         }
     }
 
@@ -433,6 +450,7 @@ final class GymWatchController {
         setsLogged = plan.state.setsDone
         UserDefaults.standard.removeObject(forKey: Self.activeKey)
         if !demo {
+            WatchDoneStore.add(WatchCatalogue.Entry.Kind.gym.rawValue, complete: true)
             Task { await health.finish(at: end) }
             counter.finishGymWorkout(id: plan.state.id, sync: sync)
             sync.sendGym(GymWatchMessage(kind: .finished, id: plan.state.id, plan: plan, minutes: minutes, effort: value,

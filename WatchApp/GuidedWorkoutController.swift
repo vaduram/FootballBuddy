@@ -9,6 +9,13 @@ enum GuidedScreen: Equatable {
     case closed, list, waiting, overview, running, effort, finished
     /// "Run": the quick goals and My runs, and the picker of one goal.
     case runMenu, runGoal
+    /// "All workouts" (`WatchCatalogue`).
+    case catalogue
+}
+
+/// Where the plan on screen was picked, so Back returns there.
+enum GuidedPlanOrigin {
+    case list, catalogue, start
 }
 
 /// "Start on watch" on the phone, handed from the app delegate to the controller. The system can call the
@@ -99,6 +106,13 @@ final class GuidedWorkoutController {
     var screen: GuidedScreen = .closed
     var plans: [GuidedPlan] = []
     var plan: GuidedPlan?
+    /// What the iPhone sent to start without it.
+    var catalogue: WatchCatalogue?
+    /// Why the catalogue's workout on the plan screen is not advised today.
+    private(set) var planAdvice: WatchCatalogue.Advice?
+    @ObservationIgnored private var planOrigin = GuidedPlanOrigin.list
+    /// The plan of a workout already done today: its result is logged beside the first one.
+    @ObservationIgnored private var repeatPlanID: UUID?
     /// The list of parts to add to the plan is up (on the plan screen or at the open end).
     var pickingPart = false
     /// The plan as it was opened and the parts added to it on the plan screen, so they can be taken off again.
@@ -279,6 +293,10 @@ final class GuidedWorkoutController {
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
+        catalogue = WatchCatalogueStore.load()
+        NotificationCenter.default.addObserver(forName: WatchCatalogueStore.notification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.catalogue = WatchCatalogueStore.load() }
+        }
         myRuns = MyRunStore.load()
         NotificationCenter.default.addObserver(forName: MyRunStore.notification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.myRuns = MyRunStore.load() }
@@ -324,7 +342,31 @@ final class GuidedWorkoutController {
         addedParts = []
         pickingPart = false
         errorMessage = nil
+        planAdvice = nil
+        planOrigin = .list
+        repeatPlanID = nil
         screen = .overview
+    }
+
+    func openCatalogue() {
+        errorMessage = nil
+        result = nil
+        launchRequested = nil
+        screen = .catalogue
+    }
+
+    /// A workout of the catalogue: every time a plan with an id of its own.
+    func openCatalogueItem(_ item: WatchCatalogue.Item, from origin: GuidedPlanOrigin) {
+        let now = Date()
+        guard let catalogue, let plan = catalogue.startPlan(item, now: now, calendar: .current) else { return }
+        launchRequested = nil
+        result = nil
+        open(plan)
+        planOrigin = origin
+        let advice = catalogue.advice(for: item, now: now, calendar: .current)
+        let again = WatchDoneStore.load(now: now).complete.contains(item.doneKey) || advice?.alreadyDone == true
+        planAdvice = advice ?? (again ? WatchCatalogue.Advice(reason: WorkoutFormat.block(.alreadyDone), anyway: true) : nil)
+        repeatPlanID = again ? plan.id : nil
     }
 
     /// The "Run" entry of the start screen.
@@ -371,7 +413,12 @@ final class GuidedWorkoutController {
 
     /// Back from the plan screen.
     func back() {
-        if plan?.own != nil { openRunMenu() } else { open() }
+        guard plan?.own == nil else { openRunMenu(); return }
+        switch planOrigin {
+        case .list: open()
+        case .catalogue: openCatalogue()
+        case .start: close()
+        }
     }
 
     /// The run just done is in My runs already.
@@ -1014,10 +1061,12 @@ final class GuidedWorkoutController {
         if !demo, plan.usesGPS { buildSummary(plan, end: end) }
         pickingPart = false
         let minutes = GuidedResult.minutes(activeSeconds: max(0, recorded))
-        let finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end, minutes: minutes, effort: nil,
+        var finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end, minutes: minutes, effort: nil,
                                     completedWork: run.completedWork, totalWork: run.totalWork, mobility: plan.mobility,
                                     parts: resultParts(minutes: minutes))
+        finished.again = plan.id == repeatPlanID ? true : nil
         result = finished
+        if !demo { noteDone(finished) }
         if !demo {
             saveCheckpoint(at: end)
             Task { await health.finish(at: end) }
@@ -1038,6 +1087,20 @@ final class GuidedWorkoutController {
                 .map { plan.effortEstimate(heartRate: $0, completedWork: finished.completedWork, totalWork: finished.totalWork) } : nil
             effort = effortEstimate ?? plan.targetEffort.upperBound
             screen = .effort
+        }
+    }
+
+    /// Not offered again today, also before the iPhone answers.
+    private func noteDone(_ result: GuidedResult) {
+        guard result.workout != .ownRun else { return }
+        let complete = result.completedWork >= result.totalWork
+        if let key = result.mobility {
+            WatchDoneStore.add("m.\(key.set.rawValue).\(key.length.rawValue)", complete: complete)
+            WatchDoneStore.add(WatchCatalogue.Entry.mobilityKey, complete: complete)
+            return
+        }
+        for workout in result.parts?.map(\.workout) ?? [result.workout] {
+            WatchDoneStore.add("w.\(workout.rawValue)", complete: complete)
         }
     }
 
@@ -1203,6 +1266,13 @@ final class GuidedWorkoutController {
     // MARK: Demo mode for the simulator and CI screenshots
 
     private func setUpDemo(screen name: String?) {
+        // No days: the other screens' start screen has no Today tile.
+        catalogue = WatchCatalogue(days: [])
+        if let name, ["watchtoday", "watchrest", "watchall"].contains(name) {
+            catalogue = DemoData.watchCatalogue(now: Date(), rest: name == "watchrest")
+            if name == "watchall" { screen = .catalogue }
+            return
+        }
         guard let name, name.hasPrefix("guided") || ["rungoals", "runlive", "runsummary"].contains(name) else { return }
         options = GuidedOptions()
         let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateBasis: .measured, viftKmh: 19)

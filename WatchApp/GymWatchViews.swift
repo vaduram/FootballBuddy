@@ -32,6 +32,9 @@ struct GymWatchTile: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: g.title).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         Text(verbatim: offer.state.plan.request.part.title()).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(1)
+                        if let advice = gym.offerAdvice {
+                            Text(verbatim: advice.reason).font(.caption2).foregroundStyle(Theme.warningFill).lineLimit(2)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
