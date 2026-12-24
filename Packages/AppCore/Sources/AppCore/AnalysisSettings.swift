@@ -17,7 +17,7 @@ extension AppSettings {
         probe.kickNoticeAnswered = old.kickNoticeAnswered
         probe.kickPlayerNumber = old.kickPlayerNumber
         probe.collectRepMotion = old.collectRepMotion
-        probe.waterLockInMatch = old.waterLockInMatch
+        probe.waterLock = old.waterLock
         probe.halfTimeTips = old.halfTimeTips
         probe.checkInReminderHour = old.checkInReminderHour
         probe.checkInHourChosen = old.checkInHourChosen

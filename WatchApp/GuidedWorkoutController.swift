@@ -768,6 +768,7 @@ final class GuidedWorkoutController {
                 try await health.requestAuthorization(energy: readsEnergy)
                 try await health.start(at: sessionStart, activity: configuration.activityType, location: configuration.locationType,
                                        collectsSteps: plan.usesGPS)
+                lockScreenIfWanted()
             } catch {
                 // Without HealthKit there is no heart rate, but the timeline still runs.
                 errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
@@ -1012,14 +1013,22 @@ final class GuidedWorkoutController {
             pausedMeters += max(0, distance.meters - pauseStartMeters)
             paceNudger.resume()
             if !demo { health.resume() }
+            lockScreenIfWanted()
         } else {
             pausedAt = Date()
             isPaused = true
             pauseStartMeters = distance.meters
             haptics.cancel()
+            ScreenLock.cancel()
             if !demo { health.pause() }
         }
         reps.setPaused(isPaused)
+    }
+
+    private func lockScreenIfWanted() {
+        guard !demo, let plan, screen == .running, !isPaused,
+              WatchPlayPolicy.locksScreen(plan.activity, blocks: run.blocks, optionOn: PhoneSync.storedSettings?.waterLock) else { return }
+        ScreenLock.lock()
     }
 
     /// End early: keep what was done, or throw it away (nothing goes to Health or the phone).

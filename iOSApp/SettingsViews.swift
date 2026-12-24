@@ -222,8 +222,8 @@ struct SettingsGroupView: View {
             .accessibilityIdentifier("settings.halfLength")
             halfLengthByFormat
             Toggle(WatchPlayStrings.current.waterLockTitle, isOn: Binding(
-                get: { model.settings.waterLockInMatch },
-                set: { value in model.update { $0.waterLockInMatch = value } }
+                get: { model.settings.waterLock },
+                set: { value in model.update { $0.waterLock = value } }
             ))
             .id("waterlock")
             Toggle(isOn: Binding(
