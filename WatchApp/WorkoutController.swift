@@ -224,15 +224,26 @@ final class WorkoutController {
 
     func openStrap() {
         screen = .strap
-        if strap.savedIdentifier == nil {
+        if !demo, strap.savedIdentifier == nil {
             strap.search()
         }
     }
 
-    func searchStrap() { strap.search() }
-    func connectStrap(_ id: UUID) { strap.connect(id) }
+    func searchStrap() {
+        guard !demo else { return }
+        strap.search()
+    }
+
+    func connectStrap(_ id: UUID) {
+        guard !demo else {
+            if let found = strapCandidates.first(where: { $0.id == id }) { strapStatus = .connected(found.name) }
+            return
+        }
+        strap.connect(id)
+    }
+
     func forgetStrap() {
-        strap.forget()
+        if demo { strapStatus = .off } else { strap.forget() }
         strapCandidates = []
     }
 
@@ -853,13 +864,14 @@ final class WorkoutController {
         markedPitch = nil
         markedResultLine = nil
         screen = .pitchMarking
-        guard !demo else { return }
+        guard !demo else { demoWalkToCorner(); return }
         locations.requestAuthorization()
         locations.start()
     }
 
     func markCorner() {
         marking?.markCorner()
+        if demo { demoWalkToCorner() }
         guard let marking, marking.isComplete else { return }
         let day = Date().formatted(.dateTime.day().month(.abbreviated))
         let name = String(localized: "Pitch \(day)")
@@ -924,6 +936,15 @@ final class WorkoutController {
     }
 
     // MARK: Demo mode for the simulator and CI screenshots
+
+    /// No GPS in the demo: the fixes of the next corner flag arrive at once, so marking can be tapped through.
+    private func demoWalkToCorner() {
+        guard let marking, !marking.isComplete else { return }
+        let corner = DemoData.pitch.corners[marking.nextCornerIndex]
+        for _ in 0..<marking.current.requiredFixes {
+            self.marking?.add(LocationSample(time: 0, coordinate: corner, horizontalAccuracy: 4))
+        }
+    }
 
     private func setUpDemo(screen name: String?) {
         let record = DemoData.session(kind: .match, startDate: Date(timeIntervalSince1970: 1_795_870_800), effort: 7, seed: 18)

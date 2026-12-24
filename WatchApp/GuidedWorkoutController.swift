@@ -426,10 +426,15 @@ final class GuidedWorkoutController {
 
     func saveRun() {
         guard let run = plan?.own else { return }
+        // In memory only in the demo, which stores nothing.
+        guard !demo else {
+            _ = myRuns.save(run)
+            return
+        }
         var saved = false
         let library = MyRunStore.change { saved = $0.save(run); $0.markUsed(run.id) }
         myRuns = library
-        if saved { if !demo { sync.sendMyRuns(library) } } else { errorMessage = MyRunStrings.current.full(RunLimits.savedRuns) }
+        if saved { sync.sendMyRuns(library) } else { errorMessage = MyRunStrings.current.full(RunLimits.savedRuns) }
     }
 
     func runAgain() {
@@ -693,7 +698,12 @@ final class GuidedWorkoutController {
         savedOnLowBattery = false
         segmentStarts = [:]
         pickingPart = false
-        guard !demo else { screen = .running; return }
+        guard !demo else {
+            // No ticker in the demo: the countdown of an own run of one step has no Skip, so it is left at once.
+            if plan.own != nil { _ = run.skip(at: now) }
+            screen = .running
+            return
+        }
         sessionStart = Date()
         pausedTotal = 0
         pausedAt = nil
@@ -975,7 +985,7 @@ final class GuidedWorkoutController {
         guard screen == .running, !isPaused, !isFreePhase else { return }
         guard !demo else {
             _ = action(&run, now)
-            if run.isFinished { screen = .effort }
+            if run.isFinished { finish(lowBattery: false) }
             return
         }
         let date = Date()
@@ -1268,8 +1278,9 @@ final class GuidedWorkoutController {
     private func setUpDemo(screen name: String?) {
         // No days: the other screens' start screen has no Today tile.
         catalogue = WatchCatalogue(days: [])
-        if let name, ["watchtoday", "watchrest", "watchall"].contains(name) {
-            catalogue = DemoData.watchCatalogue(now: Date(), rest: name == "watchrest")
+        if let name, ["watchtoday", "watchrest", "watchall", "watchdone"].contains(name) {
+            catalogue = DemoData.watchCatalogue(now: Date(), rest: name == "watchrest" || name == "watchdone")
+            if name == "watchdone", catalogue?.days.isEmpty == false { catalogue?.days[0].finished = true }
             if name == "watchall" { screen = .catalogue }
             return
         }

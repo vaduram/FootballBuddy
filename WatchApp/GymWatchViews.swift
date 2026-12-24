@@ -337,6 +337,7 @@ private struct GymRatingView: View {
             .font(.system(size: 40, weight: .bold, design: .rounded))
             .monospacedDigit()
             .contentTransition(.numericText())
+            .accessibilityIdentifier("gym.reps")
     }
 
     private var counted: Bool { gym.counter.pending != nil }

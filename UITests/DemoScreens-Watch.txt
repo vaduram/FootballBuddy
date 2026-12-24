@@ -53,6 +53,7 @@ pitchdone
 watchtoday
 watchall
 watchrest
+watchdone
 guidedfree
 guidedsummary
 guidedsummarymore

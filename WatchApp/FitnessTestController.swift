@@ -449,6 +449,14 @@ final class FitnessTestController {
     /// Z14: the watch thought the player stopped, but they are still running. The test goes on from now: the beeps the player
     /// missed are not replayed, the stop check starts afresh, the 5-min auto-save is cancelled.
     func stillRunning() {
+        // The demo has no clock or ticker: the test is shown again inside the stage it ended in.
+        if demo, screen == .enterStage, autoEnded {
+            autoEnded = false
+            canStillRun = false
+            elapsed = IFT3015.stageStart(enteredStage) + 5
+            screen = .running
+            return
+        }
         let now = Date().timeIntervalSince(sessionStart) - testStart
         guard screen == .enterStage, autoEnded, let endedAt = autoEndedAt,
               IFTAutoEnd.canResume(endedAt: endedAt, now: now) else { return }
@@ -517,6 +525,7 @@ final class FitnessTestController {
         outcome = FitnessTestScorer.outcome(record)
         screen = .finished
         play(.success)
+        guard !demo else { return }
         // Into the outbox before HealthKit saves: the test has no journal, and once its workout session
         // ends the app can be suspended or closed before that save returns.
         do {
