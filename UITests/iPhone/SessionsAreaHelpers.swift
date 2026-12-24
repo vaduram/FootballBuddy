@@ -83,10 +83,4 @@ extension PhoneTestCase {
         }
         expectGone(element(title), "dialog \(title)", file: file, line: line)
     }
-
-    /// Sessions, then the newest match of the demo data.
-    func saOpenFirstMatch(file: StaticString = #filePath, line: UInt = #line) {
-        open(.sessions, file: file, line: line)
-        tap(saMatchRows.firstMatch, "a match in the list", file: file, line: line)
-    }
 }
