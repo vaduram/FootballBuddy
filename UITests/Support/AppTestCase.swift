@@ -93,9 +93,15 @@ class AppTestCase: XCTestCase {
 
     func expectGone(_ element: XCUIElement, _ what: String? = nil, within seconds: TimeInterval = AppTestCase.patience,
                     file: StaticString = #filePath, line: UInt = #line) {
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: seconds), .completed, "Still on the screen: \(what ?? "\(element)")",
-                       file: file, line: line)
+        let end = Date(timeIntervalSinceNow: seconds)
+        while element.exists {
+            // On a slow Mac one look can take longer than the wait: it ends only after a look that began past the end.
+            if Date() > end {
+                if element.exists { XCTFail("Still on the screen: \(what ?? "\(element)")", file: file, line: line) }
+                return
+            }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+        }
     }
 
     // MARK: Acting
