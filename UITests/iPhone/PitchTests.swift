@@ -26,7 +26,7 @@ final class PitchTests: PhoneTestCase {
         XCTAssertNotEqual(expect(cell).label, byTime, "the zone did not change")
 
         tapButton("Swap attacking direction")
-        expect(reveal(element("Swapped for this session. Tap again to go back.")), "the swap note")
+        expect(revealText("Swapped for this session. Tap again to go back."), "the swap note")
         tapButton("Swap attacking direction")
         expectGone(element("Swapped for this session. Tap again to go back."))
     }

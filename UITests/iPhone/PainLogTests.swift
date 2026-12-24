@@ -10,20 +10,31 @@ final class PainLogTests: PhoneTestCase {
     /// Answers every safety question that is on the screen, scrolling to the end of the form.
     private func answerAll(_ answer: String) {
         let open = app.buttons.matching(NSPredicate(format: "label == %@", answer))
-        for _ in 0..<8 {
-            for choice in open.allElementsBoundByIndex where choice.isHittable && !choice.isSelected {
+        for _ in 0..<12 {
+            for choice in open.allElementsBoundByIndex where isInFront(choice) && !choice.isSelected {
                 choice.tap()
             }
-            app.swipeUp(velocity: .slow)
+            swipe(up: true)
         }
     }
 
     private func save() {
-        tap(app.navigationBars.buttons["Save"], "Save")
+        tapButton("Save")  // the one in front: the check-in under the form has its own
+    }
+
+    /// Taps the row and then the button of its dialog, which has the same words.
+    private func tapAndConfirm(_ label: String) {
+        let same = app.buttons.matching(NSPredicate(format: "label == %@", label))
+        guard let row = reveal(any: same, "button \(label)") else { return }
+        let place = row.frame
+        row.tap()
+        let both = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > 1"), object: same)
+        XCTAssertEqual(XCTWaiter().wait(for: [both], timeout: AppTestCase.patience), .completed, "No dialog: \(label)")
+        same.allElementsBoundByIndex.first { $0.frame != place && $0.isHittable }?.tap()
     }
 
     private func done() {
-        tap(app.navigationBars.buttons["Done"], "Done")
+        tapButton("Done")
     }
 
     private func logKnee() {
@@ -65,7 +76,7 @@ final class PainLogTests: PhoneTestCase {
         answerAll("No")
         save()
         expectText("Knee · 2/10")
-        reveal(element("after the sprint", partly: true))
+        revealText("after the sprint")
         done()
         reveal(button("Knee · 2/10", partly: true))
 
@@ -94,7 +105,7 @@ final class PainLogTests: PhoneTestCase {
         expectText("No pain")
         done()
         expectGone(button("Knee · ", partly: true))
-        reveal(element("Nothing logged. If something hurts, log it here."))
+        revealText("Nothing logged. If something hurts, log it here.")
     }
 
     func testRedFlagShowsTheEmergencyScreen() {
@@ -127,17 +138,16 @@ final class PainLogTests: PhoneTestCase {
         logKnee()
         done()
         tmOpenGroup("Body, nutrition and pain")
-        reveal(element("1 entry", partly: true))
+        revealText("1 entry")
         tapButton("Delete the pain log")
         tmDismissDialog()
-        reveal(element("1 entry", partly: true))
-        tapButton("Delete the pain log")
-        tap(app.buttons.matching(NSPredicate(format: "label == %@", "Delete the pain log")).element(boundBy: 1), "confirm delete")
+        revealText("1 entry")
+        tapAndConfirm("Delete the pain log")
         expectText("0 entries")
 
         relaunch()
         tmOpenGroup("Body, nutrition and pain")
-        reveal(element("0 entries", partly: true))
+        revealText("0 entries")
     }
 
     func testWithdrawingAgreementTurnsTheLogOff() {
@@ -145,8 +155,7 @@ final class PainLogTests: PhoneTestCase {
         logKnee()
         done()
         tmOpenGroup("Body, nutrition and pain")
-        tapButton("Withdraw agreement and delete")
-        tap(app.buttons.matching(NSPredicate(format: "label == %@", "Withdraw agreement and delete")).element(boundBy: 1), "confirm")
+        tapAndConfirm("Withdraw agreement and delete")
         expect(button("Turn on the pain log"))
     }
 }

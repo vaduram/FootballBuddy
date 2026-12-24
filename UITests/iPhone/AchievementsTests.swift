@@ -9,7 +9,7 @@ final class AchievementsTests: PhoneTestCase {
         tap(button("Past months", partly: true))
         expect(app.navigationBars["Past months"])
         back()
-        expect(reveal(element("Levels")), "the levels")
+        expect(revealText("Levels"), "the levels")
     }
 
     func testChallengeSwapCanBeCancelledAndDone() throws {

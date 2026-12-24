@@ -42,7 +42,7 @@ final class SafetyTests: PhoneTestCase {
         launchDemo("safetycollapse")
         expect(button("Call 112"))
         tapButton("Why?")
-        reveal(element("FIFA Sudden Death Registry", partly: true))
+        revealText("FIFA Sudden Death Registry")
     }
 
     func testAnkleCardOpensTheRoutine() {

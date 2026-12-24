@@ -30,7 +30,7 @@ final class RecoveryTests: PhoneTestCase {
         if stages.value as? String == "Show sleep stages" { stages.tap() }
         XCTAssertEqual(stages.value as? String, "Hide sleep stages")
         tap(saMatching(app.buttons, "label BEGINSWITH %@", "Deep"), "the deep sleep row")
-        expect(reveal(element("HOW STRONG IS THE EVIDENCE")), "the stage's page")
+        expect(revealText("HOW STRONG IS THE EVIDENCE"), "the stage's page")
         back()
         stages.tap()
         XCTAssertEqual(stages.value as? String, "Show sleep stages")
@@ -40,7 +40,7 @@ final class RecoveryTests: PhoneTestCase {
 
     func testSleepCharts() {
         launchDemo("sleepcharts")
-        expect(reveal(element("LAST 14 NIGHTS")), "the charts")
+        expect(revealText("LAST 14 NIGHTS"), "the charts")
         tap(button("How it works"))
         tap(app.buttons["Done"])
         expectGone(app.buttons["Done"], "the sleep sheet")
@@ -48,9 +48,9 @@ final class RecoveryTests: PhoneTestCase {
 
     func testBloodOxygen() {
         launchDemo("bloodoxygenlow")
-        expect(reveal(element("Blood oxygen", partly: true)), "the card")
+        expect(revealText("Blood oxygen"), "the card")
         tapButton("Measure now")
-        expect(reveal(element("Open Blood Oxygen on your watch.", partly: true)), "how to measure")
+        expect(revealText("Open Blood Oxygen on your watch."), "how to measure")
         tapButton("Calm down before a match or training", partly: true)
         expectGone(app.navigationBars["Recovery"], "Recovery under the breathing set")
         back()
@@ -60,8 +60,8 @@ final class RecoveryTests: PhoneTestCase {
     func testWatchNumbers() {
         launchDemo("watchnumbers")
         expect(app.navigationBars["Estimates from the watch"])
-        expect(reveal(element("VO₂max", partly: true)), "VO2max")
-        expect(reveal(element("Estimates by the watch. Follow the trend", partly: true)), "the note")
+        expect(revealText("VO₂max"), "VO2max")
+        expect(revealText("Estimates by the watch. Follow the trend"), "the note")
     }
 
     func testEmptyWatchNumbers() {

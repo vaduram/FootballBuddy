@@ -17,7 +17,7 @@ final class ClubTests: PhoneTestCase {
         type("SK Testov", into: app.textFields["Your club, as the fixtures write it"])
         app.typeText("\n")
         tmPick("Fixtures from", "By hand")
-        reveal(element("Add matches on the Fixtures screen.", partly: true))
+        revealText("Add matches on the Fixtures screen.")
 
         relaunch()
         openClub()
@@ -52,7 +52,7 @@ final class ClubTests: PhoneTestCase {
         relaunch()
         openClub()
         reveal(tmRow("Level", "Regional amateur"))
-        reveal(element("3× a week", partly: true))
+        revealText("3× a week")
         reveal(tmRow("What you aim for", "Get better"))
     }
 
@@ -246,7 +246,7 @@ final class PitchListTests: PhoneTestCase {
         expect(alert)
         tmReplace(alert.textFields.firstMatch, with: "Field one")
         alert.buttons["Save"].tap()
-        reveal(element("Field one"))
+        revealText("Field one")
     }
 
     func testDeleteCancelThenConfirm() {

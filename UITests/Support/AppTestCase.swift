@@ -172,7 +172,7 @@ class AppTestCase: XCTestCase {
 
     /// A drag that rests at its end, so nothing glides past or under the next tap. On the iPhone it stays above the keyboard,
     /// whose keys scroll nothing, and above the tab bar: touched there, the chosen tab goes back to its first screen.
-    private func swipe(up: Bool) {
+    func swipe(up: Bool) {
         var low: CGFloat = 0.75, high: CGFloat = 0.35
         #if os(iOS)
         low = 0.8

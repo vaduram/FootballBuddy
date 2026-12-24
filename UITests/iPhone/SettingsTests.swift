@@ -22,7 +22,6 @@ final class ProfileSettingsTests: PhoneTestCase {
         tmExpectSelected(button("Standard"))
         tapButton("Personal")
         tmExpectSelected(button("Personal"))
-        reveal(element("Sprint counts after", partly: true))
         tmStep("zones.sprintDuration")
         expectText("2.5 s")
 
@@ -31,7 +30,7 @@ final class ProfileSettingsTests: PhoneTestCase {
         expect(tmRow("Speed zones", "Personal"))
         tap(tmRow("Speed zones"), "speed zones")
         tmExpectSelected(button("Personal"))
-        reveal(element("2.5 s", partly: true))
+        revealText("2.5 s")
     }
 
     func testCustomMaximumHeartRateIsValidatedAndStays() {
@@ -43,7 +42,7 @@ final class ProfileSettingsTests: PhoneTestCase {
         let field = app.textFields["bpm"]
         reveal(field)
         tmReplace(field, with: "205")
-        reveal(element("Zones at 205 bpm"))
+        revealText("Zones at 205 bpm")
 
         relaunch()
         tmOpenGroup("Profile and zones")
@@ -275,7 +274,7 @@ final class DataSettingsTests: PhoneTestCase {
         tapButton("I agree to share these recordings", partly: true)
         tmExpectSelected(button("I agree to share these recordings", partly: true))
         tapButton("Close")
-        reveal(element("Consent to share recordings", partly: true))
+        revealText("Consent to share recordings")
         tapButton("Withdraw consent")
         expectGone(button("Withdraw consent"))
     }
