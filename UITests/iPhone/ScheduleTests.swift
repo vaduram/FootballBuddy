@@ -88,4 +88,25 @@ final class ScheduleTests: PhoneTestCase {
         button("Dismiss").tap()
         reveal(button("Undo"), "the dismissed suggestion")
     }
+
+    func testAnEmptyWeekSaysThatTheTeamsTrainingsAreAGuess() {
+        trainingLaunch()
+        tapButton("This week", partly: true)
+        expectText("Extra activities are off.")
+        open(.me)
+        tapButton("Club, fixtures", partly: true)
+        trainingFlip("Suggest extra activities")
+        tapButton("Easy run")
+        open(.training)
+        expect(app.navigationBars["Week plan"])
+        expectText("We don't know how often your team trains")
+        // Its row leads to where the number is set.
+        tapButton("Team trainings a week", partly: true)
+        tmStep("club.teamTrainings", up: false)
+        expectText("1× a week")
+        app.navigationBars.buttons.firstMatch.tap()
+        expect(app.navigationBars["Week plan"])
+        expectGone(element("We don't know how often your team trains", partly: true))
+        reveal(button("Dismiss"), "an easy run in the plan")
+    }
 }
