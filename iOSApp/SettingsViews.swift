@@ -219,6 +219,7 @@ struct SettingsGroupView: View {
             ), in: 10...60, step: 5) {
                 LabeledContent("Half length", value: String(localized: "\(model.settings.defaultHalfMinutes) min"))
             }
+            .accessibilityIdentifier("settings.halfLength")
             halfLengthByFormat
             Toggle(WatchPlayStrings.current.waterLockTitle, isOn: Binding(
                 get: { model.settings.waterLock },
@@ -351,6 +352,7 @@ struct SettingsGroupView: View {
                 }), in: RoutineLearner.checkInHours) {
                     LabeledContent("Time", value: ScheduleFormat.time(minutes: hour * 60, language: .current))
                 }
+                .accessibilityIdentifier("settings.checkInTime")
                 if !model.settings.checkInHourChosen, let wake = model.usualWakeMinutes {
                     Text("Follows when you usually wake up (\(ScheduleFormat.time(minutes: wake, language: .current))). Change the time to set it yourself.")
                         .font(.footnote)
@@ -489,6 +491,7 @@ struct SettingsGroupView: View {
                 ), in: AppSettings.halfMinutesRange, step: 5) {
                     LabeledContent(strings.format(format), value: String(localized: "\(model.settings.halfMinutes(for: format)) min"))
                 }
+                .accessibilityIdentifier("settings.half.\(format.rawValue)")
             }
             if !model.settings.halfMinutesByFormat.isEmpty {
                 Button(strings.halfByFormatReset) { model.update { $0.halfMinutesByFormat = [:] } }
@@ -570,6 +573,7 @@ struct SpeedZonesView: View {
                 ), in: SprintRule.minimumDuration...4, step: 0.5) {
                     LabeledContent("Sprint counts after", value: String(localized: "\(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s"))
                 }
+                .accessibilityIdentifier("zones.sprintDuration")
             } footer: {
                 Text("Changing zones recalculates every session. Your recordings stay unchanged.")
             }

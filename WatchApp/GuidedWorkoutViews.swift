@@ -338,6 +338,7 @@ private struct GuidedPaceOptions: View {
                     .minimumScaleFactor(0.6)
             }
             .accessibilityLabel(Text(verbatim: s.paceSection))
+            .accessibilityIdentifier("plan.pace")
             .accessibilityValue(Text(verbatim: pace.map {
                 Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: $0 == $0.rounded() ? 0 : 1)
             } ?? s.paceNone))
@@ -385,6 +386,7 @@ private struct GuidedRestOptions: View {
                     Text(verbatim: bpm).font(.title3.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .accessibilityLabel(Text(verbatim: Spoken.bpm(Double(guided.restTarget(for: plan)))))
+                .accessibilityIdentifier("plan.restTarget")
                 Text(verbatim: s.restRule(bpm)).font(.caption2).foregroundStyle(Theme.secondary)
             }
         }

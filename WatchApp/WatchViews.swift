@@ -338,6 +338,7 @@ struct SetupView: View {
                     Text("\(controller.halfMinutes) min").font(.title3.bold()).monospacedDigit()
                 }
                 .accessibilityLabel(Text("Half length"))
+                .accessibilityIdentifier("setup.halfMinutes")
                 .accessibilityValue(Text(verbatim: Spoken.minutes(Double(controller.halfMinutes))))
                 Text("Halves").font(.caption2).foregroundStyle(Theme.secondary)
                     .accessibilityHidden(true)
@@ -345,6 +346,7 @@ struct SetupView: View {
                     Text("\(controller.halves)").font(.title3.bold()).monospacedDigit()
                 }
                 .accessibilityLabel(Text("Halves"))
+                .accessibilityIdentifier("setup.halves")
                 .accessibilityValue(Text(verbatim: "\(controller.halves)"))
                 Button("Start") {
                     controller.begin()

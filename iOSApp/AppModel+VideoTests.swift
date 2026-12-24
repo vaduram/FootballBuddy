@@ -12,7 +12,7 @@ extension AppModel {
         refreshAchievements()
         // A camera sprint can move the top speed the watch's sprint count uses.
         syncWatchSettings()
-        guard !demo else { return }
+        guard savesEntries else { return }
         state.saveVideoTests(log)
     }
 

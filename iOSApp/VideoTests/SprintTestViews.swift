@@ -318,7 +318,10 @@ struct SprintHistoryRow: View {
                 .accessibilityLabel(Text(verbatim: result?.time30.map { Spoken.seconds($0) } ?? "–"))
         }
         .padding(.vertical, 4)
+        // Holding the gap before the value opens the menu too.
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("video.sprintRow")
     }
 }
 

@@ -177,6 +177,7 @@ struct SprintMarkerEditor: View {
                 .highPriorityGesture(drag(handle, scale: scale))
                 .accessibilityElement()
                 .accessibilityLabel(Text(verbatim: name(handle)))
+                .accessibilityIdentifier("sprint.handle.\(handle)")
                 .accessibilityValue(Text(verbatim: "\(Int(((markers[handle]?.x ?? 0) / markers.width * 100).rounded())) %"))
                 .accessibilityAdjustableAction { direction in
                     selected = handle
@@ -195,7 +196,8 @@ struct SprintMarkerEditor: View {
         // Global: the handle moves with the drag, so its own coordinates would not.
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { value in
-                if dragging != handle {
+                // The demo screen starts with `dragging` set, before any drag.
+                if dragging != handle || dragFrom == nil {
                     dragging = handle
                     selected = handle
                     dragFrom = markers[handle]

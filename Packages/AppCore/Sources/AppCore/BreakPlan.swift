@@ -351,6 +351,27 @@ public enum BreakPlanner {
         return noon(nextMatch, calendar)
     }
 
+    /// The first day the team can be back: from tomorrow, and not in the week of the last match, where the break has yet to start.
+    public static func earliestReturn(after lastMatch: Date?, today: Date, calendar: Calendar = Trends.weekCalendar()) -> Date {
+        let now = calendar.startOfDay(for: today)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        let afterSeason = lastMatch.flatMap { calendar.date(byAdding: .day, value: 7, to: TrainingPlanner.weekStart($0, calendar)) }
+        return noon(max(tomorrow, afterSeason ?? tomorrow), calendar)
+    }
+
+    /// Where the questionnaire's date of the first team training starts: the shortest break after the last match or today.
+    public static func suggestedTeamStart(_ setup: BreakPlanSetup, today: Date, calendar: Calendar = Trends.weekCalendar()) -> Date {
+        let from = max(setup.lastMatch ?? today, today)
+        let suggested = calendar.date(byAdding: .day, value: TrainingPlanner.breakDays, to: from) ?? from
+        return max(noon(suggested, calendar), earliestReturn(after: setup.lastMatch, today: today, calendar: calendar))
+    }
+
+    /// And of the first match: five weeks after the first team training.
+    public static func suggestedFirstMatch(_ setup: BreakPlanSetup, today: Date, calendar: Calendar = Trends.weekCalendar()) -> Date {
+        let from = setup.teamStart ?? suggestedTeamStart(setup, today: today, calendar: calendar)
+        return noon(calendar.date(byAdding: .day, value: TrainingPlanner.preseasonLeadDays, to: from) ?? from, calendar)
+    }
+
     /// The first team training, or five weeks before the first match.
     public static func end(_ setup: BreakPlanSetup, calendar: Calendar = Trends.weekCalendar()) -> Date? {
         setup.teamStart ?? setup.firstMatch.flatMap { calendar.date(byAdding: .day, value: -TrainingPlanner.preseasonLeadDays, to: $0) }

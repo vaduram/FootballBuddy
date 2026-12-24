@@ -242,6 +242,7 @@ struct TeamSessionEditor: View {
                     Stepper(value: $duration, in: 30...180, step: 15) {
                         LabeledContent("Duration", value: String(localized: "\(duration) min"))
                     }
+                    .accessibilityIdentifier("schedule.duration")
                     TextField("Name (optional)", text: $name)
                 }
                 if let session {

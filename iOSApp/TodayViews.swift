@@ -83,16 +83,6 @@ struct TodayView: View {
                 .sheet(isPresented: $model.showHRV) {
                     HRVMeasurementView()
                 }
-                .sheet(item: $model.shownExplanation) { explanation in
-                    NavigationStack {
-                        MetricInfoView(explanation: explanation)
-                            .toolbar {
-                                ToolbarItem(placement: .confirmationAction) {
-                                    Button("Done") { model.shownExplanation = nil }
-                                }
-                            }
-                    }
-                }
                 .overlay(alignment: .top) {
                     if let celebration = model.celebration {
                         AchievementToast(celebration: celebration) { model.openAchievements() }

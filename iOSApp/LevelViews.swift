@@ -47,6 +47,7 @@ struct CompetitionLevelSection: View {
                 ), in: LevelDefaults.teamSessionsRange) {
                     LabeledContent(s.trainingsQuestion, value: s.timesAWeek(estimate.count))
                 }
+                .accessibilityIdentifier("club.trainings")
                 if estimate.source == .answer {
                     Button(s.useEstimate) { model.updateClub { $0.teamTrainingsPerWeek = nil } }
                 }

@@ -213,6 +213,8 @@ final class AppModel {
     /// Scale readings from Health and restored backups; empty while body measurements are off.
     var bodyReadings: [BodyReading] = []
     let demo: Bool
+    /// What the player enters is written to the store: always in the real app, in a demo run only on the UI tests' own store.
+    let savesEntries: Bool
     /// Comparison with other players and friends; nothing is shared before the player opts in.
     @ObservationIgnored let community: CommunityModel
     /// The onboarding step to open; the `access` and `clubstep` demo screens start further in.
@@ -262,6 +264,8 @@ final class AppModel {
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored var watchCatalogueTask: Task<Void, Never>?
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
+    /// Goes up when a session in `cache` is saved again: a screen that reads only `session(_:)` would not redraw otherwise.
+    private var cacheRevision = 0
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
     @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool, hardExtrasOffDays: Int)?
     @ObservationIgnored private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
@@ -311,15 +315,17 @@ final class AppModel {
         onboardingStartStep = !demo ? 0 : screen == "watchstep" ? 4 : screen == "lookupstep" ? 3 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
         demoScreen = demo ? screen : nil
 
-        let stores = demo ? Persistence.makeDemo() : Persistence.make()
+        let uiTest = UITestRun(arguments: arguments)
+        savesEntries = !demo || uiTest != nil
+        let stores = uiTest?.openStores() ?? (demo ? Persistence.makeDemo() : Persistence.make())
         library = SessionLibrary(store: stores.sessions)
         state = stores.state
         container = stores.container
         storeKind = stores.kind
-        painStore = PainLogStore(inMemory: demo)
+        painStore = uiTest.map { PainLogStore(file: $0.painLogFile) } ?? PainLogStore(inMemory: demo)
         kickFolder = demo ? nil : KickFolderFiles.load()
 
-        if demo {
+        if demo && uiTest == nil {
             var settings = AppSettings()
             settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep", "watchstep"].contains(screen)
             settings.birthYear = 1992
@@ -543,7 +549,7 @@ final class AppModel {
         } else {
             // Nothing is being shared or filmed at launch, so the copies an earlier run left in tmp can go.
             Self.removeTemporaryExports()
-            settings = stores.state.loadSettings() ?? AppSettings()
+            settings = stores.state.loadSettings() ?? uiTest?.firstSettings ?? AppSettings()
             wellness = stores.state.loadWellness()
             morningHRV = stores.state.loadMorningHRV()
             morningHeartRate = stores.state.loadMorningHeartRate()
@@ -553,7 +559,7 @@ final class AppModel {
             warmUps = stores.state.loadWarmUps()
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
-            playerPhoto = PlayerPhotoStore.load()
+            if !demo { playerPhoto = PlayerPhotoStore.load() }
             painLog = painStore.load()
             videoTests = stores.state.loadVideoTests()
             gymLog = stores.state.loadGymLog()
@@ -1216,7 +1222,7 @@ final class AppModel {
         activityLog = ActivityLogRetention.retained(activityLog, now: Date(), calendar: .current)
         refreshAchievements()
         rescheduleMissedDayReminders()
-        guard !demo else { return }
+        guard savesEntries else { return }
         state.saveActivityLog(activityLog)
     }
 
@@ -1662,6 +1668,7 @@ final class AppModel {
     }
 
     func session(_ id: UUID) -> (record: SessionRecord, analysis: SessionAnalysis)? {
+        _ = cacheRevision
         if let cached = cache[id] { return cached }
         guard let opened = try? library.open(id, settings: settings, now: Date()) else { return nil }
         cache[id] = opened
@@ -1789,9 +1796,15 @@ final class AppModel {
         UserDefaults.standard.set(data, forKey: Self.pendingEffortsKey)
     }
 
+    private func forgetOpenedSessions() {
+        cache.removeAll()
+        cacheRevision += 1
+    }
+
     /// Forgets what was worked out for a session, so the next read sees its current kind and data.
     private func invalidate(_ id: UUID) {
         cache[id] = nil
+        cacheRevision += 1
         halfTimeSplits[id] = nil
     }
 
@@ -1817,7 +1830,7 @@ final class AppModel {
 
     func dismissHalfTimeSplit(_ id: UUID) {
         dismissedSplits.insert(id.uuidString)
-        if !demo { state.saveDismissedHalfTimeSplits(dismissedSplits.sorted()) }
+        if savesEntries { state.saveDismissedHalfTimeSplits(dismissedSplits.sorted()) }
     }
 
     func delete(_ id: UUID) {
@@ -1832,7 +1845,7 @@ final class AppModel {
 
     /// A deleted session's screens leave every tab, with what was pushed on top of them: deleting from
     /// Records or Today must not leave the player on an empty Details screen.
-    private func closeScreens(of id: UUID) {
+    func closeScreens(of id: UUID) {
         func trimmed(_ path: [Route]) -> [Route] {
             path.firstIndex { $0.sessionID == id }.map { Array(path.prefix($0)) } ?? path
         }
@@ -1866,7 +1879,7 @@ final class AppModel {
             try? library.delete(id)
             EffortReminder.cancel(id)
         }
-        cache.removeAll()
+        forgetOpenedSessions()
         halfTimeSplits.removeAll()
         pendingEfforts = []
         savePendingEfforts()
@@ -1884,7 +1897,7 @@ final class AppModel {
         state.saveWarmUps(warmUps)
         saveActivityLog()
         dismissedSplits = []
-        if !demo { state.saveDismissedHalfTimeSplits([]) }
+        if savesEntries { state.saveDismissedHalfTimeSplits([]) }
         updateWithoutReindex {
             $0.achievementDates = nil
             $0.achievementLedger = nil
@@ -2310,7 +2323,7 @@ final class AppModel {
         // Only when the analysis reads what changed (AppSettings.changesAnalysis).
         if AppSettings.changesAnalysis(from: previous, to: next) {
             startReindex(.all)
-            cache.removeAll()
+            forgetOpenedSessions()
         }
         reload()
         receiver.watchSettings = currentWatchSettings(next)
@@ -2442,7 +2455,7 @@ final class AppModel {
                 if !job.skipped.isEmpty {
                     Self.reindexLog.error("Reindex kept \(job.skipped.count) unreadable sessions as they were")
                 }
-                cache.removeAll()
+                forgetOpenedSessions()
                 reload()
                 break
             }
@@ -2668,7 +2681,7 @@ final class AppModel {
         halfTimeSplits.removeAll()
         if result.playerPhoto != playerPhoto { setPlayerPhoto(result.playerPhoto) }
         saveFixtures(result.fixtures)
-        cache.removeAll()
+        forgetOpenedSessions()
         update { $0 = result.settings }
         community.attach(to: self)
         reload()
@@ -2869,7 +2882,7 @@ final class AppModel {
         isReindexing = false
         endRestoreBackgroundTask()
         removeRestoreFile()
-        cache.removeAll()
+        forgetOpenedSessions()
         reload()
         backupMessage = Self.restoreMessage(saved: job.saved, failed: job.total - job.saved, alreadyOnPhone: run.alreadyOnPhone,
                                             skippedSessions: run.skippedSessions, skippedEntries: run.skippedEntries)
@@ -3542,7 +3555,8 @@ extension AppModel {
         let box = PitchFinder.searchBox(for: track)
             ?? (corners.count == 4 ? GeoBox.around(PitchCalibration(name: "", corners: corners).center,
                                                    radiusMeters: PitchFinder.searchRadiusMeters) : nil)
-        if let box, settings.pitchLookupGate == .send {
+        // The demo and the UI tests never ask the public server.
+        if let box, settings.pitchLookupGate == .send, !demo {
             let kept = await PitchLookup.shared.hasCachedAnswer(for: box)
             let first = await PitchLookup.shared.pitches(in: box)
             var found = Self.mappedMatch(first, track: track, corners: corners)

@@ -223,3 +223,40 @@ targets:
         SWIFT_VERSION: "5.0"
     scheme:
       testTargets: [iOSAppTests]
+
+  # UI tests: they tap through the apps in the simulator (docs/UI_TESTS.md)
+  iOSAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests/iPhone
+      - UITests/Support
+      - path: UITests/DemoScreens-iPhone.txt
+        buildPhase: resources
+    dependencies:
+      - target: iOSApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+    scheme:
+      testTargets: [iOSAppUITests]
+
+  WatchAppUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources:
+      - UITests/Watch
+      - UITests/Support
+      - path: UITests/DemoScreens-Watch.txt
+        buildPhase: resources
+    dependencies:
+      - target: WatchApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+    scheme:
+      testTargets: [WatchAppUITests]

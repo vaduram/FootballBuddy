@@ -1,0 +1,164 @@
+import XCTest
+
+final class PainLogTests: PhoneTestCase {
+    private func openForm() {
+        tapButton("Log pain")
+        tapButton("I agree")
+        expectText("Where does it hurt?")
+    }
+
+    /// Answers every safety question that is on the screen, scrolling to the end of the form.
+    private func answerAll(_ answer: String) {
+        let open = app.buttons.matching(NSPredicate(format: "label == %@", answer))
+        // Back up only for a question the way down missed; the form says so under the last one.
+        for up in [true, false] where up || element("Answer every question to save.").exists {
+            for _ in 0..<12 {
+                for choice in open.allElementsBoundByIndex where isInFront(choice) && !choice.isSelected {
+                    choice.tap()
+                }
+                swipe(up: up)
+            }
+        }
+    }
+
+    private func save() {
+        tapButton("Save")  // the one in front: the check-in under the form has its own
+    }
+
+    /// Taps the row and then the button of its dialog, which has the same words.
+    private func tapAndConfirm(_ label: String) {
+        let same = app.buttons.matching(NSPredicate(format: "label == %@", label))
+        guard let row = reveal(any: same, "button \(label)") else { return }
+        let place = row.frame
+        row.tap()
+        let both = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > 1"), object: same)
+        XCTAssertEqual(XCTWaiter().wait(for: [both], timeout: AppTestCase.patience), .completed, "No dialog: \(label)")
+        same.allElementsBoundByIndex.first { $0.frame != place && $0.isHittable }?.tap()
+    }
+
+    private func done() {
+        tapButton("Done")
+    }
+
+    private func logKnee() {
+        openForm()
+        tapButton("Knee")
+        tmExpectSelected(button("Knee"))
+        answerAll("No")
+        save()
+        expectText("Knee · 2/10")
+    }
+
+    func testNotNowKeepsTheLogOffAndAsksAgain() {
+        launchEmpty()
+        tapButton("Log pain")
+        expectText("Before your first entry")
+        tapButton("Not now")
+        expectGone(element("Before your first entry", partly: true))
+        tapButton("Log pain")
+        expectText("Before your first entry")
+    }
+
+    func testSaveNeedsAPlace() {
+        launchEmpty()
+        openForm()
+        save()
+        expectText("Choose where it hurts first.")
+    }
+
+    func testNewEntryResultAndItStays() {
+        launchEmpty()
+        openForm()
+        tapButton("Knee")
+        tapButton("Suddenly")
+        tmExpectSelected(button("Suddenly"))
+        tapButton("Gradually")
+        let note = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "placeholderValue BEGINSWITH %@", "Only you see it.")).firstMatch
+        type("after the sprint", into: note)
+        answerAll("No")
+        save()
+        expectText("Knee · 2/10")
+        revealText("after the sprint")
+        done()
+        reveal(button("Knee · 2/10", partly: true))
+
+        relaunch()
+        tap(button("Knee · 2/10", partly: true), "the saved entry")
+        expectText("after the sprint")
+    }
+
+    func testChangeLevelThenItIsGone() {
+        launchEmpty()
+        logKnee()
+        done()
+        tap(button("Knee · 2/10", partly: true))
+        tapButton("Update")
+        let slider = app.sliders.firstMatch
+        reveal(slider)
+        slider.adjust(toNormalizedSliderPosition: 0.5)
+        answerAll("No")
+        save()
+        expectText("Recovery only today")
+        done()
+        XCTAssertFalse(button("Knee · 2/10", partly: true).exists, "The old level is replaced")
+        tap(button("Knee · ", partly: true))
+        tapButton("Update")
+        tapButton("It's gone")
+        expectText("No pain")
+        done()
+        expectGone(button("Knee · ", partly: true))
+        revealText("Nothing logged. If something hurts, log it here.")
+    }
+
+    func testRedFlagShowsTheEmergencyScreen() {
+        launchEmpty()
+        openForm()
+        tapButton("Lower back")
+        answerAll("Yes")
+        save()
+        expectText("Get medical help now")
+        expect(button("Call 112"))
+        done()
+        expectText("Get medical help now")
+    }
+
+    func testEntryFromTheCheckIn() {
+        launchEmpty()
+        tapButton("Start the morning check-in")
+        tapButton("Anything hurting?", partly: true)
+        tapButton("I agree")
+        tapButton("Ankle")
+        answerAll("No")
+        save()
+        expectText("Ankle · 2/10")
+        done()
+        reveal(button("Ankle · 2/10", partly: true))
+    }
+
+    func testDeleteTheLogInSettings() {
+        launchEmpty()
+        logKnee()
+        done()
+        tmOpenGroup("Body, nutrition and pain")
+        revealText("1 entry")
+        tapButton("Delete the pain log")
+        tmDismissDialog()
+        revealText("1 entry")
+        tapAndConfirm("Delete the pain log")
+        expectText("0 entries")
+
+        relaunch()
+        tmOpenGroup("Body, nutrition and pain")
+        revealText("0 entries")
+    }
+
+    func testWithdrawingAgreementTurnsTheLogOff() {
+        launchEmpty()
+        logKnee()
+        done()
+        tmOpenGroup("Body, nutrition and pain")
+        tapAndConfirm("Withdraw agreement and delete")
+        expect(button("Turn on the pain log"))
+    }
+}

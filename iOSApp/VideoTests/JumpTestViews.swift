@@ -164,7 +164,10 @@ struct JumpHistoryRow: View {
                 .accessibilityLabel(Text(verbatim: test.bestHeightCm.map { Spoken.centimeters($0, digits: 1) } ?? "–"))
         }
         .padding(.vertical, 4)
+        // Holding the gap before the value opens the menu too.
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("video.jumpRow")
     }
 }
 

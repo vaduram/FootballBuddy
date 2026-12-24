@@ -9,14 +9,14 @@ extension AppModel {
 
     func saveGymLog(_ log: GymLog) {
         gymLog = log
-        guard !demo else { return }
+        guard savesEntries else { return }
         state.saveGymLog(log)
     }
 
     /// The set in progress is stored after every change, so a closed or killed app does not lose it.
     func saveGymSession(_ session: GymSessionState?) {
         gymSession = session
-        guard !demo else { return }
+        guard savesEntries else { return }
         state.saveGymSession(session)
     }
 
