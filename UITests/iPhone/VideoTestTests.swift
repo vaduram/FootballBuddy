@@ -78,7 +78,11 @@ final class VideoTestTests: PhoneTestCase {
         let next = button("Next")
         trainingExpectValue(next, NSPredicate(format: "hittable == false"), "The photo picker should cover the form")
         // The picker is another process and its Cancel is not always found by name: it is at the top left of the sheet.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.095, dy: 0.126)).tap()
+        // A tap while the sheet still slides in is lost.
+        for _ in 0..<6 where !next.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.095, dy: 0.126)).tap()
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 3))
+        }
         trainingExpectValue(next, NSPredicate(format: "hittable == true"), "Cancelling returns to the form")
     }
 
