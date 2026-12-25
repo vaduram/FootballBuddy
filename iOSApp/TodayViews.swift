@@ -17,7 +17,9 @@ struct TodayView: View {
                         let part = model.dayPart(at: orderedAt)
                         header(part)
                             .id("todayTop")
-                        let order = TodayLayout.order(part, painLogged: !model.painAssessments.isEmpty || !model.stalePainEntries.isEmpty)
+                        MatchTodayBoard()
+                        let order = TodayLayout.order(part, painLogged: !model.painAssessments.isEmpty || !model.stalePainEntries.isEmpty,
+                                                      beforeMatch: model.isBeforeMatchToday(now: orderedAt))
                         if sizeClass == .regular {
                             AdaptiveColumns {
                                 cards(order.filter(TodayLayout.isLeading))
@@ -151,7 +153,8 @@ struct TodayView: View {
         case .illnessReturn: IllnessReturnCard()
         case .pain: PainTodayCard()
         case .checkIn: EmptyView()
-        case .readiness: MorningGlance(part: model.dayPart(at: orderedAt)).id("readinessCard")
+        case .readiness: MorningGlance(part: model.dayPart(at: orderedAt),
+                                       beforeMatch: model.isBeforeMatchToday(now: orderedAt)).id("readinessCard")
         case .advice: MatchDayAbove { TodayPlanCard() }.id("trainingTodayCard")
         case .planToday: PlanTodayCard()
         case .supplements: SupplementsTodayCard().id("supplementsCard")
