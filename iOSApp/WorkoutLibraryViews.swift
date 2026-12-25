@@ -560,7 +560,7 @@ struct WorkoutLogSheet: View {
                     Stepper(value: $minutes, in: 5...180, step: 5) {
                         LabeledContent(s.minutesLabel, value: s.duration("\(minutes)"))
                     }
-                    EffortScale(effort: $effort)
+                    EffortPicker(effort: $effort)
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if estimated { EstimateNote() }

@@ -368,7 +368,7 @@ struct MobilityLogSheet: View {
                     Stepper(value: $minutes, in: 1...90) {
                         LabeledContent(s.minutesLabel, value: s.duration("\(minutes)"))
                     }
-                    EffortScale(effort: $effort)
+                    EffortPicker(effort: $effort)
                 } footer: {
                     Text(verbatim: s.targetEffort(WorkoutFormat.range(target)))
                 }

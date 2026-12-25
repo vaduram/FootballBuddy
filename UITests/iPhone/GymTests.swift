@@ -134,6 +134,7 @@ final class GymTests: PhoneTestCase {
         tapButton("Finish")
         expect(app.navigationBars["How did it go?"])
         trainingStep(0)
+        shot("gym-finish-sheet")
         trainingEffort(10)
         tapButton("Save")
         expect(app.navigationBars["Session done"])

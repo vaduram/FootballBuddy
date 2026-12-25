@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The effort 0–10 as rising bars: a tap or one sideways swipe picks the number, with its word above.
-struct EffortScale: View {
+struct EffortPicker: View {
     @Binding var effort: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Whether the drag under way goes sideways; one that starts up or down belongs to the sheet and changes nothing.
