@@ -88,6 +88,7 @@ extension LocalizationAuditTests {
             "remindersThinnedNow": [s.remindersThinnedNow(Probe.texts[0])],
             "kindCheckIn": [s.kindCheckIn],
             "kindWarmUp": [s.kindWarmUp],
+            "kindHomeStrength": [s.kindHomeStrength],
             "kindBedtime": [s.kindBedtime],
             "kindWeeklyReview": [s.kindWeeklyReview],
             "kindEffort": [s.kindEffort],

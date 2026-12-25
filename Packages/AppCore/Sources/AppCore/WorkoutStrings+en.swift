@@ -380,6 +380,11 @@ private let englishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Back and trunk", "Strength and mobility of the trunk and hips.",
         "Slow and controlled, effort 2–4. Holds and reps go up about 20 % every 2 weeks.",
         "Reviews of exercise for the back found no type clearly better than another, so this routine is kept short and simple.")
+    case .homeRoutine: WorkoutText(
+        "Home strength",
+        "General strength and balance for the areas you pick.",
+        "End each set with 2–3 reps still in you, effort 3–5.",
+        "Studies in healthy adults found that band and home training build strength. This exact mix is untested.")
     case .ownRun: WorkoutText(
         "Own run", "A run you set up yourself.",
         "As you planned it.",
@@ -518,5 +523,14 @@ private let englishExercise: @Sendable (Exercise) -> String = { exercise in
     case .hammerCurl: "Hammer curl"
     case .tricepsPushdown: "Triceps pushdown (cable or band)"
     case .overheadTricepsExtension: "Overhead triceps extension"
+    case .ankleEversionPress: "Outward foot press without movement"
+    case .ankleEversionBand: "Outward foot turn with a band"
+    case .adductorSqueeze: "Knee squeeze lying on your back"
+    case .bandAdduction: "Standing leg pull inwards with a band"
+    case .sideLyingAbduction: "Side-lying top-leg raise"
+    case .bandSideWalk: "Side steps with a loop band"
+    case .bridgeWalkout: "Bridge walkout on your heels"
+    case .slidingLegCurl: "Sliding leg curl on a towel"
+    case .bandLegCurl: "Lying leg curl with a loop band"
     }
 }

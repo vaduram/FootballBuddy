@@ -60,6 +60,8 @@ struct LocalizationAuditTests {
         Table(name: "BodyStrings", fields: { fields(of: L10n.body($0)) }, instance: { L10n.body($0) }),
         Table(name: "NutritionStrings", fields: { fields(of: L10n.nutrition($0)) }, instance: { L10n.nutrition($0) }),
         Table(name: "WorkoutStrings", fields: { fields(of: L10n.workouts($0)) }, instance: { L10n.workouts($0) }),
+        Table(name: "HomeStrengthStrings", fields: { fields(of: HomeStrengthStrings.strings($0)) },
+              instance: { HomeStrengthStrings.strings($0) }),
         Table(name: "PainStrings", fields: { fields(of: L10n.pain($0)) }, instance: { L10n.pain($0) }),
         Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
         Table(name: "PlanningStrings", fields: { fields(of: L10n.planning($0)) }, instance: { L10n.planning($0) }),
@@ -574,6 +576,24 @@ private func probe(_ f: (WorkoutEquipment) -> String) -> [String] { WorkoutEquip
 private func probe(_ f: (EvidenceLevel) -> String) -> [String] { EvidenceLevel.allCases.map(f) }
 private func probe(_ f: (StudyPopulation) -> String) -> [String] { StudyPopulation.allCases.map(f) }
 private func probe(_ f: (StudyLevel) -> String) -> [String] { StudyLevel.allCases.map(f) }
+private func probe(_ f: (HomeEquipment) -> String) -> [String] { HomeEquipment.allCases.map(f) }
+private func probe(_ f: (StepLoad) -> String) -> [String] { StepLoad.allCases.map(f) }
+/// Every exercise a home strength routine or swap can hold.
+private let homeExercises: [Exercise] = {
+    let everything = Set(HomeEquipment.allCases)
+    let doses = HomeStrength.areas.flatMap { area in
+        (1...HomeStrength.levelCount).flatMap { level in
+            [everything, []].flatMap { equipment in
+                (HomeStrength.routine([area], equipment: equipment, levels: [area: level])?.items ?? [])
+                    .flatMap { [$0.dose] + $0.alternatives.map(\.dose) }
+            }
+        }
+    }
+    return Set(doses.map(\.exercise)).sorted { $0.rawValue < $1.rawValue }
+}()
+private func probe(_ f: (Exercise) -> HomeExerciseText?) -> [String] {
+    homeExercises.flatMap { exercise in [f(exercise)?.instruction ?? "", f(exercise)?.form ?? ""] }
+}
 private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
 private func probe(_ f: (GymPart) -> String) -> [String] { GymPart.allCases.map(f) }
 private func probe(_ f: (GymVariant) -> String) -> [String] { GymVariant.allCases.map(f) }
@@ -1625,6 +1645,54 @@ extension LocalizationAuditTests {
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
             "extrasRestDay": probe(s.extrasRestDay),
             "extrasNoHard": probe(s.extrasNoHard),
+        ]
+    }
+
+    static func fields(of s: HomeStrengthStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "intro": probe(s.intro),
+            "sameForEveryone": probe(s.sameForEveryone),
+            "withWhat": probe(s.withWhat),
+            "ownWeight": probe(s.ownWeight),
+            "equipment": probe(s.equipment),
+            "load": probe(s.load),
+            "bandUnderFoot": probe(s.bandUnderFoot),
+            "bandInHands": probe(s.bandInHands),
+            "bandOnKnees": probe(s.bandOnKnees),
+            "backpackOnBack": probe(s.backpackOnBack),
+            "backpackOnHips": probe(s.backpackOnHips),
+            "heelsOnChair": probe(s.heelsOnChair),
+            "exercise": probe(s.exercise),
+            "noSwap": probe(s.noSwap),
+            "warmUpNote": probe(s.warmUpNote),
+            "effortNote": probe(s.effortNote),
+            "secondsEach": probe(s.secondsEach),
+            "stopNote": probe(s.stopNote),
+            "bandSafety": probe(s.bandSafety),
+            "anchorSafety": probe(s.anchorSafety),
+            "householdSafety": probe(s.householdSafety),
+            "askFirst": probe(s.askFirst),
+            "blockAreaRecently": probe(s.blockAreaRecently),
+            "blockWeekDone": probe(s.blockWeekDone),
+            "blockNordic": probe(s.blockNordic),
+            "blockGymLegs": probe(s.blockGymLegs),
+            "blockCopenhagen": probe(s.blockCopenhagen),
+            "areasTitle": probe(s.areasTitle),
+            "equipmentTitle": probe(s.equipmentTitle),
+            "ownWeightEnough": probe(s.ownWeightEnough),
+            "reminderToggle": probe(s.reminderToggle),
+            "reminderTime": probe(s.reminderTime),
+            "reminderNote": probe(s.reminderNote),
+            "reminderBody": probe(s.reminderBody),
+            "buildMine": probe(s.buildMine),
+            "changeSetup": probe(s.changeSetup),
+            "pickArea": probe(s.pickArea),
+            "showToday": probe(s.showToday),
+            "warmUpName": probe(s.warmUpName),
+            "swap": probe(s.swap),
+            "swapTitle": probe(s.swapTitle),
+            "doneToday": probe(s.doneToday),
         ]
     }
 

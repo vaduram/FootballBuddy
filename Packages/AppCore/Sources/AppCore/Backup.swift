@@ -390,6 +390,8 @@ public enum BackupMerge {
             // The pain log's agreement is this iPhone's (S7): the backup's settings neither drop it nor bring an old one back;
             // a restore asks for it again (`BackupMerge.painRestoreNeedsConsent`).
             mergedSettings.painLogConsent = settings.painLogConsent
+            // A backup from before home strength, or without a picked area, keeps the phone's picks.
+            if !restored.homeStrength.isOn { mergedSettings.homeStrength = settings.homeStrength }
             // A backup leaves the approximate body mass out unless the player included it, so a backup without one
             // says nothing about the phone's.
             if restored.nutrition.approximateMassKg == nil {
@@ -460,10 +462,11 @@ public enum BackupMerge {
             let mobility: MobilitySetID?
             let gym: UUID?
             let healthRun: UUID?
+            let home: [BodyRegion]?
         }
         func key(_ entry: ActivityLogEntry) -> Key {
             Key(day: calendar.startOfDay(for: entry.day(in: calendar)), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set,
-                gym: entry.gym?.session, healthRun: entry.healthRun)
+                gym: entry.gym?.session, healthRun: entry.healthRun, home: entry.home?.areas)
         }
         let onPhone = Set(phone.map(key))
         // A workout done twice in a day on purpose (`GuidedResult.adding(again:)`) comes back as two, a copy of an entry once.

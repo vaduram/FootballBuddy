@@ -183,3 +183,7 @@ bloodoxygenlow
 myruns
 runbuilder
 widgets
+homestrength
+homestrengthsetup
+homestrengthswap
+homestrengthtoday

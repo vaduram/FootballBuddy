@@ -106,6 +106,7 @@ extension AppModel {
         refreshAchievements()
         // An emergency or a head knock: no warm-up reminder today.
         rescheduleWarmUpReminders()
+        rescheduleHomeStrengthReminders()
     }
 
     static var painLogCSVURL: URL {

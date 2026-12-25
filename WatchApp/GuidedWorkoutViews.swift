@@ -571,7 +571,9 @@ private struct GuidedManualContent: View {
             }
             GuidedDistanceRow()
             ForEach(GuidedFormat.intensity(step), id: \.self) { line in
-                Text(verbatim: line).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
+                // Where the load goes is a whole sentence.
+                Text(verbatim: line).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(step.load == nil ? 2 : nil)
+                    .fixedSize(horizontal: false, vertical: step.load != nil)
             }
             if guided.reps.turnedOff {
                 Text(verbatim: L10n.reps.countingOff).font(.caption2).foregroundStyle(Theme.secondary)

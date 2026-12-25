@@ -224,5 +224,14 @@ private let czechShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .hammerCurl: "Kladivový zdvih"
     case .tricepsPushdown: "Stahování na triceps"
     case .overheadTricepsExtension: "Tlaky za hlavou"
+    case .ankleEversionPress: "Tlak chodidlem"
+    case .ankleEversionBand: "Chodidlo s gumou"
+    case .adductorSqueeze: "Stisk koleny"
+    case .bandAdduction: "Přitahování s gumou"
+    case .sideLyingAbduction: "Unožování vleže"
+    case .bandSideWalk: "Úkroky s gumou"
+    case .bridgeWalkout: "Odkračování v mostu"
+    case .slidingLegCurl: "Zakopávání skluzem"
+    case .bandLegCurl: "Zakopávání s gumou"
     }
 }

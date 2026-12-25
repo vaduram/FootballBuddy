@@ -130,6 +130,9 @@ public enum Exercise: String, Codable, Sendable, CaseIterable {
     case chestFly, dips, pullUp, latPulldown, chinUpHold, barbellRow, dumbbellRow, seatedCableRow, invertedRow
     case dumbbellShoulderPress, pushPress, lateralRaise, facePull, bandPullApart
     case underhandChinUp, closeGripPushUp, bicepsCurl, hammerCurl, tricepsPushdown, overheadTricepsExtension
+    // Home strength by area (docs/research/HOME_STRENGTH.md)
+    case ankleEversionPress, ankleEversionBand, adductorSqueeze, bandAdduction, sideLyingAbduction, bandSideWalk
+    case bridgeWalkout, slidingLegCurl, bandLegCurl
 
     public func title(in language: AppLanguage = .current) -> String {
         L10n.workouts(language).exercise(self)
@@ -263,6 +266,8 @@ public enum WorkoutID: String, Codable, Sendable, CaseIterable, Identifiable {
     case ankleBalance, calfStrength, kneeStrength, backTrunk
     /// A run the player composed or a quick goal (MyRun.swift): not a library workout, never offered or limited.
     case ownRun
+    /// A home strength session by area (HomeStrength.swift): built from the player's picks, not a library workout.
+    case homeRoutine
 
     public var id: String { rawValue }
 
@@ -301,7 +306,7 @@ public enum WorkoutID: String, Codable, Sendable, CaseIterable, Identifiable {
         case .calfStrength: "B2"
         case .kneeStrength: "B3"
         case .backTrunk: "B4"
-        case .ownRun: ""
+        case .ownRun, .homeRoutine: ""
         }
     }
 
@@ -366,7 +371,7 @@ public struct Workout: Sendable, Identifiable {
 }
 
 public enum WorkoutCatalog {
-    public static let all: [Workout] = WorkoutID.allCases.filter { $0 != .ownRun }.map(make)
+    public static let all: [Workout] = WorkoutID.allCases.filter { $0 != .ownRun && $0 != .homeRoutine }.map(make)
 
     public static func workout(_ id: WorkoutID) -> Workout {
         all.first { $0.id == id } ?? make(id)
@@ -430,6 +435,11 @@ public enum WorkoutCatalog {
             // Only what the log, the load and the sessions list need of a workout: the content is the player's.
             return w(.running, .easy, .easy, 0...0, [[]], effort: 3...6, weekly: 0, window: MatchWindow(before: 0, after: 0),
                      team: .no, regions: [], sources: "", evidence: .d, log: .easyRun)
+        case .homeRoutine:
+            // As `ownRun`: the steps come from `HomeRoutine`, the rules from `HomeStrengthPlanning`.
+            return w(.gym, .lowLeg, .bodyArea, 15...20, [[]], effort: HomeStrength.targetEffort, weekly: HomeStrength.weeklySessions,
+                     window: MatchWindow(before: 2, after: 2), team: .after, regions: [], sources: "", evidence: .d,
+                     log: .gymUpperCore)
         // MARK: Running
         case .easyRun:
             return w(.running, .easy, .easy, 39...59, warmUp: warmUpShort,
