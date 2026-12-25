@@ -262,6 +262,7 @@ extension View {
     func saveBar(_ title: String, save: @escaping () -> Void, finish: @escaping () -> Void) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             SaveButton(title: title, save: save, finish: finish)
+                .accessibilityIdentifier("saveBar")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 .background(.bar)
