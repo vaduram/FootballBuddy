@@ -45,6 +45,48 @@ struct CardHeader: View {
     }
 }
 
+/// A small "i" that holds the explanations a screen or card does not show.
+struct InfoSheetButton: View {
+    let title: String
+    let lines: [String]
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Image(systemName: "info.circle")
+                .foregroundStyle(Theme.secondary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel(Text("About \(title)"))
+        .sheet(isPresented: $showing) {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(lines, id: \.self) { line in
+                            Text(verbatim: line).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+                }
+                .background(Theme.background)
+                .navigationTitle(Text(verbatim: title))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showing = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+}
+
 /// Side by side, or one under the other at accessibility text sizes where side by side would
 /// squeeze words apart. Use a flexible frame instead of a Spacer inside it.
 struct AdaptiveStack<Content: View>: View {
