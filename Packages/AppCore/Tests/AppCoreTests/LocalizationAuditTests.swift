@@ -2452,7 +2452,8 @@ extension LocalizationAuditTests {
 
     static func fields(of s: WatchStartStrings) -> [String: [String]] {
         ["today": probe(s.today), "allWorkouts": probe(s.allWorkouts), "openPhoneOnce": probe(s.openPhoneOnce),
-         "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match)]
+         "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match),
+         "change": probe(s.change)]
     }
 
     static func fields(of s: KickStrings) -> [String: [String]] {

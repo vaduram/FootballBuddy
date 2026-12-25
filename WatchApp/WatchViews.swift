@@ -313,13 +313,23 @@ private struct StatusDot: View {
     }
 }
 
+/// The match about to start: Start stays on the screen, the length is one tap further for the game played differently.
 struct SetupView: View {
     @Environment(WorkoutController.self) private var controller
+    @State private var changingLength = false
 
     var body: some View {
-        @Bindable var controller = controller
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+        if changingLength {
+            MatchLengthView { changingLength = false }
+        } else {
+            start
+        }
+    }
+
+    private var start: some View {
+        let match = FixtureAutofill.currentMatch(controller.upcomingMatches, now: Date())
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
                 Button {
                     controller.screen = .start
                 } label: {
@@ -328,10 +338,56 @@ struct SetupView: View {
                         .foregroundStyle(Theme.accent)
                 }
                 .buttonStyle(.plain)
-                if let title = FixtureAutofill.currentMatch(controller.upcomingMatches, now: Date())?.title() {
-                    Text(verbatim: title).font(.caption).foregroundStyle(Theme.secondary)
+                if let title = match?.title() {
+                    Text(verbatim: title).font(.headline).lineLimit(2)
                 }
+                if let match {
+                    Text("Kick-off \(match.kickoff.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                Button {
+                    changingLength = true
+                } label: {
+                    HStack {
+                        Text(verbatim: "\(controller.halves) × \(controller.halfMinutes)")
+                            .font(.title3.bold())
+                            .monospacedDigit()
+                        Spacer(minLength: 4)
+                        Text(verbatim: WatchStartStrings.current.change)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: "\(controller.halves) × \(controller.halfMinutes) min"))
+                .accessibilityHint(Text(verbatim: WatchStartStrings.current.change))
+                .accessibilityIdentifier("setup.change")
+            }
+        }
+        // Outside the scrolled content, so no watch size or text size pushes it off the screen.
+        .safeAreaInset(edge: .bottom) {
+            Button("Start") {
+                controller.begin()
+            }
+            .buttonStyle(.borderedProminent)
+            .foregroundStyle(Theme.onAccent)
+        }
+    }
+}
 
+private struct MatchLengthView: View {
+    @Environment(WorkoutController.self) private var controller
+    let done: () -> Void
+
+    var body: some View {
+        @Bindable var controller = controller
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Half length").font(.caption2).foregroundStyle(Theme.secondary)
                     .accessibilityHidden(true)
                 Stepper(value: $controller.halfMinutes, in: 10...60, step: 5) {
@@ -348,11 +404,7 @@ struct SetupView: View {
                 .accessibilityLabel(Text("Halves"))
                 .accessibilityIdentifier("setup.halves")
                 .accessibilityValue(Text(verbatim: "\(controller.halves)"))
-                Button("Start") {
-                    controller.begin()
-                }
-                .buttonStyle(.borderedProminent)
-                .foregroundStyle(Theme.onAccent)
+                Button("Done", action: done)
             }
         }
     }
