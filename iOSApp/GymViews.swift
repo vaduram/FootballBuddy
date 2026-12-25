@@ -987,6 +987,7 @@ struct GymFinishSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .presentationBackground(Theme.background)
     }
 }
 

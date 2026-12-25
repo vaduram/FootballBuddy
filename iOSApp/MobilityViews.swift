@@ -391,5 +391,6 @@ struct MobilityLogSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .presentationBackground(Theme.background)
     }
 }

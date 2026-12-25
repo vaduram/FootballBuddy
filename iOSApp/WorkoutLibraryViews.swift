@@ -587,6 +587,7 @@ struct WorkoutLogSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .presentationBackground(Theme.background)
     }
 }
 
