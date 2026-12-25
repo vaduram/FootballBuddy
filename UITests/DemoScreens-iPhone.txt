@@ -99,6 +99,7 @@ safetyheart
 safetyrecovery
 safetyankle
 watchsettings
+livescreen
 about
 aboutreferee
 widgettap
