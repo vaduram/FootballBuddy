@@ -161,6 +161,7 @@ extension GymStrings {
         exerciseOf: { "Cvik \($0) z \($1)" },
         nextUp: "Další",
         continueSet: "Pokračovat",
+        restOver: "Pauza skončila",
         techniqueQuestion: "Chceš se podívat na správnou techniku?",
         discard: "Zahodit trénink",
         discardQuestion: "Zahodit tento trénink? Zapsané série se neuloží.",

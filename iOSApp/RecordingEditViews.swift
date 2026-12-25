@@ -375,6 +375,7 @@ private struct AddTimeOffSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .presentationBackground(Theme.background)
     }
 
     private func add() {

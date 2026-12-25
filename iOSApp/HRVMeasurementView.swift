@@ -339,18 +339,9 @@ struct HRVMeasurementView: View {
                 if let minutesLate {
                     Text(L10n.readiness(.current).lateMeasurement(minutesLate)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                Button {
-                    model.saveMorningHRV(lnRMSSD: log(rmssd), heartRate: heartRate)
-                    model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
-                    dismiss()
-                } label: {
-                    Text("Save")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
-                        .foregroundStyle(Theme.onAccent)
-                }
-                .buttonStyle(.press)
+                SaveButton(title: String(localized: "Save"),
+                           save: { model.saveMorningHRV(lnRMSSD: log(rmssd), heartRate: heartRate) },
+                           finish: { dismiss() })
             }
         case .failed(let message):
             Card {

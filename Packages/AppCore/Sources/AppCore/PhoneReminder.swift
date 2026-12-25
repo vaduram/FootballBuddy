@@ -17,12 +17,16 @@ public enum PhoneReminder: Equatable, Sendable {
     /// The strict nudges of the break plan: an evening one when a planned session is open, a morning one after a missed day;
     /// opens the plan.
     case missedDay
+    /// What to take now (Supplements.swift); opens the card on Today.
+    case supplements
     /// Today's home strength session fits; opens the routine.
     case homeStrength
     /// "How hard was it?" for this session; opens its details, where the effort is rated.
     case effort(UUID)
     /// "How hard was it?" for a guided workout the watch logged without an effort (H10); opens its rating sheet.
     case guidedEffort(WorkoutID, end: Date)
+    /// The rest between two gym sets is over; opens the session in progress.
+    case gymRest
 
     public static let checkInIdentifier = "morning-check-in"
     /// One-off check-in reminders, used while the daily one is thinned (P36).
@@ -32,10 +36,13 @@ public enum PhoneReminder: Equatable, Sendable {
     public static let weeklyReviewPrefix = "weekly-review-"
     public static let planPrefix = "plan-"
     public static let missedDayPrefix = "missed-day-"
+    public static let supplementPrefix = "supplement-"
     public static let homeStrengthPrefix = "home-strength-"
     public static let effortPrefix = "effort-"
     /// Starts with `effortPrefix`, so `effortChange` keeps one effort reminder across sessions and guided workouts.
     public static let guidedEffortPrefix = "effort-guided-"
+    /// One at a time: the next rest takes its place.
+    public static let gymRestIdentifier = "gym-rest"
 
     /// iOS keeps an app's 64 soonest pending requests and drops the rest: Apple's UILocalNotification reference, confirmed
     /// for `UNNotificationRequest` by an Apple engineer (developer forums thread 811171, January 2026).
@@ -71,6 +78,8 @@ public enum PhoneReminder: Equatable, Sendable {
     public init?(identifier: String) {
         if identifier == Self.checkInIdentifier || identifier.dropping(Self.checkInOneOffPrefix).flatMap({ Int($0) }) != nil {
             self = .checkIn
+        } else if identifier == Self.gymRestIdentifier {
+            self = .gymRest
         } else if let rest = identifier.dropping(Self.guidedEffortPrefix), let dash = rest.lastIndex(of: "-"),
                   let workout = WorkoutID(rawValue: String(rest[..<dash])),
                   let seconds = Int(rest[rest.index(after: dash)...]) {
@@ -83,6 +92,8 @@ public enum PhoneReminder: Equatable, Sendable {
             self = .bedtime
         } else if identifier.dropping(Self.weeklyReviewPrefix).flatMap({ Int($0) }) != nil {
             self = .weeklyReview
+        } else if identifier.dropping(Self.supplementPrefix).flatMap({ Int($0) }) != nil {
+            self = .supplements
         } else if identifier.dropping(Self.homeStrengthPrefix).flatMap({ Int($0) }) != nil {
             self = .homeStrength
         } else if identifier.hasPrefix(Self.missedDayPrefix) {

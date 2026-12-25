@@ -671,6 +671,7 @@ private struct ControlButton: View {
 
 struct HalftimeView: View {
     @Environment(WorkoutController.self) private var controller
+    @State private var confirmEnd = false
 
     var body: some View {
         let half = controller.recorder.map { controller.analysis(of: $0.record).periods.last }
@@ -701,8 +702,11 @@ struct HalftimeView: View {
                 if !tips {
                     startNextButton
                 }
-                Button("End session", role: .destructive) { controller.end() }
+                Button("End session", role: .destructive) { confirmEnd = true }
             }
+        }
+        .confirmationDialog("End this session?", isPresented: $confirmEnd) {
+            Button("End session", role: .destructive) { controller.end() }
         }
     }
 

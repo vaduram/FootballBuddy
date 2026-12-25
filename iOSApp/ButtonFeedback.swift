@@ -193,6 +193,87 @@ struct HoldButton: View {
     }
 }
 
+// MARK: Save
+
+/// Saves on the tap, shrinks to a circle that draws its tick, then calls `finish`, which closes the sheet.
+/// With a `reason` it can't be used yet and says why in place of its title.
+struct SaveButton: View {
+    let title: String
+    var reason: String?
+    let save: () -> Void
+    let finish: () -> Void
+    static let seconds = 0.8
+    @State private var saved = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button {
+            guard !saved else { return }
+            save()
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.25)) { saved = true }
+        } label: {
+            Group {
+                if saved {
+                    DrawnTick()
+                } else {
+                    Text(verbatim: reason ?? title).font(.headline).padding(.horizontal, 12).transition(.opacity)
+                }
+            }
+            .frame(maxWidth: saved ? 52 : .infinity, minHeight: 52)
+            .foregroundStyle(reason == nil ? Theme.onAccent : Theme.secondary)
+            .background(reason == nil ? Theme.accentFill : Theme.raised,
+                        in: RoundedRectangle(cornerRadius: saved ? 26 : Corner.button, style: .continuous))
+        }
+        .buttonStyle(.press)
+        .disabled(reason != nil)
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(.success, trigger: saved)
+        .accessibilityLabel(Text(verbatim: saved ? FeedbackStrings.current.saved : reason ?? title))
+        .task(id: saved) {
+            guard saved else { return }
+            AccessibilityNotification.Announcement(FeedbackStrings.current.saved).post()
+            try? await Task.sleep(for: .seconds(Self.seconds))
+            if !Task.isCancelled { finish() }
+        }
+    }
+}
+
+private struct DrawnTick: View {
+    @State private var drawn = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Tick()
+            .trim(from: 0, to: drawn || reduceMotion ? 1 : 0)
+            .stroke(style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+            .frame(width: 20, height: 15)
+            .onAppear { withAnimation(.easeOut(duration: 0.28).delay(0.14)) { drawn = true } }
+    }
+
+    private struct Tick: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { path in
+                path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+                path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.36, y: rect.maxY))
+                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            }
+        }
+    }
+}
+
+extension View {
+    /// The save button of a sheet, at its bottom edge.
+    func saveBar(_ title: String, reason: String? = nil, save: @escaping () -> Void, finish: @escaping () -> Void) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            SaveButton(title: title, reason: reason, save: save, finish: finish)
+                .accessibilityIdentifier("saveBar")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(.bar)
+        }
+    }
+}
+
 // MARK: Done
 
 /// A short "Saved" with a tick over the screen the sheet went back to, and a buzz.
