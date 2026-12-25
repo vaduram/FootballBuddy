@@ -142,6 +142,9 @@ final class WatchMatchTests: WatchTestCase {
     func testHalftimeEndSession() {
         launchDemo("halftime")
         tapButton("End session")
+        expect(element("End this session?"))
+        XCTAssertFalse(effortQuestion.exists, "The match ends only after the question")
+        tapShownButton("End session")
         expect(effortQuestion)
     }
 
