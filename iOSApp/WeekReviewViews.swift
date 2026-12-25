@@ -492,13 +492,15 @@ struct WeeklyReviewReminderRows: View {
 
     var body: some View {
         let w = L10n.weekReview
-        Toggle(w.reminderToggle, isOn: Binding(
+        Toggle(isOn: Binding(
             get: { model.settings.weeklyReviewReminder },
             set: { value in
                 model.updateWithoutReindex { $0.weeklyReviewReminder = value }
                 model.rescheduleWeeklyReview(ask: value)
             }
-        ))
+        )) {
+            ReminderRowLabel(item: .weeklyReview, detail: ReminderDayStrings.strings(.current).sunday)
+        }
         if model.settings.weeklyReviewReminder {
             DatePicker("Time", selection: Binding(
                 get: { model.nextWeeklyReviewDate ?? Date() },
@@ -507,14 +509,7 @@ struct WeeklyReviewReminderRows: View {
                     model.setWeeklyReviewMinutes((c.hour ?? 19) * 60 + (c.minute ?? 0))
                 }
             ), displayedComponents: .hourAndMinute)
-            if model.settings.weeklyReviewMinutes == nil {
-                if let next = model.nextWeeklyReviewDate {
-                    let c = Calendar.current.dateComponents([.hour, .minute], from: next)
-                    Text(verbatim: w.reminderFollows(ScheduleFormat.time(minutes: (c.hour ?? 19) * 60 + (c.minute ?? 0), language: .current)))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
-            } else {
+            if model.settings.weeklyReviewMinutes != nil {
                 Button(w.reminderAutomatic) { model.setWeeklyReviewMinutes(nil) }
             }
         }

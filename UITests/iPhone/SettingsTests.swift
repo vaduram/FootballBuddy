@@ -146,7 +146,9 @@ final class ReminderSettingsTests: PhoneTestCase {
         tmExpectSwitch("Morning check-in", on: true)
         // The demo's nights end at 6:50, so the app offers seven o'clock by itself.
         expectText("07:00")
+        tapButton("About When it rings")
         expectText("Follows when you usually wake up")
+        app.navigationBars.buttons["Done"].tap()
         tmStep("settings.checkInTime")
         expectText("08:00")
         for label in ["FIFA 11+ on training days", "Bedtime"] {
@@ -167,6 +169,22 @@ final class ReminderSettingsTests: PhoneTestCase {
         tmExpectSwitch("Bedtime", on: true)
         tmExpectSwitch("Weekly review", on: false)
         tmExpectSwitch("Missed training days", on: false)
+    }
+
+    func testReminderDayShowsWhenEachRingsAndTheCountsAreOneBar() {
+        launchDemo("remindercounts")
+        expectText("Reacted to")
+        shot("reminders-counts")
+        tapButton("About Reminders")
+        expectText("comes half as often")
+        app.navigationBars.buttons["Done"].tap()
+
+        launchEmpty()
+        tmOpenGroup("Reminders and check-in")
+        tmFlip("Morning check-in")
+        tmFlip("Bedtime")
+        expect(app.descendants(matching: .any)["reminders.axis"], "the day with its reminders")
+        shot("reminders-day")
     }
 
     func testCheckInSwitchesStay() {

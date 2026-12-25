@@ -53,15 +53,18 @@ extension AppModel {
 
     func rescheduleBedtimeReminders() {
         guard !demo else { return }
-        let now = Date()
         let calendar = Calendar.current
         let items = settings.bedtimeReminder
-            ? SleepPlanner.reminderDates(SleepPlanner.plans(from: now, days: SleepPlanner.reminderNights, nights: sleepNights,
-                                                            wellness: wellness, fixtures: fixtures, calendar: calendar,
-                                                            context: readinessContext), now: now)
-                .map { (date: $0.date, body: $0.plan.reminderBody(calendar: calendar)) }
+            ? plannedBedtimeReminders(now: Date()).map { (date: $0.date, body: $0.plan.reminderBody(calendar: calendar)) }
             : []
         Reminders.scheduleBedtimes(items)
+    }
+
+    /// The bedtime reminders from `now` on, with the switch taken as on.
+    func plannedBedtimeReminders(now: Date) -> [(date: Date, plan: BedtimePlan)] {
+        SleepPlanner.reminderDates(SleepPlanner.plans(from: now, days: SleepPlanner.reminderNights, nights: sleepNights,
+                                                      wellness: wellness, fixtures: fixtures, calendar: .current,
+                                                      context: readinessContext), now: now)
     }
 }
 

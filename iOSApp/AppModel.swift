@@ -872,15 +872,16 @@ final class AppModel {
 
     func rescheduleWarmUpReminders() {
         guard !demo else { return }
-        let now = Date()
+        Reminders.scheduleWarmUps(settings.warmUpReminder ? plannedWarmUpReminders(now: Date()) : [])
+    }
+
+    /// The warm-up reminders from `now` on, with the switch taken as on.
+    func plannedWarmUpReminders(now: Date) -> [FIFA11Plus.WarmUpReminder] {
         let restToday = painBlocksSuggestions || readiness.ill
-        let reminders = settings.warmUpReminder
-            ? FIFA11Plus.warmUpReminders(now: now, schedule: settings.schedule,
-                                         defaultHour: Self.warmUpReminderHour, completions: warmUps,
-                                         matchDays: phoneDay.scheduledMatchDays, teamDays: settings.teamWarmUpDays,
-                                         plan: settings.trainingPlan, restDays: restToday ? [now] : [])
-            : []
-        Reminders.scheduleWarmUps(reminders)
+        return FIFA11Plus.warmUpReminders(now: now, schedule: settings.schedule,
+                                          defaultHour: Self.warmUpReminderHour, completions: warmUps,
+                                          matchDays: phoneDay.scheduledMatchDays, teamDays: settings.teamWarmUpDays,
+                                          plan: settings.trainingPlan, restDays: restToday ? [now] : [])
     }
 
     func saveMorningHRV(lnRMSSD: Double, heartRate: Double) {
