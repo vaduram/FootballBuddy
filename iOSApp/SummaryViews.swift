@@ -2,55 +2,67 @@ import AppCore
 import Charts
 import SwiftUI
 
+/// Kilometres per week. No axis on the side: the average is written on its line and a finger on a week gives its numbers.
 struct WeeklyDistanceCard: View {
     let weeks: [WeekTotal]
     /// Taller at large text sizes so the axis labels do not run into each other.
     @ScaledMetric(relativeTo: .caption) private var chartHeight: CGFloat = 150
+    /// Room right of the last bar for the average's value.
+    @ScaledMetric(relativeTo: .caption) private var labelWidth: CGFloat = 52
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var selection: Date?
 
     var body: some View {
-        // Weeks before the first recorded session are not part of the player's average or the chart.
-        let recorded = weeks.drop { $0.total == 0 }
-        let average = recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + $1.total } / Double(recorded.count)
-        let shown = recorded.count >= 4 ? Array(recorded) : Array(weeks.suffix(4))
+        let data = WeeklyDistanceChartData(weeks: weeks)
+        let shown = data.weeks
         let training = String(localized: "Training"), match = String(localized: "Match"), run = String(localized: "Run")
-        let hasRuns = shown.contains { $0.run > 0 }
         let weekCalendar = Trends.chartCalendar(device: calendar)
-        Card {
-            CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km",
-                       spokenTrailing: String(localized: "average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
-            Chart {
-                ForEach(shown, id: \.start) { week in
-                    let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.training))
-                        .foregroundStyle(by: .value("Kind", training))
-                        .cornerRadius(3)
-                        .accessibilityLabel(Text(verbatim: weekName))
-                        .accessibilityValue(Text(verbatim: "\(training) \(Spoken.measurement(week.training, UnitLength.kilometers, digits: 1))"))
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.match))
-                        .foregroundStyle(by: .value("Kind", match))
-                        .cornerRadius(3)
-                        .accessibilityLabel(Text(verbatim: weekName))
-                        .accessibilityValue(Text(verbatim: "\(match) \(Spoken.measurement(week.match, UnitLength.kilometers, digits: 1))"))
-                    if hasRuns {
-                        BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.run))
-                            .foregroundStyle(by: .value("Kind", run))
-                            .cornerRadius(3)
-                            .accessibilityLabel(Text(verbatim: weekName))
-                            .accessibilityValue(Text(verbatim: "\(run) \(Spoken.measurement(week.run, UnitLength.kilometers, digits: 1))"))
+        let selected = selection.flatMap { data.week(at: $0) }
+        func name(_ kind: WeeklyDistanceChartData.Kind) -> String {
+            switch kind {
+            case .training: training
+            case .match: match
+            case .run: run
+            }
+        }
+        return Card {
+            CardHeader(title: "Distance per week")
+            ChartReadout(title: selected.map(Self.weekName), value: selected.map { "\(Fmt.number($0.total, digits: 1)) km" }) {
+                if let selected {
+                    ForEach(data.segments.filter { $0.week == selected.start }, id: \.kind) { part in
+                        Text(verbatim: "\(name(part.kind)) \(Fmt.number(part.km, digits: 1))")
                     }
                 }
-                // The average from the header, as a line across the weeks; VoiceOver already has it in the header.
-                if average > 0 {
+            } resting: {
+                Text("Touch a week for its numbers")
+            }
+            Chart {
+                ForEach(data.segments, id: \.self) { part in
+                    BarMark(x: .value("Week", part.week, unit: .weekOfYear, calendar: weekCalendar),
+                            yStart: .value("km", part.low), yEnd: .value("km", part.high))
+                        .foregroundStyle(by: .value("Kind", name(part.kind)))
+                        .opacity(selected == nil || selected?.start == part.week ? 1 : 0.35)
+                        .cornerRadius(5)
+                        .accessibilityLabel(Text(verbatim: String(localized: "Week of \(part.week.formatted(.dateTime.day().month(.wide)))")))
+                        .accessibilityValue(Text(verbatim: "\(name(part.kind)) \(Spoken.measurement(part.km, UnitLength.kilometers, digits: 1))"))
+                }
+                if let average = data.average, let label = data.averageLabel() {
                     RuleMark(y: .value("km", average))
                         .foregroundStyle(Theme.text.opacity(0.7))
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-                        .accessibilityHidden(true)
+                        .annotation(position: .top, alignment: .trailing, spacing: 2) {
+                            Text(verbatim: label).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.text)
+                        }
+                        .accessibilityLabel(Text("average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
                 }
             }
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB, run: Theme.heart])
             .chartLegend(position: .top, alignment: .leading)
+            .chartYAxis(.hidden)
+            .chartYScale(domain: 0...data.top)
+            .chartXScale(range: .plotDimension(endPadding: data.average == nil ? 0 : labelWidth))
+            .chartXSelection(value: $selection)
             .chartXAxis {
                 // At accessibility sizes only the first and the last week, in digits and inside the chart: a date
                 // centred under the last bar was cut off at the edge. The last label ends at the chart's end.
@@ -69,7 +81,12 @@ struct WeeklyDistanceCard: View {
             }
             .environment(\.calendar, weekCalendar)
             .frame(height: chartHeight)
+            .sensoryFeedback(.selection, trigger: selected?.start)
         }
+    }
+
+    private static func weekName(_ week: WeekTotal) -> String {
+        String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
     }
 }
 
