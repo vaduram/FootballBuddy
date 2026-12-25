@@ -354,10 +354,6 @@ struct RunDetailView: View {
     }
 }
 
-private extension Array {
-    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
-}
-
 /// The route as a line on the map, framed to fit; not interactive, the list scrolls over it.
 private struct RunRouteMap: View {
     let route: [GeoCoordinate]
