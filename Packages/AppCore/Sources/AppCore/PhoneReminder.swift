@@ -17,6 +17,8 @@ public enum PhoneReminder: Equatable, Sendable {
     /// The strict nudges of the break plan: an evening one when a planned session is open, a morning one after a missed day;
     /// opens the plan.
     case missedDay
+    /// What to take now (Supplements.swift); opens the card on Today.
+    case supplements
     /// Today's home strength session fits; opens the routine.
     case homeStrength
     /// "How hard was it?" for this session; opens its details, where the effort is rated.
@@ -34,6 +36,7 @@ public enum PhoneReminder: Equatable, Sendable {
     public static let weeklyReviewPrefix = "weekly-review-"
     public static let planPrefix = "plan-"
     public static let missedDayPrefix = "missed-day-"
+    public static let supplementPrefix = "supplement-"
     public static let homeStrengthPrefix = "home-strength-"
     public static let effortPrefix = "effort-"
     /// Starts with `effortPrefix`, so `effortChange` keeps one effort reminder across sessions and guided workouts.
@@ -89,6 +92,8 @@ public enum PhoneReminder: Equatable, Sendable {
             self = .bedtime
         } else if identifier.dropping(Self.weeklyReviewPrefix).flatMap({ Int($0) }) != nil {
             self = .weeklyReview
+        } else if identifier.dropping(Self.supplementPrefix).flatMap({ Int($0) }) != nil {
+            self = .supplements
         } else if identifier.dropping(Self.homeStrengthPrefix).flatMap({ Int($0) }) != nil {
             self = .homeStrength
         } else if identifier.hasPrefix(Self.missedDayPrefix) {

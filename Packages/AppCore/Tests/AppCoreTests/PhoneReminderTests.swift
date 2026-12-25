@@ -165,12 +165,14 @@ struct PhoneReminderTests {
         let effort = 1
         let missedDay = PhoneReminder.missedDayLimit
         let home = PhoneReminder.homeStrengthLimit
+        let supplements = SupplementPlanner.reminderLimit
         let gymRest = 1
-        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort + missedDay + home + gymRest
+        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort + missedDay + home + supplements + gymRest
         #expect(warmUp.count == 14)
         #expect(bedtime.count == 7)
         #expect(weekly.count == 4)
-        #expect(total == 43)
+        #expect(total == 56)
+        // Eight stay free, so nothing is dropped when a kind gets one more.
         #expect(total <= PhoneReminder.systemLimit - 8)
     }
 }

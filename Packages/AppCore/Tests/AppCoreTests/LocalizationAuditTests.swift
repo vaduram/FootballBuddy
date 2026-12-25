@@ -40,6 +40,8 @@ struct LocalizationAuditTests {
               instance: { MatchReplayStrings.strings($0) }),
         Table(name: "MatchDayStrings", fields: { fields(of: MatchDayStrings.strings($0)) },
               instance: { MatchDayStrings.strings($0) }),
+        Table(name: "MatchDayTimelineStrings", fields: { fields(of: MatchDayTimelineStrings.strings($0)) },
+              instance: { MatchDayTimelineStrings.strings($0) }),
         Table(name: "DiaryReflectionStrings", fields: { fields(of: DiaryReflectionStrings.strings($0)) },
               instance: { DiaryReflectionStrings.strings($0) }),
         Table(name: "ReturnStrings", fields: { fields(of: ReturnStrings.strings($0)) }, instance: { ReturnStrings.strings($0) }),
@@ -88,6 +90,8 @@ struct LocalizationAuditTests {
         Table(name: "IFTMaxStrings", fields: { fields(of: IFTMaxStrings.strings($0)) }, instance: { IFTMaxStrings.strings($0) }),
         Table(name: "WatchStartStrings", fields: { fields(of: WatchStartStrings.strings($0)) },
               instance: { WatchStartStrings.strings($0) }),
+        Table(name: "SupplementStrings", fields: { fields(of: SupplementStrings.strings($0)) },
+              instance: { SupplementStrings.strings($0) }),
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
     ]
 

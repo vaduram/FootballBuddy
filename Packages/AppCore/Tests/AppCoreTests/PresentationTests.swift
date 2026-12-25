@@ -93,6 +93,7 @@ extension LocalizationAuditTests {
             "kindWeeklyReview": [s.kindWeeklyReview],
             "kindEffort": [s.kindEffort],
             "kindPlan": [s.kindPlan],
+            "kindSupplements": [s.kindSupplements],
             "planTitle": [s.planTitle],
             "planIntro": [s.planIntro],
             "planWhat": [s.planWhat],
