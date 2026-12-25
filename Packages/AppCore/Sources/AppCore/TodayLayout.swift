@@ -33,7 +33,7 @@ public enum TodayCardID: String, Sendable, CaseIterable {
     case checkIn, readiness
     case advice, planToday, fitnessInvite, teamWeek, scheduleSuggestion, addTraining
     case afterTraining, weekReview
-    case nextMatch, load, body, bedtime
+    case nextMatch, load, body, bedtime, supplements
 }
 
 public enum TodayLayout {
@@ -52,13 +52,15 @@ public enum TodayLayout {
         let first: [TodayCardID] = [.welcomeBack, .illnessStopped, .illnessReturn, .pain]
         switch part {
         case .morning:
-            return first + [.checkIn, .readiness, .advice, .planToday, .fitnessInvite, .teamWeek, .scheduleSuggestion, .nextMatch,
+            return first + [.checkIn, .readiness, .advice, .planToday, .supplements, .fitnessInvite, .teamWeek,
+                            .scheduleSuggestion, .nextMatch,
                             .afterTraining, .weekReview, .load, .body, .addTraining, .bedtime]
         case .day:
-            return first + [.advice, .planToday, .fitnessInvite, .teamWeek, .scheduleSuggestion, .afterTraining, .checkIn, .nextMatch,
+            return first + [.advice, .planToday, .supplements, .fitnessInvite, .teamWeek, .scheduleSuggestion,
+                            .afterTraining, .checkIn, .nextMatch,
                             .readiness, .load, .weekReview, .body, .addTraining, .bedtime]
         case .evening:
-            return first + [.bedtime, .afterTraining, .weekReview, .advice, .planToday, .fitnessInvite, .nextMatch, .teamWeek,
+            return first + [.bedtime, .afterTraining, .supplements, .weekReview, .advice, .planToday, .fitnessInvite, .nextMatch, .teamWeek,
                             .readiness, .load, .checkIn, .scheduleSuggestion, .body, .addTraining]
         }
     }
@@ -66,8 +68,8 @@ public enum TodayLayout {
     /// On the wide display Today keeps two columns: what to do on the left, how the player is on the right.
     public static func isLeading(_ card: TodayCardID) -> Bool {
         switch card {
-        case .advice, .welcomeBack, .afterTraining, .weekReview, .teamWeek, .addTraining, .planToday, .fitnessInvite, .scheduleSuggestion,
-             .readiness:
+        case .advice, .welcomeBack, .afterTraining, .weekReview, .teamWeek, .addTraining, .planToday, .supplements, .fitnessInvite,
+             .scheduleSuggestion, .readiness:
             true
         case .checkIn, .illnessStopped, .illnessReturn, .pain, .load, .nextMatch, .body, .bedtime:
             false

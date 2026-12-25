@@ -97,6 +97,7 @@ struct SettingsGroupView: View {
                 case .body:
                     BodySettingsSection()
                     NutritionSettingsSection()
+                    SupplementSettingsSection()
                     PainSettingsSection()
                 case .data:
                     dataSection
@@ -502,10 +503,11 @@ struct SettingsGroupView: View {
         .task { if model.demoScreen == "settingshalf" { showsHalfByFormat = true } }
     }
 
-    /// A reminder switch is on (U2): the check-in, FIFA 11+, bedtime or the Sunday review.
+    /// A reminder switch is on (U2): the check-in, FIFA 11+, bedtime, the Sunday review, a missed day or the supplements.
     private var remindersOn: Bool {
         let s = model.settings
         return s.checkInReminderHour != nil || s.warmUpReminder || s.bedtimeReminder || s.weeklyReviewReminder || s.missedDayReminder
+            || (s.supplements.notifications && !s.supplements.planned.isEmpty)
     }
 }
 

@@ -258,6 +258,53 @@ enum Reminders {
         await record(.plan, scheduled)
     }
 
+    private static let supplementCategory = "supplements"
+    static let supplementTakenAction = "supplements.taken"
+    private static let supplementsKey = "supplements"
+
+    /// The "Taken" button on a supplement reminder; it does not open the app.
+    static func registerCategories() {
+        let taken = UNNotificationAction(identifier: supplementTakenAction, title: SupplementStrings.current.taken)
+        UNUserNotificationCenter.current().setNotificationCategories([
+            UNNotificationCategory(identifier: supplementCategory, actions: [taken], intentIdentifiers: []),
+        ])
+    }
+
+    static func supplements(in content: UNNotificationContent) -> Set<Supplement> {
+        Set((content.userInfo[supplementsKey] as? [String] ?? []).compactMap(Supplement.init(rawValue:)))
+    }
+
+    /// What to take, one-off for the coming days (`SupplementPlanner.reminders`, already outside the quiet hour).
+    @MainActor static func scheduleSupplements(_ reminders: [SupplementReminder]) {
+        enqueue(PhoneReminder.supplementPrefix) { await Reminders.addSupplements(reminders) }
+    }
+
+    private static func addSupplements(_ reminders: [SupplementReminder]) async {
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.supplementPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        await record(.supplements, [])
+        guard !reminders.isEmpty else { return }
+        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        guard granted else { return }
+
+        let strings = SupplementStrings.current
+        var scheduled: [(identifier: String, fires: Date)] = []
+        for reminder in reminders {
+            let content = UNMutableNotificationContent()
+            content.title = strings.title
+            content.body = strings.list(reminder.supplements)
+            content.categoryIdentifier = supplementCategory
+            content.userInfo = [supplementsKey: reminder.supplements.map(\.rawValue)]
+            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            let id = PhoneReminder.identifier(PhoneReminder.supplementPrefix, at: reminder.date)
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            scheduled.append((identifier: id, fires: reminder.date))
+        }
+        await record(.supplements, scheduled)
+    }
+
     /// The break plan's strict nudges (`BreakMissed.reminders`): an evening one on a planned day with the session open, a morning one
     /// after a missed day. They are rebuilt whenever the log, the plan or the fixtures change, so logging a session removes its
     /// pending ones. Like the weekly review, they arrive quietly (provisional) until notifications are allowed.
@@ -296,12 +343,22 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     @MainActor var onOpen: ((String) -> Void)? {
         didSet { flush() }
     }
+    @MainActor var onSupplementsTaken: (@MainActor (Set<Supplement>, Date) -> Void)?
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let identifier = response.notification.request.identifier
         let delivered = response.notification.date
         let opened = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        if response.actionIdentifier == Reminders.supplementTakenAction {
+            let supplements = Reminders.supplements(in: response.notification.request.content)
+            Task { @MainActor in
+                ReminderEngagementStore.shared.tapped(identifier: identifier, firedAt: delivered)
+                self.onSupplementsTaken?(supplements, delivered)
+                completionHandler()
+            }
+            return
+        }
         Task { @MainActor in
             if opened { ReminderEngagementStore.shared.tapped(identifier: identifier, firedAt: delivered) }
             self.pending = identifier
@@ -328,7 +385,7 @@ extension AppModel {
     /// P36: counts the reminders whose time has come since the app was last open. A reminder counts as acted on when the player
     /// did what it asks, tapped or not: a check-in saved that day, a warm-up logged within 24 hours, the session rated (a
     /// recorded one or a guided workout the watch logged). The weekly review is marked when its screen opens
-    /// (`reminderOpened`); bedtime and the plan cannot be seen and are never thinned.
+    /// (`reminderOpened`); a supplement ticked off that day counts, and those reminders, bedtime and the plan are never thinned.
     func settleReminders() {
         guard !demo else { return }
         let calendar = Calendar.current
@@ -336,6 +393,7 @@ extension AppModel {
         let warmUpTimes = self.warmUps
         let rated = Set(summaries.filter { $0.effort != nil }.map(\.id))
         let log = activityLog
+        let supplements = settings.supplements
         ReminderEngagementStore.shared.update { engagement in
             engagement.settle(now: Date(), calendar: calendar) { sent in
                 switch sent.kind {
@@ -350,6 +408,8 @@ extension AppModel {
                         return log.contains { $0.workout == workout && abs($0.day.timeIntervalSince(end)) < 1 && !$0.awaitsRating }
                     default: return false
                     }
+                case .supplements:
+                    return !supplements.taken(on: sent.at, calendar: calendar).isEmpty
                 case .weeklyReview, .bedtime, .plan:
                     return false
                 }
@@ -436,6 +496,10 @@ extension AppModel {
         case .weeklyReview, .plan:
             tab = .today
             todayPath = [.weekReview]
+        case .supplements:
+            tab = .today
+            todayPath = []
+            todayScrollTarget = "supplementsCard"
         case .missedDay:
             tab = .training
             trainingPath = [.plans]

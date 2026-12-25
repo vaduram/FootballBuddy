@@ -73,6 +73,15 @@ struct TodayView: View {
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo(target, anchor: .top)
                 }
+                // A tapped reminder while Today already shows; the task above runs only when Today appears.
+                .onChange(of: model.todayScrollTarget) { _, target in
+                    guard let target else { return }
+                    model.todayScrollTarget = nil
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        withAnimation { proxy.scrollTo(target, anchor: .top) }
+                    }
+                }
                 // U3: a widget tap shows Today from its top.
                 .onChange(of: model.todayTopRequests) {
                     withAnimation { proxy.scrollTo("todayTop", anchor: .top) }
@@ -145,6 +154,7 @@ struct TodayView: View {
         case .readiness: MorningGlance(part: model.dayPart(at: orderedAt)).id("readinessCard")
         case .advice: MatchDayAbove { TodayPlanCard() }.id("trainingTodayCard")
         case .planToday: PlanTodayCard()
+        case .supplements: SupplementsTodayCard().id("supplementsCard")
         case .fitnessInvite: FitnessInviteCard()
         case .teamWeek: EmptyView()
         case .scheduleSuggestion: ScheduleSuggestionCard()

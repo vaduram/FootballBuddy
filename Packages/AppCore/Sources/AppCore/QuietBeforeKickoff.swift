@@ -15,11 +15,11 @@ public enum QuietBeforeKickoff {
         case drop
     }
 
-    /// The check-in and the warm-up are about getting ready for the day, so they come earlier; the rest (bedtime, the weekly
+    /// The check-in, the warm-up and the supplements are about getting ready for the day, so they come earlier; the rest (bedtime, the weekly
     /// review, the plan, the effort rating) can wait and are dropped.
     public static func action(for kind: ReminderKind) -> Action {
         switch kind {
-        case .checkIn, .warmUp: .moveEarlier
+        case .checkIn, .warmUp, .supplements: .moveEarlier
         case .bedtime, .weeklyReview, .plan, .effort: .drop
         }
     }

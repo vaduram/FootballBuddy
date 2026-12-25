@@ -42,6 +42,7 @@ enum Route: Hashable {
     case week
     case season
     case bedtime
+    case supplements
     case habits
     case plans
     case healthSources
@@ -723,6 +724,7 @@ final class AppModel {
         publishWidgetSnapshot()
         refreshAchievements()
         rescheduleBedtimeReminders()
+        rescheduleSupplementReminders()
         followWakeUpWithCheckIn()
     }
 
@@ -985,6 +987,7 @@ final class AppModel {
     func updateSchedule(_ schedule: WeeklySchedule) {
         updateClub { $0.schedule = schedule }
         rescheduleWarmUpReminders()
+        rescheduleSupplementReminders()
         rescheduleWeeklyReview()
         receiver.watchSettings = currentWatchSettings(settings)
         syncWatchCatalogue()
@@ -1523,6 +1526,7 @@ final class AppModel {
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
         rescheduleBedtimeReminders()
+        rescheduleSupplementReminders()
         rescheduleWarmUpReminders()
         rescheduleWeeklyReview()
         rescheduleCheckInReminder()
@@ -1908,6 +1912,7 @@ final class AppModel {
         clearBodyData()
         clearNutritionMass()
         clearMatchDayWords()
+        updateWithoutReindex { $0.supplements.clear() }
         clearSeasonGoals()
         updateWithoutReindex { $0.clearReferenceValues() }
         updateWithoutReindex { $0.kickPlayerNumber = nil }
@@ -1917,6 +1922,7 @@ final class AppModel {
         reload()
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
+        rescheduleSupplementReminders()
     }
 
     // MARK: Kick data
@@ -2687,6 +2693,7 @@ final class AppModel {
         reload()
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
+        rescheduleSupplementReminders()
         rescheduleWeeklyReview()
         rescheduleCheckInReminder(ask: true)
     }
@@ -2939,7 +2946,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain", "myruns", "runbuilder"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain", "myruns", "runbuilder", "supplements", "supplementsnew", "supplementstoday", "supplementsoffer"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2977,6 +2984,12 @@ final class AppModel {
         case "consent": tab = .me; mePath = [.settings(.data)]; showRecordingConsent = true
         case "trends": tab = .form
         case "bedtime": todayPath = [.bedtime]
+        case "supplements", "supplementsnew":
+            seedDemoSupplements(noticeRead: screen == "supplements")
+            todayPath = [.supplements]
+        case "supplementstoday", "supplementsoffer":
+            if screen == "supplementstoday" { seedDemoSupplements(noticeRead: true) }
+            todayScrollTarget = "supplementsCard"
         case "addtraining": todayPath = [.addTraining]
         case "aftertraining": if let latest { todayPath = [.afterTraining(latest)] }
         case "aftertrainingveg":

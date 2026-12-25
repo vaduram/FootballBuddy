@@ -7,6 +7,15 @@ import UIKit
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
     let model = AppModel()
+
+    /// "Taken" on a supplement reminder can start the app without showing it, so its handler is set here, not in a view.
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        NotificationRouter.shared.onSupplementsTaken = { [model] supplements, day in
+            model.setSupplementsTaken(supplements, true, day: day)
+        }
+        return true
+    }
 }
 
 /// Keeps iOS from suspending the app until the work is done; taken on the WatchConnectivity queue, before the delegate call
