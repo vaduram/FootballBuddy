@@ -73,5 +73,5 @@ extension HomeStrengthStrings {
         blockWeekDone: "Domácí posilování na tento týden máš hotové.",
         blockNordic: "Nordic byl dnes nebo včera, tohle počká.",
         blockGymLegs: "Moc blízko tréninku nohou v posilovně.",
-        blockCopenhagen: "Copenhagen už dnes máš.")
+        blockCopenhagen: "Kodaňský cvik už dnes máš.")
 }
