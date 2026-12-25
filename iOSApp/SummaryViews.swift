@@ -387,22 +387,14 @@ struct SessionSummaryView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Heart rate over the session"))
                 .accessibilityValue(Text(verbatim: analysis.report.heartRate.map { Self.spokenHeartRate($0) } ?? ""))
-                StackedBar(segments: zones.enumerated().map { ($1.seconds, Theme.heartZones[$0 % 5]) })
-                VStack(spacing: 4) {
-                    ForEach(Array(zones.enumerated()), id: \.offset) { index, zone in
-                        LegendRow(color: Theme.heartZones[index % 5], title: zone.band.title,
-                                  detail: Fmt.range(bands, index: index, digits: 0),
-                                  secondary: Format.duration(zone.seconds),
-                                  spoken: Fmt.spokenRange(bands, index: index, digits: 0, unit: String(localized: "beats per minute"))
-                                      + ", " + Spoken.duration(zone.seconds))
-                    }
+                HeartZoneBarsView(bands: bands, seconds: zones.map(\.seconds)) {
+                    highHeartRate(analysis)
                 }
                 if let coverage = analysis.heartRateCoverage {
                     let strings = HeartRateTrustStrings.current
                     HeartRateWhyRow(label: strings.coverageLine(coverage), whyTitle: strings.whyTitle,
                                     why: [strings.coverageWhy, strings.wearAdvice, strings.wearWhy])
                 }
-                highHeartRate(analysis)
             }
         }
     }
@@ -411,18 +403,17 @@ struct SessionSummaryView: View {
         String(localized: "average \(Int(heartRate.average.rounded())), maximum \(Spoken.bpm(heartRate.maximum))")
     }
 
-    /// Minutes above 85 % and 90 % of maximum: the football-relevant intensity numbers. The 90 % number is shown only
-    /// with a chest strap or a measured maximum (`HeartRateTrust`); otherwise the tile stays, muted, and says what is needed.
+    /// Minutes above 85 % and 90 % of maximum: the football-relevant intensity numbers, listed under the zone limits. The
+    /// 90 % number is shown only with a chest strap or a measured maximum (`HeartRateTrust`); otherwise it says what is needed.
     @ViewBuilder
     private func highHeartRate(_ analysis: SessionAnalysis) -> some View {
         let strings = L10n.metrics
         let trust = HeartRateTrustStrings.current
         let shows90 = analysis.showsMinutesAbove90
         if let above85 = analysis.secondsAbove85, let above90 = analysis.secondsAbove90 {
-            AdaptiveStack(spacing: 10) {
-                highHeartRateTile(strings.aboveShare(85), seconds: above85, mutedHint: nil)
-                highHeartRateTile(strings.aboveShare(90), seconds: shows90 ? above90 : nil, mutedHint: trust.minutesNeed)
-            }
+            Divider().overlay(Theme.divider)
+            highHeartRateRow(strings.aboveShare(85), seconds: above85, mutedHint: nil)
+            highHeartRateRow(strings.aboveShare(90), seconds: shows90 ? above90 : nil, mutedHint: trust.minutesNeed)
             if !shows90 {
                 Text(trust.minutesNeed).font(.footnote).foregroundStyle(Theme.secondary)
                 HeartRateWhyRow(label: nil, whyTitle: trust.whyTitle, why: [trust.minutesWhy])
@@ -433,19 +424,18 @@ struct SessionSummaryView: View {
         }
     }
 
-    /// `seconds == nil` is the muted tile: a dash instead of the number, read aloud as `mutedHint`.
-    private func highHeartRateTile(_ title: String, seconds: Double?, mutedHint: String?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.footnote).foregroundStyle(Theme.secondary)
-            Text(seconds.map { Format.duration($0) } ?? "--").scaledFont(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()
+    /// `seconds == nil` is the muted row: a dash instead of the number, read aloud as `mutedHint`.
+    private func highHeartRateRow(_ title: String, seconds: Double?, mutedHint: String?) -> some View {
+        TrailingRow {
+            Text(title).foregroundStyle(Theme.secondary)
+        } trailing: {
+            Text(seconds.map { Format.duration($0) } ?? "--").fontWeight(.bold).monospacedDigit()
                 .accessibilityLabel(Text(verbatim: seconds.map { Spoken.duration($0) } ?? mutedHint ?? ""))
         }
+        .font(.subheadline.weight(.regular))
+        .frame(minHeight: 28)
         .accessibilityElement(children: .combine)
         .opacity(seconds == nil ? 0.5 : 1)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
     }
 
     private func halves(_ periods: [PeriodReport]) -> some View {

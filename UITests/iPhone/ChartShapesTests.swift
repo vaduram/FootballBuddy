@@ -10,4 +10,16 @@ final class ChartShapesTests: PhoneTestCase {
         expect(saMatching(app.descendants(matching: .any), "label BEGINSWITH %@", "Week of"), "a bar")
         shot("chart-distance-week")
     }
+
+    func testHeartRateZonesOpenTheirLimits() {
+        launchDemo("summarycharts")
+        let limits = button("Zone limits", partly: true)
+        reveal(limits, "the zone limits")
+        shot("chart-heart-zones")
+        expectGone(element("Above 85 %", partly: true))
+        limits.tap()
+        revealText("Above 85 %")
+        revealText("bpm")
+        shot("chart-heart-zones-limits")
+    }
 }
