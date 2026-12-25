@@ -27,7 +27,7 @@ PY=python3
 ROOT=$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })
 REPO=$(git -C "$ROOT" remote get-url origin | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##')
 API="https://api.github.com/repos/$REPO"
-TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null |
+TOKEN=$(printf 'protocol=https\nhost=github.com\npath=%s.git\n\n' "$REPO" | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null |
     sed -n 's/^password=//p' | tr -d '\r')
 [ -n "$TOKEN" ] || { echo "No github.com token in git credentials" >&2; exit 1; }
 
