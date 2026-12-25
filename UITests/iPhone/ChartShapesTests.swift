@@ -33,4 +33,15 @@ final class ChartShapesTests: PhoneTestCase {
         tap(app.buttons["Done"])
         expectGone(app.buttons["Done"], "the explanation")
     }
+
+    func testSleepStagesShowBandsAndTheRangeAfterATap() {
+        launchDemo("sleepstages")
+        let deep = saMatching(app.buttons, "label BEGINSWITH %@", "Deep")
+        reveal(deep, "the deep sleep row")
+        revealText("Band: your usual")
+        shot("chart-sleep-stages")
+        deep.tap()
+        revealText("usually ")
+        shot("chart-sleep-stage-range")
+    }
 }

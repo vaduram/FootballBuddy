@@ -22,6 +22,8 @@ extension SleepStageStrings {
         shorterNights: { "Ces nuits ont aussi été plus courtes (médiane \($0), d’habitude \($1)). Une nuit plus courte coûte surtout du sommeil paradoxal et léger (Brunner 1990, expérience)." },
         intro: "La nuit dernière, telle que ton appareil l’a estimée. Touche une phase pour voir à quoi elle sert et ce qui l’aide.",
         accuracyNote: "Les phases sont estimées à partir des mouvements, bien moins précisément que la durée totale du sommeil ; le sommeil profond paraît souvent plus court qu’en laboratoire du sommeil. Une nuit en dit peu : l’app ne compare donc que tes propres nuits enregistrées par le même appareil.",
+        estimateNote: "Les phases sont une estimation grossière d’après les mouvements.",
+        gaugeNote: "Bande : d’habitude. Point : la nuit dernière.",
 
         learning: { "Ta plage habituelle par phase apparaîtra après encore \(nights($0)) avec phases." },
         noStages: "La nuit dernière n’a pas de phases de sommeil dans Apple Santé, seulement la durée totale. Les phases viennent de l’Apple Watch sous watchOS 9 ou plus récent et de certains autres appareils. Tout le reste de cette page fonctionne sans elles.",
