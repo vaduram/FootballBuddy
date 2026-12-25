@@ -475,15 +475,8 @@ struct CheckInView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        model.saveCheckIn(entryToSave())
-                        model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
-                        dismiss()
-                    }
-                    .bold()
-                }
             }
+            .saveBar(String(localized: "Save"), save: { model.saveCheckIn(entryToSave()) }, finish: { dismiss() })
             .onAppear {
                 if let entry = model.todayCheckIn {
                     values = [entry.fatigue, entry.sleepQuality, entry.soreness, entry.stress, entry.mood]
