@@ -38,6 +38,8 @@ public struct PainStrings: Sendable {
 
     // The form
     public let whereQuestion: String
+    public let figureFront: String
+    public let figureBack: String
     public let levelQuestion: String
     public let level: @Sendable (Int) -> String
     public let levelNone: String

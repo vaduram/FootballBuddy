@@ -287,6 +287,7 @@ struct PainEntryForm: View {
         let s = L10n.pain
         Form {
             Section {
+                PainFigurePicker(selected: region, onSelect: select)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 220 : 140), spacing: 8)], spacing: 8) {
                     ForEach(BodyRegion.allCases, id: \.self) { item in
                         Button {

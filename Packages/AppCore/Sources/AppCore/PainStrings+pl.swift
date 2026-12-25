@@ -15,6 +15,8 @@ extension PainStrings {
         historyTitle: "Wcześniejsze wpisy",
 
         whereQuestion: "Gdzie boli?",
+        figureFront: "Z przodu",
+        figureBack: "Z tyłu",
         levelQuestion: "Jak bardzo bolało najmocniej w ostatnich 24 godzinach?",
         level: { "\($0)/10" },
         levelNone: "0 brak bólu",
