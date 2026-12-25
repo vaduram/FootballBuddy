@@ -285,7 +285,7 @@ struct RecordsView: View {
         .navigationTitle("Personal records")
         .toolbar {
             if area != .sleep {
-                InfoSheetButton(title: String(localized: "Personal records"), lines: [note(area)])
+                InfoTextButton(title: String(localized: "Personal records"), lines: [note(area)])
             }
         }
         .sensoryFeedback(.selection, trigger: picked)

@@ -119,7 +119,7 @@ struct AchievementsView: View {
                             Text(verbatim: strings.earnedTotal(report.earned)).font(.title2.bold())
                                 .accessibilityAddTraits(.isHeader)
                         } trailing: {
-                            InfoSheetButton(title: strings.earnedTotal(report.earned), lines: [strings.principle])
+                            InfoTextButton(title: strings.earnedTotal(report.earned), lines: [strings.principle])
                         }
                         if !report.challenges.challenges.isEmpty {
                             ChallengesCard(month: report.challenges)
@@ -177,7 +177,7 @@ struct AchievementsView: View {
             TrailingRow {
                 Text(verbatim: strings.levelsHeading).font(.title3.bold()).accessibilityAddTraits(.isHeader)
             } trailing: {
-                InfoSheetButton(title: strings.levelsHeading, lines: [strings.levelsNote])
+                InfoTextButton(title: strings.levelsHeading, lines: [strings.levelsNote])
             }
             ForEach(LadderGroup.allCases, id: \.self) { group in
                 let items = ladders.filter { $0.kind.group == group }
@@ -208,7 +208,7 @@ struct AchievementsView: View {
                         AchievementSectionLabel(text: strings.category(category))
                     } trailing: {
                         if category == .streak {
-                            InfoSheetButton(title: strings.category(category), lines: [strings.streakPauseNote])
+                            InfoTextButton(title: strings.category(category), lines: [strings.streakPauseNote])
                         }
                     }
                     LazyVGrid(columns: shelfColumns, spacing: 12) {

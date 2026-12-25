@@ -111,7 +111,7 @@ struct SeasonGoalCard: View {
                     TrailingRow {
                         Text(verbatim: s.goalTitle).font(.headline).accessibilityAddTraits(.isHeader)
                     } trailing: {
-                        InfoSheetButton(title: s.goalTitle, lines: [s.goalHint, s.goalCountedNote, s.goalPrivacy])
+                        InfoTextButton(title: s.goalTitle, lines: [s.goalHint, s.goalCountedNote, s.goalPrivacy])
                             .padding(.vertical, -10)
                     }
                     if editing {

@@ -340,7 +340,7 @@ struct RunningTrendsContent: View {
             Text(compared.isEmpty ? strings.trendHighSpeedTitle : strings.trendRecent).font(.headline)
                 .accessibilityAddTraits(.isHeader)
         } trailing: {
-            InfoSheetButton(title: CardHonestStrings.current.developmentTitle, lines: explanations(trends))
+            InfoTextButton(title: CardHonestStrings.current.developmentTitle, lines: explanations(trends))
                 .padding(.vertical, -10)
         }
         if compared.isEmpty {
