@@ -960,9 +960,7 @@ struct GymFinishSheet: View {
                     Stepper(value: $minutes, in: GymSessionState.minutesRange, step: 5) {
                         LabeledContent(s.minutesLabel, value: s.duration("\(minutes)"))
                     }
-                    Stepper(value: $effort, in: 0...10) {
-                        LabeledContent(s.effortLabel, value: "\(effort)")
-                    }
+                    EffortScale(effort: $effort)
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if estimated { EstimateNote() }

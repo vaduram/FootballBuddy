@@ -16,6 +16,17 @@ extension PhoneTestCase {
         for _ in 0..<times { stepper.tap() }
     }
 
+    /// Picks `effort` (0 to 10) on the scale of a "How did it go?" sheet by a tap on its bar.
+    func trainingEffort(_ effort: Int, file: StaticString = #filePath, line: UInt = #line) {
+        let scale = app.descendants(matching: .any).matching(identifier: "effort.scale").firstMatch
+        reveal(scale, "effort scale", file: file, line: line)
+        scale.coordinate(withNormalizedOffset: CGVector(dx: (Double(effort) + 0.5) / 11, dy: 0.6)).tap()
+        let picked = NSPredicate(format: "value == %@ OR value BEGINSWITH %@", "\(effort)", "\(effort) ")
+        let shown = XCTNSPredicateExpectation(predicate: picked, object: scale)
+        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: AppTestCase.patience), .completed, "Effort is not \(effort)",
+                       file: file, line: line)
+    }
+
     /// Flips a switch by its knob: a tap in the middle of a form row does not flip it.
     func trainingFlip(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let item = app.switches.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
