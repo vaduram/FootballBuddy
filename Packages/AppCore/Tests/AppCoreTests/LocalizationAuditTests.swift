@@ -979,12 +979,11 @@ extension LocalizationAuditTests {
             "lastSession": probe(s.lastSession),
             "lastSessionDescription": probe(s.lastSessionDescription),
             "noSessionYet": probe(s.noSessionYet),
-            "then": probe(s.then),
+            "daysUnit": probe(s.daysUnit),
+            "usual": probe(s.usual),
             "planned": probe(s.planned),
-            "distance": probe(s.distance),
             "topSpeed": probe(s.topSpeed),
             "sprints": probe(s.sprints),
-            "time": probe(s.time),
             "ofUsualDistance": probe(s.ofUsualDistance),
         ]
     }

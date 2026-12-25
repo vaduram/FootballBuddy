@@ -2,7 +2,7 @@ import AppCore
 import SwiftUI
 import WidgetKit
 
-/// The next match: days to go, opponent, kick-off. It keeps counting without the app, so an old snapshot still helps.
+/// The next match as a ring that fills toward it. It keeps counting without the app, so an old snapshot still helps.
 struct MatchWidgetView: View {
     let snapshot: ReadinessSnapshot?
     let now: Date
@@ -62,42 +62,60 @@ struct MatchWidgetView: View {
 
     // MARK: Lock screen, watch face, Smart Stack
 
+    /// The days to go inside the ring; on the day the kick-off, or the ball alone.
+    private func ring(lineWidth: CGFloat, unit: Bool, track: Color = .primary.opacity(0.2), tint: Color = .primary) -> some View {
+        ZStack {
+            Circle().stroke(track, lineWidth: lineWidth)
+            if let days {
+                Circle()
+                    .trim(from: 0, to: ReadinessSnapshot.countdownShare(days: days))
+                    .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .widgetAccentable()
+            }
+            VStack(spacing: -2) {
+                if let match, let days, days > 0 || match.hasKickoffTime {
+                    Text(days > 0 ? String(days) : kickOff(match))
+                        .font(.system(.title, design: .rounded).weight(.heavy)).monospacedDigit()
+                    if unit {
+                        Text(days > 0 ? PlayerWidgetStrings.current.daysUnit(days) : strings.today).font(.caption2)
+                    }
+                } else {
+                    Image(systemName: "soccerball").font(.title2)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .padding(lineWidth + 1)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .padding(lineWidth / 2)
+    }
+
     private var circular: some View {
         ZStack {
             AccessoryWidgetBackground()
-            if let match, let days {
-                VStack(spacing: 0) {
-                    Image(systemName: "soccerball").font(.caption2).widgetAccentable()
-                    if days > 0 {
-                        Text(String(days)).font(.title2.weight(.bold)).monospacedDigit()
-                    } else if match.hasKickoffTime {
-                        Text(kickOff(match)).font(.caption.weight(.bold)).minimumScaleFactor(0.6).lineLimit(1)
-                    } else {
-                        Text(strings.today).font(.caption2.weight(.bold)).minimumScaleFactor(0.6).lineLimit(1)
-                    }
-                }
-                .padding(4)
-            } else {
-                Image(systemName: "soccerball").font(.title3)
-            }
+            ring(lineWidth: 4, unit: false)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(match.flatMap { m in days.map { spoken(m, $0) } } ?? emptyText)
     }
 
     private var rectangular: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            if let match, let days {
-                Label(strings.inDays(days).firstUppercased, systemImage: "soccerball").font(.headline).widgetAccentable().lineLimit(1)
-                Text(name(match)).font(.body).lineLimit(1)
-                Text(when(match)).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-            } else {
-                Text(strings.nextMatch).font(.headline)
-                Text(emptyText).font(.caption).foregroundStyle(.secondary)
+        HStack(spacing: 8) {
+            ring(lineWidth: 4, unit: false)
+            VStack(alignment: .leading, spacing: 1) {
+                if let match {
+                    Text(name(match)).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(dayAndTime(match)).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                } else {
+                    Text(emptyText).font(.caption)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(match.flatMap { m in days.map { spoken(m, $0) } } ?? emptyText)
     }
 
     @ViewBuilder
@@ -145,35 +163,36 @@ struct MatchWidgetView: View {
     }
 
     private func home(wide: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            WidgetHeading(title: strings.nextMatch, symbol: "soccerball", tint: Theme.heart)
-            Spacer(minLength: 0)
-            if let match, let days {
-                HStack(alignment: .bottom, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(strings.inDays(days).firstUppercased).font(.title2.weight(.heavy)).foregroundStyle(Theme.text)
-                            .lineLimit(1).minimumScaleFactor(0.6).widgetAccentable()
-                        Text(name(match)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                            .lineLimit(2).minimumScaleFactor(0.8)
-                        whenLines(match)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if wide, let after = snapshot?.matchAfterUpcoming(now: now) {
+        let big = ring(lineWidth: 10, unit: true, track: Theme.divider, tint: Theme.accent).foregroundStyle(Theme.text)
+        return Group {
+            if let match {
+                if wide {
+                    HStack(spacing: 16) {
+                        big
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(PlayerWidgetStrings.current.then).font(.caption2.weight(.bold)).foregroundStyle(Theme.secondary)
-                            Text(name(after)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                                .lineLimit(2).minimumScaleFactor(0.8)
-                            whenLines(after)
+                            Text(name(match)).font(.headline).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.8)
+                            whenLines(match)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                } else {
+                    VStack(spacing: 6) {
+                        big
+                        Text(name(match)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.text)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
                 }
             } else {
-                Text(emptyText).font(.headline).foregroundStyle(Theme.text)
+                VStack(spacing: 6) {
+                    big
+                    Text(emptyText).font(.footnote.weight(.semibold)).foregroundStyle(Theme.text)
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(match.flatMap { m in days.map { spoken(m, $0) } } ?? emptyText)
     }
     #endif
 }

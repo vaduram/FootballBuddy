@@ -64,7 +64,8 @@ struct WeekWidgetView: View {
     }
 }
 
-/// The last match or training in numbers, private on a locked phone where the player chose that (S12).
+/// The last match or training: its distance against the player's usual range. Private on a locked phone where the
+/// player chose that (S12).
 struct LastSessionWidgetView: View {
     let data: PlayerWidgetData?
     let family: WidgetFamily
@@ -81,96 +82,69 @@ struct LastSessionWidgetView: View {
         last.date.formatted(.dateTime.weekday(.abbreviated).day().month(.defaultDigits))
     }
 
-    private func minutes(_ last: PlayerWidgetData.Last) -> String { "\(Int((last.seconds / 60).rounded())) min" }
-
     /// The big number: the distance, or the time without GPS.
-    private func main(_ last: PlayerWidgetData.Last) -> String { last.meters.map { Format.kilometers($0) } ?? minutes(last) }
+    private func main(_ last: PlayerWidgetData.Last) -> String {
+        last.meters.map { Format.kilometers($0) } ?? "\(Int((last.seconds / 60).rounded())) min"
+    }
 
     var body: some View {
         switch family {
-        case .systemMedium: medium
         case .accessoryRectangular: rectangular
-        default: small
+        default: home
         }
-    }
-
-    private var heading: some View {
-        WidgetHeading(title: strings.lastSession, symbol: "chart.bar.fill", tint: Theme.accent)
     }
 
     private var empty: some View {
         Text(data == nil ? WidgetStrings.current.openToUpdate : strings.noSessionYet).font(.headline)
     }
 
-    private func headline(_ last: PlayerWidgetData.Last) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(main(last)).font(.title2.weight(.heavy)).monospacedDigit().foregroundStyle(Theme.text)
-                .lineLimit(1).minimumScaleFactor(0.6).widgetAccentable().privacySensitive()
-            Text(title(last)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
-            Text(day(last)).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
-        }
-    }
-
-    private var small: some View {
+    private var home: some View {
         VStack(alignment: .leading, spacing: 4) {
-            heading
-            Spacer(minLength: 0)
             if let last {
-                headline(last)
-                if let sprints = last.sprints, let top = last.topSpeed {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title(last)).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                    if family == .systemMedium {
+                        Spacer(minLength: 8)
+                        Text(day(last)).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(main(last)).font(.system(.title, design: .rounded).weight(.heavy)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6).widgetAccentable().privacySensitive()
+                if let bar = last.usualBar {
+                    UsualRangeBar(bar: bar, height: 12).privacySensitive()
+                    Text(strings.usual).font(.caption2).foregroundStyle(Theme.secondary)
+                        .accessibilityLabel(last.distanceOfUsual.map(strings.ofUsualDistance) ?? strings.usual)
+                        .privacySensitive()
+                } else {
+                    Text(day(last)).font(.caption).foregroundStyle(Theme.secondary)
+                }
+                if family == .systemMedium, let sprints = last.sprints, let top = last.topSpeed {
                     Label("\(Format.speedKmh(top)) · \(sprints)×", systemImage: "bolt.fill")
-                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.secondary).lineLimit(1)
                         .accessibilityLabel("\(strings.topSpeed) \(Format.speedKmh(top)), \(strings.sprints) \(sprints)")
                         .privacySensitive()
                 }
             } else {
-                empty.foregroundStyle(Theme.text)
+                empty
             }
         }
+        .foregroundStyle(Theme.text)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private var medium: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            heading
-            Spacer(minLength: 0)
-            if let last {
-                HStack(alignment: .bottom, spacing: 16) {
-                    headline(last).frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(spacing: 5) {
-                        if last.meters != nil { row(strings.time, minutes(last)) }
-                        if let top = last.topSpeed { row(strings.topSpeed, Format.speedKmh(top)) }
-                        if let sprints = last.sprints { row(strings.sprints, String(sprints)) }
-                    }
-                    .frame(width: 150)
-                }
-                if let share = last.distanceOfUsual {
-                    Text(strings.ofUsualDistance(share)).font(.caption).foregroundStyle(Theme.accent).lineLimit(1)
-                        .padding(.top, 2).privacySensitive()
-                }
-            } else {
-                empty.foregroundStyle(Theme.text)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func row(_ name: String, _ value: String) -> some View {
-        HStack(spacing: 6) {
-            Text(name).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(value).font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Theme.text).lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false).privacySensitive()
-        }
         .accessibilityElement(children: .combine)
     }
 
     private var rectangular: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 3) {
             if let last {
                 Text(main(last)).font(.headline).widgetAccentable().privacySensitive()
-                Text(title(last)).font(.body).lineLimit(1)
-                Text(day(last)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if let bar = last.usualBar {
+                    UsualRangeBar(bar: bar, height: 9)
+                        .accessibilityElement()
+                        .accessibilityLabel(last.distanceOfUsual.map(strings.ofUsualDistance) ?? strings.usual)
+                        .privacySensitive()
+                }
+                Text(title(last)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             } else {
                 Text(strings.lastSession).font(.headline)
                 empty.font(.caption).foregroundStyle(.secondary)
@@ -178,6 +152,31 @@ struct LastSessionWidgetView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The player's usual range as a band and this session as a dot on it; opacity alone keeps them apart in one colour.
+private struct UsualRangeBar: View {
+    let bar: PlayerWidgetData.UsualBar
+    let height: CGFloat
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.12))
+                Capsule().fill(Color.primary.opacity(0.35))
+                    .frame(width: max(height, width * (bar.high - bar.low)))
+                    .offset(x: width * bar.low)
+                Circle().fill(Theme.accent)
+                    .frame(width: height + 4, height: height + 4)
+                    .offset(x: min(max(0, width * bar.value - (height + 4) / 2), width - height - 4))
+                    .widgetAccentable()
+            }
+            .frame(height: height)
+            .frame(maxHeight: .infinity)
+        }
+        .frame(height: height + 4)
     }
 }
 #endif

@@ -284,3 +284,10 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
             points: [Points(id: "sleep", points: -35), Points(id: "wellness", points: 2), Points(id: "restingHR", points: 1)])
     }
 }
+
+extension ReadinessSnapshot {
+    /// How full the match widget's ring is: it fills over the last week before the match.
+    public static func countdownShare(days: Int) -> Double {
+        days <= 0 ? 1 : max(0.04, Double(7 - min(days, 7)) / 7)
+    }
+}
