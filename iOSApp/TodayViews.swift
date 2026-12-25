@@ -400,7 +400,8 @@ struct ReadinessBadge: View {
 struct CheckInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var values: [Int] = [3, 3, 3, 3, 3]
+    /// Empty until answered: a preset would be saved as an answer.
+    @State private var values = [Int?](repeating: nil, count: 5)
     @State private var alcohol: AlcoholAmount?
     @State private var lateCaffeine: Bool?
     @State private var outsideStress: Int?
@@ -422,36 +423,10 @@ struct CheckInView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("How do you feel this morning? 5 is the best.").foregroundStyle(Theme.secondary)
+                    Text("How do you feel this morning?").foregroundStyle(Theme.secondary)
                     MetricInfoButton(explanation: MetricGuide.checkIn, label: "Why these five questions?")
                     ForEach(items.indices, id: \.self) { index in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(items[index].title).font(.headline)
-                            HStack(spacing: 6) {
-                                ForEach(1...5, id: \.self) { value in
-                                    Button {
-                                        values[index] = value
-                                    } label: {
-                                        Text("\(value)")
-                                            .font(.headline)
-                                            .frame(maxWidth: .infinity, minHeight: 44)
-                                            .background(values[index] == value ? Theme.accentFill : Theme.surface,
-                                                        in: RoundedRectangle(cornerRadius: Corner.chip))
-                                            .foregroundStyle(values[index] == value ? Theme.onAccent : Theme.text)
-                                    }
-                                    .buttonStyle(.press)
-                                    .accessibilityLabel("\(items[index].title) \(value)")
-                                    .accessibilityAddTraits(values[index] == value ? .isSelected : [])
-                                }
-                            }
-                            HStack {
-                                Text(items[index].low)
-                                Spacer()
-                                Text(items[index].high)
-                            }
-                            .font(.caption)
-                            .foregroundStyle(Theme.secondary)
-                        }
+                        CheckInFaces(title: items[index].title, low: items[index].low, high: items[index].high, value: $values[index])
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle("I feel ill", isOn: $ill)
@@ -485,15 +460,9 @@ struct CheckInView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        model.saveCheckIn(entryToSave())
-                        model.doneNotice = DoneNotice(text: FeedbackStrings.current.saved)
-                        dismiss()
-                    }
-                    .bold()
-                }
             }
+            .saveBar(String(localized: "Save"), reason: values.contains(nil) ? FeedbackStrings.current.needsAnswers : nil,
+                     save: { if let entry = entryToSave() { model.saveCheckIn(entry) } }, finish: { dismiss() })
             .onAppear {
                 if let entry = model.todayCheckIn {
                     values = [entry.fatigue, entry.sleepQuality, entry.soreness, entry.stress, entry.mood]
@@ -509,7 +478,9 @@ struct CheckInView: View {
         }
     }
 
-    private func entryToSave() -> WellnessEntry {
+    private func entryToSave() -> WellnessEntry? {
+        let values = self.values.compactMap { $0 }
+        guard values.count == items.count else { return nil }
         var entry = WellnessEntry(
             day: Calendar.current.startOfDay(for: Date()),
             fatigue: values[0], sleepQuality: values[1], soreness: values[2], stress: values[3], mood: values[4],
