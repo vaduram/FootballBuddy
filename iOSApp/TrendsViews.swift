@@ -5,7 +5,6 @@ import SwiftUI
 /// The Form tab: the season, load, recovery, records and badges. Tests moved to Training and the weekly review to Sessions.
 struct TrendsView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.calendar) private var calendar
     @State private var weeks = 12
 
     var body: some View {
@@ -41,6 +40,7 @@ struct TrendsView: View {
                 .id(model.shownDay)
             }
             .background(Theme.background)
+            .modifier(DemoScrollTo(id: model.demoScreen == "trendsweek" ? "weeklyLoad" : nil))
             .navigationTitle("Form")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
@@ -84,9 +84,6 @@ struct TrendsView: View {
 
     private var loadCard: some View {
         let data = model.weekly(weeks: weeks == Self.season ? Trends.seasonWeeks(now: Date()) : weeks) { $0.load }
-        // The chart prints these values in its legend as they are.
-        let training = String(localized: "Training"), match = String(localized: "Match")
-        let weekCalendar = Trends.chartCalendar(device: calendar)
         return Card {
             CardHeader(title: "Weekly load")
             Picker("Time range", selection: $weeks) {
@@ -96,23 +93,8 @@ struct TrendsView: View {
             }
             .pickerStyle(.segmented)
             Text("Effort × minutes, summed per week").font(.footnote).foregroundStyle(Theme.secondary)
-            Chart {
-                ForEach(data, id: \.start) { week in
-                    let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("Load", week.training))
-                        .foregroundStyle(by: .value("Kind", training))
-                        .accessibilityLabel(Text(verbatim: weekName))
-                        .accessibilityValue(Text("Training \(Int(week.training.rounded()))"))
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("Load", week.match))
-                        .foregroundStyle(by: .value("Kind", match))
-                        .accessibilityLabel(Text(verbatim: weekName))
-                        .accessibilityValue(Text("Match \(Int(week.match.rounded()))"))
-                }
-            }
-            .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
-            .chartLegend(position: .top, alignment: .leading)
-            .environment(\.calendar, weekCalendar)
-            .frame(height: 160)
+            WeeklyLoadChart(weeks: data, demoWeek: model.demoScreen == "trendsweek" ? data.dropLast(3).last?.start : nil)
+                .id("weeklyLoad")
             HStack(spacing: 0) {
                 Text(model.trainingMemory.ledgerLines().first ?? "").font(.subheadline.weight(.semibold))
                 MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))
@@ -181,30 +163,7 @@ struct TrendsView: View {
             if recent.isEmpty {
                 Text("No sessions yet.").foregroundStyle(Theme.secondary)
             } else {
-                Chart {
-                    ForEach(Array(recent.enumerated()), id: \.offset) { index, summary in
-                        LineMark(x: .value("Session", index), y: .value("km/h", summary.robustTopSpeed * 3.6))
-                            .foregroundStyle(Theme.speedZones[3])
-                            .accessibilityHidden(true)
-                        PointMark(x: .value("Session", index), y: .value("km/h", summary.robustTopSpeed * 3.6))
-                            .foregroundStyle(Theme.speedZones[3])
-                            .accessibilityLabel(Text(verbatim: "\(Fmt.day(summary.startDate)), \(summary.name)"))
-                            .accessibilityValue(Text(verbatim: Spoken.kmh(summary.robustTopSpeed)))
-                    }
-                    if let best {
-                        RuleMark(y: .value("Record", best))
-                            .foregroundStyle(Theme.divider)
-                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                            .accessibilityLabel(Text("Record"))
-                            .accessibilityValue(Text(verbatim: Spoken.measurement(best, UnitSpeed.kilometersPerHour, digits: 1)))
-                            .annotation(position: .top, alignment: .trailing) {
-                                Text("Record \(Fmt.number(best, digits: 1))").font(.caption).foregroundStyle(Theme.secondary)
-                            }
-                    }
-                }
-                .chartXAxis(.hidden)
-                .chartYScale(domain: .automatic(includesZero: false))
-                .frame(height: 150)
+                TopSpeedChart(sessions: recent, best: best)
             }
         }
     }
@@ -218,25 +177,7 @@ struct TrendsView: View {
             if matches.isEmpty {
                 Text("No matches yet.").foregroundStyle(Theme.secondary)
             } else {
-                Chart {
-                    ForEach(Array(matches.enumerated()), id: \.offset) { index, summary in
-                        BarMark(x: .value("Match", index), y: .value("km", summary.meters / 1000))
-                            .foregroundStyle(index == matches.count - 1 ? Theme.speedZones[4] : Theme.speedZones[1])
-                            .cornerRadius(3)
-                            .accessibilityLabel(Text(verbatim: "\(Fmt.day(summary.startDate)), \(summary.name)"))
-                            .accessibilityValue(Text(verbatim: Spoken.km(summary.meters)))
-                    }
-                }
-                .chartXAxis {
-                    AxisMarks(values: Array(matches.indices)) { value in
-                        AxisValueLabel {
-                            if let index = value.as(Int.self), matches.indices.contains(index) {
-                                Text(Fmt.day(matches[index].startDate))
-                            }
-                        }
-                    }
-                }
-                .frame(height: 140)
+                MatchDistanceChart(matches: matches)
             }
         }
     }
