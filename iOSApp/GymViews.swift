@@ -519,6 +519,7 @@ struct GymSessionView: View {
         .onAppear {
             // Start from the builder's set; a set started earlier and not begun yet follows the builder's changes.
             guard finishedID == nil else { return }
+            if model.demoScreen == "gymfinish" { finishing = model.gymSession }
             if model.demoScreen == "gymrest", let running = model.gymSession, running.current > 0 {
                 let after = running.current - 1
                 rest = GymRest(ends: Date().addingTimeInterval(75), seconds: running.logs[after].prescription.restSeconds, after: after)
