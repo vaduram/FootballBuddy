@@ -40,7 +40,7 @@ public enum ReminderKind: String, Codable, CaseIterable, Sendable {
         case .effort, .guidedEffort: self = .effort
         case .plan: self = .plan
         case .homeStrength: self = .homeStrength
-        case .missedDay, nil: return nil
+        case .missedDay, .gymRest, nil: return nil
         }
     }
 }

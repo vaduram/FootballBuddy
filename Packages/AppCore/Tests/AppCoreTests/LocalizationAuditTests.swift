@@ -2244,6 +2244,7 @@ extension LocalizationAuditTests {
             "exerciseOf": probe(s.exerciseOf),
             "nextUp": probe(s.nextUp),
             "continueSet": probe(s.continueSet),
+            "restOver": probe(s.restOver),
             "techniqueQuestion": probe(s.techniqueQuestion),
             "discard": probe(s.discard),
             "discardQuestion": probe(s.discardQuestion),
