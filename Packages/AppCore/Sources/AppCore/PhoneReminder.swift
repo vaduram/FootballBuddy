@@ -19,6 +19,8 @@ public enum PhoneReminder: Equatable, Sendable {
     case missedDay
     /// What to take now (Supplements.swift); opens the card on Today.
     case supplements
+    /// Today's home strength session fits; opens the routine.
+    case homeStrength
     /// "How hard was it?" for this session; opens its details, where the effort is rated.
     case effort(UUID)
     /// "How hard was it?" for a guided workout the watch logged without an effort (H10); opens its rating sheet.
@@ -33,6 +35,7 @@ public enum PhoneReminder: Equatable, Sendable {
     public static let planPrefix = "plan-"
     public static let missedDayPrefix = "missed-day-"
     public static let supplementPrefix = "supplement-"
+    public static let homeStrengthPrefix = "home-strength-"
     public static let effortPrefix = "effort-"
     /// Starts with `effortPrefix`, so `effortChange` keeps one effort reminder across sessions and guided workouts.
     public static let guidedEffortPrefix = "effort-guided-"
@@ -43,6 +46,9 @@ public enum PhoneReminder: Equatable, Sendable {
 
     /// The most missed-day nudges waiting at once (`MissedDayReminder`): about six days of an evening and a morning one.
     public static let missedDayLimit = 12
+
+    /// The most home strength reminders waiting at once: the next days a session is expected to fit.
+    public static let homeStrengthLimit = 3
 
     /// A one-off reminder at `date`: the same kind and minute give the same identifier, so a rebuild replaces the request
     /// instead of adding a second one.
@@ -82,6 +88,8 @@ public enum PhoneReminder: Equatable, Sendable {
             self = .weeklyReview
         } else if identifier.dropping(Self.supplementPrefix).flatMap({ Int($0) }) != nil {
             self = .supplements
+        } else if identifier.dropping(Self.homeStrengthPrefix).flatMap({ Int($0) }) != nil {
+            self = .homeStrength
         } else if identifier.hasPrefix(Self.missedDayPrefix) {
             self = .missedDay
         } else if identifier.dropping(Self.planPrefix).flatMap({ Int($0) }) != nil {

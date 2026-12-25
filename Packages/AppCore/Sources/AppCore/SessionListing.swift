@@ -29,6 +29,7 @@ public struct OtherActivity: Identifiable, Hashable, Sendable {
     }
 
     public var title: String {
+        if let home = entry.home { return HomeStrength.title(home.areas) }
         if let workout = entry.workout { return workout.title() }
         if let mobility = entry.mobility { return MobilityFormat.title(mobility) }
         return entry.kind.title()

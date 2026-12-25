@@ -190,7 +190,7 @@ public enum SupplementPlanner {
     public static let vitaminDMonths: Set<Int> = [10, 11, 12, 1, 2, 3]
     public static let reminderDays = 7
     /// iOS keeps 64 pending requests for the whole app (`PhoneReminder.systemLimit`).
-    public static let reminderLimit = 20
+    public static let reminderLimit = 14
 
     /// The day's supplements by time. Several kickoffs (a tournament): the first counts for what comes before, the last for
     /// what comes after.

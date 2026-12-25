@@ -83,6 +83,7 @@ struct AddTrainingView: View {
             }
             GymEntrySection()
             MobilitySection()
+            HomeStrengthListSection()
             Section {
                 ForEach(WorkoutCatalog.bodyAreas, id: \.self) { id in
                     let availability = planner.availability(id)
@@ -547,6 +548,8 @@ struct WorkoutLogSheet: View {
     @State var effort: Int
     /// `effort` starts on the watch's estimate from the data, not on a rating.
     var estimated = false
+    /// What was done, where the workout's name alone does not say it.
+    var note: String?
     let onSave: (Int, Int) -> Void
 
     var body: some View {
@@ -563,6 +566,7 @@ struct WorkoutLogSheet: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if estimated { EstimateNote() }
+                        if let note { Text(verbatim: note) }
                         if let workout { Text(verbatim: s.targetEffort(WorkoutFormat.range(workout.targetEffort))) }
                     }
                 }
@@ -606,7 +610,8 @@ struct GuidedEffortSheet: View {
             // An entry awaiting an effort always has minutes; 30 only satisfies the type.
             WorkoutLogSheet(workout: id.workout, minutes: max(1, session.reduce(0) { $0 + ($1.minutes ?? 0) }),
                             effort: target.entry.effort ?? id.workout.targetEffort.upperBound,
-                            estimated: target.entry.effortEstimated == true) { minutes, effort in
+                            estimated: target.entry.effortEstimated == true,
+                            note: target.entry.home.map { HomeStrength.title($0.areas) }) { minutes, effort in
                 model.rateGuidedWorkout(target.entry, minutes: minutes, effort: effort)
             }
         } else if target.entry.healthRun != nil {

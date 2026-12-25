@@ -81,10 +81,13 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     /// The share of the main work done when it was not all of it (0 to 1): guided results and gym sets. `nil` when all was
     /// done, or on entries from before the field existed. Says whether a try uses up the limits (`usesUpLimits`).
     public var workShare: Double?
+    /// The areas and levels of a home strength session (`workout` is then `.homeRoutine`).
+    public var home: HomeStrengthTag?
 
     public init(day: Date, kind: ActivityKind, done: Bool, workout: WorkoutID? = nil, minutes: Int? = nil, effort: Int? = nil,
                 partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil, fromWatch: Bool? = nil,
-                effortEstimated: Bool? = nil, session: UUID? = nil, healthRun: UUID? = nil, workShare: Double? = nil) {
+                effortEstimated: Bool? = nil, session: UUID? = nil, healthRun: UUID? = nil, workShare: Double? = nil,
+                home: HomeStrengthTag? = nil) {
         self.day = day
         self.kind = kind
         self.done = done
@@ -99,6 +102,7 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
         self.session = session
         self.healthRun = healthRun
         self.workShare = workShare
+        self.home = home
     }
 
     /// Counts as this library workout: logged from it, or a gym set evaluated as it or containing it

@@ -35,7 +35,7 @@
 ## Supplement reminders
 
 - One notification for everything due at the same minute, for known adults only and only after the safety notice is confirmed. The times and what they rest on: `docs/research/SUPPLEMENTS.md`.
-- Rebuilt for 7 days and at most 20 notifications (our choice; iOS keeps 64 for the whole app) when the app opens and when the answers, the ticks, the fixtures or the team week change. A player who does not open the app for 7 days gets none until then.
+- Rebuilt for 7 days and at most 14 notifications (our choice; iOS keeps 64 for the whole app) when the app opens and when the answers, the ticks, the fixtures or the team week change. A player who does not open the app for 7 days gets none until then.
 - What is ticked off today is left out. "Taken" on the notification ticks its items without opening the app; on a notification from an earlier day it does nothing.
 - iOS is asked for permission only when there is something to schedule.
 

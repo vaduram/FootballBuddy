@@ -380,6 +380,11 @@ private let polishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Plecy i tułów", "Siła i ruchomość tułowia i bioder.",
         "Powoli i pod kontrolą, wysiłek 2–4. Co 2 tygodnie wydłużaj utrzymania i dodawaj powtórzenia o ok. 20 %.",
         "Przeglądy ćwiczeń na plecy nie wskazały żadnego rodzaju wyraźnie lepszego od innych, więc ten zestaw jest krótki i prosty.")
+    case .homeRoutine: WorkoutText(
+        "Siła w domu",
+        "Ogólna siła i równowaga dla partii, które wybierzesz.",
+        "Kończ każdą serię z zapasem 2–3 powtórzeń, wysiłek 3–5.",
+        "Badania u zdrowych dorosłych pokazują, że ćwiczenia z gumą i w domu budują siłę. Tego konkretnego zestawu nie sprawdzono.")
     case .ownRun: WorkoutText(
         "Własny bieg", "Bieg, który ustawiasz samodzielnie.",
         "Tak, jak go zaplanujesz.",
@@ -518,5 +523,14 @@ private let polishExercise: @Sendable (Exercise) -> String = { exercise in
     case .hammerCurl: "Uginanie ramion chwytem młotkowym"
     case .tricepsPushdown: "Prostowanie ramion na wyciągu lub z gumą"
     case .overheadTricepsExtension: "Prostowanie ramion nad głową"
+    case .ankleEversionPress: "Nacisk stopą na zewnątrz bez ruchu"
+    case .ankleEversionBand: "Skręt stopy na zewnątrz z gumą"
+    case .adductorSqueeze: "Ściskanie kolanami w leżeniu na plecach"
+    case .bandAdduction: "Przyciąganie nogi w staniu z gumą"
+    case .sideLyingAbduction: "Unoszenie górnej nogi w leżeniu na boku"
+    case .bandSideWalk: "Kroki w bok z mini gumą"
+    case .bridgeWalkout: "Mostek z małymi krokami na piętach"
+    case .slidingLegCurl: "Uginanie nóg ślizgiem na ręczniku"
+    case .bandLegCurl: "Uginanie nogi na brzuchu z mini gumą"
     }
 }

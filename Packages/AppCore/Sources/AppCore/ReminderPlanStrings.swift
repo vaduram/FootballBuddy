@@ -23,6 +23,7 @@ public struct ReminderPlanStrings: Sendable {
     public let kindEffort: String
     public let kindPlan: String
     public let kindSupplements: String
+    public let kindHomeStrength: String
 
     // The plan
     public let planTitle: String
@@ -68,6 +69,7 @@ public struct ReminderPlanStrings: Sendable {
         case .effort: kindEffort
         case .plan: kindPlan
         case .supplements: kindSupplements
+        case .homeStrength: kindHomeStrength
         }
     }
 
@@ -122,6 +124,7 @@ public struct ReminderPlanStrings: Sendable {
         kindEffort: "Effort rating",
         kindPlan: "Your plan",
         kindSupplements: "Supplements",
+        kindHomeStrength: "Home strength",
         planTitle: "A plan for one thing",
         planIntro: "Pick one extra you tend to forget and decide when and where you will do it. In studies of exercise, a plan like this helps only a little. The app promises nothing.",
         planWhat: "What",
@@ -163,6 +166,7 @@ public struct ReminderPlanStrings: Sendable {
         kindEffort: "Hodnocení náročnosti",
         kindPlan: "Tvůj plán",
         kindSupplements: "Doplňky stravy",
+        kindHomeStrength: "Síla doma",
         planTitle: "Plán pro jednu věc",
         planIntro: "Vyber jednu věc navíc, na kterou často zapomínáš, a rozhodni, kdy a kde ji uděláš. Ve studiích pohybu takový plán pomáhá jen málo. Aplikace nic neslibuje.",
         planWhat: "Co",
@@ -204,6 +208,7 @@ public struct ReminderPlanStrings: Sendable {
         kindEffort: "Belastungsbewertung",
         kindPlan: "Dein Plan",
         kindSupplements: "Nahrungsergänzung",
+        kindHomeStrength: "Kraft zu Hause",
         planTitle: "Ein Plan für eine Sache",
         planIntro: "Such dir ein Extra aus, das du gern vergisst, und lege fest, wann und wo du es machst. In Studien zu Bewegung hilft ein solcher Plan nur wenig. Die App verspricht nichts.",
         planWhat: "Was",
@@ -245,6 +250,7 @@ public struct ReminderPlanStrings: Sendable {
         kindEffort: "Note d'effort",
         kindPlan: "Ton plan",
         kindSupplements: "Compléments",
+        kindHomeStrength: "Force à la maison",
         planTitle: "Un plan pour une seule chose",
         planIntro: "Choisis un exercice en plus que tu oublies facilement et décide quand et où tu le feras. Dans les études sur l'exercice, un tel plan n'aide que peu. L'app ne promet rien.",
         planWhat: "Quoi",
@@ -286,6 +292,7 @@ public struct ReminderPlanStrings: Sendable {
         kindEffort: "Valoración del esfuerzo",
         kindPlan: "Tu plan",
         kindSupplements: "Suplementos",
+        kindHomeStrength: "Fuerza en casa",
         planTitle: "Un plan para una sola cosa",
         planIntro: "Elige un extra que sueles olvidar y decide cuándo y dónde lo harás. En los estudios sobre ejercicio, un plan así ayuda solo un poco. La app no promete nada.",
         planWhat: "Qué",
@@ -327,6 +334,7 @@ public struct ReminderPlanStrings: Sendable {
         kindEffort: "Ocena wysiłku",
         kindPlan: "Twój plan",
         kindSupplements: "Suplementy",
+        kindHomeStrength: "Siła w domu",
         planTitle: "Plan na jedną rzecz",
         planIntro: "Wybierz jeden dodatek, o którym łatwo zapominasz, i zdecyduj, kiedy i gdzie go zrobisz. W badaniach nad ruchem taki plan pomaga tylko trochę. Aplikacja niczego nie obiecuje.",
         planWhat: "Co",

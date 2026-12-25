@@ -39,7 +39,7 @@ struct QuietBeforeKickoffTests {
             #expect(QuietBeforeKickoff.action(for: kind) == .moveEarlier)
             #expect(QuietBeforeKickoff.apply(kind, to: inside, kickoffs: [kickoff], now: now) == [at(13, 59)])
         }
-        for kind in [ReminderKind.bedtime, .weeklyReview, .plan, .effort] {
+        for kind in [ReminderKind.bedtime, .weeklyReview, .plan, .effort, .homeStrength] {
             #expect(QuietBeforeKickoff.action(for: kind) == .drop)
             #expect(QuietBeforeKickoff.apply(kind, to: inside, kickoffs: [kickoff], now: now).isEmpty)
         }

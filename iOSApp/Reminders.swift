@@ -305,6 +305,41 @@ enum Reminders {
         await record(.supplements, scheduled)
     }
 
+    /// The days a home strength session is expected to fit (`HomeReminder.dates`). `ask` when the player turns it on; a
+    /// later rebuild never shows the permission prompt.
+    @MainActor static func scheduleHomeStrength(_ dates: [Date], ask: Bool) {
+        enqueue(PhoneReminder.homeStrengthPrefix) { await Reminders.addHomeStrength(dates, ask: ask) }
+    }
+
+    private static func addHomeStrength(_ dates: [Date], ask: Bool) async {
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().map(\.identifier)
+            .filter { $0.hasPrefix(PhoneReminder.homeStrengthPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        await record(.homeStrength, [])
+        // Before the empty check: turning the reminder on asks, also when no day fits yet.
+        if ask { _ = try? await center.requestAuthorization(options: [.alert, .sound]) }
+        let dates = await outsideQuietHour(.homeStrength, dates)
+        guard !dates.isEmpty else { return }
+        let status = await center.notificationSettings().authorizationStatus
+        guard status == .authorized || status == .provisional else { return }
+
+        let strings = HomeStrengthStrings.strings(.current)
+        let kept = await thin(.homeStrength, dates)
+        var scheduled: [(identifier: String, fires: Date)] = []
+        for date in dates where kept.contains(date) {
+            let content = UNMutableNotificationContent()
+            content.title = strings.title
+            content.body = strings.reminderBody
+            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            let id = PhoneReminder.identifier(PhoneReminder.homeStrengthPrefix, at: date)
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            scheduled.append((identifier: id, fires: date))
+        }
+        await record(.homeStrength, scheduled)
+    }
+
     /// The break plan's strict nudges (`BreakMissed.reminders`): an evening one on a planned day with the session open, a morning one
     /// after a missed day. They are rebuilt whenever the log, the plan or the fixtures change, so logging a session removes its
     /// pending ones. Like the weekly review, they arrive quietly (provisional) until notifications are allowed.
@@ -410,6 +445,8 @@ extension AppModel {
                     }
                 case .supplements:
                     return !supplements.taken(on: sent.at, calendar: calendar).isEmpty
+                case .homeStrength:
+                    return log.contains { $0.home != nil && $0.done && calendar.isDate($0.day, inSameDayAs: sent.at) }
                 case .weeklyReview, .bedtime, .plan:
                     return false
                 }
@@ -500,6 +537,9 @@ extension AppModel {
             tab = .today
             todayPath = []
             todayScrollTarget = "supplementsCard"
+        case .homeStrength:
+            tab = .training
+            trainingPath = [.homeStrength]
         case .missedDay:
             tab = .training
             trainingPath = [.plans]

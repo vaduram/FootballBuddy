@@ -9,7 +9,7 @@ import Foundation
 
 /// The kinds of reminder the iPhone schedules.
 public enum ReminderKind: String, Codable, CaseIterable, Sendable {
-    case checkIn, warmUp, bedtime, weeklyReview, effort, plan, supplements
+    case checkIn, warmUp, bedtime, weeklyReview, effort, plan, supplements, homeStrength
 
     /// Days between two reminders of the kind in the usual case, which "twice the interval" doubles. Our choice: the
     /// daily kinds 1, the weekly ones 7, and the ones that follow training days or sessions 3 (about two a week).
@@ -17,7 +17,7 @@ public enum ReminderKind: String, Codable, CaseIterable, Sendable {
         switch self {
         case .checkIn, .bedtime, .supplements: 1
         case .weeklyReview, .plan: 7
-        case .warmUp, .effort: 3
+        case .warmUp, .effort, .homeStrength: 3
         }
     }
 
@@ -27,7 +27,7 @@ public enum ReminderKind: String, Codable, CaseIterable, Sendable {
     public var canThin: Bool {
         switch self {
         case .bedtime, .plan, .supplements: false
-        case .checkIn, .warmUp, .weeklyReview, .effort: true
+        case .checkIn, .warmUp, .weeklyReview, .effort, .homeStrength: true
         }
     }
 
@@ -41,6 +41,7 @@ public enum ReminderKind: String, Codable, CaseIterable, Sendable {
         case .effort, .guidedEffort: self = .effort
         case .plan: self = .plan
         case .supplements: self = .supplements
+        case .homeStrength: self = .homeStrength
         case .missedDay, nil: return nil
         }
     }

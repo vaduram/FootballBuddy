@@ -308,7 +308,13 @@ public struct WorkoutHistory: Sendable {
         week.filter { entry in
             Self.category(entry) == category
                 || entry.gym?.includes.contains { WorkoutCatalog.workout($0).category == category } == true
+                || category == .copenhagen && entry.home?.copenhagen == true
         }.count
+    }
+
+    /// Logged as the programme, or a gym set or home session with its exercise inside.
+    static func counts(_ entry: ActivityLogEntry, as id: WorkoutID) -> Bool {
+        entry.counts(as: id) || id == .copenhagen && entry.home?.copenhagen == true
     }
     func count(_ id: WorkoutID) -> Int { week.filter { $0.counts(as: id) }.count }
 
@@ -376,7 +382,10 @@ public enum WorkoutRules {
     /// How many done entries count against the cap.
     static func used(_ workout: Workout, history: WorkoutHistory) -> Int {
         switch workout.category {
-        case .core, .bodyArea, .easy, .topUp: history.count(workout.id)
+        case .core, .easy, .topUp: history.count(workout.id)
+        // A home strength session of the card's area counts as one of the card's.
+        case .bodyArea: history.count(workout.id)
+            + history.week.filter { entry in HomeStrength.area(of: workout.id).map { entry.home?.areas.contains($0) == true } == true }.count
         case .recovery: history.count(.recovery)
         // G15: by day; a part on a day that already has an upper-body session joins it.
         case .upperBody: history.upperBodyDaysBefore ?? history.count(WorkoutCategory.upperBody)

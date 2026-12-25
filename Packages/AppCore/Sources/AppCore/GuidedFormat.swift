@@ -75,6 +75,7 @@ public enum GuidedFormat {
         case .shuttle: return w.shuttleNote
         case .lowering(let s): return w.lowering(s)
         case .hold(let s): return w.hold(s)
+        case .tempo(let s): return HomeStrengthStrings.strings(language).secondsEach(s)
         case .repsInReserve(let r): return w.repsInReserve(WorkoutFormat.range(r))
         case .percentEffort(let r): return w.percentEffort(WorkoutFormat.range(r))
         case .cadence(let r): return w.cadence(WorkoutFormat.range(r))
@@ -97,6 +98,10 @@ public enum GuidedFormat {
         if let range = step.paceKmh { out.append(pace(range, language: language)) }
         if let effort = step.effort { out.append(w.effort(WorkoutFormat.range(effort))) }
         out += step.cues.map { cue($0, language: language) }
+        if let load = step.load {
+            let s = HomeStrengthStrings.strings(language)
+            out.append(s.loadNote(step.exercise, load) ?? s.load(load))
+        }
         return out
     }
 
@@ -151,7 +156,7 @@ public enum GuidedFormat {
                 copy.sets = 1
                 copy.bouts = 1
             }
-            return GuidedLine(part: step.part, title: L10n.guided(language).shortExercise(step.exercise), dose: dose(copy, language: language),
+            return GuidedLine(part: step.part, title: title(step.exercise, in: plan, language: language), dose: dose(copy, language: language),
                               details: details, index: index, segment: step.segment)
         }
     }
@@ -163,7 +168,13 @@ public enum GuidedFormat {
         if let own = plan.steps[block.step].own { return MyRunFormat.kind(own, language: language) }
         guard block.kind == .work else { return g.rest }
         if let mobility = plan.steps[block.step].mobility { return mobility.title(in: language) }
-        return g.shortExercise(plan.steps[block.step].exercise)
+        return title(plan.steps[block.step].exercise, in: plan, language: language)
+    }
+
+    /// A home strength session's warm-up walk is done on the spot.
+    static func title(_ exercise: Exercise, in plan: GuidedPlan, language: AppLanguage) -> String {
+        plan.home != nil && exercise == .walk ? HomeStrengthStrings.strings(language).warmUpName
+            : L10n.guided(language).shortExercise(exercise)
     }
 
     /// "walk back", "easy jog" under a rest.

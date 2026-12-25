@@ -20,6 +20,7 @@ struct TrainingTabView: View {
                     TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle, spark: fitnessSeries, sparkTint: Theme.heart)
                     CameraTestsCard()
                     SectionLabel(text: "Plan and library")
+                    HomeStrengthLink()
                     TrendsLink(route: .addTraining, symbol: "square.grid.2x2", title: "All trainings",
                                subtitle: WorkoutFormat.summary(model.workoutPlanner))
                     TrendsLink(route: .schedule, symbol: "person.3", title: "Team training",

@@ -44,6 +44,8 @@ enum Route: Hashable {
     case bedtime
     case supplements
     case habits
+    case homeStrength
+    case homeStrengthSetup
     case plans
     case healthSources
     case sleepSettings
@@ -675,6 +677,7 @@ final class AppModel {
         updateWithoutReindex { $0.illnessReturn = record }
         publishWidgetSnapshot()
         refreshAchievements()
+        rescheduleHomeStrengthReminders()
         rescheduleBedtimeReminders()
         // A day marked ill gets no warm-up reminder.
         rescheduleWarmUpReminders()
@@ -989,6 +992,7 @@ final class AppModel {
         rescheduleWarmUpReminders()
         rescheduleSupplementReminders()
         rescheduleWeeklyReview()
+        rescheduleHomeStrengthReminders()
         receiver.watchSettings = currentWatchSettings(settings)
         syncWatchCatalogue()
     }
@@ -1114,6 +1118,8 @@ final class AppModel {
         return await WatchAppLauncher.open(plan.activity)
     }
 
+    func noteSentToWatch(_ id: WorkoutID) { sentToWatch[id] = Date() }
+
     /// The planner the builder of combined runs asks; the demo has no match near, so its screen shows the choice.
     var combinePlanner: WorkoutPlanner {
         demo ? WorkoutPlanner(today: Date(), calendar: .current, matchDays: [], schedule: WeeklySchedule(sessions: []), readiness: .green)
@@ -1225,6 +1231,7 @@ final class AppModel {
         activityLog = ActivityLogRetention.retained(activityLog, now: Date(), calendar: .current)
         refreshAchievements()
         rescheduleMissedDayReminders()
+        rescheduleHomeStrengthReminders()
         guard savesEntries else { return }
         state.saveActivityLog(activityLog)
     }
@@ -1531,6 +1538,7 @@ final class AppModel {
         rescheduleWeeklyReview()
         rescheduleCheckInReminder()
         rescheduleWhenWherePlan()
+        rescheduleHomeStrengthReminders()
         if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
             reload()
         }
@@ -1914,6 +1922,7 @@ final class AppModel {
         clearMatchDayWords()
         updateWithoutReindex { $0.supplements.clear() }
         clearSeasonGoals()
+        updateWithoutReindex { $0.homeStrength = HomeStrengthSettings() }
         updateWithoutReindex { $0.clearReferenceValues() }
         updateWithoutReindex { $0.kickPlayerNumber = nil }
         state.deleteUnreadableCopies()
@@ -1923,6 +1932,7 @@ final class AppModel {
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
         rescheduleSupplementReminders()
+        rescheduleHomeStrengthReminders()
     }
 
     // MARK: Kick data
@@ -2696,6 +2706,7 @@ final class AppModel {
         rescheduleSupplementReminders()
         rescheduleWeeklyReview()
         rescheduleCheckInReminder(ask: true)
+        rescheduleHomeStrengthReminders(ask: true)
     }
 
     private static func restoreMessage(saved: Int, failed: Int, alreadyOnPhone: Int, skippedSessions: Int,
@@ -2946,7 +2957,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain", "myruns", "runbuilder", "supplements", "supplementsnew", "supplementstoday", "supplementsoffer"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain", "myruns", "runbuilder", "supplements", "supplementsnew", "supplementstoday", "supplementsoffer", "homestrengthtoday"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2990,6 +3001,13 @@ final class AppModel {
         case "supplementstoday", "supplementsoffer":
             if screen == "supplementstoday" { seedDemoSupplements(noticeRead: true) }
             todayScrollTarget = "supplementsCard"
+        case "homestrength", "homestrengthsetup", "homestrengthswap":
+            seedDemoHomeStrength()
+            tab = .training
+            trainingPath = [screen == "homestrengthsetup" ? .homeStrengthSetup : .homeStrength]
+        case "homestrengthtoday":
+            seedDemoHomeStrength()
+            todayScrollTarget = "homeStrengthCard"
         case "addtraining": todayPath = [.addTraining]
         case "aftertraining": if let latest { todayPath = [.afterTraining(latest)] }
         case "aftertrainingveg":

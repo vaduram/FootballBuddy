@@ -155,6 +155,7 @@ struct TodayView: View {
         case .advice: MatchDayAbove { TodayPlanCard() }.id("trainingTodayCard")
         case .planToday: PlanTodayCard()
         case .supplements: SupplementsTodayCard().id("supplementsCard")
+        case .homeStrength: HomeStrengthTodayCard().id("homeStrengthCard")
         case .fitnessInvite: FitnessInviteCard()
         case .teamWeek: EmptyView()
         case .scheduleSuggestion: ScheduleSuggestionCard()

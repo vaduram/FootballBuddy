@@ -98,6 +98,7 @@ struct SettingsGroupView: View {
                     BodySettingsSection()
                     NutritionSettingsSection()
                     SupplementSettingsSection()
+                    HomeStrengthSettingsSection()
                     PainSettingsSection()
                 case .data:
                     dataSection
@@ -508,6 +509,7 @@ struct SettingsGroupView: View {
         let s = model.settings
         return s.checkInReminderHour != nil || s.warmUpReminder || s.bedtimeReminder || s.weeklyReviewReminder || s.missedDayReminder
             || (s.supplements.notifications && !s.supplements.planned.isEmpty)
+            || (s.homeStrength.reminder && s.homeStrength.isOn)
     }
 }
 

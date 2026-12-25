@@ -379,7 +379,7 @@ public struct GuidedResult: Codable, Sendable, Hashable {
                                     workout: part.workout, minutes: part.minutes, effort: rating ?? estimate,
                                     partial: part.completedWork < part.totalWork ? true : nil, fromWatch: true,
                                     effortEstimated: estimate == nil ? nil : true, session: parts.count > 1 ? planID : nil,
-                                    workShare: Self.share(part.completedWork, of: part.totalWork))
+                                    workShare: Self.share(part.completedWork, of: part.totalWork), home: part.home)
         }
     }
 
@@ -559,6 +559,6 @@ extension ActivityLogEntry {
 
     private func isSameDone(as logged: ActivityLogEntry, calendar: Calendar) -> Bool {
         logged.done && calendar.isDate(logged.day(in: calendar), inSameDayAs: day)
-            && (mobility.map { logged.mobility?.set == $0.set } ?? (logged.workout == workout))
+            && (mobility.map { logged.mobility?.set == $0.set } ?? (logged.workout == workout && logged.home?.areas == home?.areas))
     }
 }

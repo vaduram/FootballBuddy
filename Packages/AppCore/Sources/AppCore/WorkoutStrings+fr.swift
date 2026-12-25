@@ -381,6 +381,11 @@ private let frenchWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Dos et tronc", "Force et mobilité du tronc et des hanches.",
         "Lent et contrôlé, effort 2–4. Augmente maintiens et répétitions d’environ 20 % toutes les 2 semaines.",
         "Les revues sur les exercices pour le dos n’ont trouvé aucun type nettement meilleur qu’un autre ; ce programme reste donc court et simple.")
+    case .homeRoutine: WorkoutText(
+        "Force à la maison",
+        "Force et équilibre en général pour les zones que tu choisis.",
+        "Termine chaque série avec 2–3 répétitions en réserve, effort 3–5.",
+        "Des études chez des adultes en bonne santé montrent que l’élastique et l’entraînement à la maison développent la force. Ce mélange précis n’a pas été testé.")
     case .ownRun: WorkoutText(
         "Course perso", "Une course que tu règles toi-même.",
         "Comme tu l’as prévue.",
@@ -519,5 +524,14 @@ private let frenchExercise: @Sendable (Exercise) -> String = { exercise in
     case .hammerCurl: "Curl marteau"
     case .tricepsPushdown: "Extension triceps à la poulie ou à l’élastique"
     case .overheadTricepsExtension: "Extension triceps au-dessus de la tête"
+    case .ankleEversionPress: "Pression du pied vers l’extérieur sans bouger"
+    case .ankleEversionBand: "Rotation du pied vers l’extérieur avec élastique"
+    case .adductorSqueeze: "Serrage des genoux allongé sur le dos"
+    case .bandAdduction: "Ramener la jambe debout avec élastique"
+    case .sideLyingAbduction: "Lever de la jambe du dessus, allongé sur le côté"
+    case .bandSideWalk: "Pas latéraux avec mini-élastique"
+    case .bridgeWalkout: "Pont avec petits pas sur les talons"
+    case .slidingLegCurl: "Flexion de jambes glissée sur une serviette"
+    case .bandLegCurl: "Flexion de jambe allongé avec mini-élastique"
     }
 }
