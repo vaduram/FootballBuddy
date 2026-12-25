@@ -385,5 +385,6 @@ struct MobilityLogSheet: View {
             .saveBar(s.save, save: { onSave(minutes, effort) }, finish: { dismiss() })
         }
         .presentationDetents([.medium])
+        .presentationBackground(Theme.background)
     }
 }
