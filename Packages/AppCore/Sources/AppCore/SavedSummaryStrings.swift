@@ -48,7 +48,7 @@ public struct SavedSummaryStrings: Sendable {
         longestSprintYet: "Your longest sprint yet")
     static let cs = SavedSummaryStrings(
         sprints: { czechPlural($0, one: "sprint", few: "sprinty", many: "sprintů") }, topSpeed: "km/h nejvíc", time: "čas",
-        heartRate: "tep průměr", pace: "/km", blocks: "bloky", effort: "námaha", fastestYet: "Nejrychleji, co máš",
+        heartRate: "tep průměr", pace: "/km", blocks: "bloky", effort: "námaha", fastestYet: "Rychleji než kdy dřív",
         longestSprintYet: "Tvůj nejdelší sprint")
     static let de = SavedSummaryStrings(
         sprints: { simplePlural($0, "Sprint", "Sprints") }, topSpeed: "km/h max.", time: "Zeit", heartRate: "Ø Puls",
