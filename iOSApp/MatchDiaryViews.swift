@@ -210,7 +210,7 @@ struct MatchDiaryCard: View {
             model.diaryEntry = DiaryEntryTarget(id: id)
         } label: {
             Card {
-                if let diary = details.diary, diary.rating != nil || model.settings.playForFun {
+                if let diary = details.diary {
                     CardHeader(title: "Match diary", trailing: "Edit")
                     filled(diary)
                 } else {

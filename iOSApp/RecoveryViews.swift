@@ -223,7 +223,7 @@ struct RecoveryHeader: View {
 }
 
 /// One sign day by day: the value, the usual band, guide lines, match and ill days, off and expected days.
-/// With a selection, a rule and a note mark the chosen day.
+/// With a selection, a rule marks the chosen day; the screen shows its numbers above the chart.
 struct RecoveryChart: View {
     let series: RecoverySeries
     /// The period shown, for the spacing of the date labels.
@@ -319,9 +319,6 @@ struct RecoveryChart: View {
                 RuleMark(x: .value("Selected", point.day, unit: .day))
                     .foregroundStyle(Theme.text.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                        RecoveryDayBubble(series: series, point: point)
-                    }
                     .accessibilityHidden(true)
             }
         }
@@ -347,13 +344,8 @@ struct RecoveryChart: View {
         return typeSize.isAccessibilitySize ? stride * 2 : stride
     }
 
-    /// The day under the finger: that day when it has a value, else the nearest one (marks sit at midday).
     private var selectedPoint: RecoveryPoint? {
-        guard let date = selection?.wrappedValue else { return nil }
-        let day = Calendar.current.startOfDay(for: date)
-        return series.points.first { $0.day == day } ?? series.points.min {
-            abs($0.day.addingTimeInterval(12 * 3600).timeIntervalSince(date)) < abs($1.day.addingTimeInterval(12 * 3600).timeIntervalSince(date))
-        }
+        selection?.wrappedValue.flatMap(series.point(nearest:))
     }
 
     private var domain: ClosedRange<Double> {
@@ -368,15 +360,54 @@ struct RecoveryChart: View {
     }
 }
 
-/// The chosen day above the chart: date, value and how the day was judged.
-struct RecoveryDayBubble: View {
+extension RecoverySeries {
+    /// The day under the finger: that day when it has a value, else the nearest one (marks sit at midday).
+    func point(nearest date: Date) -> RecoveryPoint? {
+        let day = Calendar.current.startOfDay(for: date)
+        return points.first { $0.day == day } ?? points.min {
+            abs($0.day.addingTimeInterval(12 * 3600).timeIntervalSince(date)) < abs($1.day.addingTimeInterval(12 * 3600).timeIntervalSince(date))
+        }
+    }
+}
+
+/// The chosen day above the chart: date, value and how the day was judged. Before a choice it says how to choose; it keeps
+/// the same height, so the chart does not move under the finger.
+struct RecoveryDayReadout: View {
+    let series: RecoverySeries
+    let point: RecoveryPoint?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: " ").font(.headline)
+                Text(verbatim: " ").font(.caption)
+                if series.points.contains(where: { $0.measured != nil }) { Text(verbatim: " ").font(.caption) }
+            }
+            .hidden()
+            if let point {
+                RecoveryDayNote(series: series, point: point)
+            } else {
+                Text("Drag across the chart to see each day.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct RecoveryDayNote: View {
     let series: RecoverySeries
     let point: RecoveryPoint
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(Fmt.day(point.day)).font(.caption).foregroundStyle(Theme.secondary)
-            Text(series.valueText(series.quote(point))).font(.headline).monospacedDigit()
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(series.valueText(series.quote(point))).font(.headline).monospacedDigit()
+                Text(Fmt.day(point.day)).font(.caption).foregroundStyle(Theme.secondary)
+            }
             if let measured = point.measured {
                 Text("That day: \(series.valueText(measured))").font(.caption).foregroundStyle(Theme.secondary).monospacedDigit()
             }
@@ -387,13 +418,6 @@ struct RecoveryDayBubble: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: 220, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
-        // Above the chart there is room for a few lines only (AX3 cut the date off); the day list below
-        // carries the same text at full size.
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
@@ -478,13 +502,10 @@ struct RecoveryDetailView: View {
                         if series.points.isEmpty {
                             Text(series.caption).font(.subheadline).foregroundStyle(Theme.secondary)
                         } else {
+                            RecoveryDayReadout(series: series, point: selection.flatMap(series.point(nearest:)))
                             RecoveryChart(series: series, days: period.days,
                                           valueLabels: 5, selection: $selection)
                                 .frame(height: 240)
-                            Text("Drag across the chart to see each day.")
-                                .font(.footnote)
-                                .foregroundStyle(Theme.secondary)
-                                .accessibilityHidden(true)
                             RecoveryLegend(series: series)
                             Text(series.caption)
                                 .font(.footnote)

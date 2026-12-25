@@ -115,6 +115,8 @@ public struct GymStrings: Sendable {
     public let exerciseOf: @Sendable (Int, Int) -> String
     public let nextUp: String
     public let continueSet: String
+    /// The notification at the end of a rest.
+    public let restOver: String
     public let techniqueQuestion: String
     /// Throwing the session away: the button, the question and the confirming button.
     public let discard: String
