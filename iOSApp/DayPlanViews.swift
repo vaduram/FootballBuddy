@@ -210,6 +210,7 @@ struct HabitPatternsView: View {
                             Text(pattern.title).font(.headline)
                             Spacer()
                         }
+                        if let bars = HabitBars(pattern) { HabitBarsView(bars: bars) }
                         Text(pattern.text)
                             .font(.subheadline)
                             .foregroundStyle(pattern.hasEnoughData ? Theme.text : Theme.secondary)

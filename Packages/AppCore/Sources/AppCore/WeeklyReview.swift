@@ -140,6 +140,8 @@ public struct WeeklyReview: Sendable {
     public var highlights: [WeeklyHighlight]
     /// Planned team trainings of the reviewed week without a recorded session on their day, oldest first.
     public var missingSessions: [MissingSession] = []
+    /// Monday to Sunday of the reviewed week.
+    public var days: [WeekDayMark] = []
 
     public static let maximumHighlights = 3
     /// Weeks in a row with a session before the run is a highlight: the first active-weeks badge.
@@ -211,6 +213,7 @@ public struct WeeklyReview: Sendable {
         }
         review.highlights = highlights(review, input: input, past: past, calendar: calendar)
         review.missingSessions = missingSessions(input, week: week, sessions: inWeek, calendar: calendar)
+        review.days = WeekDayMark.week(week, sessions: inWeek, runs: input.runs, extras: input.extras, now: input.now, calendar: calendar)
         return review
     }
 
