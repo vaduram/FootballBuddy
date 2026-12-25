@@ -170,6 +170,14 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] Water Lock zapnutý v přestávce: zavibrují hodinky? Aplikace ho nikdy neodemyká, jen vibruje; že vibrace při zámku projde, Apple v dokumentaci neuvádí, ověřit. Hráč musí zámek odemknout, aby klepl na Začít 2. poločas; tady se čte, jestli ho tipy nebo vibrace nezmátly.
 - [ ] Aplikace restartovaná uprostřed přestávky (obnova ze žurnálu): tipy se ukážou znovu; vibrace přijde jen do 20 minut od začátku přestávky.
 
+## Posilování doma podle partií
+
+- [ ] Trénink → Všechny tréninky (a záložka Trénink) → sestavit cvičení: vybrat partie a vybavení, projít dnešní cvičení, u cviku „Vyměnit“; kde jiná možnost není, je to napsané. Bez vybavení jde cvičit jen s vlastní vahou. Čte se to česky i německy při velkém písmu?
+- [ ] „Spustit na hodinkách“: rozcvička je „Pochod na místě“, u cviků se zátěží je vidět, kam zátěž patří (celá věta, na 41 mm nic useknutého), a tempo („spouštěj 3 s“, „asi 6 s“). Výsledek se vrátí do deníku s názvy partií.
+- [ ] Hodinky se starší verzí aplikace po „Spustit na hodinkách“ požádají o aktualizaci.
+- [ ] Připomenutí: zapnout (objeví se žádost o oznámení), dorazí v nastavený čas jen ve dnech, kdy cvičení vychází, nikdy v hodině před výkopem ani po odcvičení; ťuknutí otevře dnešní cvičení.
+- [ ] Hodnocení úsilí: po tréninku bez zadané náročnosti přijde „How hard was it?“ a okno ukazuje partie.
+
 ## Co dělat při chybě
 
 - Aplikace loguje jen na iPhonu přes `os.Logger`, subsystém `com.martin.footballbuddy`, kategorie sync, backup, persistence, pitch, weather a reindex. Hodinky a widgety nelogují. Při chybě na hodinkách se tedy dívej do logu iPhonu a do Zdraví (docs/PRIVACY.md kap. 4).
