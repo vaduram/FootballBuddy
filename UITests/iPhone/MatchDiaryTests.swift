@@ -88,6 +88,16 @@ final class MatchDiaryTests: PhoneTestCase {
             format: "placeholderValue == %@ OR label == %@", "A few words (optional)", "A few words (optional)"))
     }
 
+    func testDiaryWithoutARatingStillShowsWhatWasEntered() {
+        addMatchAndOpenDiary()
+        tap(app.buttons["Add score"])
+        saPlus(0, times: 2)
+        tap(app.navigationBars.buttons["Save"])
+        expectGone(app.navigationBars["Match diary"])
+        expectText("2 scored, 0 conceded")
+        XCTAssertFalse(element("Add minutes, goals", partly: true).exists, "A saved diary does not ask to be added")
+    }
+
     func testResultFormatMinutesGoalsCounterRatingAndNoteAreSaved() {
         addMatchAndOpenDiary()
         saReplace(saField("Team name"), with: "Rovers")
