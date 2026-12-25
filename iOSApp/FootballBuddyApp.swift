@@ -34,7 +34,9 @@ struct RootView: View {
             .modifier(DonePill())
             .sheet(item: $model.pendingRestore) { RestoreSheet(pending: $0) }
             .sheet(item: $model.editingPitch) { PitchMapEditor(target: $0) }
-            .sheet(item: $model.diaryEntry) { MatchDiarySheet(id: $0.id) }
+            .sheet(item: $model.diaryEntry) { target in
+                if target.quick { AfterMatchSheet(id: target.id) } else { MatchDiarySheet(id: target.id) }
+            }
             .sheet(item: $model.shareCard) { ShareCardSheet(target: $0) }
             .sheet(isPresented: $model.showCardEditor) { PlayerCardEditor() }
             .fullScreenCover(isPresented: $model.showTour) { TourView() }
