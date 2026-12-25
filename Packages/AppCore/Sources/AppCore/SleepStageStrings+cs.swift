@@ -22,6 +22,8 @@ extension SleepStageStrings {
         shorterNights: { "Tyto noci byly také kratší (medián \($0), obvykle \($1)). Kratší noc ubírá hlavně REM a lehký spánek (Brunner 1990, experiment)." },
         intro: "Minulá noc, jak ji odhadlo tvé zařízení. Klepni na fázi a uvidíš, k čemu je a co jí pomáhá.",
         accuracyNote: "Fáze se odhadují z pohybu, mnohem méně přesně než celková délka spánku; hluboký spánek často vychází kratší než ve spánkové laboratoři. Jedna noc toho říká málo, proto aplikace porovnává jen tvoje vlastní noci ze stejného zařízení.",
+        estimateNote: "Fáze jsou jen hrubý odhad z pohybu.",
+        gaugeNote: "Pruh: obvykle. Tečka: minulá noc.",
 
         learning: { "Učím se tvé obvyklé rozmezí pro každou fázi: ještě \(nights($0)) s fázemi." },
         noStages: "Minulá noc nemá v Apple Zdraví fáze spánku, jen celkovou délku. Fáze zapisují Apple Watch s watchOS 9 nebo novějším a některá další zařízení. Vše ostatní na této stránce funguje i bez nich.",

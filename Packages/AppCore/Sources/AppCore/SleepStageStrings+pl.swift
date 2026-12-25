@@ -22,6 +22,8 @@ extension SleepStageStrings {
         shorterNights: { "Te noce były też krótsze (mediana \($0), zwykle \($1)). Krótsza noc zabiera głównie sen REM i lekki (Brunner 1990, eksperyment)." },
         intro: "Ostatnia noc w szacunku twojego urządzenia. Stuknij fazę, aby zobaczyć, do czego służy i co jej pomaga.",
         accuracyNote: "Fazy są szacowane na podstawie ruchu, znacznie mniej dokładnie niż całkowity czas snu; sen głęboki często wychodzi krótszy niż w laboratorium snu. Jedna noc mówi niewiele, dlatego aplikacja porównuje tylko twoje własne noce z tego samego urządzenia.",
+        estimateNote: "Fazy to tylko przybliżony szacunek z ruchu.",
+        gaugeNote: "Pas: zwykle. Kropka: ostatnia noc.",
 
         learning: { "Uczę się twojego zwykłego zakresu dla każdej fazy: jeszcze \(nights($0)) z fazami." },
         noStages: "Ostatnia noc nie ma faz snu w Apple Zdrowie, tylko całkowity czas. Fazy zapisują Apple Watch z watchOS 9 lub nowszym oraz niektóre inne urządzenia. Wszystko inne na tej stronie działa także bez nich.",

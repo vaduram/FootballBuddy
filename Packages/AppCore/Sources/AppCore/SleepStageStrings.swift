@@ -45,6 +45,10 @@ public struct SleepStageStrings: Sendable {
     public let shorterNights: @Sendable (String, String) -> String
     public let intro: String
     public let accuracyNote: String
+    /// The short form that stays visible; `accuracyNote` opens behind an i.
+    public let estimateNote: String
+    /// What the band and the dot of a stage's row mean.
+    public let gaugeNote: String
 
     // Why there is nothing (yet)
     /// More nights with stages needed.
