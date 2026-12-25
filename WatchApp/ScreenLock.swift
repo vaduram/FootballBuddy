@@ -9,25 +9,32 @@ import WatchKit
 enum ScreenLock {
     /// A start with the wrist down or from the iPhone waits for the screen this long; later the player may be about to press something.
     private static let patience: TimeInterval = 60
-    private static var waitsUntil: Date?
+    /// A refused call reports nothing, so the lock is checked and asked for again, this many times at most.
+    private static let maxAttempts = 5
+    private static var attempt: Task<Void, Never>?
 
-    /// Only after the workout session has started.
-    static func lock() {
-        guard WKInterfaceDevice.current().waterResistanceRating != .ipx7 else { return }
-        guard WKApplication.shared().applicationState == .active else {
-            waitsUntil = Date(timeIntervalSinceNow: patience)
-            return
+    /// `sessionRuns`: HealthKit reports the workout as running. That comes a moment after a start or a resume returns.
+    static func lock(when sessionRuns: @escaping @MainActor () -> Bool) {
+        cancel()
+        let device = WKInterfaceDevice.current()
+        guard device.waterResistanceRating != .ipx7 else { return }
+        attempt = Task {
+            let deadline = Date(timeIntervalSinceNow: patience)
+            var attempts = 0
+            while !Task.isCancelled, Date() < deadline {
+                if WKApplication.shared().applicationState == .active, sessionRuns() {
+                    if device.isWaterLockEnabled || attempts == maxAttempts { return }
+                    device.enableWaterLock()
+                    attempts += 1
+                }
+                try? await Task.sleep(for: .seconds(1))
+            }
         }
-        waitsUntil = nil
-        WKInterfaceDevice.current().enableWaterLock()
     }
 
-    static func becameActive() {
-        guard let until = waitsUntil else { return }
-        waitsUntil = nil
-        if Date() < until { lock() }
+    /// The activity was paused, is at half-time or ended.
+    static func cancel() {
+        attempt?.cancel()
+        attempt = nil
     }
-
-    /// The activity was paused or is at half-time.
-    static func cancel() { waitsUntil = nil }
 }
