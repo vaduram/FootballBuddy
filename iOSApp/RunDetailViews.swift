@@ -349,16 +349,7 @@ struct RunDetailView: View {
             .frame(height: heartRateChartHeight)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Heart rate over the session"))
-            StackedBar(segments: run.zoneSeconds.enumerated().map { ($1, Theme.heartZones[$0 % 5]) })
-            VStack(spacing: 4) {
-                ForEach(Array(bands.enumerated()), id: \.offset) { index, band in
-                    LegendRow(color: Theme.heartZones[index % 5], title: band.title,
-                              detail: Fmt.range(bands, index: index, digits: 0),
-                              secondary: Format.duration(run.zoneSeconds[safe: index] ?? 0),
-                              spoken: Fmt.spokenRange(bands, index: index, digits: 0, unit: String(localized: "beats per minute"))
-                                  + ", " + Spoken.duration(run.zoneSeconds[safe: index] ?? 0))
-                }
-            }
+            HeartZoneBarsView(bands: bands, seconds: run.zoneSeconds) { EmptyView() }
         }
     }
 }
