@@ -92,7 +92,11 @@ final class WatchRunTests: WatchTestCase {
 
     func testLiveRunPauseAndEnd() {
         launchDemo("runlive")
-        expectText("212")
+        expect(element("to go"), "what is left of the rep")
+        expect(element("Pace now"))
+        let calories = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "Calories", "212")).firstMatch
+        expect(calories, "the calories further down")
         tapButton("Pause")
         expect(element("Paused"))
         tapButton("Resume")
