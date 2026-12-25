@@ -20,9 +20,11 @@ extension AppModel {
     /// emergency or head knock, as on the advice card.
     func matchDayPlan(now: Date) -> MatchDayPlan? {
         MatchDayCard.plan(now: now, fixtures: fixtures, settings: settings.matchDay, checkInDone: todayCheckIn != nil,
-                          warmUpAllowed: !painBlocksSuggestions && !readiness.ill, competitive: isCompetitiveMatch,
+                          warmUpAllowed: matchDayWarmUpAllowed, competitive: isCompetitiveMatch,
                           calendar: .current)
     }
+
+    var matchDayWarmUpAllowed: Bool { !painBlocksSuggestions && !readiness.ill }
 
     func matchDayOffers(now: Date) -> Bool {
         MatchDayCard.offers(now: now, fixtures: fixtures, settings: settings.matchDay, calendar: .current)
@@ -100,10 +102,7 @@ private struct MatchDayCardBody: View {
             }
             .font(.headline)
             .accessibilityAddTraits(.isHeader)
-            let lastTime = model.matchDayLastTime(now: now)
-            ForEach(plan.steps, id: \.self) { (step: MatchDayStep) in
-                MatchDayStepRow(step: step, lastTime: lastTime)
-            }
+            axis(plan)
             Button {
                 editing = true
             } label: {
@@ -111,6 +110,24 @@ private struct MatchDayCardBody: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .font(.subheadline.weight(.semibold))
+        }
+    }
+
+    private func axis(_ plan: MatchDayPlan) -> some View {
+        let entries = MatchDayTimeline.entries(steps: plan.steps, now: now, kickoff: plan.fixture.kickoff(in: .current),
+                                               hasKickoffTime: plan.fixture.hasKickoffTime,
+                                               warmUpAllowed: model.matchDayWarmUpAllowed, calendar: .current)
+        let lastTime = model.matchDayLastTime(now: now)
+        let showsTimes = entries.contains { $0.time != nil }
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(entries) { entry in
+                MatchDayTimelineRow(entry: entry, showsTimes: showsTimes, isLast: entry.id == entries.last?.id) {
+                    switch entry.kind {
+                    case .step(let step): MatchDayStepRow(step: step, lastTime: lastTime)
+                    case .kickoff: Text("Kickoff").font(.subheadline.weight(.bold)).padding(.top, 7)
+                    }
+                }
+            }
         }
     }
 
@@ -141,7 +158,8 @@ private struct MatchDayCardBody: View {
     }
 }
 
-/// One step: its sentence, or the player's own words, and where it leads.
+/// One step: a short title and note, or the player's own words. A step that leads somewhere is one button; VoiceOver reads
+/// its whole sentence.
 private struct MatchDayStepRow: View {
     @Environment(AppModel.self) private var model
     let step: MatchDayStep
@@ -149,35 +167,64 @@ private struct MatchDayStepRow: View {
     var lastTime: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            content
-            action
-        }
-    }
-
-    @ViewBuilder private var content: some View {
+        let s = MatchDayStrings.current
         switch step {
-        case .routine: routineText
-        case .goalAndCue: goalAndCueText
-        case .watchRules: watchRulesText
-        default: sentence(MatchDayStrings.current.text(step, .current))
+        case .routine: routineText.padding(.top, 7)
+        case .goalAndCue: goalAndCueText.padding(.top, 7)
+        case .checkIn:
+            Button { model.showCheckIn = true } label: { short(leads: true) }.modifier(leading(s.checkInAction))
+        case .breathing:
+            NavigationLink(value: Route.mobilityExercise(.longExhale)) { short(leads: true) }.modifier(leading(s.breathingAction))
+        case .warmUp:
+            Button { model.showWarmUp = true } label: { short(leads: true) }.modifier(leading(s.warmUpAction))
+        case .watchRules:
+            NavigationLink(value: Route.aboutReferee) { short(leads: true) }.modifier(leading(s.watchRulesAction))
+        case .afterMatch:
+            Button { model.tab = .sessions } label: { short(leads: true) }.modifier(leading(s.afterMatchAction))
+        case .eveningBefore, .meal, .drink, .tried, .eveningAfter:
+            short(leads: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: sentenceText))
         }
     }
 
-    private func sentence(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.subheadline)
-            .fixedSize(horizontal: false, vertical: true)
+    /// The whole sentence, with the goalkeeper's note about the watch where there is one.
+    private var sentenceText: String {
+        [MatchDayStrings.current.text(step, .current), positionNote].compactMap { $0 }.joined(separator: " ")
     }
 
-    @ViewBuilder private var watchRulesText: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            sentence(MatchDayStrings.current.text(step, .current))
-            if let note = WatchPlayStrings.current.positionNote(for: model.settings.position) {
-                Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var positionNote: String? {
+        step == .watchRules ? WatchPlayStrings.current.positionNote(for: model.settings.position) : nil
+    }
+
+    private func leading(_ action: String) -> MatchDayStepAction {
+        MatchDayStepAction(label: sentenceText, hint: action)
+    }
+
+    private func short(leads: Bool) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                if let words = MatchDayTimelineStrings.current.words(step) {
+                    Text(verbatim: words.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                    if let note = words.note {
+                        Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                } else {
+                    Text(verbatim: sentenceText).font(.subheadline)
+                }
+                if let positionNote {
+                    Text(verbatim: positionNote).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            if leads {
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
             }
         }
+        .frame(maxWidth: .infinity, minHeight: leads ? 44 : 34, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private var routineText: some View {
@@ -204,7 +251,7 @@ private struct MatchDayStepRow: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             } else {
-                sentence(s.goalPrompt)
+                Text(verbatim: s.goalPrompt).font(.subheadline).fixedSize(horizontal: false, vertical: true)
             }
             if let lastTime {
                 Text(verbatim: lastTime).font(.footnote).foregroundStyle(Theme.secondary)
@@ -212,29 +259,17 @@ private struct MatchDayStepRow: View {
             }
         }
     }
+}
 
-    @ViewBuilder private var action: some View {
-        let s = MatchDayStrings.current
-        switch step {
-        case .checkIn:
-            Button { model.showCheckIn = true } label: { actionLabel(s.checkInAction) }
-        case .breathing:
-            NavigationLink(value: Route.mobilityExercise(.longExhale)) { actionLabel(s.breathingAction) }
-        case .warmUp:
-            Button { model.showWarmUp = true } label: { actionLabel(s.warmUpAction) }
-        case .watchRules:
-            NavigationLink(value: Route.aboutReferee) { actionLabel(s.watchRulesAction) }
-        case .afterMatch:
-            Button { model.tab = .sessions } label: { actionLabel(s.afterMatchAction) }
-        default:
-            EmptyView()
-        }
-    }
+private struct MatchDayStepAction: ViewModifier {
+    let label: String
+    let hint: String
 
-    private func actionLabel(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.footnote.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.press)
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityHint(Text(verbatim: hint))
     }
 }
 

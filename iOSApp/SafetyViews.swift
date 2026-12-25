@@ -95,7 +95,7 @@ struct SafetyCardView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(Theme.heartFill, in: RoundedRectangle(cornerRadius: Corner.button))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.onAccent)
                 }
                 .buttonStyle(.press)
             }
