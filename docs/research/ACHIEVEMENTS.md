@@ -137,7 +137,7 @@ Package D4a of the December 2026 research (report chapter 4.6; decisions C21 and
 
 ### Season goal
 
-- On the Season screen the player may write one line (up to 80 characters, our choice) for the half-season. `Season.swift` knows only whole seasons, so a half-season is six months from the season's start (July-December and January-June by default, our choice). The old line stays with its half-season and is shown when that season is picked. The app never judges the line: no bar, no "missed", no reminder. It also shows as one quiet line at the top of the weekly review.
+- On the Season screen the player may write one line (up to 80 characters, our choice) for the half-season. `Season.swift` knows only whole seasons, so a half-season is six months from the season's start (July-December and January-June by default, our choice). The old line stays with its half-season and is shown when that season is picked. The app never judges a line in the player's own words. Instead of one, the player may choose a counted goal (1-4 trainings or 1-2 matches a week, our choice): the Season screen then shows up to ten weeks with a dot per recorded session and how many finished weeks met it, from the first recording on; no "missed", no reminder. The line also shows as one quiet line at the top of the weekly review.
 - It stays on the device and in the player's own backup (`AppSettings.seasonGoals`); it is not in the community profile or week, the shared recording, the player card or any export (test `theGoalIsInNoExportThatLeavesTheDevice`). "Delete all data" removes it (`clearSeasonGoals`).
 
 ### Not verified or open

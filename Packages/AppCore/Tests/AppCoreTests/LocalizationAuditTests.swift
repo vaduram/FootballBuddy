@@ -1489,6 +1489,8 @@ extension LocalizationAuditTests {
             "trendZonesPersonal": probe(s.trendZonesPersonal),
             "trendZonesStandard": probe(s.trendZonesStandard),
             "trendNote": probe(s.trendNote),
+            "trendRecent": probe(s.trendRecent),
+            "trendBandNote": probe(s.trendBandNote),
         ]
     }
 

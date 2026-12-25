@@ -327,29 +327,74 @@ struct SeasonCompactCard: View {
     }
 }
 
-/// The player's own running history (high-speed and sprint trends); the card screen opens with it (decision P37).
+/// The player's own running history (high-speed and sprint trends); the card screen opens with it (decision P37). A band
+/// for the usual range and a dot for the last matches; the sentences are behind the info button and in VoiceOver.
 struct RunningTrendsContent: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let strings = L10n.metrics
         let trends = RunningTrend.Metric.allCases.compactMap { RunningTrendCalculator.trend($0, summaries: model.summaries) }
-        if trends.isEmpty {
-            Text(strings.trendHighSpeedTitle).font(.headline)
-            Text(strings.trendLearning(0, RunningTrendCalculator.minimumMatches))
+        let compared = trends.filter { $0.verdict != nil }
+        TrailingRow {
+            Text(compared.isEmpty ? strings.trendHighSpeedTitle : strings.trendRecent).font(.headline)
+                .accessibilityAddTraits(.isHeader)
+        } trailing: {
+            InfoSheetButton(title: CardHonestStrings.current.developmentTitle, lines: explanations(trends))
+                .padding(.vertical, -10)
+        }
+        if compared.isEmpty {
+            Text(strings.trendLearning(trends.first?.matches ?? 0, RunningTrendCalculator.minimumMatches))
                 .font(.subheadline).foregroundStyle(Theme.secondary)
         }
-        ForEach(trends, id: \.metric) { trend in
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(strings.trendTitle(trend.metric)).font(.headline)
-                    Spacer()
-                    Text(trend.personalZones ? strings.trendZonesPersonal : strings.trendZonesStandard)
-                        .font(.footnote).foregroundStyle(Theme.secondary)
+        ForEach(compared, id: \.metric) { trend in
+            VStack(alignment: .leading, spacing: 6) {
+                TrailingRow(alignment: .firstTextBaseline) {
+                    Text(strings.trendTitle(trend.metric)).font(.subheadline)
+                } trailing: {
+                    Text(strings.trendValue(trend.recentMean, trend.metric)).font(.subheadline.bold()).monospacedDigit()
+                    Image(systemName: trend.verdict == .up ? "arrow.up" : trend.verdict == .down ? "arrow.down" : "equal")
+                        .font(.footnote.bold())
                 }
-                Text(strings.trendText(trend)).font(.subheadline)
+                if let band = trend.band {
+                    TrendBand(band: band)
+                }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: strings.trendTitle(trend.metric)))
+            .accessibilityValue(Text(verbatim: strings.trendText(trend)))
         }
-        Text(strings.trendNote).font(.footnote).foregroundStyle(Theme.secondary)
+    }
+
+    private func explanations(_ trends: [RunningTrend]) -> [String] {
+        let strings = L10n.metrics
+        let each = trends.map { trend in
+            let zones = trend.personalZones ? strings.trendZonesPersonal : strings.trendZonesStandard
+            return "\(strings.trendTitle(trend.metric)) (\(zones)): \(strings.trendText(trend))"
+        }
+        return each + [strings.trendBandNote, strings.trendNote]
+    }
+}
+
+/// The usual range as a green band, the last matches as a dot.
+private struct TrendBand: View {
+    let band: RunningTrend.Band
+    private let dot: CGFloat = 16
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width - dot
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.raised).frame(height: 8)
+                Capsule().fill(Theme.accent.opacity(0.35))
+                    .frame(width: width * CGFloat(band.high - band.low), height: 8)
+                    .offset(x: dot / 2 + width * CGFloat(band.low))
+                Circle().fill(Theme.text)
+                    .frame(width: dot, height: dot)
+                    .offset(x: width * CGFloat(band.value))
+            }
+            .frame(height: dot)
+        }
+        .frame(height: dot)
     }
 }

@@ -53,6 +53,17 @@ final class SeasonTests: PhoneTestCase {
         expectGone(element("Both feet"))
     }
 
+    func testCountedGoalShowsItsWeeks() {
+        launchEmpty()
+        openSeason()
+        tapButton("Write a goal for this half-season")
+        tapButton("Choose a goal the app counts")
+        tapButton("2 trainings a week")
+        expectText("2 trainings a week")
+        expectText("This week: 0 of 2")
+        shot("season-goal")
+    }
+
     func testGoalShowsInTheWeek() {
         launchEmpty()
         openSeason()
