@@ -140,7 +140,7 @@ struct StatTile: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            if let usual { UsualBand(value: usual.value, usual: usual.range) }
+            if let usual { MetricUsualBand(value: usual.value, usual: usual.range) }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

@@ -74,7 +74,7 @@ struct MatchHeader: View {
 }
 
 /// The player's usual range as a band and this value as a dot, under a number.
-struct UsualBand: View {
+struct MetricUsualBand: View {
     let value: Double
     let usual: UsualRange
 
