@@ -10,6 +10,7 @@ struct FootballBuddyApp: App {
     init() {
         ClockStyle.followsDevice = true
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        Reminders.registerCategories()
     }
 
     var body: some Scene {
@@ -128,6 +129,7 @@ struct RootView: View {
                     model.rescheduleMissedDayReminders()
                     model.rescheduleCheckInReminder()
                     model.rescheduleWhenWherePlan()
+                    model.rescheduleSupplementReminders()
                     model.rescheduleHomeStrengthReminders()
                     model.refreshNotificationStatus()
                     model.syncWatchSettings()
@@ -228,6 +230,7 @@ struct RouteView: View {
         case .week: WeekPlanView()
         case .season: SeasonView()
         case .bedtime: BedtimeView()
+        case .supplements: SupplementsView()
         case .habits: HabitPatternsView()
         case .homeStrength: HomeStrengthView()
         case .homeStrengthSetup: HomeStrengthSetupView()

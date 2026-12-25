@@ -42,6 +42,7 @@ enum Route: Hashable {
     case week
     case season
     case bedtime
+    case supplements
     case habits
     case homeStrength
     case homeStrengthSetup
@@ -727,6 +728,7 @@ final class AppModel {
         publishWidgetSnapshot()
         refreshAchievements()
         rescheduleBedtimeReminders()
+        rescheduleSupplementReminders()
         followWakeUpWithCheckIn()
     }
 
@@ -989,6 +991,7 @@ final class AppModel {
     func updateSchedule(_ schedule: WeeklySchedule) {
         updateClub { $0.schedule = schedule }
         rescheduleWarmUpReminders()
+        rescheduleSupplementReminders()
         rescheduleWeeklyReview()
         rescheduleHomeStrengthReminders()
         receiver.watchSettings = currentWatchSettings(settings)
@@ -1531,6 +1534,7 @@ final class AppModel {
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
         rescheduleBedtimeReminders()
+        rescheduleSupplementReminders()
         rescheduleWarmUpReminders()
         rescheduleWeeklyReview()
         rescheduleCheckInReminder()
@@ -1917,6 +1921,7 @@ final class AppModel {
         clearBodyData()
         clearNutritionMass()
         clearMatchDayWords()
+        updateWithoutReindex { $0.supplements.clear() }
         clearSeasonGoals()
         updateWithoutReindex { $0.homeStrength = HomeStrengthSettings() }
         updateWithoutReindex { $0.clearReferenceValues() }
@@ -1927,6 +1932,7 @@ final class AppModel {
         reload()
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
+        rescheduleSupplementReminders()
         rescheduleHomeStrengthReminders()
     }
 
@@ -2698,6 +2704,7 @@ final class AppModel {
         reload()
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
+        rescheduleSupplementReminders()
         rescheduleWeeklyReview()
         rescheduleCheckInReminder(ask: true)
         rescheduleHomeStrengthReminders(ask: true)
@@ -2950,8 +2957,8 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if demo { demoDayPart = screen == "todayday" ? .day : screen == "todayevening" ? .evening : .morning }
-        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain", "myruns", "runbuilder", "homestrengthtoday"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if demo { demoDayPart = ["todayday", "matchdaykickoff"].contains(screen ?? "") ? .day : screen == "todayevening" ? .evening : .morning }
+        if let screen, !["today", "todayday", "todayevening", "todayload", "todaymatch", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "sleepcharts", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "exercisegym1", "exercisegym2", "exercisegym3", "exercisegym4", "exercisegym5", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle", "todaytraining", "todayloadrate", "todaydone", "workoutretry", "workoutanyway", "combine", "baselineinvite", "baselineagain", "myruns", "runbuilder", "supplements", "supplementsnew", "supplementstoday", "supplementsoffer", "homestrengthtoday"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
@@ -2987,8 +2994,14 @@ final class AppModel {
         case "warmup": showWarmUp = true
         case "hrv", "hrvauto": showHRV = true
         case "consent": tab = .me; mePath = [.settings(.data)]; showRecordingConsent = true
-        case "trends": tab = .form
+        case "trends", "trendsweek": tab = .form
         case "bedtime": todayPath = [.bedtime]
+        case "supplements", "supplementsnew":
+            seedDemoSupplements(noticeRead: screen == "supplements")
+            todayPath = [.supplements]
+        case "supplementstoday", "supplementsoffer":
+            if screen == "supplementstoday" { seedDemoSupplements(noticeRead: true) }
+            todayScrollTarget = "supplementsCard"
         case "homestrength", "homestrengthsetup", "homestrengthswap":
             seedDemoHomeStrength()
             tab = .training
