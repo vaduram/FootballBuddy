@@ -1900,6 +1900,8 @@ extension LocalizationAuditTests {
             "shorterNights": probe(s.shorterNights),
             "intro": probe(s.intro),
             "accuracyNote": probe(s.accuracyNote),
+            "estimateNote": probe(s.estimateNote),
+            "gaugeNote": probe(s.gaugeNote),
             "learning": probe(s.learning),
             "noStages": probe(s.noStages),
             "noStagesSource": probe(s.noStagesSource),
