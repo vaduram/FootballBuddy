@@ -28,6 +28,35 @@ struct RecordBookTests {
         #expect(RecordBook.best("x", "X", [entry(1, 0)]) == nil)
     }
 
+    @Test func aRecordThatReadsTheSameAsTheOneBeforeSaysNoBefore() throws {
+        func entry(_ back: Int, _ value: Double) -> RecordBook.Entry { .init(date: day(back), value: value, detail: "") }
+        let record = try #require(RecordBook.best("x", "X", unit: "m", [entry(9, 14), entry(5, 15.8), entry(1, 16.2)]))
+        #expect(record.value == 16.2 && record.date == day(1))
+        #expect(record.previous == nil)
+        #expect(record.steps.map(\.value) == [14, 16.2])
+        #expect(record.steps.last?.date == day(1))
+        let finer = try #require(RecordBook.best("x", "X", digits: 1, [entry(5, 15.8), entry(1, 16.2)]))
+        #expect(finer.previous?.value == 15.8)
+    }
+
+    @Test func theStepsAreTheRecordsInOrderAndOnlyTheNewestAreKept() throws {
+        let entries = (1...9).map { RecordBook.Entry(date: day(20 - $0), value: Double($0), detail: "") }
+        let record = try #require(RecordBook.best("x", "X", entries + [.init(date: day(1), value: 2, detail: "")]))
+        #expect(record.steps.map(\.value) == [4, 5, 6, 7, 8, 9])
+        #expect(record.steps.count == RecordBook.maxSteps && record.gain == nil)
+    }
+
+    @Test func aTextRecordWordsItsGain() throws {
+        func run(_ back: Int, _ meters: Double, _ kmh: Double) -> GuidedRunRecord {
+            GuidedRunRecord(id: UUID(), planID: nil, workout: nil, start: day(back), seconds: meters / kmh * 3.6, meters: meters,
+                            averageSpeedKmh: kmh, healthSource: "Watch")
+        }
+        let found = records(.run, runs: [run(30, 10_000, 10), run(2, 6000, 12)])
+        #expect(found["runPace"]?.gain == "−1:00 /km")
+        #expect(found["runTime"]?.gain == nil)
+        #expect(RecordBook.timeGain(3540, 3900, .en) == "+6 min")
+    }
+
     @Test func runsHaveTheirOwnRecordsAndAShortRunHasNoPaceRecord() throws {
         func run(_ back: Int, _ meters: Double, _ kmh: Double) -> GuidedRunRecord {
             GuidedRunRecord(id: UUID(), planID: nil, workout: nil, start: day(back), seconds: meters / kmh * 3.6, meters: meters,
