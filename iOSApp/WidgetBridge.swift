@@ -14,7 +14,10 @@ extension AppModel {
                                  score: ReadinessScoring.score(light, input: readinessInput, calendar: calendar))
     }
 
-    var playerWidgetData: PlayerWidgetData { PlayerWidgetData(week: weekPlan, summaries: summaries) }
+    var playerWidgetData: PlayerWidgetData {
+        let plan = weekPlan
+        return PlayerWidgetData(week: plan, summaries: summaries, progress: weekProgress(plan))
+    }
 
     func publishWidgetSnapshot() {
         guard !demo, openedSinceLaunch else { return }

@@ -7,10 +7,10 @@ public struct PlayerWidgetStrings: Sendable {
     public let matchDescription: String
     public let lastSession: String
     public let lastSessionDescription: String
-    public let freeDay: String
-    public let nothingPlanned: String
     public let noSessionYet: String
     public let then: String
+    /// A day of the week strip that is still to come.
+    public let planned: String
     public let distance: String
     public let topSpeed: String
     public let sprints: String
@@ -35,14 +35,13 @@ public struct PlayerWidgetStrings: Sendable {
 extension PlayerWidgetStrings {
     static let en = PlayerWidgetStrings(
         myWeek: "My week",
-        myWeekDescription: "What is planned for the next seven days, and today's plan in words.",
+        myWeekDescription: "This week: what you have done, what is planned and how many sessions are left.",
         matchDescription: "Days to your next match, the opponent and the kick-off.",
         lastSession: "Last session",
         lastSessionDescription: "Distance, top speed and sprints of your last match or training.",
-        freeDay: "Free day",
-        nothingPlanned: "Nothing planned this week",
         noSessionYet: "No session yet",
         then: "Then",
+        planned: "planned",
         distance: "Distance",
         topSpeed: "Top speed",
         sprints: "Sprints",
@@ -52,14 +51,13 @@ extension PlayerWidgetStrings {
 
     static let cs = PlayerWidgetStrings(
         myWeek: "Můj týden",
-        myWeekDescription: "Co tě čeká v příštích sedmi dnech a dnešní plán slovy.",
+        myWeekDescription: "Tento týden: co máš hotové, co je v plánu a kolik tréninků zbývá.",
         matchDescription: "Kolik dní zbývá do zápasu, soupeř a výkop.",
         lastSession: "Poslední výkon",
         lastSessionDescription: "Vzdálenost, nejvyšší rychlost a sprinty z posledního zápasu nebo tréninku.",
-        freeDay: "Volný den",
-        nothingPlanned: "Tento týden nic v plánu",
         noSessionYet: "Zatím žádný výkon",
         then: "Potom",
+        planned: "v plánu",
         distance: "Vzdálenost",
         topSpeed: "Nejvyšší rychlost",
         sprints: "Sprinty",
@@ -69,14 +67,13 @@ extension PlayerWidgetStrings {
 
     static let de = PlayerWidgetStrings(
         myWeek: "Meine Woche",
-        myWeekDescription: "Was in den nächsten sieben Tagen ansteht, mit dem heutigen Plan in Worten.",
+        myWeekDescription: "Diese Woche: was geschafft ist, was ansteht und wie viele Einheiten fehlen.",
         matchDescription: "Tage bis zum nächsten Spiel, Gegner und Anstoß.",
         lastSession: "Letzte Einheit",
         lastSessionDescription: "Distanz, Höchsttempo und Sprints aus dem letzten Spiel oder Training.",
-        freeDay: "Freier Tag",
-        nothingPlanned: "Diese Woche nichts geplant",
         noSessionYet: "Noch keine Einheit",
         then: "Danach",
+        planned: "geplant",
         distance: "Distanz",
         topSpeed: "Höchsttempo",
         sprints: "Sprints",
@@ -86,14 +83,13 @@ extension PlayerWidgetStrings {
 
     static let fr = PlayerWidgetStrings(
         myWeek: "Ma semaine",
-        myWeekDescription: "Ce qui t’attend dans les sept prochains jours, avec le programme du jour.",
+        myWeekDescription: "Cette semaine : ce qui est fait, ce qui est prévu et les séances restantes.",
         matchDescription: "Jours avant ton prochain match, adversaire et coup d’envoi.",
         lastSession: "Dernière séance",
         lastSessionDescription: "Distance, vitesse max et sprints de ton dernier match ou entraînement.",
-        freeDay: "Jour libre",
-        nothingPlanned: "Rien de prévu cette semaine",
         noSessionYet: "Aucune séance pour l’instant",
         then: "Ensuite",
+        planned: "prévu",
         distance: "Distance",
         topSpeed: "Vitesse max",
         sprints: "Sprints",
@@ -103,14 +99,13 @@ extension PlayerWidgetStrings {
 
     static let es = PlayerWidgetStrings(
         myWeek: "Mi semana",
-        myWeekDescription: "Lo que te espera en los próximos siete días y el plan de hoy en palabras.",
+        myWeekDescription: "Esta semana: lo hecho, lo previsto y las sesiones que quedan.",
         matchDescription: "Días hasta tu próximo partido, rival y hora de inicio.",
         lastSession: "Última sesión",
         lastSessionDescription: "Distancia, velocidad máxima y sprints de tu último partido o entrenamiento.",
-        freeDay: "Día libre",
-        nothingPlanned: "Nada previsto esta semana",
         noSessionYet: "Aún no hay sesiones",
         then: "Después",
+        planned: "previsto",
         distance: "Distancia",
         topSpeed: "Velocidad máx.",
         sprints: "Sprints",
@@ -120,14 +115,13 @@ extension PlayerWidgetStrings {
 
     static let pl = PlayerWidgetStrings(
         myWeek: "Mój tydzień",
-        myWeekDescription: "Co cię czeka przez najbliższe siedem dni i dzisiejszy plan słowami.",
+        myWeekDescription: "Ten tydzień: co zrobione, co w planie i ile sesji zostało.",
         matchDescription: "Ile dni do następnego meczu, rywal i godzina rozpoczęcia.",
         lastSession: "Ostatnia sesja",
         lastSessionDescription: "Dystans, najwyższa prędkość i sprinty z ostatniego meczu lub treningu.",
-        freeDay: "Dzień wolny",
-        nothingPlanned: "Nic w planach w tym tygodniu",
         noSessionYet: "Brak sesji",
         then: "Potem",
+        planned: "w planie",
         distance: "Dystans",
         topSpeed: "Prędkość maks.",
         sprints: "Sprinty",

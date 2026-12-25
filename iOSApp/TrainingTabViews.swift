@@ -84,13 +84,13 @@ struct TrainingTabView: View {
     }
 }
 
-/// This week on Training: what today allows, today's team training and the next suggestion. Opens the week plan.
+/// This week on Training: the strip of days, the circles of the planned extras and what today allows. Opens the week plan.
 struct TrainingWeekCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let planner = model.workoutPlanner
-        let today = model.weekPlan.first
+        let week = model.weekProgress(model.weekPlan)
         let closing = model.closingToday
         Card {
             NavigationLink(value: Route.week) {
@@ -101,21 +101,15 @@ struct TrainingWeekCard: View {
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                             .accessibilityHidden(true)
                     }
-                    WeekStrip(days: model.weekPlan)
+                    WeekDaysRow(days: week.days, today: Date())
+                    if !week.goals.isEmpty {
+                        WeekGoalRows(goals: week.goals)
+                    }
                     Text(verbatim: WorkoutFormat.headline(planner, calendar: .current))
                         .font(.subheadline.weight(.semibold))
                     // "A hard session fits today" would contradict a finished day; a reason against it still shows.
                     if closing.isEmpty || planner.hardBlockToday != nil, let summary = WorkoutFormat.summary(planner) {
                         Text(verbatim: summary).font(.footnote).foregroundStyle(Theme.secondary)
-                    }
-                    if let session = today?.teamSessions.first {
-                        Label(session.name ?? L10n.schedule().teamTraining(session.timeText()), systemImage: "person.3")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    if let suggestion = TodayTraining.planned(today?.suggestions ?? [], done: model.todayDone, log: model.activityLog).first {
-                        Label("\(suggestion.workout?.title() ?? suggestion.kind.title()) · \(L10n.schedule().minutes(suggestion.minutes))",
-                              systemImage: suggestion.kind.symbol)
-                            .font(.subheadline.weight(.semibold))
                     }
                 }
             }

@@ -67,17 +67,6 @@ extension AppModel {
     }
 }
 
-extension ActivitySlot {
-    var symbol: String {
-        switch self {
-        case .strength: "dumbbell"
-        case .conditioning: "figure.run"
-        case .upperCore: "figure.strengthtraining.traditional"
-        case .mobility: "figure.yoga"
-        }
-    }
-}
-
 extension PlanWeekProgress.State {
     var symbol: String {
         switch self {
@@ -214,7 +203,7 @@ struct PlansView: View {
                     .foregroundStyle(Theme.heart)
             }
             if !snapshot.isFinished {
-                PlanTargetRows(target: snapshot.target)
+                PlanTargetRows(target: snapshot.target, goals: model.weekProgress(model.weekPlan).goals)
                 if let current = snapshot.weeks.first(where: { $0.state == .current }) {
                     VStack(alignment: .leading, spacing: 6) {
                         ProgressView(value: Double(current.done), total: Double(max(current.planned, 1)))
@@ -321,6 +310,8 @@ struct PlansView: View {
 /// The week's extras per slot, with the interval and shorter-session notes.
 struct PlanTargetRows: View {
     let target: PlanWeekTarget
+    /// This week's progress; empty for a week still to come.
+    var goals: [WeekGoal] = []
 
     var body: some View {
         let s = L10n.plans()
@@ -337,7 +328,7 @@ struct PlanTargetRows: View {
                     Image(systemName: slot.symbol)
                 }
             } trailing: {
-                Text(verbatim: "\(target.count(slot))×").font(.headline).monospacedDigit()
+                WeekGoalDots(done: goals.first { $0.slot == slot }?.done ?? 0, planned: target.count(slot))
             }
         }
         if target.minutesScale < 0.99 {

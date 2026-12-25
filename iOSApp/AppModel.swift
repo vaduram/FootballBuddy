@@ -980,6 +980,12 @@ final class AppModel {
         return days
     }
 
+    /// The calendar week for the strip and its circles; `plan` is `weekPlan`, which callers already have.
+    func weekProgress(_ plan: [PlannedDay]) -> WeekProgress {
+        WeekProgress(plan: plan, target: planSnapshot?.isRunning == true ? weekPlanTarget : nil, sessions: summaries,
+                     runs: guidedRuns.runs, log: activityLog, now: Date())
+    }
+
     func emptyWeekNote(_ days: [PlannedDay]) -> String? {
         // Demo screen `weekempty`: the demo player has matches and a plan, so the note never comes up by itself.
         if demoScreen == "weekempty" { return TeamLevelStrings.current.emptyWeek(LevelDefaults.fallbackTeamSessions) }

@@ -297,7 +297,14 @@ struct WeekPlanView: View {
 
     var body: some View {
         let week = model.weekPlan
+        let progress = model.weekProgress(week)
         List {
+            Section {
+                WeekDaysRow(days: progress.days, today: Date())
+                if !progress.goals.isEmpty {
+                    WeekGoalRows(goals: progress.goals)
+                }
+            }
             Section {
                 PlanLinkRow()
                 NavigationLink(value: Route.addTraining) {
