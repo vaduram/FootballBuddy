@@ -128,7 +128,11 @@ final class TodayCardsTests: PhoneTestCase {
 
     func testMatchDayCardBeforeKickoff() {
         launchDemo("matchdaykickoff")
-        expectText("Match-day steps")
+        expectText("in 1 h 0 min")
+        shot("match-day-board")
+        revealText("Match-day steps")
+        revealText("Cue word: Calm")
+        shot("match-day-axis")
         revealText("Goal: Look up before every pass")
         revealText("Cue word: Calm")
         tapButton("Edit my routine, goal and cue word")
@@ -140,8 +144,11 @@ final class TodayCardsTests: PhoneTestCase {
 
     func testMatchDayMorningAfterTheCheckInOpensTheWords() {
         launchDemo("matchdaymorning")
+        expectText("in 5 h 0 min")
+        shot("match-day-morning")
         revealText("Eat a meal 3–4 hours before kickoff.")
-        XCTAssertFalse(button("Open the check-in").exists, "The demo has answered this morning")
+        shot("match-day-morning-axis")
+        XCTAssertFalse(button("Start with the morning check-in.").exists, "The demo has answered this morning")
         tapButton("Edit my routine, goal and cue word")
         expect(app.navigationBars["Match day: my words"])
     }

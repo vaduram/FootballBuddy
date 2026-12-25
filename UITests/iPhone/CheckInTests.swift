@@ -38,6 +38,18 @@ final class CheckInTests: PhoneTestCase {
         }
     }
 
+    func testNothingIsChosenAndSaveWaitsForAllAnswers() {
+        launchEmpty()
+        start()
+        for question in questions { tmExpectSelected(button("\(question) 3"), false) }
+        XCTAssertFalse(expect(button("Answer every question first.")).isEnabled)
+        for question in questions.dropLast() { tapButton("\(question) 4") }
+        expect(button("Answer every question first."))
+        tapButton("Mood 5")
+        shot("check-in-faces")
+        save()
+    }
+
     func testEveryValueCanBeChosen() {
         launchEmpty()
         start()
@@ -58,12 +70,13 @@ final class CheckInTests: PhoneTestCase {
         expectGone(app.navigationBars["Check-in"])
         expect(button("Start the morning check-in"))
         start()
-        tmExpectSelected(button("Fatigue 3"))
+        tmExpectSelected(button("Fatigue 1"), false)
     }
 
     func testChangeLater() {
         launchEmpty()
         start()
+        tmAnswerCheckIn()
         save()
         edit()
         tapButton("Fatigue 5")
@@ -83,6 +96,7 @@ final class CheckInTests: PhoneTestCase {
         tapButton("Only a cold", partly: true)
         tmExpectSelected(button("Only a cold", partly: true))
         tmExpectSelected(button("Whole-body symptoms", partly: true), false)
+        tmAnswerCheckIn(2)
         save()
         expectText("Rest today")
         XCTAssertFalse(button("FIFA 11+ warm-up", partly: true).exists, "No warm-up on an ill day")
@@ -111,6 +125,7 @@ final class CheckInTests: PhoneTestCase {
             tapButton(title)
             tmExpectSelected(button(title))
         }
+        tmAnswerCheckIn()
         save()
 
         relaunch()

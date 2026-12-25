@@ -165,6 +165,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var body = BodySettings()
     /// The after-training card and its optional approximate body mass (RecoveryNutrition.swift).
     public var nutrition = NutritionSettings()
+    /// What the player has at home, when to take it and today's ticks (Supplements.swift). Stays on the iPhone and in the player's
+    /// own backup.
+    public var supplements = SupplementSettings()
     /// The match-day card and the player's own routine, goal and cue word (MatchDay.swift). They stay on the iPhone and in the
     /// player's own backup.
     public var matchDay = MatchDaySettings()
@@ -305,6 +308,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         cardName = try c.decodeIfPresent(String.self, forKey: .cardName)
         body = (try? c.decodeIfPresent(BodySettings.self, forKey: .body)) ?? d.body
         nutrition = (try? c.decodeIfPresent(NutritionSettings.self, forKey: .nutrition)) ?? d.nutrition
+        supplements = (try? c.decodeIfPresent(SupplementSettings.self, forKey: .supplements)) ?? d.supplements
         matchDay = (try? c.decodeIfPresent(MatchDaySettings.self, forKey: .matchDay)) ?? d.matchDay
         painLogConsent = try c.decodeIfPresent(Date.self, forKey: .painLogConsent)
         importantMatchDays = (try? c.decodeIfPresent([Date].self, forKey: .importantMatchDays)) ?? d.importantMatchDays

@@ -56,6 +56,7 @@ final class BackupAndDeleteTests: PhoneTestCase {
 
     private func enterData() {
         tapButton("Start the morning check-in")
+        tmAnswerCheckIn()
         tapButton("Save")
         tmOpenGroup("Club, fixtures and pitches")
         tap(tmRow("Fixtures"), "fixtures")

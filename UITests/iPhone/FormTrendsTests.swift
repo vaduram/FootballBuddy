@@ -28,6 +28,14 @@ final class FormTrendsTests: PhoneTestCase {
         XCTAssertNotEqual(chart(), short, "Season should draw another chart")
     }
 
+    func testAChosenWeekShowsItsNumbers() {
+        launchDemo("trendsweek")
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 2))
+        shot("form-chosen-week")
+        revealText("Distance per match")
+        shot("form-session-charts")
+    }
+
     func testExplanationsAndCharts() {
         launchDemo("trends")
         tapButton("About Hard days")

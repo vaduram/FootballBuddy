@@ -6045,36 +6045,36 @@
         }
       }
     },
-    "How do you feel this morning? 5 is the best.": {
+    "How do you feel this morning?": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jak se dnes ráno cítíš? 5 je nejlepší."
+            "value": "Jak se dnes ráno cítíš?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wie fühlst du dich heute Morgen? 5 ist am besten."
+            "value": "Wie fühlst du dich heute Morgen?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comment te sens-tu ce matin ? 5 est le mieux."
+            "value": "Comment te sens-tu ce matin ?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Cómo te sientes esta mañana? 5 es lo mejor."
+            "value": "¿Cómo te sientes esta mañana?"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jak się dziś rano czujesz? 5 to najlepiej."
+            "value": "Jak się dziś rano czujesz?"
           }
         }
       }

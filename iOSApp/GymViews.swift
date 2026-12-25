@@ -498,7 +498,7 @@ struct GymSessionView: View {
     @State private var draft: GymSetDraft?
     @State private var rest: GymRest?
     @State private var lastLogged: Int?
-    @State private var finishing = false
+    @State private var finishing: GymSessionState?
     @State private var discarding = false
     @State private var finishedID: UUID?
 
@@ -526,13 +526,12 @@ struct GymSessionView: View {
             if let running = model.gymSession, running.setsDone > 0 || running.plan == model.gymPlan { return }
             model.startGymSession()
         }
-        .sheet(isPresented: $finishing) {
-            if let running = model.gymSession {
-                let target = GymRules.classify(running.performedPlan).targetEffort
-                GymFinishSheet(minutes: running.minutesSoFar(now: Date()), effort: EffortEstimate.gym(running), target: target,
-                               estimated: true) { minutes, effort in
-                    finishedID = model.finishGymSession(minutes: minutes, effort: effort)
-                }
+        // The item keeps the sheet's content once saving has closed the running session.
+        .sheet(item: $finishing) { running in
+            let target = GymRules.classify(running.performedPlan).targetEffort
+            GymFinishSheet(minutes: running.minutesSoFar(now: Date()), effort: EffortEstimate.gym(running), target: target,
+                           estimated: true) { minutes, effort in
+                finishedID = model.finishGymSession(minutes: minutes, effort: effort)
             }
         }
         .confirmationDialog(Text(verbatim: g.discardQuestion), isPresented: $discarding, titleVisibility: .visible) {
@@ -614,6 +613,8 @@ struct GymSessionView: View {
             Card {
                 GymRestRing(ends: rest.ends, seconds: rest.seconds)
                     .frame(maxWidth: .infinity)
+                    .onAppear { GymRestReminder.ringOnScreen = true }
+                    .onDisappear { GymRestReminder.ringOnScreen = false }
             }
             Card {
                 Text(verbatim: g.nextUp).font(.headline).accessibilityAddTraits(.isHeader)
@@ -624,6 +625,7 @@ struct GymSessionView: View {
             }
             Button {
                 self.rest = nil
+                GymRestReminder.cancel()
             } label: {
                 Text(verbatim: g.continueSet)
                     .font(.headline)
@@ -759,6 +761,7 @@ struct GymSessionView: View {
             // No rest after the session's last set: the end comes instead.
             rest = model.gymSession?.allDone == true ? nil
                 : GymRest(ends: Date().addingTimeInterval(TimeInterval(p.restSeconds)), seconds: p.restSeconds, after: index)
+            if let rest { model.remindGymRest(ends: rest.ends) }
         } label: {
             VStack(spacing: 2) {
                 Text(verbatim: rating.title()).font(.headline)
@@ -792,7 +795,7 @@ struct GymSessionView: View {
     private func finishButton(_ running: GymSessionState) -> some View {
         VStack(spacing: 8) {
             ReasonButton(reason: running.setsDone == 0 ? FeedbackStrings.current.needsSet : nil) {
-                finishing = true
+                finishing = model.gymSession
             } label: {
                 Text(verbatim: L10n.gym.finish)
                     .font(.headline)
@@ -977,16 +980,11 @@ struct GymFinishSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(s.save) {
-                        onSave(minutes, effort)
-                        dismiss()
-                    }
-                    .bold()
-                }
             }
+            .saveBar(s.save, save: { onSave(minutes, effort) }, finish: { dismiss() })
         }
         .presentationDetents([.medium])
+        .presentationBackground(Theme.background)
     }
 }
 
