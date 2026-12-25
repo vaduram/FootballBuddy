@@ -68,7 +68,61 @@ public enum SessionListItem: Identifiable, Hashable, Sendable {
     }
 }
 
+/// The rows of one calendar month with what they add up to, for the month's heading.
+public struct SessionMonth: Identifiable, Hashable, Sendable {
+    /// The first moment of the month.
+    public var id: Date
+    public var items: [SessionListItem]
+
+    public var matches: Int { count { $0.filter == .match } }
+    public var trainings: Int { count { $0.filter == .training } }
+    public var runs: Int { count { $0.filter == .run } }
+    public var gym: Int { count { $0.filter == .gym } }
+    public var other: Int { count { $0.filter == .other } }
+
+    /// Recorded sessions and runs; the other rows have no distance.
+    public var meters: Double {
+        items.reduce(0) { total, item in
+            switch item {
+            case .summary(let summary): total + summary.meters
+            case .run(let run): total + (run.meters ?? 0)
+            case .gym, .other: total
+            }
+        }
+    }
+
+    private func count(_ matching: (SessionListItem) -> Bool) -> Int { items.filter(matching).count }
+}
+
+extension SessionListItem {
+    /// The chip that narrows the list to rows like this one.
+    public var filter: SessionFilter {
+        switch self {
+        case .summary(let summary): summary.kind == .match ? .match : .training
+        case .run: .run
+        case .gym: .gym
+        case .other: .other
+        }
+    }
+}
+
 public enum SessionListing {
+    /// The rows by calendar month, months and rows in the order they came in.
+    public static func months(_ items: [SessionListItem], calendar: Calendar = .current) -> [SessionMonth] {
+        var months: [SessionMonth] = []
+        var index: [Date: Int] = [:]
+        for item in items {
+            let start = calendar.dateInterval(of: .month, for: item.date)?.start ?? item.date
+            if let found = index[start] {
+                months[found].items.append(item)
+            } else {
+                index[start] = months.count
+                months.append(SessionMonth(id: start, items: [item]))
+            }
+        }
+        return months
+    }
+
     /// All, Matches and Training always; Run, Gym and Other only once there is a record of that type.
     public static func filters(runs: [GuidedRunRecord], gym: [GymSessionLog], other: [OtherActivity] = []) -> [SessionFilter] {
         [.all, .match, .training] + (runs.isEmpty ? [] : [.run]) + (gym.isEmpty ? [] : [.gym]) + (other.isEmpty ? [] : [.other])

@@ -14,6 +14,12 @@ final class SessionsListTests: PhoneTestCase {
         expect(app.navigationBars["Your week"])
     }
 
+    func testMonthsHaveAHeadingWithTotals() {
+        launchDemo("sessionsruns")
+        expect(saMatching(app.staticTexts, "label CONTAINS %@ AND label CONTAINS %@", "match", " km"), "a month's totals")
+        shot("sessions-months")
+    }
+
     func testFiltersNarrowTheList() {
         launchDemo("sessionsruns")
         let all = app.buttons["sessions.filter.all"]

@@ -45,7 +45,7 @@ struct RunRow: View {
 
     var body: some View {
         SessionRowCard(date: run.start, name: run.title, line: line, spokenLine: spokenLine, isSelected: isSelected,
-                       symbol: ("figure.run", Theme.heart))
+                       edge: Theme.heart, symbol: ("figure.run", Theme.heart))
     }
 
     private var line: String {
@@ -89,7 +89,7 @@ struct OtherActivityRow: View {
         let day = activity.entry.day
         SessionRowCard(date: day, name: activity.title, line: line,
                        spokenLine: day.formatted(.dateTime.weekday(.wide).day().month(.wide)) + (line.isEmpty ? "" : ", " + line),
-                       isSelected: isSelected, symbol: (activity.family.symbol, Theme.accent))
+                       isSelected: isSelected, edge: Theme.secondary, symbol: (activity.family.symbol, Theme.secondary))
     }
 }
 
@@ -103,7 +103,7 @@ struct GymSessionRow: View {
         let line = session.minutes.map { String(localized: "\($0) min") } ?? ""
         SessionRowCard(date: session.date, name: name, line: line,
                        spokenLine: session.date.formatted(.dateTime.weekday(.wide).day().month(.wide)) + (line.isEmpty ? "" : ", " + line),
-                       isSelected: isSelected, symbol: ("dumbbell.fill", Theme.seriesB))
+                       isSelected: isSelected, edge: Theme.sleepDeep, symbol: ("dumbbell.fill", Theme.sleepDeep))
     }
 }
 

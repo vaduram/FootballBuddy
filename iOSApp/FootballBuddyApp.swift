@@ -395,23 +395,10 @@ struct SessionsView: View {
                     }
                 }
                 WeeklyDistanceCard(weeks: model.weeklyDistance(weeks: 8))
-                SectionLabel(text: "Recent")
-                ForEach(shown) { item in
-                    if let route = item.route, selectable {
-                        Button {
-                            model.sessionsPath = [route]
-                        } label: {
-                            itemRow(item, isSelected: model.sessionsPath.first == route)
-                        }
-                        .buttonStyle(.press)
-                        .accessibilityAddTraits(model.sessionsPath.first == route ? .isSelected : [])
-                    } else if let route = item.route {
-                        NavigationLink(value: route) {
-                            itemRow(item).zoomSource(route)
-                        }
-                        .buttonStyle(.press)
-                    } else {
-                        itemRow(item)
+                ForEach(SessionListing.months(shown)) { month in
+                    MonthHeading(month: month)
+                    ForEach(month.items) { item in
+                        row(item, selectable: selectable)
                     }
                 }
                 SectionLabel(text: "More")
@@ -463,6 +450,26 @@ extension SessionsView {
     }
 
     @ViewBuilder
+    private func row(_ item: SessionListItem, selectable: Bool) -> some View {
+        if let route = item.route, selectable {
+            Button {
+                model.sessionsPath = [route]
+            } label: {
+                itemRow(item, isSelected: model.sessionsPath.first == route)
+            }
+            .buttonStyle(.press)
+            .accessibilityAddTraits(model.sessionsPath.first == route ? .isSelected : [])
+        } else if let route = item.route {
+            NavigationLink(value: route) {
+                itemRow(item).zoomSource(route)
+            }
+            .buttonStyle(.press)
+        } else {
+            itemRow(item)
+        }
+    }
+
+    @ViewBuilder
     private func itemRow(_ item: SessionListItem, isSelected: Bool = false) -> some View {
         switch item {
         case .summary(let summary): SessionRow(summary: summary, isSelected: isSelected)
@@ -470,6 +477,32 @@ extension SessionsView {
         case .gym(let session): GymSessionRow(session: session, isSelected: isSelected)
         case .other(let activity): OtherActivityRow(activity: activity, isSelected: isSelected)
         }
+    }
+}
+
+/// The month a group of rows belongs to and what it adds up to.
+private struct MonthHeading: View {
+    let month: SessionMonth
+
+    var body: some View {
+        FittingStack(alignment: .firstTextBaseline, spacing: 8, stackedSpacing: 2) {
+            Text(verbatim: name).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Text(verbatim: totals).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+        .padding(.top, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var name: String {
+        let thisYear = Calendar.current.isDate(month.id, equalTo: Date(), toGranularity: .year)
+        let text = month.id.formatted(thisYear ? .dateTime.month(.wide) : .dateTime.month(.wide).year())
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    private var totals: String {
+        SessionViewStrings.current.monthTotals(month, distance: month.meters > 0
+            ? String(localized: "\(Fmt.number(month.meters / 1000, digits: 0)) km") : nil)
     }
 }
 
@@ -523,8 +556,8 @@ struct SessionRow: View {
 
     var body: some View {
         SessionRowCard(date: summary.startDate, name: summary.name, isMatch: summary.kind == .match, score: score, line: line,
-                       spokenLine: spokenLine, isSelected: isSelected, opponent: opponent,
-                       heat: summary.kind == .match ? summary.heat?.heatmap : nil)
+                       spokenLine: spokenLine, isSelected: isSelected, edge: summary.kind == .match ? Theme.seriesB : Theme.seriesA,
+                       opponent: opponent, heat: summary.kind == .match ? summary.heat?.heatmap : nil)
     }
 
     /// A match's result, when the player entered it.
@@ -569,6 +602,8 @@ struct SessionRowCard: View {
     let line: String
     let spokenLine: String
     var isSelected = false
+    /// The colour of the row's kind, down its leading side.
+    let edge: Color
     /// A run or gym row's small mark beside the name, in its colour.
     var symbol: (name: String, tint: Color)?
     /// A match shows its opponent as the title and where the player moved instead of the date column.
@@ -624,7 +659,9 @@ struct SessionRowCard: View {
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 64)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
+        .background(Theme.surface)
+        .overlay(alignment: .leading) { edge.frame(width: 6).accessibilityHidden(true) }
+        .clipShape(RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: Corner.row, style: .continuous)
                 .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)

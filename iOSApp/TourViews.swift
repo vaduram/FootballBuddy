@@ -257,7 +257,8 @@ struct TourView: View {
         let date = Calendar.current.date(byAdding: .day, value: -daysAgo, to: now) ?? now
         let line = [String(localized: "\(Fmt.km(meters)) km"), String(localized: "\(sprints) sprints")].joined(separator: " · ")
         return SessionRowCard(date: date, name: kind == .match ? "FK Dubina" : kind.title, isMatch: kind == .match, score: score,
-                              line: line, spokenLine: line)
+                              line: line, spokenLine: line,
+                              edge: kind == .match ? Theme.seriesB : Theme.seriesA)
     }
 }
 

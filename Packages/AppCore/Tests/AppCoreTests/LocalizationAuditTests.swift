@@ -21,6 +21,8 @@ struct LocalizationAuditTests {
         Table(name: "PlayerWidgetStrings", fields: { fields(of: PlayerWidgetStrings.strings($0)) }, instance: { PlayerWidgetStrings.strings($0) }),
         Table(name: "WidgetStrings", fields: { fields(of: WidgetStrings.strings($0)) }, instance: { WidgetStrings.strings($0) }),
         Table(name: "PitchStrings", fields: { fields(of: PitchStrings.strings($0)) }, instance: { PitchStrings.strings($0) }),
+        Table(name: "SessionViewStrings", fields: { fields(of: SessionViewStrings.strings($0)) },
+              instance: { SessionViewStrings.strings($0) }),
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
         Table(name: "WatchPlayStrings", fields: { fields(of: WatchPlayStrings.strings($0)) },
               instance: { WatchPlayStrings.strings($0) }),
@@ -149,6 +151,8 @@ extension LocalizationAuditTests {
     /// Counts the app shows from the player's data, where 1 and 2 really occur.
     static let counted: [(table: String, field: String)] = [
         ("Strings", "sessionsCount"),
+        ("SessionViewStrings", "monthMatches"), ("SessionViewStrings", "monthTrainings"), ("SessionViewStrings", "monthRuns"),
+        ("SessionViewStrings", "monthOther"),
         ("InsightStrings", "ciLearning"), ("InsightStrings", "slLearning"), ("InsightStrings", "hvLearning"),
         ("InsightStrings", "ldTipLearning"), ("InsightStrings", "hvTipRegular"),
         ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"), ("SeasonStrings", "shortAppearances"),
@@ -241,7 +245,7 @@ extension LocalizationAuditTests {
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
     static let invariant: Set<String> = [
-        "hvTipRegular en", "hvTipRegular de", "hvTipRegular fr", "hvTipRegular cs", "hvLearning cs",
+        "monthOther en", "hvTipRegular en", "hvTipRegular de", "hvTipRegular fr", "hvTipRegular cs", "hvLearning cs",
         "scopePosition cs", "scopePosition pl", "streakNow pl", "offForDays pl", "gateRedDays de", "amount pl", "pausedNote pl",
         // "dni" for 2 and 5 days, "treningach" for 2 and 5 sessions; "2-mal", "2 fois".
         "matchIn pl", "inDays pl", "blockBeforeMatch pl", "blockAfterMatch pl", "blockTeamCarries pl",
@@ -2534,3 +2538,14 @@ extension LocalizationAuditTests {
     }
 }
 
+extension LocalizationAuditTests {
+    static func fields(of s: SessionViewStrings) -> [String: [String]] {
+        [
+            "monthMatches": probe(s.monthMatches),
+            "monthTrainings": probe(s.monthTrainings),
+            "monthRuns": probe(s.monthRuns),
+            "monthGym": probe(s.monthGym),
+            "monthOther": probe(s.monthOther),
+        ]
+    }
+}
