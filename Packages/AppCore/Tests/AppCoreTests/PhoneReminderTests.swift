@@ -67,10 +67,11 @@ struct PhoneReminderTests {
         #expect(PhoneReminder(identifier: PhoneReminder.identifier(PhoneReminder.bedtimePrefix, at: at)) == .bedtime)
         #expect(PhoneReminder(identifier: PhoneReminder.identifier(PhoneReminder.weeklyReviewPrefix, at: at)) == .weeklyReview)
         #expect(PhoneReminder(identifier: PhoneReminder.effortIdentifier(session)) == .effort(session))
+        #expect(PhoneReminder(identifier: PhoneReminder.gymRestIdentifier) == .gymRest)
     }
 
     @Test func otherIdentifiersOpenNothing() {
-        for identifier in ["", "prompt-match-1796227200", "effort-not-a-session", "something-else", "warm-up"] {
+        for identifier in ["", "prompt-match-1796227200", "effort-not-a-session", "something-else", "warm-up", "gym-rest-1"] {
             #expect(PhoneReminder(identifier: identifier) == nil, "\(identifier)")
         }
     }
@@ -165,7 +166,8 @@ struct PhoneReminderTests {
         let missedDay = PhoneReminder.missedDayLimit
         let home = PhoneReminder.homeStrengthLimit
         let supplements = SupplementPlanner.reminderLimit
-        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort + missedDay + home + supplements
+        let gymRest = 1
+        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort + missedDay + home + supplements + gymRest
         #expect(warmUp.count == 14)
         #expect(bedtime.count == 7)
         #expect(weekly.count == 4)

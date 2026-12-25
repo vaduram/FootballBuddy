@@ -227,7 +227,7 @@ final class FitnessTestController {
                 try await health.start(at: sessionStart, activity: .running)
                 // The 30-15 ends when the player presses Stop, out of breath; the easy test ends by itself.
                 if kind == .submax, screen == .running, WatchPlayPolicy.locksScreen(optionOn: PhoneSync.storedSettings?.waterLock) {
-                    ScreenLock.lock()
+                    ScreenLock.lock { [health] in health.isRunning }
                 }
             } catch {
                 // Without HealthKit there is no heart rate, but the pace guidance still works.

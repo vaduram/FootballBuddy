@@ -113,6 +113,8 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         return true
     }
 
+    var isRunning: Bool { session?.state == .running }
+
     func pause() { session?.pause() }
     func resume() { session?.resume() }
 
