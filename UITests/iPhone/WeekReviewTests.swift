@@ -25,6 +25,9 @@ final class WeekReviewTests: PhoneTestCase {
         expect(app.navigationBars["Habits in your data"])
         expectText("Alcohol")
         shot("habit-bars")
+        tapButton("About Alcohol")
+        tap(app.buttons["Done"])
+        expectGone(app.buttons["Done"], "the explanation")
     }
 
     func testLoadIsExplained() {

@@ -349,6 +349,7 @@ struct DayPlanningTests {
         let entries = habitEntries(16, caffeine: { $0 % 2 == 0 })
         let caffeine = pattern(.lateCaffeine, entries, nights((0..<16).map { $0 % 2 == 0 ? 7.4 : 7.5 }))
         #expect(caffeine.text.hasSuffix("No clear difference in your data so far."))
+        #expect(caffeine.verdict == "No clear difference in your data so far.")
     }
 
     @Test func middleStressScoresAreLeftOut() {

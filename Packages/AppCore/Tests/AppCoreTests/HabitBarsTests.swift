@@ -27,6 +27,7 @@ struct HabitBarsTests {
         #expect(abs(bars.with.end - 0.75) < 1e-9 && abs(bars.without.end - 0.375) < 1e-9)
         #expect(bars.with.value == "+3 bpm" && bars.without.value == "−2 bpm")
         #expect(bars.with.label == "after a match with alcohol")
+        #expect(bars.measure == "Next-morning heart rate against your usual")
         let wide = try #require(HabitBars(pattern(.morningHeartRate, 12, 0), language: .en))
         #expect(wide.with.end == 1 && wide.without.end == 0.5 && wide.without.value == "0 bpm")
     }

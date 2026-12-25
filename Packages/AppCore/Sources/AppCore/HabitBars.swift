@@ -10,10 +10,23 @@ public struct HabitBars: Sendable, Equatable {
         public var end: Double
     }
 
+    /// What the bars measure, e.g. "Sleep".
+    public var measure: String
     /// Where both bars start on the scale: its left end, or the middle for a value against the usual.
     public var start: Double
     public var with: Bar
     public var without: Bar
+
+    static func morningHeartRate(_ language: AppLanguage) -> String {
+        switch language {
+        case .en: "Next-morning heart rate against your usual"
+        case .cs: "Ranní tep proti obvyklému"
+        case .de: "Puls am Morgen gegenüber deinem üblichen"
+        case .fr: "Pouls du matin par rapport à l’habitude"
+        case .es: "Pulso de la mañana frente a lo habitual"
+        case .pl: "Poranne tętno względem zwykłego"
+        }
+    }
 
     /// The heart-rate scale reaches at least this many beats to each side (our choice), so a small difference looks small.
     static let heartRateReach = 6.0
@@ -47,6 +60,12 @@ public struct HabitBars: Sendable, Equatable {
                 let beats = Int(value.rounded())
                 return (beats > 0 ? "+" : beats < 0 ? "−" : "") + "\(abs(beats)) " + L10n.insights(language).bpm
             }
+        }
+        measure = switch pattern.metric {
+        case .sleepHours: s.metricSleep
+        case .sleepQuality: s.metricSleepQuality
+        case .checkInWithoutStress: r.metricCheckInWithoutStress
+        case .morningHeartRate: Self.morningHeartRate(language)
         }
         func place(_ value: Double) -> Double {
             min(1, max(0, (value - scale.lowerBound) / (scale.upperBound - scale.lowerBound)))

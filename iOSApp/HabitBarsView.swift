@@ -1,17 +1,20 @@
 import AppCore
 import SwiftUI
 
-/// The two averages of a habit as bars; VoiceOver reads the sentence under them instead.
+/// The two averages of a habit as bars; VoiceOver reads the sentence with the counts instead.
 struct HabitBarsView: View {
     let bars: HabitBars
+    let sentence: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: bars.measure).font(.subheadline.weight(.semibold))
             row(bars.with, color: Theme.seriesB)
             row(bars.without, color: Theme.seriesA)
         }
         .padding(.vertical, 2)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: sentence))
     }
 
     private func row(_ bar: HabitBars.Bar, color: Color) -> some View {
@@ -50,21 +53,15 @@ struct WeekDaysRow: View {
         HStack(spacing: 4) {
             ForEach(days) { day in
                 VStack(spacing: 6) {
-                    Image(systemName: symbol(day.kind))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(day.kind == .match ? Theme.onAccent : day.kind.isActive ? Theme.text : Theme.secondary)
-                        .frame(maxWidth: 40)
+                    circle(day.kind)
                         .aspectRatio(1, contentMode: .fit)
-                        .frame(maxWidth: .infinity)
-                        .background {
-                            if day.kind == .match {
-                                Circle().fill(Theme.accentFill)
-                            } else if day.kind.isActive {
-                                Circle().fill(Theme.raised)
-                            } else {
-                                Circle().strokeBorder(Theme.divider, lineWidth: 1.5)
-                            }
+                        .frame(maxWidth: 40)
+                        .overlay {
+                            Image(systemName: symbol(day.kind))
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(day.kind == .match ? Theme.onAccent : day.kind.isActive ? Theme.text : Theme.secondary)
                         }
+                        .frame(maxWidth: .infinity)
                     Text(day.day.formatted(.dateTime.weekday(.narrow)))
                         .font(.caption2)
                         .foregroundStyle(Theme.secondary)
@@ -75,6 +72,17 @@ struct WeekDaysRow: View {
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    @ViewBuilder
+    private func circle(_ kind: WeekDayMark.Kind) -> some View {
+        switch kind {
+        case .match: Circle().fill(Theme.accentFill)
+        case .training: Circle().fill(Theme.seriesA.opacity(0.3))
+        case .run: Circle().fill(Theme.seriesB.opacity(0.3))
+        case .extra: Circle().fill(Theme.heartFill.opacity(0.3))
+        case .nothing, .ahead: Circle().strokeBorder(Theme.divider, lineWidth: 1.5)
+        }
     }
 
     private func title(_ kind: WeekDayMark.Kind) -> String {

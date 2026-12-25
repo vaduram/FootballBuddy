@@ -209,19 +209,18 @@ struct HabitPatternsView: View {
                                 .accessibilityHidden(true)
                             Text(pattern.title).font(.headline)
                             Spacer()
+                            InfoTextButton(title: pattern.title, lines: [pattern.text] + pattern.lines)
                         }
-                        if let bars = HabitBars(pattern) { HabitBarsView(bars: bars) }
-                        Text(pattern.text)
-                            .font(.subheadline)
-                            .foregroundStyle(pattern.hasEnoughData ? Theme.text : Theme.secondary)
-                        ForEach(pattern.lines, id: \.self) { line in
-                            Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                        if let bars = HabitBars(pattern) {
+                            HabitBarsView(bars: bars, sentence: pattern.text)
+                            if let verdict = pattern.verdict {
+                                Text(verbatim: verdict).font(.footnote).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+                            }
+                        } else {
+                            Text(pattern.text).font(.subheadline).foregroundStyle(Theme.secondary)
                         }
                     }
                 }
-                Text(L10n.plan.habitNote + " " + L10n.readiness(.current).habitExcluded)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -229,6 +228,12 @@ struct HabitPatternsView: View {
         .readableWidth()
         .background(Theme.background)
         .navigationTitle("Habits in your data")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                InfoTextButton(title: String(localized: "Habits in your data"),
+                               lines: [L10n.plan.habitNote, L10n.readiness(.current).habitExcluded])
+            }
+        }
     }
 
     private func symbol(_ kind: HabitPattern.Kind) -> String {

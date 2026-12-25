@@ -37,6 +37,8 @@ public struct HabitPattern: Sendable, Equatable, Identifiable {
     public var valueWith: Double?
     public var valueWithout: Double?
     public var text: String
+    /// How sure the difference is, the last sentence of `text`; `nil` when it is clear or there are too few mornings.
+    public var verdict: String? = nil
     /// Further outcomes: next-morning HRV and heart rate, the dose split, how the groups were chosen.
     public var lines: [String] = []
     /// The groups are mornings after a match: most of the evenings with alcohol follow one.
@@ -194,13 +196,14 @@ public enum HabitPatterns {
 
         if metric == .morningHeartRate {
             let higher = valueWith - valueWithout
-            let text = r.habitHeartRate(condWith, Int(higher.rounded()), valuesWith.count, valuesWithout.count)
-                + verdict(abs(higher) >= PatternTest.restingSWC - 1e-9
+            let sure = verdict(abs(higher) >= PatternTest.restingSWC - 1e-9
                           ? PatternTest.compare(.habitNextHeartRate, valuesWith, valuesWithout, swc: 0) : nil, language: language)
+            let text = r.habitHeartRate(condWith, Int(higher.rounded()), valuesWith.count, valuesWithout.count) + sure
             lines += alcoholLines(condWith, with: with, without: without, outcomes: outcomes, calendar: calendar, language: language,
                                   sleepIsHeadline: false)
             return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: valuesWith.count, nightsWithout: valuesWithout.count,
-                                valueWith: valueWith, valueWithout: valueWithout, text: text, lines: lines, afterMatch: afterMatch)
+                                valueWith: valueWith, valueWithout: valueWithout, text: text, verdict: shown(sure), lines: lines,
+                                afterMatch: afterMatch)
         }
 
         // The heart-rate headline returned above; its cases below only keep the switches complete.
@@ -222,9 +225,9 @@ public enum HabitPatterns {
         case .checkInWithoutStress, .morningHeartRate: r.metricCheckInWithoutStress
         }
         let groupText: @Sendable (String, String, Int) -> String = metric == .checkInWithoutStress ? r.habitGroupMornings : s.habitGroup
-        var text = s.habitLine(label, groupText(condWith, format(valueWith), valuesWith.count),
+        let line = s.habitLine(label, groupText(condWith, format(valueWith), valuesWith.count),
                                groupText(condWithout, format(valueWithout), valuesWithout.count))
-        text += verdict(abs(valueWith - valueWithout) >= swc - 1e-9 ? PatternTest.compare(metric == .checkInWithoutStress ? .habitCheckIn : .habitSleep, valuesWith, valuesWithout, swc: 0) : nil,
+        let sure = verdict(abs(valueWith - valueWithout) >= swc - 1e-9 ? PatternTest.compare(metric == .checkInWithoutStress ? .habitCheckIn : .habitSleep, valuesWith, valuesWithout, swc: 0) : nil,
                         language: language)
 
         if kind == .alcohol {
@@ -235,7 +238,8 @@ public enum HabitPatterns {
                                 heartRate: false)
         }
         return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: valuesWith.count, nightsWithout: valuesWithout.count,
-                            valueWith: valueWith, valueWithout: valueWithout, text: text, lines: lines, afterMatch: afterMatch)
+                            valueWith: valueWith, valueWithout: valueWithout, text: line + sure, verdict: shown(sure), lines: lines,
+                            afterMatch: afterMatch)
     }
 
     /// The lines under the alcohol headline: next-morning HRV (and heart rate when sleep is the headline), the dose split and
@@ -289,6 +293,10 @@ public enum HabitPatterns {
                                                ? PatternTest.compare(.habitNextHeartRate, hrWith, hrWithout, swc: 0) : nil, language: language) : ""))
         }
         return lines
+    }
+
+    private static func shown(_ verdict: String) -> String? {
+        verdict.isEmpty ? nil : verdict.trimmingCharacters(in: .whitespaces)
     }
 
     /// Nothing when the difference is clear, "a hint" when it is large enough but uncertain,
