@@ -57,6 +57,90 @@ extension HomeStrengthStrings {
             case .bandLegCurl: HomeExerciseText(
                 "Lehni si na břicho se smyčkou kolem obou kotníků, jedno chodidlo nech v klidu a druhou patu přitáhni k hýždím.",
                 "Boky zůstávají na zemi.")
+            case .oneLegStance: HomeExerciseText(
+                "Stoj na jedné noze s lehce pokrčeným kolenem.",
+                "Váha na celém chodidle, boky v rovině.")
+            case .oneLegStanceEyesClosed: HomeExerciseText(
+                "Stoupni si na jednu nohu vedle zdi a zavři oči.",
+                "Kdykoli potřebuješ, dotkni se zdi.")
+            case .oneLegStanceCushion: HomeExerciseText(
+                "Stoj na jedné noze na přeloženém polštáři vedle zdi.",
+                "Koleno lehce pokrčené, dívej se do jednoho bodu.")
+            case .calfRaise: HomeExerciseText(
+                "Stoj na obou nohou, vystoupej na špičky a pomalu se vrať.",
+                "Až úplně nahoru, váha na palcích.")
+            case .singleLegCalfRaise: HomeExerciseText(
+                "Stoj na jedné noze s rukou o zeď a vystoupej na špičku.",
+                "Koleno natažené, pokaždé stejně vysoko.")
+            case .stepCalfRaise: HomeExerciseText(
+                "Postav se přední částí chodidel na schod, vystoupej nahoru a klesni pod úroveň schodu.",
+                "Drž se zábradlí a využij celý rozsah.")
+            case .calfRaiseHold: HomeExerciseText(
+                "Vystoupej na špičky a zůstaň nahoře.",
+                "Paty vysoko, tělo v klidu.")
+            case .seatedCalfRaise: HomeExerciseText(
+                "Sedni si se zátěží na kolenou a zvedej paty.",
+                "Nahoře krátce zastav, dolů až úplně.")
+            case .slowLowering: HomeExerciseText(
+                "Vystoupej na obou nohou, přenes váhu na jednu a pomalu klesej.",
+                "Počítej celou cestu dolů, nepadej.")
+            case .reboundCalfRaise: HomeExerciseText(
+                "Dělej rychlé malé výpony bez zastavení dole.",
+                "Krátce, pružně a tiše.")
+            case .smallHops: HomeExerciseText(
+                "Lehce poskakuj na místě z kotníků.",
+                "Dopadej tiše, kolena měkká.")
+            case .singleLegDeadlift: HomeExerciseText(
+                "Na jedné noze se předkloň, druhou nohu natáhni dozadu a zase se narovnej.",
+                "Rovná záda, boky rovnoběžně se zemí.")
+            case .splitSquatHold: HomeExerciseText(
+                "V dlouhém výpadu klesni do poloviny a drž.",
+                "Přední pata na zemi, trup vzpřímený.")
+            case .wallSit: HomeExerciseText(
+                "Opři se zády o zeď a sjeď, až budou kolena pokrčená asi v 60°.",
+                "Chodidla vpředu, kolena ve směru špiček.")
+            case .splitSquat: HomeExerciseText(
+                "V dlouhém postoji spusť zadní koleno k zemi a vrať se nahoru.",
+                "Přední koleno jde ve směru špičky.")
+            case .splitSquatRearFoot: HomeExerciseText(
+                "Se zadní nohou na židli opřené o zeď klesni a vrať se.",
+                "Rovnováha nad přední nohou.")
+            case .reverseLunge: HomeExerciseText(
+                "Udělej krok vzad do výpadu a odraz se zpátky.",
+                "Tlač přes celé přední chodidlo.")
+            case .stepDown: HomeExerciseText(
+                "Stoj na nízkém schodu, pomalu se druhou patou dotkni země a vrať se.",
+                "Koleno stojné nohy zůstává nad špičkou.")
+            case .stepUp: HomeExerciseText(
+                "Polož jednu nohu na schod, vystup na něj a pomalu sestup.",
+                "Zvedej se nohou na schodu, neodrážej se spodní.")
+            case .gluteBridge: HomeExerciseText(
+                "Lehni si na záda s pokrčenými koleny a zvedni pánev.",
+                "Stáhni hýždě, neprohýbej bedra.")
+            case .singleLegBridge: HomeExerciseText(
+                "Lehni si na záda, jedno chodidlo na zemi, druhá noha ve vzduchu, a zvedni pánev.",
+                "Boky zůstávají v rovině.")
+            case .sideLyingAdduction: HomeExerciseText(
+                "Lehni si na bok, horní nohu překřiž vpředu a zvedej spodní nohu.",
+                "Spodní noha natažená, zvedej pomalu.")
+            case .copenhagenShort: HomeExerciseText(
+                "Boční plank na předloktí s horním kolenem na pevné židli, zvedni pánev.",
+                "Tělo v jedné přímce.")
+            case .sidePlank: HomeExerciseText(
+                "Lehni si na bok, opři se o předloktí a zvedni pánev.",
+                "Loket pod ramenem, boky vpředu.")
+            case .birdDog: HomeExerciseText(
+                "V kleku na čtyřech natáhni jednu ruku a opačnou nohu.",
+                "Pánev se neotáčí.")
+            case .deadBug: HomeExerciseText(
+                "Na zádech s koleny nahoře spouštěj jednu ruku a opačnou nohu.",
+                "Bedra zůstávají na zemi.")
+            case .frontPlank: HomeExerciseText(
+                "Drž se na předloktích a špičkách.",
+                "Rovná linie, dýchej dál.")
+            case .pallofPress: HomeExerciseText(
+                "Stoj bokem k ukotvení a tlač gumu od hrudníku rovně před sebe.",
+                "Trup se neotáčí.")
             default: nil
             }
         },
@@ -73,5 +157,20 @@ extension HomeStrengthStrings {
         blockWeekDone: "Domácí posilování na tento týden máš hotové.",
         blockNordic: "Nordic byl dnes nebo včera, tohle počká.",
         blockGymLegs: "Moc blízko tréninku nohou v posilovně.",
-        blockCopenhagen: "Copenhagen už dnes máš.")
+        blockCopenhagen: "Copenhagen už dnes máš.",
+        areasTitle: "Partie",
+        equipmentTitle: "Co máš doma?",
+        ownWeightEnough: "Vlastní váhu máš vždycky a ta stačí.",
+        reminderToggle: "Připomenutí",
+        reminderTime: "Čas",
+        reminderNote: "Ve dnech, kdy se cvičení hodí, nikdy v hodině před výkopem.",
+        reminderBody: "Dnešní posilování doma je připravené.",
+        buildMine: "Sestavit domácí cvičení",
+        changeSetup: "Upravit partie a vybavení",
+        pickArea: "Vyber aspoň jednu partii.",
+        showToday: "Ukázat dnešní cvičení",
+        warmUpName: "Pochod na místě",
+        swap: "Vyměnit",
+        swapTitle: "Jiné možnosti",
+        doneToday: "Dnešní cvičení je hotové.")
 }

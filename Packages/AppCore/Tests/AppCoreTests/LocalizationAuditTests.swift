@@ -578,8 +578,21 @@ private func probe(_ f: (StudyPopulation) -> String) -> [String] { StudyPopulati
 private func probe(_ f: (StudyLevel) -> String) -> [String] { StudyLevel.allCases.map(f) }
 private func probe(_ f: (HomeEquipment) -> String) -> [String] { HomeEquipment.allCases.map(f) }
 private func probe(_ f: (StepLoad) -> String) -> [String] { StepLoad.allCases.map(f) }
+/// Every exercise a home strength routine or swap can hold.
+private let homeExercises: [Exercise] = {
+    let everything = Set(HomeEquipment.allCases)
+    let doses = HomeStrength.areas.flatMap { area in
+        (1...HomeStrength.levelCount).flatMap { level in
+            [everything, []].flatMap { equipment in
+                (HomeStrength.routine([area], equipment: equipment, levels: [area: level])?.items ?? [])
+                    .flatMap { [$0.dose] + $0.alternatives.map(\.dose) }
+            }
+        }
+    }
+    return Set(doses.map(\.exercise)).sorted { $0.rawValue < $1.rawValue }
+}()
 private func probe(_ f: (Exercise) -> HomeExerciseText?) -> [String] {
-    HomeStrength.newExercises.flatMap { exercise in [f(exercise)?.instruction ?? "", f(exercise)?.form ?? ""] }
+    homeExercises.flatMap { exercise in [f(exercise)?.instruction ?? "", f(exercise)?.form ?? ""] }
 }
 private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
 private func probe(_ f: (GymPart) -> String) -> [String] { GymPart.allCases.map(f) }
@@ -1665,6 +1678,21 @@ extension LocalizationAuditTests {
             "blockNordic": probe(s.blockNordic),
             "blockGymLegs": probe(s.blockGymLegs),
             "blockCopenhagen": probe(s.blockCopenhagen),
+            "areasTitle": probe(s.areasTitle),
+            "equipmentTitle": probe(s.equipmentTitle),
+            "ownWeightEnough": probe(s.ownWeightEnough),
+            "reminderToggle": probe(s.reminderToggle),
+            "reminderTime": probe(s.reminderTime),
+            "reminderNote": probe(s.reminderNote),
+            "reminderBody": probe(s.reminderBody),
+            "buildMine": probe(s.buildMine),
+            "changeSetup": probe(s.changeSetup),
+            "pickArea": probe(s.pickArea),
+            "showToday": probe(s.showToday),
+            "warmUpName": probe(s.warmUpName),
+            "swap": probe(s.swap),
+            "swapTitle": probe(s.swapTitle),
+            "doneToday": probe(s.doneToday),
         ]
     }
 

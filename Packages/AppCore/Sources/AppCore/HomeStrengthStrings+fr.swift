@@ -57,6 +57,90 @@ extension HomeStrengthStrings {
             case .bandLegCurl: HomeExerciseText(
                 "Allongé sur le ventre, une boucle autour des deux chevilles, garde un pied immobile et ramène l’autre talon vers les fesses.",
                 "Le bassin reste au sol.")
+            case .oneLegStance: HomeExerciseText(
+                "Tiens-toi sur une jambe, genou légèrement fléchi.",
+                "Poids sur tout le pied, bassin à l’horizontale.")
+            case .oneLegStanceEyesClosed: HomeExerciseText(
+                "Tiens-toi sur une jambe près d’un mur et ferme les yeux.",
+                "Touche le mur dès que tu en as besoin.")
+            case .oneLegStanceCushion: HomeExerciseText(
+                "Tiens-toi sur une jambe sur un coussin plié, près d’un mur.",
+                "Genou souple, regard sur un point fixe.")
+            case .calfRaise: HomeExerciseText(
+                "Monte sur la pointe des deux pieds, puis redescends lentement.",
+                "Monte tout en haut, poids sur les gros orteils.")
+            case .singleLegCalfRaise: HomeExerciseText(
+                "Sur une jambe, une main au mur, monte sur la pointe du pied.",
+                "Genou tendu, la même hauteur à chaque fois.")
+            case .stepCalfRaise: HomeExerciseText(
+                "L’avant des pieds sur une marche, monte puis descends sous la marche.",
+                "Tiens la rampe et utilise toute l’amplitude.")
+            case .calfRaiseHold: HomeExerciseText(
+                "Monte sur la pointe des pieds et reste en haut.",
+                "Talons hauts, corps immobile.")
+            case .seatedCalfRaise: HomeExerciseText(
+                "Assis avec un poids sur les genoux, soulève les talons.",
+                "Marque un temps en haut, redescends complètement.")
+            case .slowLowering: HomeExerciseText(
+                "Monte sur les deux jambes, passe sur une seule et descends lentement.",
+                "Compte toute la descente, sans te laisser tomber.")
+            case .reboundCalfRaise: HomeExerciseText(
+                "Enchaîne de petits mouvements rapides sur la pointe des pieds, sans arrêt en bas.",
+                "Court, élastique et silencieux.")
+            case .smallHops: HomeExerciseText(
+                "Fais de petits sauts sur place à partir des chevilles.",
+                "Réception silencieuse, genoux souples.")
+            case .singleLegDeadlift: HomeExerciseText(
+                "Sur une jambe, penche le buste en tendant l’autre jambe en arrière, puis redresse-toi.",
+                "Dos droit, bassin parallèle au sol.")
+            case .splitSquatHold: HomeExerciseText(
+                "En fente longue, descends à mi-hauteur et tiens.",
+                "Talon avant au sol, buste droit.")
+            case .wallSit: HomeExerciseText(
+                "Le dos contre un mur, glisse jusqu’à fléchir les genoux à environ 60 degrés.",
+                "Pieds en avant, genoux dans l’axe des orteils.")
+            case .splitSquat: HomeExerciseText(
+                "En fente longue, descends le genou arrière vers le sol et remonte.",
+                "Le genou avant suit la pointe du pied.")
+            case .splitSquatRearFoot: HomeExerciseText(
+                "Pied arrière sur une chaise contre un mur, descends puis remonte.",
+                "Garde l’équilibre sur le pied avant.")
+            case .reverseLunge: HomeExerciseText(
+                "Fais un grand pas en arrière en fente, puis repousse pour revenir.",
+                "Pousse avec tout le pied avant.")
+            case .stepDown: HomeExerciseText(
+                "Sur une marche basse, touche lentement le sol avec l’autre talon, puis remonte.",
+                "Le genou d’appui reste au-dessus des orteils.")
+            case .stepUp: HomeExerciseText(
+                "Pose un pied sur une marche, monte dessus puis redescends lentement.",
+                "Pousse avec la jambe sur la marche, pas avec l’autre.")
+            case .gluteBridge: HomeExerciseText(
+                "Allongé sur le dos, genoux fléchis, soulève le bassin.",
+                "Serre les fessiers sans cambrer.")
+            case .singleLegBridge: HomeExerciseText(
+                "Sur le dos, un pied au sol, l’autre jambe en l’air, soulève le bassin.",
+                "Le bassin reste à l’horizontale.")
+            case .sideLyingAdduction: HomeExerciseText(
+                "Sur le côté, croise la jambe du dessus devant et soulève celle du dessous.",
+                "Jambe du dessous tendue, lève lentement.")
+            case .copenhagenShort: HomeExerciseText(
+                "Planche latérale sur l’avant-bras, genou du dessus sur une chaise stable, soulève le bassin.",
+                "Le corps forme une ligne droite.")
+            case .sidePlank: HomeExerciseText(
+                "Sur le côté, en appui sur l’avant-bras, soulève le bassin.",
+                "Coude sous l’épaule, bassin vers l’avant.")
+            case .birdDog: HomeExerciseText(
+                "À quatre pattes, tends un bras et la jambe opposée.",
+                "Le bassin ne tourne pas.")
+            case .deadBug: HomeExerciseText(
+                "Sur le dos, genoux levés, abaisse un bras et la jambe opposée.",
+                "Le bas du dos reste au sol.")
+            case .frontPlank: HomeExerciseText(
+                "Tiens sur les avant-bras et les orteils.",
+                "Ligne droite, continue à respirer.")
+            case .pallofPress: HomeExerciseText(
+                "De profil par rapport à l’ancrage, pousse la bande droit devant la poitrine.",
+                "Le buste ne tourne pas.")
             default: nil
             }
         },
@@ -73,5 +157,20 @@ extension HomeStrengthStrings {
         blockWeekDone: "Les séances de force à la maison de cette semaine sont faites.",
         blockNordic: "Nordic aujourd’hui ou hier, donc celle-ci attend.",
         blockGymLegs: "Trop près d’une séance de jambes en salle.",
-        blockCopenhagen: "L’exercice de Copenhague est déjà fait aujourd’hui.")
+        blockCopenhagen: "L’exercice de Copenhague est déjà fait aujourd’hui.",
+        areasTitle: "Zones",
+        equipmentTitle: "Qu’as-tu à la maison ?",
+        ownWeightEnough: "Le poids du corps est toujours là, et il suffit.",
+        reminderToggle: "Rappel",
+        reminderTime: "Heure",
+        reminderNote: "Les jours où une séance convient, jamais dans l’heure avant un coup d’envoi.",
+        reminderBody: "La séance de renforcement du jour est prête.",
+        buildMine: "Composer ma séance à la maison",
+        changeSetup: "Modifier les zones et le matériel",
+        pickArea: "Choisis au moins une zone.",
+        showToday: "Voir la séance du jour",
+        warmUpName: "Marche sur place",
+        swap: "Changer",
+        swapTitle: "Autres façons de faire",
+        doneToday: "La séance du jour est faite.")
 }

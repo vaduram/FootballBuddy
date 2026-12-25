@@ -57,6 +57,90 @@ extension HomeStrengthStrings {
             case .bandLegCurl: HomeExerciseText(
                 "Lie face down with a loop around both ankles, keep one foot still and pull the other heel towards your buttocks.",
                 "Your hips stay on the floor.")
+            case .oneLegStance: HomeExerciseText(
+                "Stand on one leg with the knee slightly bent.",
+                "Weight over the whole foot, hips level.")
+            case .oneLegStanceEyesClosed: HomeExerciseText(
+                "Stand on one leg next to a wall and close your eyes.",
+                "Touch the wall whenever you need to.")
+            case .oneLegStanceCushion: HomeExerciseText(
+                "Stand on one leg on a folded cushion next to a wall.",
+                "Knee slightly bent, eyes on one spot.")
+            case .calfRaise: HomeExerciseText(
+                "Stand on both feet and rise onto your toes, then lower slowly.",
+                "All the way up, weight over the big toes.")
+            case .singleLegCalfRaise: HomeExerciseText(
+                "Stand on one leg with a hand on the wall and rise onto your toes.",
+                "Knee straight, the same height every time.")
+            case .stepCalfRaise: HomeExerciseText(
+                "Stand with your forefeet on a step, rise up and lower below the step.",
+                "Hold the rail and move through the full range.")
+            case .calfRaiseHold: HomeExerciseText(
+                "Rise onto your toes and stay up.",
+                "Heels high, body still.")
+            case .seatedCalfRaise: HomeExerciseText(
+                "Sit with a weight on your knees and lift your heels.",
+                "Pause at the top, lower all the way.")
+            case .slowLowering: HomeExerciseText(
+                "Rise on both legs, move onto one and lower slowly.",
+                "Count the whole way down, no dropping.")
+            case .reboundCalfRaise: HomeExerciseText(
+                "Do quick small calf raises without stopping at the bottom.",
+                "Short, springy and quiet.")
+            case .smallHops: HomeExerciseText(
+                "Hop lightly on the spot from your ankles.",
+                "Land quietly, knees soft.")
+            case .singleLegDeadlift: HomeExerciseText(
+                "Stand on one leg, tip your trunk forward and reach the other leg back, then stand up.",
+                "Back straight, hips square to the floor.")
+            case .splitSquatHold: HomeExerciseText(
+                "In a long split stance, lower halfway and hold.",
+                "Front heel on the floor, trunk upright.")
+            case .wallSit: HomeExerciseText(
+                "Lean your back on a wall and slide down until your knees are bent to about 60 degrees.",
+                "Feet forward, knees in line with your toes.")
+            case .splitSquat: HomeExerciseText(
+                "In a long stance, lower your back knee towards the floor and come up.",
+                "Front knee tracks over the toes.")
+            case .splitSquatRearFoot: HomeExerciseText(
+                "With your back foot on a chair against a wall, lower and come up.",
+                "Stay balanced over the front foot.")
+            case .reverseLunge: HomeExerciseText(
+                "Step back into a lunge and push back up.",
+                "Push through the whole front foot.")
+            case .stepDown: HomeExerciseText(
+                "Stand on a low step and slowly touch the floor with the other heel, then come up.",
+                "The standing knee stays over the toes.")
+            case .stepUp: HomeExerciseText(
+                "Put one foot on a step and stand up onto it, then step down slowly.",
+                "Push with the leg on the step, not the lower one.")
+            case .gluteBridge: HomeExerciseText(
+                "Lie on your back with knees bent and lift your hips.",
+                "Squeeze your buttocks, do not arch your lower back.")
+            case .singleLegBridge: HomeExerciseText(
+                "Lie on your back, one foot on the floor, the other leg raised, and lift your hips.",
+                "Hips stay level.")
+            case .sideLyingAdduction: HomeExerciseText(
+                "Lie on your side, cross the top leg over in front and lift the bottom leg.",
+                "Bottom leg straight, lift slowly.")
+            case .copenhagenShort: HomeExerciseText(
+                "Side plank on your forearm with the top knee on a sturdy chair, lift your hips.",
+                "Body in one straight line.")
+            case .sidePlank: HomeExerciseText(
+                "Lie on your side, rest on your forearm and lift your hips.",
+                "Elbow under the shoulder, hips forward.")
+            case .birdDog: HomeExerciseText(
+                "On hands and knees, reach one arm and the opposite leg out.",
+                "Hips do not rotate.")
+            case .deadBug: HomeExerciseText(
+                "On your back with knees up, lower one arm and the opposite leg.",
+                "Lower back stays on the floor.")
+            case .frontPlank: HomeExerciseText(
+                "Hold yourself on your forearms and toes.",
+                "Straight line, keep breathing.")
+            case .pallofPress: HomeExerciseText(
+                "Stand side on to the anchor and press the band straight out from your chest.",
+                "Trunk does not turn.")
             default: nil
             }
         },
@@ -73,5 +157,20 @@ extension HomeStrengthStrings {
         blockWeekDone: "The home strength sessions of this week are done.",
         blockNordic: "Nordic exercise today or yesterday, so this one waits.",
         blockGymLegs: "Too close to a leg session in the gym.",
-        blockCopenhagen: "The Copenhagen exercise is already done today.")
+        blockCopenhagen: "The Copenhagen exercise is already done today.",
+        areasTitle: "Areas",
+        equipmentTitle: "What do you have at home?",
+        ownWeightEnough: "Your own weight is always there, and it is enough.",
+        reminderToggle: "Reminder",
+        reminderTime: "Time",
+        reminderNote: "On days when a session fits, never in the hour before a kickoff.",
+        reminderBody: "Today's home strength session is ready.",
+        buildMine: "Build my home routine",
+        changeSetup: "Change areas and equipment",
+        pickArea: "Pick at least one area.",
+        showToday: "Show today's session",
+        warmUpName: "Marching on the spot",
+        swap: "Swap",
+        swapTitle: "Other ways to do it",
+        doneToday: "Today's session is done.")
 }

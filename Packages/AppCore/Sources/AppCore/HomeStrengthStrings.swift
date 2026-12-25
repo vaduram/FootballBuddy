@@ -29,7 +29,7 @@ public struct HomeStrengthStrings: Sendable {
     public let backpackOnBack: String
     public let backpackOnHips: String
     public let heelsOnChair: String
-    /// `nil` for an exercise the library already had.
+    /// Instruction and key form point of every exercise a routine can hold; `nil` for any other.
     public let exercise: @Sendable (Exercise) -> HomeExerciseText?
     public let noSwap: String
     public let warmUpNote: String
@@ -47,6 +47,22 @@ public struct HomeStrengthStrings: Sendable {
     public let blockNordic: String
     public let blockGymLegs: String
     public let blockCopenhagen: String
+    // Setup, the routine screen and the reminder
+    public let areasTitle: String
+    public let equipmentTitle: String
+    public let ownWeightEnough: String
+    public let reminderToggle: String
+    public let reminderTime: String
+    public let reminderNote: String
+    public let reminderBody: String
+    public let buildMine: String
+    public let changeSetup: String
+    public let pickArea: String
+    public let showToday: String
+    public let warmUpName: String
+    public let swap: String
+    public let swapTitle: String
+    public let doneToday: String
 
     public static func strings(_ language: AppLanguage) -> HomeStrengthStrings {
         switch language {

@@ -163,11 +163,12 @@ struct PhoneReminderTests {
         let checkIn = 1
         let effort = 1
         let missedDay = PhoneReminder.missedDayLimit
-        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort + missedDay
+        let home = PhoneReminder.homeStrengthLimit
+        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort + missedDay + home
         #expect(warmUp.count == 14)
         #expect(bedtime.count == 7)
         #expect(weekly.count == 4)
-        #expect(total == 39)
+        #expect(total == 42)
         #expect(total <= PhoneReminder.systemLimit * 2 / 3)
     }
 }

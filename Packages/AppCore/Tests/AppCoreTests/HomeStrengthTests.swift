@@ -205,7 +205,7 @@ struct HomeStrengthTests {
         let back = try #require(GuidedPlan.decode(try plan.encoded()))
         #expect(back == plan)
         let lines = GuidedFormat.lines(back, language: .en)
-        #expect(lines.contains { $0.details.contains("With a backpack") })
+        #expect(lines.contains { $0.details.contains("Backpack on your back.") })
         let walkouts = routine([.hamstring]).guidedPlan(created: .distantPast)
         #expect(GuidedFormat.lines(walkouts, language: .en).contains { $0.details.contains("about 6 s each") })
         #expect(try #require(GuidedPlan.decode(try walkouts.encoded())) == walkouts)

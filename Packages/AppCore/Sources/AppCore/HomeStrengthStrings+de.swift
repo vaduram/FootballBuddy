@@ -57,6 +57,90 @@ extension HomeStrengthStrings {
             case .bandLegCurl: HomeExerciseText(
                 "Leg dich auf den Bauch, die Schlaufe um beide Knöchel, halte einen Fuß ruhig und zieh die andere Ferse Richtung Gesäß.",
                 "Die Hüfte bleibt am Boden.")
+            case .oneLegStance: HomeExerciseText(
+                "Stell dich auf ein Bein, das Knie leicht gebeugt.",
+                "Gewicht auf dem ganzen Fuß, Hüfte gerade.")
+            case .oneLegStanceEyesClosed: HomeExerciseText(
+                "Stell dich neben einer Wand auf ein Bein und schließ die Augen.",
+                "Berühr die Wand, wann immer du es brauchst.")
+            case .oneLegStanceCushion: HomeExerciseText(
+                "Stell dich neben einer Wand mit einem Bein auf ein gefaltetes Kissen.",
+                "Knie leicht gebeugt, Blick auf einen Punkt.")
+            case .calfRaise: HomeExerciseText(
+                "Geh mit beiden Füßen auf die Zehenspitzen und senk dich langsam ab.",
+                "Ganz nach oben, Gewicht über den großen Zehen.")
+            case .singleLegCalfRaise: HomeExerciseText(
+                "Steh auf einem Bein, eine Hand an der Wand, und geh auf die Zehenspitzen.",
+                "Knie gestreckt, jedes Mal gleich hoch.")
+            case .stepCalfRaise: HomeExerciseText(
+                "Stell dich mit den Vorfüßen auf eine Stufe, geh hoch und senk dich unter die Stufe.",
+                "Halt dich am Geländer und nutz den ganzen Weg.")
+            case .calfRaiseHold: HomeExerciseText(
+                "Geh auf die Zehenspitzen und bleib oben.",
+                "Fersen hoch, Körper ruhig.")
+            case .seatedCalfRaise: HomeExerciseText(
+                "Setz dich mit einem Gewicht auf den Knien und heb die Fersen.",
+                "Oben kurz halten, ganz absenken.")
+            case .slowLowering: HomeExerciseText(
+                "Geh mit beiden Beinen hoch, verlager auf eines und senk dich langsam ab.",
+                "Zähl den ganzen Weg nach unten, nicht fallen lassen.")
+            case .reboundCalfRaise: HomeExerciseText(
+                "Mach schnelle kleine Wadenheben ohne unten anzuhalten.",
+                "Kurz, federnd und leise.")
+            case .smallHops: HomeExerciseText(
+                "Hüpf locker auf der Stelle aus den Sprunggelenken.",
+                "Leise landen, Knie weich.")
+            case .singleLegDeadlift: HomeExerciseText(
+                "Auf einem Bein neigst du den Oberkörper vor, streckst das andere Bein nach hinten und richtest dich wieder auf.",
+                "Rücken gerade, Hüfte parallel zum Boden.")
+            case .splitSquatHold: HomeExerciseText(
+                "Senk dich in langer Schrittstellung halb ab und halte.",
+                "Vordere Ferse am Boden, Oberkörper aufrecht.")
+            case .wallSit: HomeExerciseText(
+                "Lehn den Rücken an eine Wand und rutsch ab, bis die Knie etwa 60 Grad gebeugt sind.",
+                "Füße vorn, Knie in Richtung der Zehen.")
+            case .splitSquat: HomeExerciseText(
+                "Senk in langer Schrittstellung das hintere Knie zum Boden und komm hoch.",
+                "Das vordere Knie folgt den Zehen.")
+            case .splitSquatRearFoot: HomeExerciseText(
+                "Mit dem hinteren Fuß auf einem Stuhl an der Wand senkst du dich ab und kommst hoch.",
+                "Balance über dem vorderen Fuß halten.")
+            case .reverseLunge: HomeExerciseText(
+                "Mach einen Ausfallschritt nach hinten und drück dich zurück.",
+                "Drück über den ganzen vorderen Fuß.")
+            case .stepDown: HomeExerciseText(
+                "Steh auf einer niedrigen Stufe, tipp langsam mit der anderen Ferse den Boden an und komm hoch.",
+                "Das Standknie bleibt über den Zehen.")
+            case .stepUp: HomeExerciseText(
+                "Stell einen Fuß auf eine Stufe, steig hinauf und langsam wieder ab.",
+                "Drück mit dem Bein auf der Stufe, nicht mit dem unteren.")
+            case .gluteBridge: HomeExerciseText(
+                "Leg dich auf den Rücken, Knie gebeugt, und heb die Hüfte.",
+                "Gesäß anspannen, kein Hohlkreuz.")
+            case .singleLegBridge: HomeExerciseText(
+                "Leg dich auf den Rücken, ein Fuß am Boden, das andere Bein in der Luft, und heb die Hüfte.",
+                "Die Hüfte bleibt gerade.")
+            case .sideLyingAdduction: HomeExerciseText(
+                "Leg dich auf die Seite, stell das obere Bein vorn über und heb das untere.",
+                "Unteres Bein gestreckt, langsam heben.")
+            case .copenhagenShort: HomeExerciseText(
+                "Seitstütz auf dem Unterarm, oberes Knie auf einem stabilen Stuhl, heb die Hüfte.",
+                "Der Körper bildet eine Linie.")
+            case .sidePlank: HomeExerciseText(
+                "Leg dich auf die Seite, stütz dich auf den Unterarm und heb die Hüfte.",
+                "Ellbogen unter der Schulter, Hüfte vorn.")
+            case .birdDog: HomeExerciseText(
+                "Im Vierfüßlerstand streckst du einen Arm und das andere Bein aus.",
+                "Die Hüfte dreht nicht mit.")
+            case .deadBug: HomeExerciseText(
+                "In Rückenlage mit angehobenen Knien senkst du einen Arm und das andere Bein.",
+                "Der untere Rücken bleibt am Boden.")
+            case .frontPlank: HomeExerciseText(
+                "Halte dich auf Unterarmen und Zehen.",
+                "Gerade Linie, weiteratmen.")
+            case .pallofPress: HomeExerciseText(
+                "Steh seitlich zum Ankerpunkt und drück das Band vor der Brust gerade nach vorn.",
+                "Der Oberkörper dreht nicht.")
             default: nil
             }
         },
@@ -73,5 +157,20 @@ extension HomeStrengthStrings {
         blockWeekDone: "Die Krafteinheiten zu Hause sind für diese Woche erledigt.",
         blockNordic: "Nordic heute oder gestern, deshalb wartet diese Einheit.",
         blockGymLegs: "Zu nah an einem Beintraining im Kraftraum.",
-        blockCopenhagen: "Die Kopenhagen-Übung ist heute schon gemacht.")
+        blockCopenhagen: "Die Kopenhagen-Übung ist heute schon gemacht.",
+        areasTitle: "Bereiche",
+        equipmentTitle: "Was hast du zu Hause?",
+        ownWeightEnough: "Dein eigenes Körpergewicht hast du immer, und es reicht.",
+        reminderToggle: "Erinnerung",
+        reminderTime: "Uhrzeit",
+        reminderNote: "An Tagen, an denen eine Einheit passt, nie in der Stunde vor dem Anstoß.",
+        reminderBody: "Die heutige Krafteinheit für zu Hause ist bereit.",
+        buildMine: "Heimprogramm zusammenstellen",
+        changeSetup: "Bereiche und Ausrüstung ändern",
+        pickArea: "Wähl mindestens einen Bereich.",
+        showToday: "Heutige Einheit anzeigen",
+        warmUpName: "Marschieren auf der Stelle",
+        swap: "Tauschen",
+        swapTitle: "Andere Möglichkeiten",
+        doneToday: "Die heutige Einheit ist erledigt.")
 }

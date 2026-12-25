@@ -55,6 +55,19 @@ public struct HomeDose: Sendable, Hashable {
     public var seconds: Int?
     public var side: StepSide?
     public var cue: GuidedCue?
+
+    /// The dose as one step of a guided plan.
+    var step: GuidedStep {
+        var step = GuidedStep(part: .main, exercise: exercise)
+        step.sets = sets
+        step.reps = reps.map { $0...$0 }
+        step.seconds = seconds
+        step.side = side
+        step.cues = cue.map { [$0] } ?? []
+        step.load = load == .ownWeight ? nil : load
+        step.setRest = HomeStrength.restSeconds
+        return step
+    }
 }
 
 /// A choice of the player's equipment for a slot.
@@ -120,14 +133,20 @@ public struct HomeStrengthSettings: Codable, Sendable, Hashable {
     /// By `HomeSlot.rawValue`.
     public var swaps: [String: HomeTrack] = [:]
     public var reminder = false
+    /// The reminder's time of day, in minutes from midnight.
+    public var reminderMinutes = HomeStrengthSettings.defaultReminderMinutes
+
+    public static let defaultReminderMinutes = 18 * 60
 
     public var isOn: Bool { !areas.isEmpty }
 
-    public init(areas: [BodyRegion] = [], equipment: Set<HomeEquipment> = [], swaps: [String: HomeTrack] = [:], reminder: Bool = false) {
+    public init(areas: [BodyRegion] = [], equipment: Set<HomeEquipment> = [], swaps: [String: HomeTrack] = [:], reminder: Bool = false,
+                reminderMinutes: Int = HomeStrengthSettings.defaultReminderMinutes) {
         self.areas = areas
         self.equipment = equipment
         self.swaps = swaps
         self.reminder = reminder
+        self.reminderMinutes = reminderMinutes
     }
 
     /// An area, equipment or track this version does not know is left out, the rest stays.
@@ -137,6 +156,8 @@ public struct HomeStrengthSettings: Codable, Sendable, Hashable {
         equipment = Set(((try? c.decodeIfPresent([String].self, forKey: .equipment)) ?? []).compactMap(HomeEquipment.init(rawValue:)))
         swaps = ((try? c.decodeIfPresent([String: String].self, forKey: .swaps)) ?? [:]).compactMapValues(HomeTrack.init(rawValue:))
         reminder = (try? c.decodeIfPresent(Bool.self, forKey: .reminder)) ?? false
+        let minutes = (try? c.decodeIfPresent(Int.self, forKey: .reminderMinutes)) ?? Self.defaultReminderMinutes
+        reminderMinutes = (0..<24 * 60).contains(minutes) ? minutes : Self.defaultReminderMinutes
     }
 
     public mutating func swap(_ slot: HomeSlot, to track: HomeTrack) {
@@ -161,17 +182,7 @@ public struct HomeRoutine: Sendable, Hashable {
     public func guidedPlan(id: UUID = UUID(), created: Date = Date(), maxHeartRate: Double? = nil) -> GuidedPlan {
         var warmUp = GuidedStep(part: .warmUp, exercise: .walk)
         warmUp.seconds = HomeStrength.warmUpSeconds
-        let main = items.map { item in
-            var step = GuidedStep(part: .main, exercise: item.dose.exercise)
-            step.sets = item.dose.sets
-            step.reps = item.dose.reps.map { $0...$0 }
-            step.seconds = item.dose.seconds
-            step.side = item.dose.side
-            step.cues = item.dose.cue.map { [$0] } ?? []
-            step.load = item.dose.load == .ownWeight ? nil : item.dose.load
-            step.setRest = HomeStrength.restSeconds
-            return step
-        }
+        let main = items.map(\.dose.step)
         var plan = GuidedPlan(id: id, workout: .homeRoutine, created: created, level: areas.count == 1 ? levels.first : nil,
                               levels: HomeStrength.levelCount, steps: [warmUp] + main, maxHeartRate: maxHeartRate)
         plan.home = tag
