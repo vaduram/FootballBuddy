@@ -128,7 +128,7 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 
 ## 6. Karta zápasového dne a „Moje rutina“ (D3a, rozhodnutí C20 a C25)
 
-Jedna karta na obrazovce Dnes v den zápasu z rozpisu a večer před ním. **Ve výchozím stavu vypnutá**: jeden přepínač v Nastavení a jedna řádka na Dnes první zápasový den, která ji nabídne (jde odmítnout navždy). Karta nikdy neukáže číslo o připravenosti, nic o zranění a žádný verdikt o noci. Kroky vybírá čistá funkce v AppCore (`MatchDayCard.steps`: čas, čas výkopu, nastavení a to, co hráč vyplnil). Má nejvýš 5 kroků, kroky, které skončily, zmizí. Texty: `MatchDayStrings` (6 jazyků). Nadpis karty je „Kroky na zápasový den“, aby se nepletl s nadpisem doporučení „Zápasový den“ hned pod ní.
+Jedna karta na obrazovce Dnes v den zápasu z rozpisu a večer před ním. **Ve výchozím stavu vypnutá**: jeden přepínač v Nastavení a jedna řádka na Dnes první zápasový den, která ji nabídne (jde odmítnout navždy). Karta nikdy neukáže číslo o připravenosti, nic o zranění a žádný verdikt o noci. Kroky vybírá čistá funkce v AppCore (`MatchDayCard.steps`: čas, čas výkopu, nastavení a to, co hráč vyplnil). Má nejvýš 5 kroků, kroky, které skončily, zmizí. Texty: `MatchDayStrings` (6 jazyků). Nadpis karty je „Kroky na zápasový den“, aby se nepletl s nadpisem doporučení „Zápasový den“ hned pod ní. Kroky stojí na časové ose, která končí výkopem (`MatchDayTimeline`): jídlo 4 hodiny před ním, rutina 90 minut a konec rozcvičky 15 minut. Na ose je krátký název, celou větu čte VoiceOver. Pruh se soupeřem a odpočtem nahoře na Dnes a celá karta spánku nad osou jsou v den zápasu vždy, i s vypnutou kartou.
 
 | Krok | Kdy se ukáže | Zdroj a co bylo čteno |
 |---|---|---|

@@ -577,14 +577,8 @@ struct WorkoutLogSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(s.save) {
-                        onSave(minutes, effort)
-                        dismiss()
-                    }
-                    .bold()
-                }
             }
+            .saveBar(s.save, save: { onSave(minutes, effort) }, finish: { dismiss() })
         }
         .presentationDetents([.medium])
     }

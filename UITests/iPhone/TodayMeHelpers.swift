@@ -29,6 +29,13 @@ extension PhoneTestCase {
                        file: file, line: line)
     }
 
+    /// The five questions of the morning check-in, which start empty.
+    func tmAnswerCheckIn(_ value: Int = 3, file: StaticString = #filePath, line: UInt = #line) {
+        for question in ["Fatigue", "Sleep quality", "Muscle soreness", "Tension, nervousness", "Mood"] {
+            tapButton("\(question) \(value)", file: file, line: line)
+        }
+    }
+
     func tmExpectSelected(_ element: XCUIElement, _ selected: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
         expect(element, file: file, line: line)
         tmWait(element, NSPredicate(format: "isSelected == %@", NSNumber(value: selected)), "\(element) selected: \(selected)",
