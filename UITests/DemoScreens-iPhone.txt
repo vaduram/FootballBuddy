@@ -19,6 +19,7 @@ matchdiary
 aftermatch
 share
 trends
+trendsweek
 season
 weekreview
 achievements
@@ -185,6 +186,10 @@ bloodoxygenlow
 myruns
 runbuilder
 widgets
+supplementsoffer
+supplementsnew
+supplements
+supplementstoday
 homestrength
 homestrengthsetup
 homestrengthswap

@@ -15,6 +15,8 @@ extension AppModel {
 
     /// The set in progress is stored after every change, so a closed or killed app does not lose it.
     func saveGymSession(_ session: GymSessionState?) {
+        // A set logged or taken back here or on the watch, or the end of the session: the rest that was running is over.
+        if savesEntries, session?.setsDone != gymSession?.setsDone { GymRestReminder.cancel() }
         gymSession = session
         guard savesEntries else { return }
         state.saveGymSession(session)
@@ -99,6 +101,14 @@ extension AppModel {
         running.log(set, at: index)
         saveGymSession(running)
         sendGymLive()
+    }
+
+    /// The rest after the set just logged: its end also reaches a locked phone, with the set that comes.
+    func remindGymRest(ends: Date) {
+        guard savesEntries, let running = gymSession, !running.allDone else { return }
+        let next = running.logs[running.current]
+        GymRestReminder.schedule(ends: ends, body: next.exercise.title() + " · "
+            + L10n.gym.setOf(next.sets.count + 1, next.prescription.sets))
     }
 
     func undoGymSet(at index: Int) {

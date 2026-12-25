@@ -100,7 +100,7 @@ struct MatchCountdownPitch: View {
 }
 
 /// Outline, halfway line and both penalty areas of a pitch filling the rect.
-private struct PitchLines: Shape {
+struct PitchLines: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.addRoundedRect(in: rect.insetBy(dx: 0.75, dy: 0.75), cornerSize: CGSize(width: 6, height: 6))
