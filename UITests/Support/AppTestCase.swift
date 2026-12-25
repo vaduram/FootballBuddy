@@ -58,6 +58,9 @@ class AppTestCase: XCTestCase {
         let bar = app.tabBars.firstMatch
         if bar.exists, bar.frame.minY > app.frame.midY, element.frame.midY > bar.frame.minY,
            bar.buttons.firstMatch.isHittable { return false }
+        // Nor does the bar with the save button at the bottom of a sheet: a tap there would save.
+        let save = app.buttons["saveBar"]
+        if save.exists, element.identifier != "saveBar", element.frame.midY > save.frame.minY - 12, save.isHittable { return false }
         // Nor does the keyboard with its row of suggestions hide what is behind it.
         let keyboard = app.keyboards.firstMatch
         if keyboard.exists, element.frame.midY > keyboard.frame.minY - 45 { return false }

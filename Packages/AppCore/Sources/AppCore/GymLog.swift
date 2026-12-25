@@ -176,7 +176,7 @@ public struct GymLog: Codable, Sendable, Hashable {
 }
 
 /// A set in progress on the iPhone (GYM.md §6.2 screen 5): what was logged, and what comes next.
-public struct GymSessionState: Codable, Sendable, Hashable {
+public struct GymSessionState: Codable, Sendable, Hashable, Identifiable {
     public var id: UUID
     public var started: Date
     public var plan: GymSetPlan

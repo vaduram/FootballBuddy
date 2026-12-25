@@ -12,6 +12,8 @@ extension AppModel {
 /// that opens them. The full readiness card is one tap away (`Route.readiness`).
 struct MorningGlance: View {
     let part: DayPart
+    /// On a match day the sleep card stays whole until the kickoff, also after the morning.
+    var beforeMatch = false
 
     var body: some View {
         if part == .morning {
@@ -25,6 +27,7 @@ struct MorningGlance: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         } else {
+            if beforeMatch { SleepGlanceCard() }
             MorningRecapCard()
         }
     }
