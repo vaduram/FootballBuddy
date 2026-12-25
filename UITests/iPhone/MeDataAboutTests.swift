@@ -21,7 +21,7 @@ final class PlayerCardTests: PhoneTestCase {
     func testCompareLevelsOpens() {
         launchEmpty()
         open(.me)
-        tapButton("Compare levels", partly: true)
+        tapButton("Levels")
         expectText("How demanding is your competition")
     }
 }

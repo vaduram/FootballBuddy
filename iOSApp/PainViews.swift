@@ -601,9 +601,9 @@ struct PainSettingsSection: View {
                 Button(s.settingsStart) { model.painSheet = .entry(nil) }
             }
         } header: {
-            Text(s.logTitle)
+            SettingsHeader(s.logTitle, [s.settingsFooter])
         } footer: {
-            Text(s.settingsFooter)
+            Text(verbatim: MeStrings.current.painPrivacy)
         }
         // A CSV made earlier would share the log as it was then.
         .onChange(of: model.painLog) { exportURL = nil }

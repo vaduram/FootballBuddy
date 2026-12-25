@@ -91,6 +91,7 @@ struct LocalizationAuditTests {
         Table(name: "SupplementStrings", fields: { fields(of: SupplementStrings.strings($0)) },
               instance: { SupplementStrings.strings($0) }),
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
+        Table(name: "MeStrings", fields: { fields(of: MeStrings.strings($0)) }, instance: { MeStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -2436,6 +2437,13 @@ extension LocalizationAuditTests {
     static func fields(of s: WatchStartStrings) -> [String: [String]] {
         ["today": probe(s.today), "allWorkouts": probe(s.allWorkouts), "openPhoneOnce": probe(s.openPhoneOnce),
          "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match)]
+    }
+
+    static func fields(of s: MeStrings) -> [String: [String]] {
+        ["badges": probe(s.badges), "friends": probe(s.friends), "cardStays": probe(s.cardStays),
+         "choiceStays": probe(s.choiceStays), "pitchSends": probe(s.pitchSends), "kickFile": probe(s.kickFile),
+         "repStays": probe(s.repStays), "bodyPrivacy": probe(s.bodyPrivacy), "nutritionPrivacy": probe(s.nutritionPrivacy),
+         "painPrivacy": probe(s.painPrivacy), "notMedical": probe(s.notMedical), "ageFormula": probe(s.ageFormula)]
     }
 
     static func fields(of s: KickStrings) -> [String: [String]] {
