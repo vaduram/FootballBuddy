@@ -381,6 +381,11 @@ private let germanWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Rücken und Rumpf", "Kraft und Beweglichkeit von Rumpf und Hüfte.",
         "Langsam und kontrolliert, Anstrengung 2–4. Haltezeiten und Wiederholungen alle 2 Wochen um etwa 20 % steigern.",
         "Übersichten zu Rückenübungen fanden keine Art klar besser als eine andere, deshalb ist dieses Programm kurz und einfach.")
+    case .homeRoutine: WorkoutText(
+        "Kraft zu Hause",
+        "Allgemeine Kraft und Gleichgewicht für die Bereiche, die du wählst.",
+        "Beende jeden Satz mit 2–3 Wiederholungen Reserve, Anstrengung 3–5.",
+        "Studien mit gesunden Erwachsenen zeigen, dass Training mit Band und zu Hause Kraft aufbaut. Genau diese Mischung ist nicht geprüft.")
     case .ownRun: WorkoutText(
         "Eigener Lauf", "Ein Lauf, den du selbst einstellst.",
         "So, wie du ihn geplant hast.",
@@ -519,5 +524,14 @@ private let germanExercise: @Sendable (Exercise) -> String = { exercise in
     case .hammerCurl: "Hammercurl"
     case .tricepsPushdown: "Trizepsdrücken am Kabel oder Band"
     case .overheadTricepsExtension: "Trizepsstrecken über Kopf"
+    case .ankleEversionPress: "Fuß nach außen drücken, ohne Bewegung"
+    case .ankleEversionBand: "Fuß mit Band nach außen drehen"
+    case .adductorSqueeze: "Knie zusammendrücken in Rückenlage"
+    case .bandAdduction: "Bein mit Band im Stand heranziehen"
+    case .sideLyingAbduction: "Oberes Bein in Seitlage anheben"
+    case .bandSideWalk: "Seitschritte mit Miniband"
+    case .bridgeWalkout: "Brücke mit kleinen Fersenschritten"
+    case .slidingLegCurl: "Beinbeugen gleitend auf einem Handtuch"
+    case .bandLegCurl: "Beinbeugen in Bauchlage mit Miniband"
     }
 }

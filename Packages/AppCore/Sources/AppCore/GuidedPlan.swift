@@ -15,6 +15,8 @@ public enum GuidedPart: String, Codable, Sendable, Hashable, CaseIterable {
 public enum GuidedCue: Sendable, Hashable {
     case maxIntent, talkTest, fastNotSprint, shuttle
     case lowering(Int), hold(Int)
+    /// Seconds one rep takes, without a lowering or a hold.
+    case tempo(Int)
     case repsInReserve(ClosedRange<Int>), percentEffort(ClosedRange<Int>), cadence(ClosedRange<Int>)
 
     var code: String {
@@ -25,6 +27,7 @@ public enum GuidedCue: Sendable, Hashable {
         case .shuttle: "sh"
         case .lowering(let s): "lw\(s)"
         case .hold(let s): "ho\(s)"
+        case .tempo(let s): "tp\(s)"
         case .repsInReserve(let r): "ri\(r.lowerBound)-\(r.upperBound)"
         case .percentEffort(let r): "pe\(r.lowerBound)-\(r.upperBound)"
         case .cadence(let r): "cd\(r.lowerBound)-\(r.upperBound)"
@@ -46,6 +49,7 @@ public enum GuidedCue: Sendable, Hashable {
         case "sh": self = .shuttle
         case "lw": guard let s = Int(tail) else { return nil }; self = .lowering(s)
         case "ho": guard let s = Int(tail) else { return nil }; self = .hold(s)
+        case "tp": guard let s = Int(tail) else { return nil }; self = .tempo(s)
         case "ri": guard let r = range() else { return nil }; self = .repsInReserve(r)
         case "pe": guard let r = range() else { return nil }; self = .percentEffort(r)
         case "cd": guard let r = range() else { return nil }; self = .cadence(r)
@@ -100,6 +104,8 @@ public struct GuidedStep: Sendable, Hashable {
     /// The pacer's time for `goalMeters`.
     public var pacerSeconds: Int?
     public var lap: RunLap?
+    /// A band, a backpack or a chair added to the exercise.
+    public var load: StepLoad?
 
     public init(part: GuidedPart, exercise: Exercise) {
         self.part = part
@@ -116,7 +122,7 @@ extension GuidedStep: Codable {
         case rest = "rb", restKind = "rk", setRest = "rs", setRestKind = "sk", heartRate = "h", restHeartRate = "hr"
         case paceKmh = "v", effort = "f", cues = "c", grouped = "g", mobility = "mo"
         case segment = "sg", isTransition = "tn"
-        case own = "ow", goalMeters = "gm", goalKcal = "kc", pacerSeconds = "ps", lap = "lp"
+        case own = "ow", goalMeters = "gm", goalKcal = "kc", pacerSeconds = "ps", lap = "lp", load = "lo"
     }
 
     public init(from decoder: Decoder) throws {
@@ -147,6 +153,7 @@ extension GuidedStep: Codable {
         goalKcal = try c.decodeIfPresent(Int.self, forKey: .goalKcal)
         pacerSeconds = try c.decodeIfPresent(Int.self, forKey: .pacerSeconds)
         lap = try c.decodeIfPresent(RunLap.self, forKey: .lap)
+        load = try? c.decodeIfPresent(StepLoad.self, forKey: .load)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -177,6 +184,7 @@ extension GuidedStep: Codable {
         try c.encodeIfPresent(goalKcal, forKey: .goalKcal)
         try c.encodeIfPresent(pacerSeconds, forKey: .pacerSeconds)
         try c.encodeIfPresent(lap, forKey: .lap)
+        try c.encodeIfPresent(load, forKey: .load)
     }
 
     static func array(_ r: ClosedRange<Int>) -> [Int] { r.lowerBound == r.upperBound ? [r.lowerBound] : [r.lowerBound, r.upperBound] }
@@ -221,12 +229,14 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     /// The player's own run this plan was made from (`MyRun.plan`), kept with the run so it can be saved and run again.
     /// Such a plan's `workout` is `.ownRun`, which older watch apps cannot read: they ask to be updated.
     public var own: MyRun?
+    /// The areas and levels of a home strength session (`HomeRoutine.guidedPlan`).
+    public var home: HomeStrengthTag?
 
     enum CodingKeys: String, CodingKey {
         case mobility = "mo"
         case id, workout = "w", created = "t", level = "l", levels = "n", variant = "v", deload = "d", steps = "s"
         case rounds = "r", exerciseRest = "er", roundRest = "rr", maxHeartRate = "mh", oldTestDate = "ot"
-        case parts = "pt", addable = "ad", own = "or"
+        case parts = "pt", addable = "ad", own = "or", home = "hm"
     }
 
     public init(id: UUID = UUID(), workout: WorkoutID, created: Date, level: Int?, levels: Int, variant: WorkoutVariant = .standard,
@@ -429,6 +439,7 @@ extension GuidedPlan {
         let perRep = step.cues.lazy.compactMap { cue -> Int? in
             switch cue {
             case .lowering(let s), .hold(let s): s + 2
+            case .tempo(let s): s
             default: nil
             }
         }.first ?? 3

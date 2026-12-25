@@ -224,5 +224,14 @@ private let germanShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .hammerCurl: "Hammercurl"
     case .tricepsPushdown: "Trizepsdrücken"
     case .overheadTricepsExtension: "Überkopfstrecken"
+    case .ankleEversionPress: "Fußdrücken außen"
+    case .ankleEversionBand: "Fußdrehen mit Band"
+    case .adductorSqueeze: "Knie zusammendrücken"
+    case .bandAdduction: "Beinziehen mit Band"
+    case .sideLyingAbduction: "Seitliches Beinheben"
+    case .bandSideWalk: "Seitschritt mit Band"
+    case .bridgeWalkout: "Fersenschritte"
+    case .slidingLegCurl: "Beinbeugen gleitend"
+    case .bandLegCurl: "Beinbeugen mit Band"
     }
 }

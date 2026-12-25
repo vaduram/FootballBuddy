@@ -380,6 +380,11 @@ private let czechWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Záda a trup", "Síla a pohyblivost trupu a boků.",
         "Pomalu a pod kontrolou, námaha 2–4. Výdrže a opakování přidávej asi o 20 % každé 2 týdny.",
         "Přehledy cvičení pro záda nenašly žádný druh jasně lepší než jiný, proto je tahle sestava krátká a jednoduchá.")
+    case .homeRoutine: WorkoutText(
+        "Síla doma",
+        "Celková síla a rovnováha pro partie, které si vybereš.",
+        "Každou sérii skonči tak, abys zvládl ještě 2–3 opakování, úsilí 3–5.",
+        "Studie u zdravých dospělých ukázaly, že cvičení s gumou i doma buduje sílu. Tahle konkrétní kombinace ověřená není.")
     case .ownRun: WorkoutText(
         "Vlastní běh", "Běh, který si nastavíš.",
         "Tak, jak máš v plánu.",
@@ -518,5 +523,14 @@ private let czechExercise: @Sendable (Exercise) -> String = { exercise in
     case .hammerCurl: "Kladivový zdvih (hammer curl)"
     case .tricepsPushdown: "Stahování kladky na triceps (kladka nebo guma)"
     case .overheadTricepsExtension: "Tricepsové tlaky za hlavou s jednoručkou"
+    case .ankleEversionPress: "Tlak chodidlem ven bez pohybu"
+    case .ankleEversionBand: "Otáčení chodidla ven s gumou"
+    case .adductorSqueeze: "Stisk koleny vleže na zádech"
+    case .bandAdduction: "Přitahování nohy ve stoji s gumou"
+    case .sideLyingAbduction: "Unožování horní nohy vleže na boku"
+    case .bandSideWalk: "Úkroky do strany s gumou"
+    case .bridgeWalkout: "Odkračování patami v mostu"
+    case .slidingLegCurl: "Zakopávání se skluzem na ručníku"
+    case .bandLegCurl: "Zakopávání vleže na břiše s gumou"
     }
 }

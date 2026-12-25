@@ -75,6 +75,7 @@ public enum GuidedFormat {
         case .shuttle: return w.shuttleNote
         case .lowering(let s): return w.lowering(s)
         case .hold(let s): return w.hold(s)
+        case .tempo(let s): return HomeStrengthStrings.strings(language).secondsEach(s)
         case .repsInReserve(let r): return w.repsInReserve(WorkoutFormat.range(r))
         case .percentEffort(let r): return w.percentEffort(WorkoutFormat.range(r))
         case .cadence(let r): return w.cadence(WorkoutFormat.range(r))
@@ -97,6 +98,7 @@ public enum GuidedFormat {
         if let range = step.paceKmh { out.append(pace(range, language: language)) }
         if let effort = step.effort { out.append(w.effort(WorkoutFormat.range(effort))) }
         out += step.cues.map { cue($0, language: language) }
+        if let load = step.load { out.append(HomeStrengthStrings.strings(language).load(load)) }
         return out
     }
 

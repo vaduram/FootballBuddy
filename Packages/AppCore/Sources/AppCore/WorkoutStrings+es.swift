@@ -380,6 +380,11 @@ private let spanishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Espalda y tronco", "Fuerza y movilidad del tronco y la cadera.",
         "Lento y controlado, esfuerzo 2–4. Sube aguantes y repeticiones un 20 % cada 2 semanas.",
         "Las revisiones sobre ejercicio para la espalda no encontraron ningún tipo claramente mejor que otro, así que esta rutina es corta y sencilla.")
+    case .homeRoutine: WorkoutText(
+        "Fuerza en casa",
+        "Fuerza y equilibrio en general para las zonas que elijas.",
+        "Termina cada serie con 2–3 repeticiones de reserva, esfuerzo 3–5.",
+        "Estudios en adultos sanos muestran que la banda y el entrenamiento en casa aumentan la fuerza. Esta mezcla concreta no se ha probado.")
     case .ownRun: WorkoutText(
         "Carrera propia", "Una carrera que configuras tú.",
         "Tal como la planeaste.",
@@ -518,5 +523,14 @@ private let spanishExercise: @Sendable (Exercise) -> String = { exercise in
     case .hammerCurl: "Curl martillo"
     case .tricepsPushdown: "Extensión de tríceps en polea o banda"
     case .overheadTricepsExtension: "Extensión de tríceps sobre la cabeza"
+    case .ankleEversionPress: "Presión del pie hacia fuera sin moverlo"
+    case .ankleEversionBand: "Giro del pie hacia fuera con banda"
+    case .adductorSqueeze: "Apretar las rodillas tumbado boca arriba"
+    case .bandAdduction: "Llevar la pierna hacia dentro de pie con banda"
+    case .sideLyingAbduction: "Elevación de la pierna de arriba de lado"
+    case .bandSideWalk: "Pasos laterales con minibanda"
+    case .bridgeWalkout: "Puente caminando con los talones"
+    case .slidingLegCurl: "Curl de piernas deslizando sobre una toalla"
+    case .bandLegCurl: "Curl de pierna boca abajo con minibanda"
     }
 }
