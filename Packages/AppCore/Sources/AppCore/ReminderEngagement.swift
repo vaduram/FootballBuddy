@@ -4,28 +4,29 @@ import Foundation
 // What the app counts is only its own reminders: how many came and how many the player acted on. It stays on the phone
 // (UserDefaults, outside the settings, so it is in no backup and no export) and is shown to the player on one settings
 // screen. A kind of reminder the player leaves alone three times in a row comes half as often until the player acts on one;
-// bedtime and plan reminders never thin, as the app cannot see whether they were followed.
+// bedtime, plan and supplement reminders never thin, as the app cannot see whether they were followed.
 // Nothing here ever makes a reminder come more often.
 
 /// The kinds of reminder the iPhone schedules.
 public enum ReminderKind: String, Codable, CaseIterable, Sendable {
-    case checkIn, warmUp, bedtime, weeklyReview, effort, plan, homeStrength
+    case checkIn, warmUp, bedtime, weeklyReview, effort, plan, supplements, homeStrength
 
     /// Days between two reminders of the kind in the usual case, which "twice the interval" doubles. Our choice: the
     /// daily kinds 1, the weekly ones 7, and the ones that follow training days or sessions 3 (about two a week).
     public var intervalDays: Int {
         switch self {
-        case .checkIn, .bedtime: 1
+        case .checkIn, .bedtime, .supplements: 1
         case .weeklyReview, .plan: 7
         case .warmUp, .effort, .homeStrength: 3
         }
     }
 
     /// Whether the kind can come less often. Bedtime and the plan cannot: the app cannot see whether the player went to bed
-    /// or did the exercise, so it cannot tell a followed reminder from an ignored one. Our choice. They are still counted.
+    /// or did the exercise, so it cannot tell a followed reminder from an ignored one. Supplements cannot either: they may be
+    /// taken without a tick. Our choice. They are still counted.
     public var canThin: Bool {
         switch self {
-        case .bedtime, .plan: false
+        case .bedtime, .plan, .supplements: false
         case .checkIn, .warmUp, .weeklyReview, .effort, .homeStrength: true
         }
     }
@@ -39,6 +40,7 @@ public enum ReminderKind: String, Codable, CaseIterable, Sendable {
         case .weeklyReview: self = .weeklyReview
         case .effort, .guidedEffort: self = .effort
         case .plan: self = .plan
+        case .supplements: self = .supplements
         case .homeStrength: self = .homeStrength
         case .missedDay, .gymRest, nil: return nil
         }

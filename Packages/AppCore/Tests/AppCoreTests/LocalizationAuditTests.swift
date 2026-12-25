@@ -86,6 +86,8 @@ struct LocalizationAuditTests {
         Table(name: "IFTMaxStrings", fields: { fields(of: IFTMaxStrings.strings($0)) }, instance: { IFTMaxStrings.strings($0) }),
         Table(name: "WatchStartStrings", fields: { fields(of: WatchStartStrings.strings($0)) },
               instance: { WatchStartStrings.strings($0) }),
+        Table(name: "SupplementStrings", fields: { fields(of: SupplementStrings.strings($0)) },
+              instance: { SupplementStrings.strings($0) }),
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
     ]
 
