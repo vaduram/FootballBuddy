@@ -85,16 +85,14 @@ struct TrendsView: View {
     private var loadCard: some View {
         let data = model.weekly(weeks: weeks == Self.season ? Trends.seasonWeeks(now: Date()) : weeks) { $0.load }
         return Card {
-            CardHeader(title: "Weekly load")
+            CardHeader(title: "Weekly load").id("weeklyLoad")
             Picker("Time range", selection: $weeks) {
                 Text("4 weeks").tag(4)
                 Text("12 weeks").tag(12)
                 Text("Season").tag(Self.season)
             }
             .pickerStyle(.segmented)
-            Text("Effort × minutes, summed per week").font(.footnote).foregroundStyle(Theme.secondary)
             WeeklyLoadChart(weeks: data, demoWeek: model.demoScreen == "trendsweek" ? data.dropLast(3).last?.start : nil)
-                .id("weeklyLoad")
             HStack(spacing: 0) {
                 Text(model.trainingMemory.ledgerLines().first ?? "").font(.subheadline.weight(.semibold))
                 MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))

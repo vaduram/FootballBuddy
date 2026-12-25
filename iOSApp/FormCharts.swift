@@ -2,8 +2,9 @@ import AppCore
 import Charts
 import SwiftUI
 
-// The charts of the Form tab. A finger on one shows the numbers under it and dims the rest. Each keeps its own
-// selection, so a drag redraws the chart and not the whole tab.
+// The charts of the Form tab. A finger on one puts the numbers under it into the line above the chart and dims the rest.
+// The line is always there, so nothing moves or gets covered. Each chart keeps its own selection, so a drag redraws the
+// chart and not the whole tab.
 
 /// Training and match load per week.
 struct WeeklyLoadChart: View {
@@ -23,6 +24,14 @@ struct WeeklyLoadChart: View {
         let training = String(localized: "Training"), match = String(localized: "Match")
         let weekCalendar = Trends.chartCalendar(device: calendar)
         let selected = selected
+        ChartReadout(title: selected.map(Self.name), value: selected.map { "\(Int(($0.training + $0.match).rounded()))" }) {
+            if let selected, selected.match > 0 {
+                Text("Training \(Int(selected.training.rounded()))")
+                Text("Match \(Int(selected.match.rounded()))")
+            }
+        } resting: {
+            Text("Effort × minutes, summed per week")
+        }
         Chart {
             ForEach(weeks, id: \.start) { week in
                 let opacity = selected == nil || selected?.start == week.start ? 1 : 0.35
@@ -36,21 +45,6 @@ struct WeeklyLoadChart: View {
                     .opacity(opacity)
                     .accessibilityLabel(Text(verbatim: Self.name(week)))
                     .accessibilityValue(Text("Match \(Int(week.match.rounded()))"))
-            }
-            if let selected {
-                RuleMark(x: .value("Selected", selected.start, unit: .weekOfYear, calendar: weekCalendar))
-                    .foregroundStyle(.clear)
-                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                        ChartBubble(title: Self.name(selected), value: "\(Int((selected.training + selected.match).rounded()))") {
-                            if selected.match > 0 {
-                                HStack(spacing: 8) {
-                                    Text("Training \(Int(selected.training.rounded()))")
-                                    Text("Match \(Int(selected.match.rounded()))")
-                                }
-                            }
-                        }
-                    }
-                    .accessibilityHidden(true)
             }
         }
         .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
@@ -75,6 +69,7 @@ struct TopSpeedChart: View {
 
     var body: some View {
         let selected = sessions.index(at: selection)
+        SessionReadout(summary: selected.map { sessions[$0] } ?? sessions.last) { "\(Fmt.number($0.robustTopSpeed * 3.6, digits: 1)) km/h" }
         Chart {
             ForEach(Array(sessions.enumerated()), id: \.offset) { index, summary in
                 LineMark(x: .value("Session", index), y: .value("km/h", summary.robustTopSpeed * 3.6))
@@ -96,10 +91,6 @@ struct TopSpeedChart: View {
                         Text("Record \(Fmt.number(best, digits: 1))").font(.caption).foregroundStyle(Theme.secondary)
                     }
             }
-            if let selected {
-                SessionRule(index: selected, summary: sessions[selected],
-                            value: "\(Fmt.number(sessions[selected].robustTopSpeed * 3.6, digits: 1)) km/h")
-            }
         }
         .chartXAxis(.hidden)
         .chartYScale(domain: .automatic(includesZero: false))
@@ -116,6 +107,7 @@ struct MatchDistanceChart: View {
 
     var body: some View {
         let selected = matches.index(at: selection)
+        SessionReadout(summary: selected.map { matches[$0] } ?? matches.last) { "\(Fmt.number($0.meters / 1000, digits: 2)) km" }
         Chart {
             ForEach(Array(matches.enumerated()), id: \.offset) { index, summary in
                 BarMark(x: .value("Match", index), y: .value("km", summary.meters / 1000))
@@ -124,10 +116,6 @@ struct MatchDistanceChart: View {
                     .cornerRadius(3)
                     .accessibilityLabel(Text(verbatim: "\(Fmt.day(summary.startDate)), \(summary.name)"))
                     .accessibilityValue(Text(verbatim: Spoken.km(summary.meters)))
-            }
-            if let selected {
-                SessionRule(index: selected, summary: matches[selected],
-                            value: "\(Fmt.number(matches[selected].meters / 1000, digits: 2)) km")
             }
         }
         .chartXAxis {
@@ -153,39 +141,46 @@ private extension Array {
     }
 }
 
-/// The chosen session's bubble above the chart.
-private struct SessionRule: ChartContent {
-    let index: Int
-    let summary: SessionSummary
-    let value: String
+/// The session under the finger, the latest one without a touch.
+private struct SessionReadout: View {
+    let summary: SessionSummary?
+    let value: (SessionSummary) -> String
 
-    var body: some ChartContent {
-        RuleMark(x: .value("Selected", index))
-            .foregroundStyle(.clear)
-            .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                ChartBubble(title: Fmt.day(summary.startDate), value: value) { Text(verbatim: summary.name).lineLimit(1) }
+    var body: some View {
+        if let summary {
+            ChartReadout(title: Fmt.day(summary.startDate), value: value(summary)) {
+                Text(verbatim: summary.name)
+            } resting: {
+                EmptyView()
             }
-            .accessibilityHidden(true)
+        }
     }
 }
 
-private struct ChartBubble<Detail: View>: View {
-    let title: String
-    let value: String
+/// One line above a chart. The resting text keeps its place while a finger is down, so the chart does not jump.
+private struct ChartReadout<Detail: View, Resting: View>: View {
+    let title: String?
+    let value: String?
     @ViewBuilder let detail: Detail
+    @ViewBuilder let resting: Resting
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: title).font(.caption).foregroundStyle(Theme.secondary)
-            Text(verbatim: value).font(.headline)
-            detail.font(.caption).foregroundStyle(Theme.secondary)
+        ZStack(alignment: .leading) {
+            resting.opacity(value == nil ? 1 : 0)
+            if let title, let value {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: title)
+                    Text(verbatim: value).fontWeight(.bold).foregroundStyle(Theme.text)
+                    detail
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .monospacedDigit()
+            }
         }
-        .monospacedDigit()
-        .frame(maxWidth: 220, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
-        // Above the chart there is room for a few lines only, as in `RecoveryDayBubble`.
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .font(.footnote)
+        .foregroundStyle(Theme.secondary)
+        // The marks of the chart say the same to VoiceOver.
+        .accessibilityHidden(value != nil)
     }
 }
