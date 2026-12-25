@@ -2986,7 +2986,7 @@ final class AppModel {
         case "warmup": showWarmUp = true
         case "hrv", "hrvauto": showHRV = true
         case "consent": tab = .me; mePath = [.settings(.data)]; showRecordingConsent = true
-        case "trends": tab = .form
+        case "trends", "trendsweek": tab = .form
         case "bedtime": todayPath = [.bedtime]
         case "homestrength", "homestrengthsetup", "homestrengthswap":
             seedDemoHomeStrength()

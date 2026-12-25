@@ -18,6 +18,7 @@ compare
 matchdiary
 share
 trends
+trendsweek
 season
 weekreview
 achievements
