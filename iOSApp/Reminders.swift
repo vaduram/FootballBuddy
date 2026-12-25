@@ -349,7 +349,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     /// it passed no options and the reminder is silent (UNUserNotificationCenterDelegate documentation).
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .list, .sound])
+        let isGymRest = PhoneReminder(identifier: notification.request.identifier) == .gymRest
+        Task { @MainActor in
+            completionHandler(isGymRest && GymRestReminder.ringOnScreen ? [] : [.banner, .list, .sound])
+        }
     }
 
     @MainActor private func flush() {
@@ -479,6 +482,16 @@ extension AppModel {
         case .missedDay:
             tab = .training
             trainingPath = [.plans]
+        case .gymRest:
+            // An open session screen holds the rest's state, so it comes back to the front instead of a second one.
+            if todayPath.last == .gymSession {
+                tab = .today
+            } else if sessionsPath.last == .gymSession {
+                tab = .sessions
+            } else {
+                tab = .training
+                if trainingPath.last != .gymSession { trainingPath = gymSession == nil ? [.gym] : [.gym, .gymSession] }
+            }
         case .effort(let id):
             tab = .sessions
             // A session deleted since leaves the player on the list.

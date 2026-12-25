@@ -614,6 +614,8 @@ struct GymSessionView: View {
             Card {
                 GymRestRing(ends: rest.ends, seconds: rest.seconds)
                     .frame(maxWidth: .infinity)
+                    .onAppear { GymRestReminder.ringOnScreen = true }
+                    .onDisappear { GymRestReminder.ringOnScreen = false }
             }
             Card {
                 Text(verbatim: g.nextUp).font(.headline).accessibilityAddTraits(.isHeader)
@@ -624,6 +626,7 @@ struct GymSessionView: View {
             }
             Button {
                 self.rest = nil
+                GymRestReminder.cancel()
             } label: {
                 Text(verbatim: g.continueSet)
                     .font(.headline)
@@ -759,6 +762,7 @@ struct GymSessionView: View {
             // No rest after the session's last set: the end comes instead.
             rest = model.gymSession?.allDone == true ? nil
                 : GymRest(ends: Date().addingTimeInterval(TimeInterval(p.restSeconds)), seconds: p.restSeconds, after: index)
+            if let rest { model.remindGymRest(ends: rest.ends) }
         } label: {
             VStack(spacing: 2) {
                 Text(verbatim: rating.title()).font(.headline)

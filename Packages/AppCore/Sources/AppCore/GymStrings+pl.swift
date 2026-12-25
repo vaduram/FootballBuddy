@@ -161,6 +161,7 @@ extension GymStrings {
         exerciseOf: { "Ćwiczenie \($0) z \($1)" },
         nextUp: "Następnie",
         continueSet: "Dalej",
+        restOver: "Koniec przerwy",
         techniqueQuestion: "Chcesz zobaczyć prawidłową technikę?",
         discard: "Odrzuć trening",
         discardQuestion: "Odrzucić ten trening? Zapisane serie nie zostaną zachowane.",
