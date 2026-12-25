@@ -4,7 +4,7 @@ extension HomeStrengthStrings {
     static let cs = HomeStrengthStrings(
         title: "Síla doma",
         intro: "Vyber partie, které chceš posílit.",
-        sameForEveryone: "Celková síla a rovnováha, stejné pro každého.",
+        sameForEveryone: "Obecná síla a rovnováha, pro všechny stejně.",
         withWhat: "S gumou, s věcmi z domova, nebo úplně bez ničeho.",
         ownWeight: "Vlastní váha",
         equipment: { item in
@@ -49,10 +49,10 @@ extension HomeStrengthStrings {
                 "Se smyčkou nad koleny dělej v podřepu malé úkroky do strany.",
                 "Kolena tlač ven, chodidla se nikdy nedotknou.")
             case .bridgeWalkout: HomeExerciseText(
-                "Z mostu odkračuj patami po malých krocích od sebe a zase zpět.",
+                "V mostu odkračuj patami malými kroky dál od těla a zase zpátky.",
                 "Pánev zůstává nahoře.")
             case .slidingLegCurl: HomeExerciseText(
-                "V mostu s patami na ručníku na hladké podlaze vysuň chodidla od sebe a přitáhni je zpět.",
+                "V mostu s patami na ručníku na hladké podlaze vysuň nohy dál od těla a přitáhni je zpátky.",
                 "Pánev zůstává nahoře, ven jeď pomalu.")
             case .bandLegCurl: HomeExerciseText(
                 "Lehni si na břicho se smyčkou kolem obou kotníků, jedno chodidlo nech v klidu a druhou patu přitáhni k hýždím.",
@@ -73,5 +73,5 @@ extension HomeStrengthStrings {
         blockWeekDone: "Domácí posilování na tento týden máš hotové.",
         blockNordic: "Nordic byl dnes nebo včera, tohle počká.",
         blockGymLegs: "Moc blízko tréninku nohou v posilovně.",
-        blockCopenhagen: "Kodaňský cvik už dnes máš.")
+        blockCopenhagen: "Copenhagen už dnes máš.")
 }
