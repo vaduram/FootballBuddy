@@ -14,21 +14,42 @@ extension AppModel {
                                  score: ReadinessScoring.score(light, input: readinessInput, calendar: calendar))
     }
 
+    var playerWidgetData: PlayerWidgetData { PlayerWidgetData(week: weekPlan, summaries: summaries) }
+
     func publishWidgetSnapshot() {
         guard !demo, openedSinceLaunch else { return }
         let snapshot = readinessSnapshot
         guard let data = try? snapshot.encoded() else { return }
         ReadinessSnapshotStore.save(data)
+        PlayerWidgetStore.save(playerWidgetData)
         if let sent = receiver.readinessSnapshot.flatMap(ReadinessSnapshot.decode), sent.hasSameContent(as: snapshot) { return }
         receiver.readinessSnapshot = data
     }
 
-    /// `footballbuddy://today` and `footballbuddy://checkin` from the widgets. Today opens from its top, the readiness the
+    /// `footballbuddy://today`, `checkin`, `week`, `matches` and `session?id=` from the widgets. Today opens from its top, the readiness the
     /// player tapped in view, unless a gym session is running there (U3).
     func openDeepLink(_ url: URL) -> Bool {
         guard url.scheme == "footballbuddy" else { return false }
         // During the onboarding the link only opens the app; the check-in would pop up once it ends.
         guard settings.onboardingDone else { return true }
+        switch url.host {
+        case "week":
+            tab = .training
+            trainingPath = [.week]
+            return true
+        case "matches":
+            tab = .sessions
+            sessionsPath = [.fixtures]
+            return true
+        case "session":
+            let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "id" }?.value
+                .flatMap(UUID.init(uuidString:))
+            tab = .sessions
+            // A session deleted since the widget was drawn: the list.
+            sessionsPath = id.flatMap { id in summaries.contains { $0.id == id } ? [.summary(id)] : nil } ?? []
+            return true
+        default: break
+        }
         tab = .today
         if gymSession == nil {
             todayPath = []
