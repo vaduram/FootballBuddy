@@ -183,7 +183,7 @@ struct ReferenceValuesTests {
             #expect(summary.womenStandardHighSpeedMeters == nil && summary.womenStandardSprintMeters == nil && summary.womenStandardSprints == nil)
             #expect(!text(try JSONEncoder().encode(summary)).contains("womenStandard"))
         }
-        #expect(SessionSummary.currentAnalysisVersion == 17)
+        #expect(SessionSummary.currentAnalysisVersion == 18)
     }
 
     @Test func womenSummariesCountTheOwnBandsAtNineteenAndTwentyThree() throws {

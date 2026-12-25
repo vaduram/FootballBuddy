@@ -520,7 +520,8 @@ struct SessionRow: View {
 
     var body: some View {
         SessionRowCard(date: summary.startDate, name: summary.name, isMatch: summary.kind == .match, score: score, line: line,
-                       spokenLine: spokenLine, isSelected: isSelected)
+                       spokenLine: spokenLine, isSelected: isSelected, opponent: opponent,
+                       heat: summary.kind == .match ? summary.heat?.heatmap : nil)
     }
 
     /// A match's result, when the player entered it.
@@ -529,12 +530,18 @@ struct SessionRow: View {
         return "\(goalsFor) : \(goalsAgainst)"
     }
 
+    private var opponent: String? {
+        guard summary.kind == .match, let opponent = summary.opponent, !opponent.isEmpty else { return nil }
+        return opponent
+    }
+
     private var spokenLine: String {
         var parts = [summary.startDate.formatted(.dateTime.weekday(.wide).day().month(.wide)), Spoken.km(summary.meters),
                      String(localized: "\(summary.sprints) sprints")]
         if summary.kind == .match, let goalsFor = summary.goalsFor, let goalsAgainst = summary.goalsAgainst {
             parts.insert(String(localized: "\(goalsFor) scored, \(goalsAgainst) conceded"), at: 1)
         }
+        if let opponent { parts.insert(SeasonStrings.current.versus(opponent), at: 1) }
         if let hr = summary.averageHeartRate {
             parts.append(Spoken.bpm(hr))
         }
@@ -561,6 +568,9 @@ struct SessionRowCard: View {
     var isSelected = false
     /// A run or gym row's small mark beside the name, in its colour.
     var symbol: (name: String, tint: Color)?
+    /// A match shows its opponent as the title and where the player moved instead of the date column.
+    var opponent: String?
+    var heat: Heatmap?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -570,10 +580,19 @@ struct SessionRowCard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(date.formatted(.dateTime.day().month(.abbreviated)))
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
-                    Text(name).font(.headline)
+                    if let heat { picture(heat) }
+                    Text(opponent ?? name).font(.headline)
                     if isMatch { KindChip(kind: .match) }
                     kindMark
                     if let score { Text(verbatim: score).font(.headline).monospacedDigit() }
+                    if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(Theme.secondary) }
+                }
+                .padding(.vertical, 10)
+            } else if let heat {
+                picture(heat)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(opponent ?? name).font(.headline).lineLimit(2)
+                    Text(date.formatted(.dateTime.day().month(.abbreviated))).font(.footnote.weight(.semibold))
                     if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(Theme.secondary) }
                 }
                 .padding(.vertical, 10)
@@ -587,7 +606,7 @@ struct SessionRowCard: View {
                 .frame(minWidth: 40)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text(name).font(.headline)
+                        Text(opponent ?? name).font(.headline)
                         if isMatch { KindChip(kind: .match) }
                         kindMark
                     }
@@ -610,6 +629,12 @@ struct SessionRowCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: isMatch ? "\(name), \(SessionKind.match.title)" : name))
         .accessibilityValue(Text(verbatim: spokenLine))
+    }
+
+    private func picture(_ heat: Heatmap) -> some View {
+        PitchCanvas(heatmap: heat, orientation: .horizontal)
+            .frame(width: 84)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var kindMark: some View {

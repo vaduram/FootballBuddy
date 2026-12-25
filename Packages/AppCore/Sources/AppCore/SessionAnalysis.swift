@@ -283,6 +283,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// Pitch zones with at least `Achievements.zoneSeconds` of play, one bit per zone (`PitchZoneTotals.mask`);
     /// `nil` without a saved or marked outline, and in indexes made before it existed.
     public var pitchZonesVisited: Int?
+    /// The heat map in small, for the sessions list; `nil` without one and in indexes made before it existed.
+    public var heat: HeatThumbnail?
     /// The analysis that produced this summary; older ones are recomputed when it changes.
     public var analysisVersion: Int?
     /// The player's anchors (MSS, MAS, maximum heart rate) the numbers above used. Opening or
@@ -312,7 +314,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     ///     `HeartRateAnalyzer.artefactJumpBpm` between neighbouring readings (the personal maximum is learned from it).
     /// 17: the stored pitch zones (`pitchZonesVisited`) count a fix as on the pitch up to `PitchFinder.edgeToleranceMeters` (4 m)
     ///     outside the lines, not 5 % of the length and the width (it was 5.3 m and 3.4 m on a 105 x 68 m pitch, 1.4 m across a 27 m one).
-    public static let currentAnalysisVersion = 17
+    /// 18: every summary with a heat map keeps a small one for the sessions list (`heat`).
+    public static let currentAnalysisVersion = 18
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
@@ -374,6 +377,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         fitnessTest = FitnessTestScorer.outcome(record)
         pitchLink = SessionPitchLink(record.details)
         pitchZonesVisited = analysis.pitchZones.flatMap { $0.estimatedPitch ? nil : $0.total.mask(minSeconds: Achievements.zoneSeconds) }
+        heat = analysis.heatmap.flatMap(HeatThumbnail.init)
         analysisVersion = Self.currentAnalysisVersion
         context = analysis.context
         heartRateProfile = analysis.heartRateProfile

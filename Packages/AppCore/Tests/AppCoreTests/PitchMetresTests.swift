@@ -207,18 +207,18 @@ struct PitchMetresTests {
     // MARK: Analysis version 17
 
     @Test func theAnalysisVersionMovedForTheStoredZones() {
-        #expect(SessionSummary.currentAnalysisVersion == 17)
+        #expect(SessionSummary.currentAnalysisVersion == 18)
     }
 
     @Test func aSummaryOfTheEarlierVersionIsRecomputedAndWhatThisVersionWritesDecodesAsItIs() throws {
         let record = SessionRecord(kind: .training, startDate: Date(), locations: wander(40, 25))
         var summary = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
                                                                                context: AnalysisContext(currentYear: 2026)))
-        #expect(summary.analysisVersion == 17)
+        #expect(summary.analysisVersion == SessionSummary.currentAnalysisVersion)
         #expect(!summary.isOutdated)
         summary.analysisVersion = 16
         #expect(summary.isOutdated)
-        // This version adds no stored key, so an older app decodes the summary as it is; it keeps it because 17 is not below its own 16.
+        // An older app skips keys it does not know and keeps the summary: its version is not below that app's own.
         summary.analysisVersion = SessionSummary.currentAnalysisVersion
         let decoded = try JSONDecoder().decode(SessionSummary.self, from: try JSONEncoder().encode(summary))
         #expect(decoded == summary)
