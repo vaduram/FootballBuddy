@@ -84,6 +84,8 @@ struct LocalizationAuditTests {
         Table(name: "BloodOxygenStrings", fields: { fields(of: BloodOxygenStrings.strings($0)) },
               instance: { BloodOxygenStrings.strings($0) }),
         Table(name: "IFTMaxStrings", fields: { fields(of: IFTMaxStrings.strings($0)) }, instance: { IFTMaxStrings.strings($0) }),
+        Table(name: "LiveScreenStrings", fields: { fields(of: LiveScreenStrings.strings($0)) },
+              instance: { LiveScreenStrings.strings($0) }),
         Table(name: "WatchStartStrings", fields: { fields(of: WatchStartStrings.strings($0)) },
               instance: { WatchStartStrings.strings($0) }),
         Table(name: "SupplementStrings", fields: { fields(of: SupplementStrings.strings($0)) },
@@ -2431,6 +2433,21 @@ extension LocalizationAuditTests {
 }
 
 extension LocalizationAuditTests {
+    static func fields(of s: LiveScreenStrings) -> [String: [String]] {
+        ["title": probe(s.title), "match": probe(s.match), "training": probe(s.training), "run": probe(s.run),
+         "shown": probe(s.shown), "hidden": probe(s.hidden), "reset": probe(s.reset), "bigNumber": probe(s.bigNumber),
+         "preview": probe(s.preview), "add": probe(s.add), "hide": probe(s.hide), "needsKicks": probe(s.needsKicks),
+         "turnOn": probe(s.turnOn), "info": probe(s.info), "kicksInfo": probe(s.kicksInfo), "timeLeft": probe(s.timeLeft),
+         "distanceLeft": probe(s.distanceLeft), "caloriesLeft": probe(s.caloriesLeft), "perKilometer": probe(s.perKilometer), "zone": probe(s.zone),
+         "periodClock": probe(s.periodClock), "periodClockCaption": probe(s.periodClockCaption), "totalTime": probe(s.totalTime), "totalTimeCaption": probe(s.totalTimeCaption),
+         "distance": probe(s.distance), "distanceCaption": probe(s.distanceCaption), "heartRate": probe(s.heartRate), "heartRateCaption": probe(s.heartRateCaption),
+         "speed": probe(s.speed), "speedCaption": probe(s.speedCaption), "fastestSprint": probe(s.fastestSprint), "fastestSprintCaption": probe(s.fastestSprintCaption),
+         "topSpeed": probe(s.topSpeed), "topSpeedCaption": probe(s.topSpeedCaption), "sprints": probe(s.sprints), "sprintsCaption": probe(s.sprintsCaption),
+         "accelerations": probe(s.accelerations), "accelerationsCaption": probe(s.accelerationsCaption), "kicks": probe(s.kicks), "kicksCaption": probe(s.kicksCaption),
+         "averagePace": probe(s.averagePace), "averagePaceCaption": probe(s.averagePaceCaption), "averageSpeed": probe(s.averageSpeed), "averageSpeedCaption": probe(s.averageSpeedCaption),
+         "pace": probe(s.pace), "paceCaption": probe(s.paceCaption), "calories": probe(s.calories), "caloriesCaption": probe(s.caloriesCaption)]
+    }
+
     static func fields(of s: WatchStartStrings) -> [String: [String]] {
         ["today": probe(s.today), "allWorkouts": probe(s.allWorkouts), "openPhoneOnce": probe(s.openPhoneOnce),
          "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match)]

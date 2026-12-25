@@ -54,6 +54,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     /// The iPhone has asked for Health access: the watch may now ask for its own part, when the system does not share the
     /// answer, before a workout needs it. Optional: with an older phone the watch asks at the first start.
     public var healthAsked: Bool?
+    /// What the live screen shows (`AppSettings.liveScreens`). Optional: older phones do not send it, and their watch shows
+    /// the defaults.
+    public var liveScreens: LiveScreenLayouts?
 
     /// The one key of the watch's application context to the phone: whether this watch has the 800 Hz accelerometer.
     public static let kickSensorKey = "kickSensor"
@@ -89,6 +92,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         standardSprintKmh = try? c.decodeIfPresent(Double.self, forKey: .standardSprintKmh)
         effortScale = try? c.decodeIfPresent(EffortScale.self, forKey: .effortScale)
         healthAsked = try? c.decodeIfPresent(Bool.self, forKey: .healthAsked)
+        liveScreens = try? c.decodeIfPresent(LiveScreenLayouts.self, forKey: .liveScreens)
     }
 
     /// `analysis` is the context the phone gives a session that arrives now (`SessionLibrary.context`).
@@ -98,6 +102,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         collectRepMotion = settings.collectRepMotion
         waterLock = settings.waterLock
         halfTimeTips = settings.halfTimeTips
+        liveScreens = settings.liveScreens
         teamSessions = settings.schedule.sessions
         teamPause = TrainingPlanner.teamPause(settings.trainingPlan, from: now, calendar: calendar)
         self.upcomingMatches = upcomingMatches
@@ -127,6 +132,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         let thresholds = settings.speedThresholds(personalTopSpeedKmh: personalTopSpeedKmh, aerobicSpeedKmh: aerobicSpeedKmh)
         return SprintRule(thresholdKmh: thresholds.sprintKmh, minDuration: settings.sprintMinDuration)
     }
+
+    /// The rule of the live acceleration count, with the player's own top speed when the phone knows it.
+    public var speedChangeRule: SpeedChangeRule { SpeedChangeRule(topSpeedKmh: personalTopSpeedKmh) }
 
     /// The live heart-rate zones: the phone's mode and resting heart rate, with the phone's fallback to shares of the maximum
     /// (`AppSettings.heartRateZones`), so the watch shows the zone the iPhone will show for the same beat.
