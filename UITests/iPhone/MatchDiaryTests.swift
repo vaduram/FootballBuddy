@@ -41,16 +41,15 @@ final class MatchDiaryTests: PhoneTestCase {
         tapButton("Assists +1")
         shot("after-match-deeds")
         tapButton("Continue")
-        for scale in ["aftermatch.effort", "aftermatch.rating"] {
-            let empty = app.descendants(matching: .any).matching(identifier: scale).firstMatch
-            XCTAssertEqual(expect(empty).value as? String, "Not set", "\(scale) starts empty")
-        }
-        pick("aftermatch.effort", 7)
+        // A match added by hand already has its effort, so only the rating is asked.
+        let scale = app.descendants(matching: .any).matching(identifier: "aftermatch.rating").firstMatch
+        XCTAssertEqual(expect(scale).value as? String, "Not set", "the rating starts empty")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "aftermatch.effort").firstMatch.exists)
         pick("aftermatch.rating", 8)
         shot("after-match-feeling")
         tapButton("Save")
         expectGone(app.navigationBars["Match diary"])
-        for text in ["2 scored, 1 conceded", "effort 7"] { reveal(element(text, partly: true)) }
+        reveal(element("2 scored, 1 conceded", partly: true))
 
         reopenAfterRestart()
         XCTAssertTrue(reveal(app.buttons["Rating 8 of 10"]).isSelected)
