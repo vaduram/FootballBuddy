@@ -1,3 +1,4 @@
+import AppCore
 import SwiftUI
 
 /// The effort 0–10 as rising bars: a tap or one sideways swipe picks the number, with its word above.
