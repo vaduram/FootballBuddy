@@ -212,6 +212,7 @@ final class AppModel {
     var errorMessage: String?
     /// "Saved" with a tick, shown by `DonePill` for a moment.
     var doneNotice: DoneNotice?
+    @ObservationIgnored var launchAction: QuickAction?
     /// Scale readings from Health and restored backups; empty while body measurements are off.
     var bodyReadings: [BodyReading] = []
     let demo: Bool

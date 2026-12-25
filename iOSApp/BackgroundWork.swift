@@ -7,6 +7,15 @@ import UIKit
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
     let model = AppModel()
+
+    /// A quick action that launched the app: its screen waits until the first scene is active.
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        model.launchAction = options.shortcutItem.flatMap { QuickAction(rawValue: $0.type) }
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        configuration.delegateClass = SceneDelegate.self
+        return configuration
+    }
 }
 
 /// Keeps iOS from suspending the app until the work is done; taken on the WatchConnectivity queue, before the delegate call
