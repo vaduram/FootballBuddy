@@ -364,7 +364,8 @@ final class WorkoutController {
     /// A journal left behind means the app stopped mid-session: rebuild the recorder and carry on.
     private func recoverFromJournal() {
         guard let data = journal.read() else { return }
-        guard let recovered = SessionJournal.replay(SessionJournal.decode(data), sprintRule: liveSprintRule), recovered.state != .ready else {
+        guard let recovered = SessionJournal.replay(SessionJournal.decode(data), sprintRule: liveSprintRule,
+                                                    speedChangeRule: liveSpeedChangeRule), recovered.state != .ready else {
             journal.remove()
             return
         }
@@ -501,6 +502,15 @@ final class WorkoutController {
         return (phoneSettings ?? WatchSettings(maxHeartRate: maxHeartRate, halfMinutes: halfMinutes)).analysis(of: record, currentYear: year)
     }
 
+    /// What the live screen shows. An open session keeps the settings it started with.
+    var liveLayout: LiveScreenLayout {
+        (phoneSettings?.liveScreens ?? LiveScreenLayouts())[LiveScreenKind(kind)]
+    }
+
+    private var liveSpeedChangeRule: SpeedChangeRule {
+        phoneSettings?.speedChangeRule ?? SpeedChangeRule()
+    }
+
     private var liveSprintRule: SprintRule {
         phoneSettings?.sprintRule ?? SprintRule()
     }
@@ -618,7 +628,8 @@ final class WorkoutController {
             capabilities: capabilities,
             watchModel: HardwareProbe.model(),
             wrist: collectMotion ? (WKInterfaceDevice.current().wristLocation == .left ? "left" : "right") : nil,
-            sprintRule: liveSprintRule
+            sprintRule: liveSprintRule,
+            speedChangeRule: liveSpeedChangeRule
         )
         recorder.start(at: 0)
         self.recorder = recorder
@@ -965,6 +976,7 @@ final class WorkoutController {
         case "referee":
             screen = .refereeNotice
         case "live", "zones", "controls":
+            recorder.add(strongKicks: [212, 640, 1_105])
             self.recorder = recorder
             page = name == "zones" ? .zones : name == "controls" ? .controls : .metrics
             screen = .workout

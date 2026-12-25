@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 
-/// The watch during play (package B8, decision C22, taps on by default since 22 Dec 2026): live sprints, the referee
+/// The watch during play (package B8, decision C22, taps on by default since 22 Dec 2026): the taps, the referee
 /// notice, Water Lock and the wording of the notices.
 struct WatchPlayTests {
     @Test func aHeartRateBelowTheBandSaysSpeedUpAndAboveItSlowDown() {
@@ -41,11 +41,6 @@ struct WatchPlayTests {
         #expect(old.restTargetBpm == 115)
         let chosen = GuidedOptions.decode(Data(#"{"h3":"off"}"#.utf8))
         #expect(chosen.paceHaptics == .off)
-    }
-
-    @Test func liveSprintsShowInTrainingOnly() {
-        #expect(!WatchPlayPolicy.showsLiveSprints(.match))
-        #expect(WatchPlayPolicy.showsLiveSprints(.training))
     }
 
     @Test func theRefereeNoticeComesBeforeTheFirstMatchOnly() {
