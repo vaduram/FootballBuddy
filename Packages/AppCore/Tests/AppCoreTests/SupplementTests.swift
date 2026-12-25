@@ -103,7 +103,8 @@ struct SupplementTests {
         let now = date(1, 18, 6)
         settings.setTaken([.creatine], true, day: now, calendar: calendar)
         let reminders = SupplementPlanner.reminders(now: now, settings: settings, football: SupplementDay(), calendar: calendar)
-        #expect(reminders.count == 14)
+        // Two times a day for seven days would be 14.
+        #expect(reminders.count == SupplementPlanner.reminderLimit)
         #expect(reminders[0] == SupplementReminder(date: date(1, 18, 8), supplements: [.vitaminB12]))
         #expect(reminders[1] == SupplementReminder(date: date(1, 18, 19), supplements: [.vitaminD]))
         #expect(reminders[2] == SupplementReminder(date: date(1, 19, 8), supplements: [.creatine, .vitaminB12]))
