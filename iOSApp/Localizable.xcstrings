@@ -12348,6 +12348,40 @@
         }
       }
     },
+    "Your top speed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje nejvyšší rychlost"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Höchsttempo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta vitesse maximale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu velocidad máxima"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja prędkość maksymalna"
+          }
+        }
+      }
+    },
     "Your usual week appears after four weeks of sessions.": {
       "localizations": {
         "cs": {
@@ -12718,40 +12752,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "cm"
-          }
-        }
-      }
-    },
-    "distance · time": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "vzdálenost · čas"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Distanz · Zeit"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "distance · temps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "distancia · tiempo"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dystans · czas"
           }
         }
       }
