@@ -707,7 +707,7 @@ final class WorkoutController {
 
     private func lockScreenIfWanted() {
         guard !demo, WatchPlayPolicy.locksScreen(optionOn: phoneSettings?.waterLock) else { return }
-        ScreenLock.lock()
+        ScreenLock.lock { [health] in health.isRunning }
     }
 
     private static let refereeNoticeKey = "refereeNoticeSeen"

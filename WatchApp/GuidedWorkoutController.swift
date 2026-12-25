@@ -1028,7 +1028,7 @@ final class GuidedWorkoutController {
     private func lockScreenIfWanted() {
         guard !demo, let plan, screen == .running, !isPaused,
               WatchPlayPolicy.locksScreen(plan.activity, blocks: run.blocks, optionOn: PhoneSync.storedSettings?.waterLock) else { return }
-        ScreenLock.lock()
+        ScreenLock.lock { [health] in health.isRunning }
     }
 
     /// End early: keep what was done, or throw it away (nothing goes to Health or the phone).
