@@ -90,6 +90,8 @@ struct LocalizationAuditTests {
               instance: { LiveScreenStrings.strings($0) }),
         Table(name: "WatchStartStrings", fields: { fields(of: WatchStartStrings.strings($0)) },
               instance: { WatchStartStrings.strings($0) }),
+        Table(name: "SavedSummaryStrings", fields: { fields(of: SavedSummaryStrings.strings($0)) },
+              instance: { SavedSummaryStrings.strings($0) }),
         Table(name: "SupplementStrings", fields: { fields(of: SupplementStrings.strings($0)) },
               instance: { SupplementStrings.strings($0) }),
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
@@ -2454,6 +2456,12 @@ extension LocalizationAuditTests {
         ["today": probe(s.today), "allWorkouts": probe(s.allWorkouts), "openPhoneOnce": probe(s.openPhoneOnce),
          "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match),
          "change": probe(s.change)]
+    }
+
+    static func fields(of s: SavedSummaryStrings) -> [String: [String]] {
+        ["sprints": probe(s.sprints), "topSpeed": probe(s.topSpeed), "time": probe(s.time), "heartRate": probe(s.heartRate),
+         "pace": probe(s.pace), "blocks": probe(s.blocks), "effort": probe(s.effort), "fastestYet": probe(s.fastestYet),
+         "longestSprintYet": probe(s.longestSprintYet)]
     }
 
     static func fields(of s: KickStrings) -> [String: [String]] {

@@ -194,6 +194,12 @@ final class WatchMatchTests: WatchTestCase {
         expect(element("Saved"))
     }
 
+    func testSummaryPraisesANewBest() {
+        launchDemo("finished")
+        expectText("Your fastest yet")
+        shot("watch-summary")
+    }
+
     func testFinishedDoneReturnsToStart() {
         launchDemo("finished")
         expect(element("Saved"))
