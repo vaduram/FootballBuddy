@@ -34,7 +34,8 @@ extension ActivityLogEntry {
 extension ActivityLogEntry {
     /// A run from Apple Health is a plain run, not an easy one.
     var trainingTitle: String {
-        healthRun != nil && workout == nil ? String(localized: "Run") : workout?.title() ?? mobility?.set.title() ?? kind.title()
+        if let home { return HomeStrength.title(home.areas) }
+        return healthRun != nil && workout == nil ? String(localized: "Run") : workout?.title() ?? mobility?.set.title() ?? kind.title()
     }
 }
 
@@ -54,6 +55,7 @@ extension TodayDone {
         case .run(let run): return .summary(run.id)
         case .gym(let session): return .gymSummary(session.id)
         case .entry(let entry):
+            if entry.workout == .homeRoutine { return .homeStrength }
             if let workout = entry.workout { return workout == .ownRun ? nil : .workout(workout) }
             if let mobility = entry.mobility { return .mobilitySet(mobility.set) }
             if entry.gym != nil { return .gymHistory }

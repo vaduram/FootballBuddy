@@ -12,7 +12,15 @@ extension SessionListItem {
         case .gym(let session): .gymSummary(session.id)
         case .other(let activity):
             // An own run has no page in the library.
-            if let workout = activity.entry.workout { workout == .ownRun ? nil : .workout(workout) } else if let set = activity.entry.mobility { .mobilitySet(set.set) } else { nil }
+            if activity.entry.workout == .homeRoutine {
+                .homeStrength
+            } else if let workout = activity.entry.workout {
+                workout == .ownRun ? nil : .workout(workout)
+            } else if let set = activity.entry.mobility {
+                .mobilitySet(set.set)
+            } else {
+                nil
+            }
         }
     }
 }
