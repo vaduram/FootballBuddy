@@ -9,7 +9,7 @@ enum QuickAction: String, CaseIterable {
         switch self {
         case .checkIn: String(localized: "Morning check-in")
         case .addTraining: String(localized: "Add a training")
-        case .homeStrength: HomeStrengthStrings.current.title
+        case .homeStrength: HomeStrengthStrings.strings(.current).title
         case .pain: L10n.pain.logPain
         }
     }
