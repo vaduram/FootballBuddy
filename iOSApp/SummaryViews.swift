@@ -313,20 +313,22 @@ struct SessionSummaryView: View {
     private func speedZones(_ movement: MovementSummary, thresholds: SpeedThresholds) -> some View {
         let bands = movement.zones.map(\.band)
         return Card {
-            CardHeader(title: "Speed zones", trailing: "distance · time")
-            StackedBar(segments: movement.zones.enumerated().map { ($1.meters, Theme.speedZones[$0 % 5]) })
+            TrailingRow {
+                Text("Speed zones").font(.headline).accessibilityAddTraits(.isHeader)
+            } trailing: {
+                InfoTextButton(title: String(localized: "Speed zones"), lines: [L10n.metrics.thresholdsLine(thresholds)])
+                    .padding(.vertical, -10)
+            }
+            StackedBar(segments: movement.zones.enumerated().map { ($1.meters, Theme.speedRuler[$0 % 5]) })
             VStack(spacing: 4) {
                 ForEach(Array(movement.zones.enumerated()), id: \.offset) { index, zone in
-                    LegendRow(color: Theme.speedZones[index % 5], title: zone.band.title,
+                    LegendRow(color: Theme.speedRuler[index % 5], title: zone.band.title,
                               detail: Fmt.range(bands, index: index) + (index == 0 ? " km/h" : ""),
                               value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds),
                               spoken: [Fmt.spokenRange(bands, index: index, unit: Spoken.kmhUnit), Spoken.km(zone.meters),
                                        Spoken.duration(zone.seconds)].joined(separator: ", "))
                 }
             }
-            Text(L10n.metrics.thresholdsLine(thresholds))
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
         }
     }
 

@@ -317,11 +317,11 @@ struct RunDetailView: View {
         let totals = zones.totals
         let bands = totals.map(\.band)
         return Card {
-            CardHeader(title: "Speed zones", trailing: "distance · time")
-            StackedBar(segments: totals.enumerated().map { ($1.meters, Theme.speedZones[$0 % 5]) })
+            CardHeader(title: "Speed zones")
+            StackedBar(segments: totals.enumerated().map { ($1.meters, Theme.speedRuler[$0 % 5]) })
             VStack(spacing: 4) {
                 ForEach(Array(totals.enumerated()), id: \.offset) { index, zone in
-                    LegendRow(color: Theme.speedZones[index % 5], title: zone.band.title,
+                    LegendRow(color: Theme.speedRuler[index % 5], title: zone.band.title,
                               detail: Fmt.range(bands, index: index) + (index == 0 ? " km/h" : ""),
                               value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds),
                               spoken: [Fmt.spokenRange(bands, index: index, unit: Spoken.kmhUnit), Spoken.km(zone.meters),
