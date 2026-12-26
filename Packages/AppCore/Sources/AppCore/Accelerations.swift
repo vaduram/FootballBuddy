@@ -94,15 +94,46 @@ public enum AccelerationAnalyzer {
     }
 
     private static func efforts(times: [Double], speed: [Double], rule: SpeedChangeRule, speedingUp: Bool) -> [SpeedChange] {
+        func gain(_ a: Int, _ b: Int) -> Double { speedingUp ? speed[b] - speed[a] : speed[a] - speed[b] }
+        var result: [SpeedChange] = []
+        var rising = false
+        _ = scan(times: times, speed: speed, rule: rule, speedingUp: speedingUp, complete: true, rising: &rising) { end, last in
+            // The effort spans the whole rise (or fall); 0.1 m/s ignores rounding on flat stretches.
+            var first = end
+            while first > 0, gain(first - 1, first) > 0.1 { first -= 1 }
+            let peak = (first..<last).map { gain($0, $0 + 1) / (times[$0 + 1] - times[$0]) }.max() ?? 0
+            result.append(SpeedChange(start: times[first], end: times[last], fromSpeed: speed[first], toSpeed: speed[last],
+                                      peak: speedingUp ? peak : -peak))
+        }
+        return result
+    }
+
+    /// The greedy scan over the smoothed speeds, resumable so that the live count on the watch runs the same rules. `found`
+    /// gets the sample that reached the effort and the last one of its rise. With `complete == false` more samples may
+    /// follow: the scan stops at the first decision they could change and returns that index, and the next call passes the
+    /// samples from there on with the same `rising`.
+    static func scan(times: [Double], speed: [Double], rule: SpeedChangeRule, speedingUp: Bool, complete: Bool,
+                     rising: inout Bool, found: (_ end: Int, _ last: Int) -> Void) -> Int {
         let n = speed.count
         func gain(_ a: Int, _ b: Int) -> Double { speedingUp ? speed[b] - speed[a] : speed[a] - speed[b] }
         func slow(_ i: Int) -> Bool { speed[i] < rule.startBelow }
         func fast(_ i: Int) -> Bool { speed[i] >= rule.reach }
         func before(_ i: Int) -> Bool { speedingUp ? slow(i) : fast(i) }
         func after(_ i: Int) -> Bool { speedingUp ? fast(i) : slow(i) }
+        func topOfRise(from i: Int) -> Int {
+            var last = i
+            while last + 1 < n, gain(last, last + 1) > 0.1 { last += 1 }
+            return last
+        }
 
-        var result: [SpeedChange] = []
         var k = 0
+        // An effort counted before is still rising: the next one can only start after its top.
+        if rising, n > 0 {
+            let top = topOfRise(from: 0)
+            if !complete, top == n - 1 { return top }
+            rising = false
+            k = top + 1
+        }
         while k < n {
             guard before(k) else {
                 k += 1
@@ -118,25 +149,29 @@ public enum AccelerationAnalyzer {
                 e += 1
             }
             guard let end = hit else {
+                if !complete, e == n { return k }
                 k += 1
                 continue
             }
             // The new speed must still be there a second later.
-            guard end + 1 < n, after(end + 1) else {
+            guard end + 1 < n else {
+                if !complete { return k }
                 k = end + 1
                 continue
             }
-            // The effort spans the whole rise (or fall); 0.1 m/s ignores rounding on flat stretches.
-            var first = end
-            while first > 0, gain(first - 1, first) > 0.1 { first -= 1 }
-            var last = end
-            while last + 1 < n, gain(last, last + 1) > 0.1 { last += 1 }
-            let peak = (first..<last).map { gain($0, $0 + 1) / (times[$0 + 1] - times[$0]) }.max() ?? 0
-            result.append(SpeedChange(start: times[first], end: times[last], fromSpeed: speed[first], toSpeed: speed[last],
-                                      peak: speedingUp ? peak : -peak))
+            guard after(end + 1) else {
+                k = end + 1
+                continue
+            }
+            let last = topOfRise(from: end)
+            found(end, last)
+            if !complete, last == n - 1 {
+                rising = true
+                return last
+            }
             k = last + 1
         }
-        return result
+        return n
     }
 }
 
