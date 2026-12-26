@@ -207,7 +207,7 @@ struct PitchMetresTests {
     // MARK: Analysis version 17
 
     @Test func theAnalysisVersionMovedForTheStoredZones() {
-        #expect(SessionSummary.currentAnalysisVersion == 18)
+        #expect(SessionSummary.currentAnalysisVersion == 19)
     }
 
     @Test func aSummaryOfTheEarlierVersionIsRecomputedAndWhatThisVersionWritesDecodesAsItIs() throws {

@@ -16,12 +16,21 @@ struct SprintsView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                     let longest = sprints.map(\.meters).max() ?? 0, total = sprints.reduce(0) { $0 + $1.meters }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 8) {
-                        StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h",
-                                 spoken: Spoken.kmh(movement.sustainedTopSpeed))
-                        StatTile(label: "Longest", value: "\(Int(longest.rounded()))", unit: "m", spoken: Spoken.meters(longest))
-                        StatTile(label: "Total", value: "\(Int(total.rounded()))", unit: "m", spoken: Spoken.meters(total))
+                    let topUsual = usual(session.record, digits: 1) { $0.robustTopSpeed * 3.6 }
+                    let longestUsual = usual(session.record, digits: 0) { $0.longestSprintMeters }
+                    let totalUsual = usual(session.record, digits: 0) { $0.sprintMeters }
+                    let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+                    tiles {
+                        StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h", compact: true,
+                                 spoken: Spoken.kmh(movement.sustainedTopSpeed), usual: topUsual)
+                        StatTile(label: "Longest", value: "\(Int(longest.rounded()))", unit: "m", compact: true,
+                                 spoken: Spoken.meters(longest), usual: longestUsual)
+                        StatTile(label: "Total", value: "\(Int(total.rounded()))", unit: "m", compact: true,
+                                 spoken: Spoken.meters(total), usual: totalUsual)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
+                    if topUsual != nil || longestUsual != nil || totalUsual != nil { UsualBandLegend() }
                     let periods = Set(sprints.map { $0.period ?? 0 }).sorted()
                     ForEach(periods, id: \.self) { period in
                         let inPeriod = sprints.filter { ($0.period ?? 0) == period }
@@ -42,6 +51,15 @@ struct SprintsView: View {
                 NavigationLink("On pitch", value: Route.pitch(id))
             }
         }
+    }
+
+    /// This match's value against the player's usual one, as on the summary: none for a training, with "I play for fun"
+    /// and while there are too few matches.
+    private func usual(_ record: SessionRecord, digits: Int,
+                       _ value: (SessionSummary) -> Double?) -> (value: Double, range: UsualRange, digits: Int)? {
+        guard record.kind == .match, !model.settings.playForFun, let summary = model.summary(id), summary.meters > 0,
+              let now = value(summary), let range = UsualRange.matches(before: summary, in: model.summaries, value) else { return nil }
+        return (now, range, digits)
     }
 
     /// A session played straight through is one card named after its kind.

@@ -12,6 +12,13 @@ final class CompareShareTests: PhoneTestCase {
         expect(app.navigationBars["Pitch"])
     }
 
+    func testSprintTilesShowTheUsualRange() {
+        launchDemo("sprints")
+        expect(app.navigationBars["Sprints"])
+        expectText("Your usual range")
+        shot("sprint-tiles")
+    }
+
     func testSprintsListAndOnThePitch() {
         launchDemo("summary")
         tap(button("Sprints", partly: true))

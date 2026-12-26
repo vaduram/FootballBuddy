@@ -231,6 +231,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var highSpeedMeters: Double
     public var sprints: Int
     public var longestSprintMeters: Double
+    /// All sprints together (optional: older indexes lack it).
+    public var sprintMeters: Double?
     /// m/s
     public var topSpeed: Double
     public var averageHeartRate: Double?
@@ -315,7 +317,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 17: the stored pitch zones (`pitchZonesVisited`) count a fix as on the pitch up to `PitchFinder.edgeToleranceMeters` (4 m)
     ///     outside the lines, not 5 % of the length and the width (it was 5.3 m and 3.4 m on a 105 x 68 m pitch, 1.4 m across a 27 m one).
     /// 18: every summary with a heat map keeps a small one for the sessions list (`heat`).
-    public static let currentAnalysisVersion = 18
+    /// 19: every summary keeps the metres of all its sprints together (`sprintMeters`).
+    public static let currentAnalysisVersion = 19
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
@@ -347,6 +350,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         highSpeedMeters = analysis.highSpeedMeters
         sprints = analysis.report.movement.sprints.count
         longestSprintMeters = analysis.report.movement.sprints.map(\.meters).max() ?? 0
+        sprintMeters = analysis.report.movement.sprints.reduce(0) { $0 + $1.meters }
         topSpeed = analysis.report.movement.topSpeed
         averageHeartRate = analysis.report.heartRate?.average
         maxHeartRate = analysis.report.heartRate?.maximum
