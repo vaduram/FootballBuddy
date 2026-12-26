@@ -412,7 +412,9 @@ struct SessionsView: View {
                     FlowLayout(spacing: 8) { filterChips(chips, chosen: chosen) }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                WeeklyDistanceCard(weeks: model.weeklyDistance(weeks: 8))
+                if let weeks = WeeklyDistanceChartData.weeks(model.weeklyDistance(weeks: 8), shownBy: chosen) {
+                    WeeklyDistanceCard(weeks: weeks)
+                }
                 ForEach(SessionListing.months(shown)) { month in
                     MonthHeading(month: month)
                     ForEach(month.items) { item in
