@@ -87,6 +87,14 @@ public struct BedtimePlan: Sendable, Equatable {
         return lines.map(\.singleFullStops)
     }
 
+    /// The one line the Tonight card keeps: the match the night is for, else the need and the wake-up. The rest of `lines`
+    /// waits behind the info button.
+    public func cardLine(calendar: Calendar, language: AppLanguage = .current) -> String {
+        guard let match else { return lines(calendar: calendar, language: language)[0] }
+        let kickoff = match.hasKickoffTime ? SleepPlanner.clock(match.kickoff, calendar: calendar, language: language) : nil
+        return L10n.plan(language).bedtimeMatch(match.opponent, kickoff).singleFullStops
+    }
+
     public func basisLines(language: AppLanguage = .current) -> [String] {
         let s = L10n.plan(language)
         var needText = switch need.basis {

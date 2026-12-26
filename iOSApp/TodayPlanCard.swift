@@ -6,6 +6,8 @@ import SwiftUI
 /// Once the day holds finished work and the week plan has nothing left for it, the title says so (PLANNING.md L21).
 struct TodayPlanCard: View {
     @Environment(AppModel.self) private var model
+    /// In the "Now" floor the next step is the card's one big button.
+    var isNow = false
 
     var body: some View {
         let advice = model.advice
@@ -19,6 +21,8 @@ struct TodayPlanCard: View {
         let finished = !closing.isEmpty && planned.isEmpty
         let session = today?.teamSessions.first
         let rest = done.filter { item in !closing.contains { $0.id == item.id } }
+        let checkInNext = isNow && model.todayCheckIn == nil
+        let next = isNow && !checkInNext ? planned.first : nil
         Card {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -41,8 +45,15 @@ struct TodayPlanCard: View {
                         .frame(width: 112)
                 }
             }
+            if checkInNext {
+                checkInButton
+            } else if let next {
+                nextButton(next)
+            }
             VStack(alignment: .leading, spacing: 8) {
-                checkInRow
+                if !checkInNext {
+                    checkInRow
+                }
                 if warmUpOffered {
                     warmUpRow
                 }
@@ -51,7 +62,7 @@ struct TodayPlanCard: View {
                         Text(session.name ?? L10n.schedule().teamTraining(session.timeText())).font(.subheadline.weight(.semibold))
                     }
                 }
-                ForEach(planned) { suggestion in
+                ForEach(planned.filter { $0.id != next?.id }) { suggestion in
                     NavigationLink(value: suggestion.start.route) {
                         stepRow(symbol: suggestion.kind.symbol, tint: suggestion.kind.tint) {
                             VStack(alignment: .leading, spacing: 1) {
@@ -106,6 +117,27 @@ struct TodayPlanCard: View {
         }
     }
 
+    private var checkInButton: some View {
+        Button {
+            model.showCheckIn = true
+        } label: {
+            Label("Morning check-in", systemImage: "checklist")
+        }
+        .buttonStyle(.action(.primary, wide: true))
+        .accessibilityLabel(Text("Start the morning check-in"))
+    }
+
+    private func nextButton(_ suggestion: ActivitySuggestion) -> some View {
+        NavigationLink(value: suggestion.start.route) {
+            Label {
+                Text(verbatim: "\(suggestion.workout?.title() ?? suggestion.kind.title()) · \(L10n.schedule().minutes(suggestion.minutes))")
+            } icon: {
+                Image(systemName: suggestion.kind.symbol)
+            }
+        }
+        .buttonStyle(.action(.primary, wide: true))
+    }
+
     /// An emergency or a knock to the head in the pain log, or a day marked ill ("rest today"): no training suggestion of
     /// any kind, the warm-up included.
     private var warmUpOffered: Bool { !model.painBlocksSuggestions && !model.readiness.ill }
@@ -140,9 +172,6 @@ struct TodayPlanCard: View {
             stepRow(symbol: checkIn == nil ? "checklist" : "checkmark", tint: Theme.accent) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Morning check-in").font(.subheadline.weight(.semibold))
-                    Text(checkIn.map { String(localized: "Today \($0.total)/25") } ?? String(localized: "Five quick questions, ten seconds."))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
                 }
             } trailing: {
                 if checkIn == nil {

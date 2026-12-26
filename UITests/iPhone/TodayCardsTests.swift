@@ -5,9 +5,21 @@ final class TodayCardsTests: PhoneTestCase {
         for (screen, chip) in [("today", "Morning"), ("todayday", "During the day"), ("todayevening", "Evening")] {
             launchDemo(screen)
             expect(app.staticTexts[chip], "day part \(chip)")
+            expect(app.staticTexts["Now"], "the floor of what matters now")
             shot("daypart-\(screen)")
+            revealText("How you are")
+            shot("daypart-\(screen)-state")
+            revealText("Later")
+            shot("daypart-\(screen)-later")
             app.terminate()
         }
+    }
+
+    func testTheEveningKeepsThePlanInARowThatOpens() {
+        launchDemo("todayevening")
+        tapButton("Plan for today", partly: true)
+        reveal(button("Week plan"))
+        shot("later-plan-open")
     }
 
     func testReadinessCardOpensItsDetailAndExplanations() {
@@ -144,6 +156,7 @@ final class TodayCardsTests: PhoneTestCase {
     func testMatchDayCardBeforeKickoff() {
         launchDemo("matchdaykickoff")
         expectText("in 1 h 0 min")
+        XCTAssertFalse(app.staticTexts["Later"].exists, "Before a match the day keeps one column")
         shot("match-day-board")
         revealText("Match-day steps")
         revealText("Cue word: Calm")

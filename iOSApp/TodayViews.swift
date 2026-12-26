@@ -18,17 +18,10 @@ struct TodayView: View {
                         header(part)
                             .id("todayTop")
                         MatchTodayBoard()
-                        let order = TodayLayout.order(part, painLogged: !model.painAssessments.isEmpty || !model.stalePainEntries.isEmpty,
-                                                      beforeMatch: model.isBeforeMatchToday(now: orderedAt))
-                        if sizeClass == .regular {
-                            AdaptiveColumns {
-                                cards(order.filter(TodayLayout.isLeading))
-                            } trailing: {
-                                cards(order.filter { !TodayLayout.isLeading($0) })
-                            }
-                        } else {
-                            cards(order)
-                        }
+                        floors(TodayLayout.floors(part, painLogged: !model.painAssessments.isEmpty || !model.stalePainEntries.isEmpty,
+                                                  beforeMatch: model.isBeforeMatchToday(now: orderedAt),
+                                                  bedtimePlanned: model.bedtimePlan != nil,
+                                                  attention: model.todayAttention, done: model.todayDoneCards))
                         NavigationLink {
                             MetricGuideView()
                         } label: {
@@ -139,6 +132,100 @@ struct TodayView: View {
             }
         }
         .padding(.top, 8)
+    }
+
+    @ViewBuilder
+    private func floors(_ floors: TodayFloors) -> some View {
+        if let now = floors.now {
+            cards(floors.safety)
+            if sizeClass == .regular {
+                AdaptiveColumns {
+                    nowFloor(now)
+                    laterFloor(floors.later)
+                } trailing: {
+                    stateFloor(floors.state)
+                }
+            } else {
+                nowFloor(now)
+                stateFloor(floors.state)
+                laterFloor(floors.later)
+            }
+        } else if sizeClass == .regular {
+            let order = floors.later.map(\.card)
+            AdaptiveColumns {
+                cards(order.filter(TodayLayout.isLeading))
+            } trailing: {
+                cards(order.filter { !TodayLayout.isLeading($0) })
+            }
+        } else {
+            cards(floors.later.map(\.card))
+        }
+    }
+
+    @ViewBuilder
+    private func nowFloor(_ id: TodayCardID) -> some View {
+        TodayFloorHeading(text: TodayFloorStrings.current.now)
+        if id == .advice {
+            MatchDayAbove { TodayPlanCard(isNow: true) }.id("trainingTodayCard")
+        } else {
+            card(id)
+        }
+    }
+
+    /// The night with its chart, the readiness and the recovery, whole at any hour.
+    @ViewBuilder
+    private func stateFloor(_ ids: [TodayCardID]) -> some View {
+        TodayFloorHeading(text: TodayFloorStrings.current.state)
+        ForEach(ids, id: \.self) { _ in
+            MorningGlance(part: .morning).id("readinessCard")
+        }
+    }
+
+    @ViewBuilder
+    private func laterFloor(_ items: [TodayItem]) -> some View {
+        TodayFloorHeading(text: TodayFloorStrings.current.later)
+        ForEach(items, id: \.card) { later($0) }
+    }
+
+    @ViewBuilder
+    private func later(_ item: TodayItem) -> some View {
+        switch (item.card, item.form) {
+        case (_, .whole):
+            card(item.card)
+        case (.checkIn, _):
+            if let summary = model.todayRow(item.card) {
+                Button { model.showCheckIn = true } label: {
+                    TodayRowLabel(summary: summary, done: true, chevron: "chevron.right")
+                }
+                .buttonStyle(.press)
+                .accessibilityLabel(Text("Edit the morning check-in"))
+            }
+        case (.advice, _):
+            // The match-day steps stay above the folded plan.
+            MatchDayAbove { foldedRow(item) }.id("trainingTodayCard")
+        case (.load, _):
+            foldedRow(item).id("loadCard")
+        case (.supplements, _):
+            foldedRow(item).id("supplementsCard")
+        case (.homeStrength, _):
+            foldedRow(item).id("homeStrengthCard")
+        default:
+            foldedRow(item)
+        }
+    }
+
+    @ViewBuilder
+    private func foldedRow(_ item: TodayItem) -> some View {
+        if let summary = model.todayRow(item.card) {
+            TodayLaterRow(summary: summary, done: item.form == .tick,
+                          startsOpen: item.card == .load && model.demoScreen == "todayload") {
+                if item.card == .advice {
+                    TodayPlanCard()
+                } else {
+                    card(item.card)
+                }
+            }
+        }
     }
 
     private func cards(_ ids: [TodayCardID]) -> some View {
