@@ -175,7 +175,12 @@ struct SeasonView: View {
 
     private func per90Card(_ summary: SeasonSummary) -> some View {
         Card {
-            CardHeader(title: "Per 90 minutes", trailing: "from matches")
+            HStack {
+                CardHeader(title: "Per 90 minutes", trailing: "from matches")
+                InfoTextButton(title: String(localized: "Per 90 minutes"),
+                               lines: [SeasonStrings.current.per90Note(for: model.settings.referenceValues)])
+                    .padding(.vertical, -10)
+            }
             if let per90 = summary.per90 {
                 let margin = per90.showsRange ? per90.margin : nil
                 VStack(spacing: 6) {
@@ -193,9 +198,6 @@ struct SeasonView: View {
             if let trend = summary.trend {
                 Text(SeasonStrings.current.trend(trend)).font(.subheadline.weight(.semibold))
             }
-            Text(SeasonStrings.current.per90Note(for: model.settings.referenceValues))
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
             if let formatNote = summary.formatNote() {
                 note(formatNote)
             }

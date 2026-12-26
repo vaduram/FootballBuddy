@@ -100,8 +100,9 @@ struct TrendsView: View {
                 MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))
                     .padding(.vertical, -12)
                 Spacer()
+                InfoTextButton(title: MetricGuide.hardDays(limits: model.trainingMemory.limits).title, lines: [L10n.load.ledgerNote])
+                    .padding(.vertical, -12)
             }
-            Text(L10n.load.ledgerNote).font(.caption).foregroundStyle(Theme.secondary)
         }
     }
 
@@ -116,10 +117,10 @@ struct TrendsView: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.divider))
                     .foregroundStyle(Theme.secondary)
                 Spacer()
+                InfoTextButton(title: s.steadyTitle,
+                               lines: [s.steadyExplain] + (trend?.source == .watch ? [s.steadyWatchSensor] : []))
+                    .padding(.vertical, -10)
             }
-            Text(verbatim: s.steadyExplain)
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
             if let trend, let text = s.steadyTrendText(trend, language: .current) {
                 Text(verbatim: text).font(.subheadline)
             } else {
@@ -146,9 +147,6 @@ struct TrendsView: View {
                     Text(verbatim: ReminderPlanStrings.current.usualBand(Int(band.lowerBound.rounded()), Int(band.upperBound.rounded())))
                         .font(.caption).foregroundStyle(Theme.secondary)
                 }
-            }
-            if trend?.source == .watch {
-                Text(verbatim: s.steadyWatchSensor).font(.caption).foregroundStyle(Theme.secondary)
             }
         }
     }
