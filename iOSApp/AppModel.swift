@@ -192,8 +192,6 @@ final class AppModel {
     var trainingPath: [Route] = []
     var formPath: [Route] = []
     var mePath: [Route] = []
-    /// The Training tab's "Start training" choices (`StartTrainingSheet`).
-    var showTrainingStart = false
     /// The app tour over everything (`TourView`).
     var showTour = false
     /// The card that says what kick data is collected (KickRecordingFolder.swift).
@@ -2114,7 +2112,7 @@ final class AppModel {
 
     private var isSheetShown: Bool {
         showCheckIn || showHRV || showWarmUp || showRecordingConsent || shownExplanation != nil || pendingRestore != nil
-            || editingPitch != nil || diaryEntry != nil || shareCard != nil || showCardEditor || painSheet != nil || showTrainingStart
+            || editingPitch != nil || diaryEntry != nil || shareCard != nil || showCardEditor || painSheet != nil
             || showKickNotice
     }
 
@@ -3000,7 +2998,6 @@ final class AppModel {
         case "me": tab = .me
         case "tour", "tournumbers", "tourstart": tab = .today; showTour = true
         case "training", "trainingbreak": tab = .training
-        case "trainingstart": tab = .training; showTrainingStart = true
         case "backup":
             tab = .me
             mePath = [.settings(.data)]

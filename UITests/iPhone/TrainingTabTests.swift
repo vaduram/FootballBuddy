@@ -1,34 +1,45 @@
 import XCTest
 
-/// The Training tab itself: its cards and the start sheet.
+/// The Training tab itself: its week card and its tiles.
 final class TrainingTabTests: PhoneTestCase {
-    func testStartSheetOpensEveryKind() {
+    func testTilesOpenEveryKind() {
         trainingLaunch()
         expectText("This week")
-        tapButton("Start training", partly: true)
-        expect(app.navigationBars["Start training"])
-        for tile in ["FIFA 11+ warm-up", "Running", "Strength (gym or home)", "Mobility"] {
+        for tile in ["FIFA 11+ warm-up", "Running", "Gym", "Home strength", "Mobility", "All trainings"] {
             expect(button(tile), tile)
         }
-        tapButton("Close")
-        expectGone(app.navigationBars["Start training"])
 
         trainingStart("Running")
         expectText("What do you want to improve?")
         back()
-        trainingStart("Strength (gym or home)")
+        trainingStart("Gym")
         expectText("Body part")
+        back()
+        trainingStart("Home strength")
+        expect(app.navigationBars.firstMatch)
+        expectGone(app.navigationBars["Training"], "Training under home strength")
         back()
         trainingStart("Mobility")
         expect(button("Hips", partly: true), "mobility areas")
         back()
-        tapButton("Start training", partly: true)
-        expect(app.navigationBars["Start training"])
-        tapButton("All trainings", partly: true)
+        trainingStart("All trainings")
         expect(app.navigationBars["Add a training"])
         back()
         trainingStart("FIFA 11+ warm-up")
         expect(app.navigationBars["FIFA 11+ warm-up"])
+    }
+
+    func testTheTilesAsPictures() {
+        trainingLaunch()
+        expect(button("Running"), "the running tile")
+        shot("training-tiles")
+        revealText("Exercise technique")
+        shot("training-tiles-plan")
+        app.terminate()
+        start(["-demo", "-screen", "training", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"],
+              language: "de", region: "de_DE")
+        expect(app.navigationBars["Training"])
+        shot("training-tiles-large-german")
     }
 
     func testTheWeekIsAStripOfSevenDays() {
@@ -44,7 +55,7 @@ final class TrainingTabTests: PhoneTestCase {
 
     func testCardsOpenTheirScreens() {
         trainingLaunch()
-        tapButton("your own runs", partly: true)
+        tapButton("My runs")
         expect(app.navigationBars["Run"])
         back()
         expect(button("Jump test", partly: true), "jump test row")

@@ -80,9 +80,9 @@ public struct TourStrings: Sendable {
             "The match schedule and weekly review are at the bottom; + adds things by hand.",
         ]),
         training: TourPage(title: "What to do next", points: [
-            "Your week is at the top, with the Start training button under it.",
+            "Your week is at the top, with tiles of what to train under it.",
             "Under Tests: the fitness test and the camera tests for jump and sprint.",
-            "Further down: all trainings, team training and the training plan.",
+            "Further down: your own runs, team training and the training plan.",
         ]),
         form: TourPage(title: "How it changes over time", points: [
             "Trends over weeks: load, top speed, match distance.",
@@ -131,9 +131,9 @@ public struct TourStrings: Sendable {
             "Dole je rozpis zápasů a týdenní ohlédnutí; přes + přidáš věci ručně.",
         ]),
         training: TourPage(title: "Co dělat dál", points: [
-            "Nahoře je tvůj týden a pod ním tlačítko Začít trénink.",
+            "Nahoře je tvůj týden a pod ním dlaždice, co můžeš trénovat.",
             "V části Testy je kondiční test a kamerové testy skoku a sprintu.",
-            "Níž jsou všechny tréninky, týmový trénink a tréninkový plán.",
+            "Níž jsou vlastní běhy, týmový trénink a tréninkový plán.",
         ]),
         form: TourPage(title: "Jak se to vyvíjí", points: [
             "Trendy za týdny: zátěž, nejvyšší rychlost, vzdálenost v zápasech.",
@@ -182,9 +182,9 @@ public struct TourStrings: Sendable {
             "Unten: Spielplan und Wochenrückblick; mit + fügst du selbst etwas hinzu.",
         ]),
         training: TourPage(title: "Was als Nächstes ansteht", points: [
-            "Oben deine Woche, darunter die Taste Training starten.",
+            "Oben deine Woche, darunter Kacheln, was du trainieren kannst.",
             "Unter Tests: der Fitnesstest und die Kameratests für Sprung und Sprint.",
-            "Weiter unten: alle Trainings, Mannschaftstraining und Trainingsplan.",
+            "Weiter unten: eigene Läufe, Mannschaftstraining und Trainingsplan.",
         ]),
         form: TourPage(title: "Wie es sich entwickelt", points: [
             "Trends über Wochen: Belastung, Höchsttempo, Laufstrecke im Spiel.",
@@ -233,9 +233,9 @@ public struct TourStrings: Sendable {
             "En bas : calendrier des matchs et bilan de la semaine ; + ajoute à la main.",
         ]),
         training: TourPage(title: "Que faire ensuite", points: [
-            "Ta semaine en haut, puis le bouton Commencer un entraînement.",
+            "Ta semaine en haut, puis des tuiles : quoi travailler.",
             "Dans Tests : le test physique et les tests caméra de saut et de sprint.",
-            "Plus bas : tous les entraînements, ceux de l’équipe et le plan d’entraînement.",
+            "Plus bas : tes courses, les entraînements d’équipe et le plan d’entraînement.",
         ]),
         form: TourPage(title: "Comment ça évolue", points: [
             "Tendances sur des semaines : charge, vitesse max, distance en match.",
@@ -284,9 +284,9 @@ public struct TourStrings: Sendable {
             "Abajo: calendario de partidos y resumen semanal; con + añades a mano.",
         ]),
         training: TourPage(title: "Qué hacer ahora", points: [
-            "Arriba tu semana y debajo el botón Empezar a entrenar.",
+            "Arriba tu semana y debajo, fichas con lo que puedes entrenar.",
             "En Pruebas: el test físico y las pruebas con cámara de salto y sprint.",
-            "Más abajo: todos los entrenamientos, los del equipo y el plan de entrenamiento.",
+            "Más abajo: tus carreras, los entrenamientos del equipo y el plan de entrenamiento.",
         ]),
         form: TourPage(title: "Cómo va cambiando", points: [
             "Tendencias de semanas: carga, velocidad máxima, distancia en partidos.",
@@ -335,9 +335,9 @@ public struct TourStrings: Sendable {
             "Na dole terminarz meczów i przegląd tygodnia; przez + dodasz coś ręcznie.",
         ]),
         training: TourPage(title: "Co robić dalej", points: [
-            "U góry twój tydzień, pod nim przycisk Rozpocznij trening.",
+            "U góry twój tydzień, pod nim kafelki z tym, co można trenować.",
             "W sekcji Testy: test wydolności oraz testy skoku i sprintu z kamerą.",
-            "Niżej: wszystkie treningi, trening drużyny i plan treningowy.",
+            "Niżej: własne biegi, trening drużyny i plan treningowy.",
         ]),
         form: TourPage(title: "Jak to się zmienia", points: [
             "Trendy z tygodni: obciążenie, prędkość maksymalna, dystans w meczach.",
