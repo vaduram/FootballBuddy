@@ -12280,40 +12280,6 @@
         }
       }
     },
-    "Your first training or match shows up here after the watch sends it.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tvůj první trénink nebo zápas se tu objeví, až ho hodinky pošlou."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein erstes Training oder Spiel erscheint hier, sobald die Watch es sendet."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ton premier entraînement ou match apparaîtra ici une fois envoyé par la montre."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu primer entrenamiento o partido aparecerá aquí cuando el reloj lo envíe."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Twój pierwszy trening lub mecz pojawi się tu, gdy zegarek go wyśle."
-          }
-        }
-      }
-    },
     "Your usual week appears after four weeks of sessions.": {
       "localizations": {
         "cs": {

@@ -7,6 +7,9 @@ public struct SessionViewStrings: Sendable {
     public let monthRuns: @Sendable (Int) -> String
     public let monthGym: @Sendable (Int) -> String
     public let monthOther: @Sendable (Int) -> String
+    /// The empty sessions list: its sentence and its button.
+    public let firstMatch: String
+    public let howToRecord: String
 
     public static var current: SessionViewStrings { strings(.current) }
 
@@ -42,7 +45,9 @@ public struct SessionViewStrings: Sendable {
         monthTrainings: { n in "\(n) \(n == 1 ? "training" : "trainings")" },
         monthRuns: { n in "\(n) \(n == 1 ? "run" : "runs")" },
         monthGym: { n in "\(n) gym" },
-        monthOther: { n in "\(n) other" }
+        monthOther: { n in "\(n) other" },
+        firstMatch: "Your first match will show up here",
+        howToRecord: "How to record it on the watch"
     )
 
     static let cs = SessionViewStrings(
@@ -50,7 +55,9 @@ public struct SessionViewStrings: Sendable {
         monthTrainings: { n in "\(n) \(czechPlural(n, one: "trénink", few: "tréninky", many: "tréninků"))" },
         monthRuns: { n in "\(n) \(czechPlural(n, one: "běh", few: "běhy", many: "běhů"))" },
         monthGym: { n in "\(n)× posilovna" },
-        monthOther: { n in "\(n) \(czechPlural(n, one: "jiná", few: "jiné", many: "jiných"))" }
+        monthOther: { n in "\(n) \(czechPlural(n, one: "jiná", few: "jiné", many: "jiných"))" },
+        firstMatch: "Tady bude tvůj první zápas",
+        howToRecord: "Jak ho nahrát na hodinkách"
     )
 
     static let de = SessionViewStrings(
@@ -58,7 +65,9 @@ public struct SessionViewStrings: Sendable {
         monthTrainings: { n in "\(n) \(n == 1 ? "Training" : "Trainings")" },
         monthRuns: { n in "\(n) \(n == 1 ? "Lauf" : "Läufe")" },
         monthGym: { n in "\(n)× Kraftraum" },
-        monthOther: { n in "\(n) \(n == 1 ? "weitere Einheit" : "weitere Einheiten")" }
+        monthOther: { n in "\(n) \(n == 1 ? "weitere Einheit" : "weitere Einheiten")" },
+        firstMatch: "Hier erscheint dein erstes Spiel",
+        howToRecord: "So nimmst du es mit der Uhr auf"
     )
 
     static let fr = SessionViewStrings(
@@ -66,7 +75,9 @@ public struct SessionViewStrings: Sendable {
         monthTrainings: { n in "\(n) \(n == 1 ? "entraînement" : "entraînements")" },
         monthRuns: { n in "\(n) \(n == 1 ? "course" : "courses")" },
         monthGym: { n in "\(n)× muscu" },
-        monthOther: { n in "\(n) \(n == 1 ? "autre" : "autres")" }
+        monthOther: { n in "\(n) \(n == 1 ? "autre" : "autres")" },
+        firstMatch: "Ton premier match apparaîtra ici",
+        howToRecord: "Comment l’enregistrer sur la montre"
     )
 
     static let es = SessionViewStrings(
@@ -74,7 +85,9 @@ public struct SessionViewStrings: Sendable {
         monthTrainings: { n in "\(n) \(n == 1 ? "entrenamiento" : "entrenamientos")" },
         monthRuns: { n in "\(n) \(n == 1 ? "carrera" : "carreras")" },
         monthGym: { n in "\(n)× gimnasio" },
-        monthOther: { n in "\(n) \(n == 1 ? "otra" : "otras")" }
+        monthOther: { n in "\(n) \(n == 1 ? "otra" : "otras")" },
+        firstMatch: "Aquí aparecerá tu primer partido",
+        howToRecord: "Cómo grabarlo en el reloj"
     )
 
     static let pl = SessionViewStrings(
@@ -82,6 +95,8 @@ public struct SessionViewStrings: Sendable {
         monthTrainings: { n in "\(n) \(slavicPlural(n, one: "trening", few: "treningi", many: "treningów"))" },
         monthRuns: { n in "\(n) \(slavicPlural(n, one: "bieg", few: "biegi", many: "biegów"))" },
         monthGym: { n in "\(n)× siłownia" },
-        monthOther: { n in "\(n) \(slavicPlural(n, one: "inna", few: "inne", many: "innych"))" }
+        monthOther: { n in "\(n) \(slavicPlural(n, one: "inna", few: "inne", many: "innych"))" },
+        firstMatch: "Tu pojawi się twój pierwszy mecz",
+        howToRecord: "Jak nagrać go na zegarku"
     )
 }

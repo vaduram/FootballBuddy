@@ -2546,6 +2546,8 @@ extension LocalizationAuditTests {
             "monthRuns": probe(s.monthRuns),
             "monthGym": probe(s.monthGym),
             "monthOther": probe(s.monthOther),
+            "firstMatch": probe(s.firstMatch),
+            "howToRecord": probe(s.howToRecord),
         ]
     }
 }

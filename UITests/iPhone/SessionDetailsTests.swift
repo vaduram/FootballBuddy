@@ -78,12 +78,12 @@ final class SessionDetailsTests: PhoneTestCase {
         tapButton("Delete session")
         tap(app.buttons["Delete"])
         expect(app.navigationBars["Sessions"])
-        expectText("No sessions yet")
+        expectText("Your first match will show up here")
 
         for restarted in [false, true] {
             if restarted { relaunch() }
             open(.sessions)
-            expectText("No sessions yet")
+            expectText("Your first match will show up here")
             open(.today)
             expectGone(element("After training", partly: true), "the card of the deleted session")
             open(.form)

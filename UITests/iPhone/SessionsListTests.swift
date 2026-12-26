@@ -5,8 +5,11 @@ final class SessionsListTests: PhoneTestCase {
     func testEmptyStateKeepsTheScheduleAndTheWeek() {
         launchEmpty()
         open(.sessions)
-        expectText("No sessions yet")
-        expectText("Your first training or match shows up here after the watch sends it.")
+        expectText("Your first match will show up here")
+        shot("sessions-empty")
+        tap(button("How to record it on the watch"))
+        expectText("Choose Match or Training and play")
+        tap(app.navigationBars.buttons["Done"])
         tap(button("Match schedule", partly: true))
         expectText("No fixtures yet.")
         back()

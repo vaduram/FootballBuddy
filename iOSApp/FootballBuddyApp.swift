@@ -691,8 +691,9 @@ struct SessionRowCard: View {
 
 struct EmptySessionsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showingSteps = false
 
-    /// Scrolls at accessibility text sizes, where the steps no longer fit one screen and would be cut off.
+    /// Scrolls at accessibility text sizes, where it may no longer fit one screen and would be cut off.
     var body: some View {
         if typeSize.isAccessibilitySize {
             ScrollView { content }
@@ -702,27 +703,37 @@ struct EmptySessionsView: View {
     }
 
     private var content: some View {
-        VStack(spacing: 24) {
+        let strings = SessionViewStrings.current
+        return VStack {
             Spacer()
-            Image(systemName: "applewatch")
-                .font(.system(size: 64))
-                .foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
-            VStack(spacing: 8) {
-                Text("No sessions yet").font(.title2.bold())
-                    .multilineTextAlignment(.center)
-                Text("Your first training or match shows up here after the watch sends it.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Theme.secondary)
-            }
-            Card {
-                Step(number: 1, text: "Open Football Buddy on your Apple Watch")
-                Step(number: 2, text: "Choose Match or Training and play")
-                Step(number: 3, text: "End the session, then bring the watch near your iPhone")
-            }
+            PitchEmptyState(sentence: strings.firstMatch, button: strings.howToRecord) { showingSteps = true }
             Spacer()
         }
         .padding(.horizontal, 20)
+        .sheet(isPresented: $showingSteps) { steps(title: strings.howToRecord) }
+    }
+
+    private func steps(title: String) -> some View {
+        NavigationStack {
+            ScrollView {
+                Card {
+                    Step(number: 1, text: "Open Football Buddy on your Apple Watch")
+                    Step(number: 2, text: "Choose Match or Training and play")
+                    Step(number: 3, text: "End the session, then bring the watch near your iPhone")
+                }
+                .padding(20)
+                .readableWidth()
+            }
+            .background(Theme.background)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { showingSteps = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     private struct Step: View {
