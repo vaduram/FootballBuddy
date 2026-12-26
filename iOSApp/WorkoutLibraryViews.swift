@@ -95,9 +95,7 @@ struct AddTrainingView: View {
                     }
                 }
             } header: {
-                Text(verbatim: s.bodyAreasTitle)
-            } footer: {
-                Text(verbatim: s.bodyAreasIntro)
+                SettingsHeader(s.bodyAreasTitle, [s.bodyAreasIntro])
             }
             Section {
                 NavigationLink(value: Route.exerciseTechnique) {
@@ -354,16 +352,10 @@ struct WorkoutDetailView: View {
                 }
                 Card {
                     Text(verbatim: s.howItShouldFeel).font(.headline)
-                    Text(verbatim: detail.feel).font(.subheadline)
+                    Text(verbatim: detail.feel)
                 }
                 Card {
-                    Text(verbatim: s.whyItWorks).font(.headline)
-                    Text(verbatim: detail.why).font(.subheadline)
-                    ForEach(detail.whyNotes, id: \.self) { note in
-                        Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary)
-                    }
-                    Text(verbatim: detail.source).font(.caption).foregroundStyle(Theme.secondary)
-                    Text(verbatim: detail.evidence).font(.caption).foregroundStyle(Theme.secondary)
+                    InfoTitle(s.whyItWorks, [detail.why] + detail.whyNotes + [detail.source, detail.evidence])
                 }
                 Card {
                     Label(s.safety, systemImage: "exclamationmark.shield").font(.headline)
