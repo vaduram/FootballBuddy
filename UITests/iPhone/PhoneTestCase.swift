@@ -18,6 +18,8 @@ class PhoneTestCase: AppTestCase {
 
     func open(_ tab: Tab, file: StaticString = #filePath, line: UInt = #line) {
         let item = app.tabBars.buttons[tab.rawValue]
+        // After a scroll down the bar shows only the open tab (iOS 26).
+        if !item.exists || !item.isHittable { app.swipeDown() }
         expect(item, "tab \(tab.rawValue)", file: file, line: line)
         item.tap()
     }

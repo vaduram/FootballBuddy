@@ -129,3 +129,20 @@ struct RunningTrendTests {
         #expect(isClose(standard.recentMean, 1.5))
     }
 }
+
+struct RunningTrendBandTests {
+    private func trend(recent: Double, verdict: RunningTrend.Verdict?) -> RunningTrend {
+        RunningTrend(metric: .sprints, personalZones: false, matches: 8, recentMean: recent, recentLow: recent, recentHigh: recent,
+                     previousMean: 10, changePercent: (recent - 10) * 10, thresholdPercent: 40, ownVariation: false, verdict: verdict)
+    }
+
+    @Test func theDotSitsInTheBandOrOutsideItAsTheVerdictSays() throws {
+        let steady = try #require(trend(recent: 10, verdict: .steady).band)
+        #expect(steady.value > steady.low && steady.value < steady.high)
+        let down = try #require(trend(recent: 1, verdict: .down).band)
+        #expect(down.value < down.low && down.value >= 0)
+        let up = try #require(trend(recent: 30, verdict: .up).band)
+        #expect(up.value > up.high && up.value <= 1)
+        #expect(trend(recent: 10, verdict: nil).band == nil)
+    }
+}

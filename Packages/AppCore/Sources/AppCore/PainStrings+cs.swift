@@ -15,6 +15,8 @@ extension PainStrings {
         historyTitle: "Starší záznamy",
 
         whereQuestion: "Kde tě to bolí?",
+        figureFront: "Zepředu",
+        figureBack: "Zezadu",
         levelQuestion: "Jak moc to za posledních 24 hodin bolelo nejvíc?",
         level: { "\($0)/10" },
         levelNone: "0 žádná bolest",

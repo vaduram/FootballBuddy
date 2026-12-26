@@ -54,9 +54,9 @@ struct TrainingWeekSection: View {
             }
             PlanLinkRow()
         } header: {
-            Text("Training week")
-        } footer: {
-            Text("Gym, swimming and more, planned around your team's trainings and matches. Only what you pick.")
+            SettingsHeader(String(localized: "Training week"), [
+                String(localized: "Gym, swimming and more, planned around your team's trainings and matches. Only what you pick."),
+            ])
         }
     }
 }
@@ -297,7 +297,14 @@ struct WeekPlanView: View {
 
     var body: some View {
         let week = model.weekPlan
+        let progress = model.weekProgress(week)
         List {
+            Section {
+                WeekDaysRow(days: progress.days, today: Date())
+                if !progress.goals.isEmpty {
+                    WeekGoalRows(goals: progress.goals)
+                }
+            }
             Section {
                 PlanLinkRow()
                 NavigationLink(value: Route.addTraining) {

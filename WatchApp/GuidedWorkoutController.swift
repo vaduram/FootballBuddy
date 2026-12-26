@@ -184,6 +184,9 @@ final class GuidedWorkoutController {
     /// Active seconds since the countdown.
     var totalSeconds: Double { demoTotalSeconds ?? max(0, now - GuidedRun.countdownSeconds) }
     @ObservationIgnored private(set) var heartZones = ZoneScale.heartRate(maxHeartRate: AppSettings.fallbackMaxHeartRate)
+    /// The sprints, accelerations and top speed of an own run, and what its live screen shows.
+    @ObservationIgnored private(set) var liveMovement = LiveMovement()
+    @ObservationIgnored private(set) var runLayout = LiveScreenLayout(kind: .run)
     static let pickerKey = "runPickerValues"
     /// How long a split, half-way or goal line stays (design choice).
     static let bannerSeconds = 8.0
@@ -735,6 +738,10 @@ final class GuidedWorkoutController {
         pausedMeters = 0
         heartZones = PhoneSync.storedSettings?.heartRateZones
             ?? .heartRate(maxHeartRate: plan.maxHeartRate ?? watchMaxHeartRate?() ?? AppSettings.fallbackMaxHeartRate)
+        let settings = PhoneSync.storedSettings
+        runLayout = (settings?.liveScreens ?? LiveScreenLayouts())[.run]
+        liveMovement = LiveMovement(sprintRule: settings?.sprintRule ?? SprintRule(),
+                                    speedChangeRule: settings?.speedChangeRule ?? SpeedChangeRule())
         if let own = plan.own, myRuns.run(own.id) != nil {
             myRuns = MyRunStore.change { $0.markUsed(own.id) }
             sync.sendMyRuns(myRuns)
@@ -1267,6 +1274,7 @@ final class GuidedWorkoutController {
             locations.append(sample)
             runLocations.append(LocationSample(time: sample.time, coordinate: sample.coordinate, horizontalAccuracy: sample.horizontalAccuracy))
             distance.add(sample)
+            liveMovement.add(sample)
         }
         let text = RunDistanceFormat.text(meters: distance.meters)
         if text != distanceText { distanceText = text }
@@ -1335,6 +1343,9 @@ final class GuidedWorkoutController {
             speedKmh = 13.8
             distanceText = RunDistanceFormat.text(meters: 3_240)
             runMeters = 3_240
+            for sample in DemoData.session(kind: .training, startDate: Date(), effort: 6, seed: 18).locations.prefix(1_084) {
+                liveMovement.add(sample)
+            }
             exactMeters = 3_240
             // 150 of the 400 m of this rep are run.
             storedRun.measure(meters: 150, kcal: nil)

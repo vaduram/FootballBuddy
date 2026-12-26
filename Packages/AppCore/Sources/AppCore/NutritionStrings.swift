@@ -148,6 +148,8 @@ public struct RecoveryCardText: Sendable, Hashable {
         public var kind: Kind
         public var label: String
         public var lines: [String]
+        /// The row's (first) meal, for its picture.
+        public var meal: MealExample?
         public var id: Kind { kind }
     }
 
@@ -169,6 +171,11 @@ public struct RecoveryCardText: Sendable, Hashable {
         return [food, row(.fluid)?.lines.first].compactMap { $0 }
     }
 
+    /// The refuel meals of the next hours and the breakfast after them, in time order, for the plates.
+    public var plates: [Row] {
+        rows.filter { $0.meal != nil }
+    }
+
     /// Every line, for tests and accessibility.
     public var allText: String {
         ([title, headline, note, footer].compactMap { $0 } + rows.flatMap { [$0.label] + $0.lines }).joined(separator: "\n")
@@ -188,7 +195,12 @@ extension NutritionStrings {
     }
 
     func example(_ example: MealExample) -> String {
-        mealTotals(and(example.portions.map { portion($0.food, $0.amount) }), example.carbs, example.protein)
+        mealTotals(amounts(example), example.carbs, example.protein)
+    }
+
+    /// The foods and how much of each, without the totals.
+    public func amounts(_ example: MealExample) -> String {
+        and(example.portions.map { portion($0.food, $0.amount) })
     }
 
     public func headline(_ gap: RecoveryGap) -> String? {
@@ -292,13 +304,14 @@ extension NutritionStrings {
             if let row = rows.firstIndex(where: { $0.kind == kind }) {
                 rows[row].lines += lines
             } else {
-                rows.append(RecoveryCardText.Row(kind: kind, label: s.label(step.when), lines: lines))
+                rows.append(RecoveryCardText.Row(kind: kind, label: s.label(step.when), lines: lines, meal: step.meal))
             }
         }
         if advice.breakfast {
             let meal = advice.examples.first { $0.role == .breakfast }
             rows.append(RecoveryCardText.Row(kind: .breakfast, label: breakfastLabel,
-                                             lines: [advice.breakfastCarbs.map(breakfast) ?? breakfastPlain] + [meal.map(example)].compactMap { $0 }))
+                                             lines: [advice.breakfastCarbs.map(breakfast) ?? breakfastPlain] + [meal.map(example)].compactMap { $0 },
+                                             meal: meal))
         }
         rows.append(RecoveryCardText.Row(kind: .meal, label: s.otherMealsLabel, lines: [s.otherMeals]))
         return rows

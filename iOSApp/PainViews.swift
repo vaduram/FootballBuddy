@@ -287,6 +287,7 @@ struct PainEntryForm: View {
         let s = L10n.pain
         Form {
             Section {
+                PainFigurePicker(selected: region, onSelect: select)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 220 : 140), spacing: 8)], spacing: 8) {
                     ForEach(BodyRegion.allCases, id: \.self) { item in
                         Button {
@@ -600,9 +601,9 @@ struct PainSettingsSection: View {
                 Button(s.settingsStart) { model.painSheet = .entry(nil) }
             }
         } header: {
-            Text(s.logTitle)
+            SettingsHeader(s.logTitle, [s.settingsFooter])
         } footer: {
-            Text(s.settingsFooter)
+            Text(verbatim: MeStrings.current.painPrivacy)
         }
         // A CSV made earlier would share the log as it was then.
         .onChange(of: model.painLog) { exportURL = nil }

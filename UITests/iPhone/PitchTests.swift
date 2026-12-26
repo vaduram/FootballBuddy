@@ -31,6 +31,23 @@ final class PitchTests: PhoneTestCase {
         expectGone(element("Swapped for this session. Tap again to go back."))
     }
 
+    func testTheReplayPlaysAndJumpsBetweenMoments() {
+        launchDemo("pitch")
+        tap(app.segmentedControls.buttons["Replay"])
+        let pitch = element("Your movement on the pitch")
+        expect(pitch)
+        tapButton("Next moment")
+        expectText("Sprint ")
+        shot("replay-moment")
+        let before = pitch.value as? String
+        tapButton("Play")
+        expect(button("Pause"))
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 3))
+        tapButton("Pause")
+        XCTAssertNotEqual(pitch.value as? String, before, "the time did not move")
+        shot("replay-played")
+    }
+
     func testEditorOpensAndCancels() {
         launchDemo("pitch")
         tap(button("Adjust pitch for this match", partly: true))

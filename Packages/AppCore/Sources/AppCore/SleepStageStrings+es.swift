@@ -22,6 +22,8 @@ extension SleepStageStrings {
         shorterNights: { "Esas noches también fueron más cortas (mediana \($0), normalmente \($1)). Una noche más corta quita sobre todo sueño REM y ligero (Brunner 1990, experimento)." },
         intro: "Anoche, según la estimación de tu dispositivo. Toca una fase para ver para qué sirve y qué la favorece.",
         accuracyNote: "Las fases se estiman a partir del movimiento, con mucha menos precisión que la duración total del sueño; el sueño profundo suele salir más corto que en un laboratorio del sueño. Una noche dice poco, así que la app solo compara tus propias noches del mismo dispositivo.",
+        estimateNote: "Las fases son una estimación aproximada a partir del movimiento.",
+        gaugeNote: "Banda: lo normal. Punto: anoche.",
 
         learning: { "Tu rango habitual por fase aparecerá tras \($0) \($0 == 1 ? "noche más" : "noches más") con fases." },
         noStages: "Anoche no tiene fases del sueño en Apple Salud, solo la duración total. Las fases vienen del Apple Watch con watchOS 9 o posterior y de algunos otros dispositivos. Todo lo demás de esta página funciona sin ellas.",

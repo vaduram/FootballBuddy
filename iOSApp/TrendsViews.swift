@@ -265,7 +265,10 @@ struct RecordsView: View {
                             } trailing: {
                                 ForEach(records.dropFirst(half)) { row($0, area) }
                             }
-                            note(area).font(.footnote).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+                            if area == .sleep {
+                                Text(verbatim: RecordStrings.current.sleepNote)
+                                    .font(.footnote).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                     .padding(.horizontal, 20)
@@ -280,16 +283,21 @@ struct RecordsView: View {
         }
         .background(Theme.background)
         .navigationTitle("Personal records")
+        .toolbar {
+            if area != .sleep {
+                InfoTextButton(title: String(localized: "Personal records"), lines: [note(area)])
+            }
+        }
         .sensoryFeedback(.selection, trigger: picked)
         .task { yearNights = await model.sleepNightsOfYear() }
     }
 
-    private func note(_ area: RecordArea) -> Text {
+    private func note(_ area: RecordArea) -> String {
         switch area {
         case .match, .training, .run:
-            Text("Records use every recorded session. GPS glitches can inflate a top speed; delete the session if one looks wrong.")
-        case .gym: Text(verbatim: RecordStrings.current.gymNote)
-        case .sleep: Text(verbatim: RecordStrings.current.sleepNote)
+            String(localized: "Records use every recorded session. GPS glitches can inflate a top speed; delete the session if one looks wrong.")
+        case .gym: RecordStrings.current.gymNote
+        case .sleep: RecordStrings.current.sleepNote
         }
     }
 
@@ -353,53 +361,165 @@ private struct RecordRow: View {
 
     /// A record of the last two weeks is marked; the length is a design choice.
     private var isNew: Bool {
-        record.previous != nil && record.date > Date().addingTimeInterval(-14 * 86_400)
+        record.steps.count > 1 && record.date > Date().addingTimeInterval(-14 * 86_400)
     }
+
+    private var hasStairs: Bool { record.steps.count >= RecordBook.minimumSteps }
 
     private func shown(_ value: Double, _ text: String?) -> String {
         text ?? [Fmt.number(value, digits: record.digits), Fmt.unit(record.unit)].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     var body: some View {
-        AdaptiveStack {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: record.title).font(.subheadline).foregroundStyle(Theme.secondary)
-                Group {
-                    if let text = record.text {
-                        Text(verbatim: text).font(.title2.bold()).monospacedDigit()
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(verbatim: Fmt.number(record.value, digits: record.digits)).font(.title2.bold()).monospacedDigit()
-                            Text(verbatim: Fmt.unit(record.unit)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: Spoken.value(record.value, unit: record.unit, digits: record.digits)))
-                    }
-                }
-                if let previous = record.previous {
-                    Text(verbatim: RecordStrings.current.before(shown(previous.value, previous.text), Fmt.day(previous.date)))
-                        .font(.caption).foregroundStyle(Theme.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            if hasStairs {
+                TrailingRow(alignment: .top) { values } trailing: { badges }
+                RecordStairs(values: record.steps.map(\.value), first: record.steps.first.map { shown($0.value, $0.text) } ?? "",
+                             spoken: spokenSteps)
+                footer
+            } else {
+                AdaptiveStack {
+                    values.frame(maxWidth: .infinity, alignment: .leading)
+                    aside
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
-                if isNew {
-                    Text(verbatim: RecordStrings.current.new).font(.caption2.bold())
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(area.tint.opacity(0.2), in: Capsule())
-                        .foregroundStyle(Theme.text)
-                }
-                Text(verbatim: Fmt.day(record.date))
-                if !record.detail.isEmpty {
-                    Text(verbatim: record.detail).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
-                }
-            }
-            .font(.footnote)
-            .foregroundStyle(Theme.secondary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var values: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: record.title).font(.subheadline).foregroundStyle(Theme.secondary)
+            Group {
+                if let text = record.text {
+                    Text(verbatim: text).font(.title2.bold()).monospacedDigit()
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(verbatim: Fmt.number(record.value, digits: record.digits)).font(.title2.bold()).monospacedDigit()
+                        Text(verbatim: Fmt.unit(record.unit)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: Spoken.value(record.value, unit: record.unit, digits: record.digits)))
+                }
+            }
+            if !hasStairs, let previous = record.previous {
+                Text(verbatim: RecordStrings.current.before(shown(previous.value, previous.text), Fmt.day(previous.date)))
+                    .font(.caption).foregroundStyle(Theme.secondary)
+            }
+        }
+    }
+
+    private var newBadge: some View {
+        Text(verbatim: RecordStrings.current.new).font(.caption2.bold())
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(area.tint.opacity(0.2), in: Capsule())
+            .foregroundStyle(Theme.text)
+    }
+
+    /// Without the staircase: "New", the day and the detail beside the value.
+    private var aside: some View {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
+            if isNew { newBadge }
+            Text(verbatim: Fmt.day(record.date))
+            if !record.detail.isEmpty {
+                Text(verbatim: record.detail).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(Theme.secondary)
+    }
+
+    /// The difference to the step before, in gold like the last step.
+    private var badges: some View {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
+            if let gain {
+                Text(verbatim: gain).font(.footnote.bold()).monospacedDigit()
+                    .padding(.horizontal, 10).padding(.vertical, 3)
+                    .background(RecordStairs.goldFill, in: Capsule())
+                    .foregroundStyle(Theme.onAccent)
+            }
+            if isNew { newBadge }
+        }
+    }
+
+    private var footer: some View {
+        Text(verbatim: [Fmt.day(record.date), record.detail].filter { !$0.isEmpty }.joined(separator: ", "))
+            .font(.footnote)
+            .foregroundStyle(Theme.secondary)
+    }
+
+    /// Between the two values as they are written, so the pill adds up with the steps.
+    private var gain: String? {
+        if record.text != nil { return record.gain }
+        guard record.steps.count > 1 else { return nil }
+        let scale = pow(10, Double(record.digits))
+        let now = (record.value * scale).rounded(), before = (record.steps[record.steps.count - 2].value * scale).rounded()
+        return "+" + Fmt.number((now - before) / scale, digits: record.digits)
+    }
+
+    private var spokenSteps: String {
+        let steps = record.steps.map { "\(shown($0.value, $0.text)), \(Fmt.day($0.date))" }
+        return "\(RecordStrings.current.grew): " + steps.joined(separator: "; ")
+    }
+}
+
+/// The record's earlier values as rising steps, the last one gold and thicker.
+private struct RecordStairs: View {
+    static let goldFill = Color(hex: 0xF2C94C)
+    private static let gold = Color(hex: 0xD9A514)
+
+    let values: [Double]
+    let first: String
+    let spoken: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if typeSize.isAccessibilitySize { label }
+            GeometryReader { proxy in
+                let points = levels(proxy.size)
+                let width = proxy.size.width / CGFloat(max(1, values.count))
+                ZStack(alignment: .topLeading) {
+                    Path { path in
+                        for (index, y) in points.dropLast().enumerated() {
+                            let point = CGPoint(x: CGFloat(index) * width, y: y)
+                            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+                            path.addLine(to: CGPoint(x: point.x + width, y: y))
+                        }
+                        if let y = points.last {
+                            path.addLine(to: CGPoint(x: CGFloat(points.count - 1) * width, y: y))
+                        }
+                    }
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 4, lineJoin: .round))
+                    Path { path in
+                        guard let y = points.last else { return }
+                        path.move(to: CGPoint(x: proxy.size.width - width, y: y))
+                        path.addLine(to: CGPoint(x: proxy.size.width - 3, y: y))
+                    }
+                    .stroke(Self.gold, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    if !typeSize.isAccessibilitySize, let start = points.first {
+                        label.offset(y: max(0, start - 22))
+                    }
+                }
+            }
+            .frame(height: 64)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: spoken))
+    }
+
+    private var label: some View {
+        Text(verbatim: first).font(.caption).monospacedDigit().foregroundStyle(Theme.secondary)
+    }
+
+    /// One height per step: the first at the bottom, the record at the top, the rest by their value.
+    private func levels(_ size: CGSize) -> [CGFloat] {
+        guard let low = values.first, let high = values.last else { return [] }
+        let top: CGFloat = 5, bottom = size.height - 5
+        return values.map { high > low ? bottom - (bottom - top) * CGFloat(($0 - low) / (high - low)) : top }
     }
 }

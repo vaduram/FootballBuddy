@@ -31,6 +31,17 @@ final class TrainingTabTests: PhoneTestCase {
         expect(app.navigationBars["FIFA 11+ warm-up"])
     }
 
+    func testTheWeekIsAStripOfSevenDays() {
+        trainingLaunch()
+        expectText("Monday")
+        expectText("Sunday")
+        shot("week-strip-training")
+        tapButton("This week", partly: true)
+        expect(app.navigationBars["Week plan"])
+        expectText("Monday")
+        shot("week-strip-plan")
+    }
+
     func testCardsOpenTheirScreens() {
         trainingLaunch()
         tapButton("your own runs", partly: true)

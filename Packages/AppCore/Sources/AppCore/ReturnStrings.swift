@@ -32,6 +32,16 @@ public struct ReturnStrings: Sendable {
     /// 1 or 2, then the season's label: "First half 2026/27".
     public let goalHalf: @Sendable (Int, String) -> String
     public let goalEarlier: String
+    /// The menu of goals the app can count.
+    public let goalCounted: String
+    public let goalCountedTitle: @Sendable (WeeklyGoal.Kind, Int) -> String
+    public let goalCountedNote: String
+    /// Weeks met, weeks finished.
+    public let goalWeeksMet: @Sendable (Int, Int) -> String
+    /// Done, target.
+    public let goalThisWeek: @Sendable (Int, Int) -> String
+    /// VoiceOver: day the week starts, done, target.
+    public let goalWeekSpoken: @Sendable (String, Int, Int) -> String
     /// The top line of the weekly review, with the player's own text.
     public let reviewGoal: @Sendable (String) -> String
 
@@ -81,6 +91,12 @@ public struct ReturnStrings: Sendable {
         goalPrivacy: "This goal stays on this iPhone and in your own backup. It is not shared and is in no export. Delete all data removes it.",
         goalHalf: { half, season in half == 1 ? "First half \(season)" : "Second half \(season)" },
         goalEarlier: "Earlier goals",
+        goalCounted: "Choose a goal the app counts",
+        goalCountedTitle: { kind, n in "\(n) " + (kind == .trainings ? simplePlural(n, "training", "trainings") : simplePlural(n, "match", "matches")) + " a week" },
+        goalCountedNote: "A counted goal uses the trainings and matches recorded in the app, in weeks from Monday.",
+        goalWeeksMet: { "Weeks met: \($0) of \($1)" },
+        goalThisWeek: { "This week: \($0) of \($1)" },
+        goalWeekSpoken: { "Week of \($0): \($1) of \($2)" },
         reviewGoal: { "Your goal for this half-season: \($0)" }
     )
 
@@ -117,6 +133,12 @@ public struct ReturnStrings: Sendable {
         goalPrivacy: "Tento cíl zůstává v tomto iPhonu a v tvé vlastní záloze. Nikam se nesdílí a není v žádném exportu. Smazat všechna data ho smaže.",
         goalHalf: { half, season in half == 1 ? "První půlka \(season)" : "Druhá půlka \(season)" },
         goalEarlier: "Dřívější cíle",
+        goalCounted: "Vybrat cíl, který aplikace spočítá",
+        goalCountedTitle: { kind, n in "\(n) " + (kind == .trainings ? czechPlural(n, one: "trénink", few: "tréninky", many: "tréninků") : czechPlural(n, one: "zápas", few: "zápasy", many: "zápasů")) + " týdně" },
+        goalCountedNote: "Počítaný cíl vychází z tréninků a zápasů zaznamenaných v aplikaci, po týdnech od pondělí.",
+        goalWeeksMet: { "Splněné týdny: \($0) z \($1)" },
+        goalThisWeek: { "Tento týden: \($0) z \($1)" },
+        goalWeekSpoken: { "Týden od \($0): \($1) z \($2)" },
         reviewGoal: { "Tvůj cíl na tuto půlsezónu: \($0)" }
     )
 
@@ -153,6 +175,12 @@ public struct ReturnStrings: Sendable {
         goalPrivacy: "Dieses Ziel bleibt auf diesem iPhone und in deinem eigenen Backup. Es wird nicht geteilt und steht in keinem Export. „Alle Daten löschen“ entfernt es.",
         goalHalf: { half, season in half == 1 ? "Erste Halbserie \(season)" : "Zweite Halbserie \(season)" },
         goalEarlier: "Frühere Ziele",
+        goalCounted: "Ziel wählen, das die App zählt",
+        goalCountedTitle: { kind, n in "\(n) " + (kind == .trainings ? simplePlural(n, "Training", "Trainings") : simplePlural(n, "Spiel", "Spiele")) + " pro Woche" },
+        goalCountedNote: "Ein gezähltes Ziel nutzt die in der App aufgezeichneten Trainings und Spiele, in Wochen ab Montag.",
+        goalWeeksMet: { "Erfüllte Wochen: \($0) von \($1)" },
+        goalThisWeek: { "Diese Woche: \($0) von \($1)" },
+        goalWeekSpoken: { "Woche ab \($0): \($1) von \($2)" },
         reviewGoal: { "Dein Ziel für diese Halbsaison: \($0)" }
     )
 
@@ -189,6 +217,12 @@ public struct ReturnStrings: Sendable {
         goalPrivacy: "Cet objectif reste sur cet iPhone et dans ta propre sauvegarde. Il n’est pas partagé et ne figure dans aucun export. « Supprimer toutes les données » l’efface.",
         goalHalf: { half, season in half == 1 ? "Première moitié \(season)" : "Seconde moitié \(season)" },
         goalEarlier: "Objectifs précédents",
+        goalCounted: "Choisir un objectif que l’app compte",
+        goalCountedTitle: { kind, n in "\(n) " + (kind == .trainings ? frenchPlural(n, "entraînement", "entraînements") : frenchPlural(n, "match", "matchs")) + " par semaine" },
+        goalCountedNote: "Un objectif compté utilise les entraînements et les matchs enregistrés dans l’app, par semaine à partir du lundi.",
+        goalWeeksMet: { "Semaines atteintes : \($0) sur \($1)" },
+        goalThisWeek: { "Cette semaine : \($0) sur \($1)" },
+        goalWeekSpoken: { "Semaine du \($0) : \($1) sur \($2)" },
         reviewGoal: { "Ton objectif pour cette demi-saison : \($0)" }
     )
 
@@ -225,6 +259,12 @@ public struct ReturnStrings: Sendable {
         goalPrivacy: "Este objetivo se queda en este iPhone y en tu propia copia de seguridad. No se comparte y no va en ninguna exportación. «Eliminar todos los datos» lo borra.",
         goalHalf: { half, season in half == 1 ? "Primera mitad \(season)" : "Segunda mitad \(season)" },
         goalEarlier: "Objetivos anteriores",
+        goalCounted: "Elegir un objetivo que la app cuente",
+        goalCountedTitle: { kind, n in "\(n) " + (kind == .trainings ? simplePlural(n, "entrenamiento", "entrenamientos") : simplePlural(n, "partido", "partidos")) + " por semana" },
+        goalCountedNote: "Un objetivo contado usa los entrenamientos y partidos grabados en la app, por semanas desde el lunes.",
+        goalWeeksMet: { "Semanas cumplidas: \($0) de \($1)" },
+        goalThisWeek: { "Esta semana: \($0) de \($1)" },
+        goalWeekSpoken: { "Semana del \($0): \($1) de \($2)" },
         reviewGoal: { "Tu objetivo para esta media temporada: \($0)" }
     )
 
@@ -261,6 +301,12 @@ public struct ReturnStrings: Sendable {
         goalPrivacy: "Ten cel zostaje w tym iPhonie i w twojej własnej kopii zapasowej. Nie jest udostępniany i nie ma go w żadnym eksporcie. „Usuń wszystkie dane” go usuwa.",
         goalHalf: { half, season in half == 1 ? "Pierwsza połowa \(season)" : "Druga połowa \(season)" },
         goalEarlier: "Wcześniejsze cele",
+        goalCounted: "Wybierz cel, który aplikacja liczy",
+        goalCountedTitle: { kind, n in "\(n) " + (kind == .trainings ? slavicPlural(n, one: "trening", few: "treningi", many: "treningów") : slavicPlural(n, one: "mecz", few: "mecze", many: "meczów")) + " w tygodniu" },
+        goalCountedNote: "Liczony cel korzysta z treningów i meczów zapisanych w aplikacji, w tygodniach od poniedziałku.",
+        goalWeeksMet: { "Spełnione tygodnie: \($0) z \($1)" },
+        goalThisWeek: { "W tym tygodniu: \($0) z \($1)" },
+        goalWeekSpoken: { "Tydzień od \($0): \($1) z \($2)" },
         reviewGoal: { "Twój cel na tę połowę sezonu: \($0)" }
     )
 }

@@ -400,8 +400,10 @@ struct MatchDaySettingsSection: View {
             } label: {
                 Text(verbatim: s.settingsRoutineRow)
             }
+        } header: {
+            SettingsHeader(about: s.settingsToggle, [s.settingsFooter])
         } footer: {
-            Text(verbatim: s.settingsFooter)
+            Text(verbatim: MeStrings.current.notMedical)
         }
     }
 }

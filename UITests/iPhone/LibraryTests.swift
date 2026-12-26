@@ -58,7 +58,7 @@ final class LibraryTests: PhoneTestCase {
         tapButton("Done")
         expect(app.navigationBars["How did it go?"])
         trainingStep(0)
-        trainingStep(1)
+        trainingEffort(5)
         tapButton("Save")
         expectText("Logged as an extra: it counts in your load and fatigue.")
         expectGone(button("Done"), "Done after logging")

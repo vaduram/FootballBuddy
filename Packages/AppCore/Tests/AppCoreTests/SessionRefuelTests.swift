@@ -118,6 +118,21 @@ struct SessionRefuelTests {
         #expect(s.card(advice(isRun: true), language: .en).title == "After the run")
     }
 
+    @Test func everyMealOfTheCardHasItsPlateWithTheSameAmounts() throws {
+        for language in AppLanguage.allCases {
+            let s = L10n.nutrition(language)
+            for advice in [advice(kind: .match), advice(nextIn: 3), advice(startHour: 19, nextIn: 11)] {
+                let plates = s.card(advice, language: language).plates
+                #expect((1...4).contains(plates.count))
+                for plate in plates {
+                    let meal = try #require(plate.meal)
+                    #expect(!meal.portions.isEmpty)
+                    #expect(plate.lines.contains { $0.contains(s.amounts(meal)) }, "\(language): \(plate.label)")
+                }
+            }
+        }
+    }
+
     @Test func aMorningSessionKeepsItsBreakfastOnce() throws {
         let card = L10n.nutrition(.en).card(advice(startHour: 19, nextIn: 11), language: .en)
         #expect(card.rows.filter { $0.label == "Tomorrow morning" }.count == 1)

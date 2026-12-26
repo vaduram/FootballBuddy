@@ -59,6 +59,7 @@ struct WeekReviewView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }
+                Card { WeekDaysRow(days: review.days) }
                 if !review.highlights.isEmpty {
                     highlights(review)
                 }
@@ -390,7 +391,10 @@ struct WeekReviewView: View {
                 } trailing: {
                     Text(verbatim: next.weekText()).font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
-                PlanTargetRows(target: next.week.target)
+                // On Monday and later the week after the reviewed one is already running.
+                let running = review.week.end <= Date() ? model.weekGoal : nil
+                PlanTargetRows(target: running ?? next.week.target,
+                               goals: running == nil ? nil : model.weekProgress(model.weekPlan).goals)
             }
             NavigationLink(value: Route.week) {
                 Label(w.openWeekPlan, systemImage: "calendar").font(.subheadline.weight(.semibold))
@@ -492,13 +496,15 @@ struct WeeklyReviewReminderRows: View {
 
     var body: some View {
         let w = L10n.weekReview
-        Toggle(w.reminderToggle, isOn: Binding(
+        Toggle(isOn: Binding(
             get: { model.settings.weeklyReviewReminder },
             set: { value in
                 model.updateWithoutReindex { $0.weeklyReviewReminder = value }
                 model.rescheduleWeeklyReview(ask: value)
             }
-        ))
+        )) {
+            ReminderRowLabel(item: .weeklyReview, detail: ReminderDayStrings.strings(.current).sunday)
+        }
         if model.settings.weeklyReviewReminder {
             DatePicker("Time", selection: Binding(
                 get: { model.nextWeeklyReviewDate ?? Date() },
@@ -507,14 +513,7 @@ struct WeeklyReviewReminderRows: View {
                     model.setWeeklyReviewMinutes((c.hour ?? 19) * 60 + (c.minute ?? 0))
                 }
             ), displayedComponents: .hourAndMinute)
-            if model.settings.weeklyReviewMinutes == nil {
-                if let next = model.nextWeeklyReviewDate {
-                    let c = Calendar.current.dateComponents([.hour, .minute], from: next)
-                    Text(verbatim: w.reminderFollows(ScheduleFormat.time(minutes: (c.hour ?? 19) * 60 + (c.minute ?? 0), language: .current)))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
-            } else {
+            if model.settings.weeklyReviewMinutes != nil {
                 Button(w.reminderAutomatic) { model.setWeeklyReviewMinutes(nil) }
             }
         }

@@ -35,7 +35,9 @@ struct RootView: View {
             .modifier(DonePill())
             .sheet(item: $model.pendingRestore) { RestoreSheet(pending: $0) }
             .sheet(item: $model.editingPitch) { PitchMapEditor(target: $0) }
-            .sheet(item: $model.diaryEntry) { MatchDiarySheet(id: $0.id) }
+            .sheet(item: $model.diaryEntry) { target in
+                if target.quick { AfterMatchSheet(id: target.id) } else { MatchDiarySheet(id: target.id) }
+            }
             .sheet(item: $model.shareCard) { ShareCardSheet(target: $0) }
             .sheet(isPresented: $model.showCardEditor) { PlayerCardEditor() }
             .fullScreenCover(isPresented: $model.showTour) { TourView() }
@@ -115,12 +117,14 @@ struct RootView: View {
                     .tabItem { Label("Me", systemImage: "person.crop.circle") }
                     .tag(AppTab.me)
             }
+            .modifier(MinimizingTabBar())
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
             .onChange(of: scenePhase, initial: true) { oldPhase, phase in
                 if phase == .active {
                     model.cameToFront()
                     model.rollDay()
                     model.openRequestedScreen()
+                    QuickAction.publish()
                     model.settleReminders()
                     model.rescheduleWarmUpReminders()
                     model.rescheduleWeeklyReview()
@@ -174,6 +178,17 @@ struct RootView: View {
     }
 }
 
+/// Scrolling down shrinks the tab bar to the open tab, scrolling up brings it back. Before iOS 26 the bar stays.
+private struct MinimizingTabBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
+        }
+    }
+}
+
 /// Every pushed screen, reachable from any tab's navigation stack.
 struct RouteView: View {
     @Environment(AppModel.self) private var model
@@ -209,6 +224,7 @@ struct RouteView: View {
         case .achievements: AchievementsView()
         case .challengeHistory: ChallengeHistoryView()
         case .myRuns: MyRunsView()
+        case .liveScreen: LiveScreenSettingsView()
         case .community: CommunityHubView()
         case .league: LeagueView()
         case .levels: LevelsView()
@@ -591,6 +607,7 @@ struct SessionRow: View {
 
     private var line: String {
         var parts = [String(localized: "\(Fmt.km(summary.meters)) km"), String(localized: "\(summary.sprints) sprints")]
+        if let opponent, let name = summary.kind.ownName(summary.name, opponent: opponent) { parts.insert(name, at: 0) }
         if let hr = summary.averageHeartRate {
             parts.append(String(localized: "\(Int(hr.rounded())) bpm"))
         }

@@ -49,6 +49,24 @@ final class PainLogTests: PhoneTestCase {
         expectText("Knee · 2/10")
     }
 
+    func testATapOnTheBodyPicksThePlace() {
+        launchEmpty()
+        openForm()
+        /// `x` and `y` in the figure's own units (140 × 310).
+        func tap(_ side: String, _ x: Double, _ y: Double) {
+            let figure = element(side)
+            expect(figure)
+            figure.coordinate(withNormalizedOffset: CGVector(dx: x / 140, dy: y / 310)).tap()
+        }
+        tap("From the front", 86, 212)
+        tmExpectSelected(button("Knee"))
+        shot("pain-body-knee")
+        tap("From behind", 70, 112)
+        tmExpectSelected(button("Lower back"))
+        XCTAssertFalse(button("Knee").isSelected)
+        shot("pain-body-back")
+    }
+
     func testNotNowKeepsTheLogOffAndAsksAgain() {
         launchEmpty()
         tapButton("Log pain")

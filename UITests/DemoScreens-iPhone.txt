@@ -16,6 +16,7 @@ sprints
 details
 compare
 matchdiary
+aftermatch
 share
 trends
 trendsweek
@@ -99,6 +100,7 @@ safetyheart
 safetyrecovery
 safetyankle
 watchsettings
+livescreen
 about
 aboutreferee
 widgettap
@@ -155,6 +157,7 @@ todayload
 todaymatch
 gymrest
 gymdone
+gymfinish
 gymparts
 gympartsset
 breakgoals

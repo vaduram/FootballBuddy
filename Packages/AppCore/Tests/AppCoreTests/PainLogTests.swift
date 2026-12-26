@@ -912,6 +912,8 @@ extension LocalizationAuditTests {
             "footer": painProbe(s.footer),
             "historyTitle": painProbe(s.historyTitle),
             "whereQuestion": painProbe(s.whereQuestion),
+            "figureFront": painProbe(s.figureFront),
+            "figureBack": painProbe(s.figureBack),
             "levelQuestion": painProbe(s.levelQuestion),
             "level": painProbe(s.level),
             "levelNone": painProbe(s.levelNone),

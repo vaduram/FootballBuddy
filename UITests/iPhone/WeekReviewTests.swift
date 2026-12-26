@@ -11,11 +11,23 @@ final class WeekReviewTests: PhoneTestCase {
     func testSessionAndRecoveryLinksOpen() {
         launchDemo("weekreview")
         expect(app.navigationBars["Your week"])
+        expect(element("Monday"))
+        shot("week-days")
         tap(saMatching(app.buttons, "label CONTAINS %@ AND label MATCHES %@", "Training", "(?s).*[0-9]+ min.*"), "a session")
         expect(app.navigationBars.buttons["Export"])
         back()
         tap(app.buttons["Recovery"])
         expect(app.navigationBars["Recovery"])
+    }
+
+    func testTheHabitsAreDrawnAsBars() {
+        launchDemo("habits")
+        expect(app.navigationBars["Habits in your data"])
+        expectText("Alcohol")
+        shot("habit-bars")
+        tapButton("About Alcohol")
+        tap(app.buttons["Done"])
+        expectGone(app.buttons["Done"], "the explanation")
     }
 
     func testLoadIsExplained() {

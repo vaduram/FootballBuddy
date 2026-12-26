@@ -15,6 +15,8 @@ extension PainStrings {
         historyTitle: "Entrées précédentes",
 
         whereQuestion: "Où as-tu mal ?",
+        figureFront: "De face",
+        figureBack: "De dos",
         levelQuestion: "Quelle intensité au pire sur les dernières 24 heures ?",
         level: { "\($0)/10" },
         levelNone: "0 aucune douleur",

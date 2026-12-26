@@ -7,6 +7,20 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
     public enum Mark: String, Codable, Sendable {
         case match, team, strength, upperBody, run, intervals, mobility, swimming, cycling, other
 
+        var kind: WeekDayMark.Kind {
+            switch self {
+            case .match: .match
+            case .team, .other: .training
+            case .strength: .extra(.gymStrength)
+            case .upperBody: .extra(.gymUpperCore)
+            case .run: .extra(.easyRun)
+            case .intervals: .extra(.intervals)
+            case .mobility: .extra(.mobility)
+            case .swimming: .extra(.swimming)
+            case .cycling: .extra(.cycling)
+            }
+        }
+
         public init(from decoder: Decoder) throws {
             self = Mark(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .other
         }
@@ -58,9 +72,13 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
         public var sprints: Int?
         /// The distance against the player's median of the same kind, in percent (100 = as usual); `nil` while there are too few.
         public var distanceOfUsual: Int?
+        /// The shortest and longest of the earlier sessions that median comes from; `nil` with it.
+        public var usualLow: Double?
+        public var usualHigh: Double?
 
         public init(id: UUID, kind: SessionKind, date: Date, opponent: String? = nil, seconds: Double, meters: Double? = nil,
-                    topSpeed: Double? = nil, sprints: Int? = nil, distanceOfUsual: Int? = nil) {
+                    topSpeed: Double? = nil, sprints: Int? = nil, distanceOfUsual: Int? = nil, usualLow: Double? = nil,
+                    usualHigh: Double? = nil) {
             self.id = id
             self.kind = kind
             self.date = date
@@ -70,7 +88,24 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
             self.topSpeed = topSpeed
             self.sprints = sprints
             self.distanceOfUsual = distanceOfUsual
+            self.usualLow = usualLow
+            self.usualHigh = usualHigh
         }
+
+        /// Where the usual range and this distance sit on a bar, each from 0 to 1.
+        public var usualBar: UsualBar? {
+            guard let meters, let usualLow, let usualHigh else { return nil }
+            let from = min(usualLow, meters) * 0.85, to = max(usualHigh, meters) * 1.15
+            guard to > from else { return nil }
+            func at(_ value: Double) -> Double { (value - from) / (to - from) }
+            return UsualBar(low: at(usualLow), high: at(usualHigh), value: at(meters))
+        }
+    }
+
+    public struct UsualBar: Sendable, Equatable {
+        public var low: Double
+        public var high: Double
+        public var value: Double
     }
 
     public static let storageKey = "playerWidgets"
@@ -80,14 +115,35 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
 
     public var days: [Day]
     public var last: Last?
+    /// `nil` in data an earlier version of the app wrote.
+    public var progress: WeekProgress?
 
-    public init(days: [Day], last: Last?) {
+    public init(days: [Day], last: Last?, progress: WeekProgress? = nil) {
         self.days = days
         self.last = last
+        self.progress = progress
     }
 
-    public init(week: [PlannedDay], summaries: [SessionSummary], language: AppLanguage = .current) {
-        self.init(days: week.map { Self.day($0, language: language) }, last: Self.last(summaries))
+    public init(week: [PlannedDay], summaries: [SessionSummary], progress: WeekProgress? = nil, language: AppLanguage = .current) {
+        self.init(days: week.map { Self.day($0, language: language) }, last: Self.last(summaries), progress: progress)
+    }
+
+    /// The week containing `now` as the widget can know it without the app: a day planned before today may or may not
+    /// have happened, so it stays empty, and a new week has the plan's marks but no goals.
+    public func week(now: Date, calendar: Calendar = Trends.weekCalendar()) -> WeekProgress {
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return WeekProgress(days: [], goals: []) }
+        let today = calendar.startOfDay(for: now)
+        if let progress, let first = progress.days.first, calendar.isDate(first.day, inSameDayAs: week.start) {
+            let marks = progress.days.map { $0.isPlanned && $0.day < today ? WeekDayMark(day: $0.day, kind: .ahead) : $0 }
+            return WeekProgress(days: marks, goals: progress.goals)
+        }
+        let marks = (0..<7).compactMap { offset -> WeekDayMark? in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: week.start) else { return nil }
+            let item = date < today ? nil : days.first { calendar.isDate($0.date, inSameDayAs: date) }?.items.first
+            guard let item else { return WeekDayMark(day: date, kind: .ahead) }
+            return WeekDayMark(day: date, kind: item.mark.kind, isPlanned: true)
+        }
+        return WeekProgress(days: marks, goals: [])
     }
 
     static func day(_ planned: PlannedDay, language: AppLanguage) -> Day {
@@ -109,11 +165,12 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
         let sessions = summaries.filter { $0.fitnessTest == nil }.sorted { $0.startDate > $1.startDate }
         guard let newest = sessions.first else { return nil }
         let measured = newest.meters > 0
+        let usual = measured ? ofUsual(newest, among: sessions.dropFirst()) : nil
         return Last(id: newest.id, kind: newest.kind, date: newest.startDate, opponent: newest.opponent,
                     seconds: newest.activeSeconds, meters: measured ? newest.meters : nil,
                     topSpeed: measured && newest.robustTopSpeed > 0 ? newest.robustTopSpeed : nil,
                     sprints: measured ? newest.sprints : nil,
-                    distanceOfUsual: measured ? ofUsual(newest, among: sessions.dropFirst()) : nil)
+                    distanceOfUsual: usual?.percent, usualLow: usual?.low, usualHigh: usual?.high)
     }
 
     /// A session the GPS covered only in part has too short a distance to compare.
@@ -121,13 +178,15 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
         s.meters > 0 && (s.gpsShare ?? 1) >= SeasonCalculator.minimumGPSShare
     }
 
-    private static func ofUsual(_ session: SessionSummary, among earlier: ArraySlice<SessionSummary>) -> Int? {
+    private static func ofUsual(_ session: SessionSummary, among earlier: ArraySlice<SessionSummary>)
+        -> (percent: Int, low: Double, high: Double)? {
         guard isWhole(session) else { return nil }
         let since = session.startDate.addingTimeInterval(-Double(usualDays) * 86_400)
         let distances = earlier.filter { $0.kind == session.kind && isWhole($0) && $0.startDate >= since }
             .prefix(usualSessions.upperBound).map(\.meters)
-        guard distances.count >= usualSessions.lowerBound, let usual = Stats.median(distances), usual > 0 else { return nil }
-        return Int((session.meters / usual * 100).rounded())
+        guard distances.count >= usualSessions.lowerBound, let usual = Stats.median(distances), usual > 0,
+              let low = distances.min(), let high = distances.max() else { return nil }
+        return (Int((session.meters / usual * 100).rounded()), low, high)
     }
 
     /// The days from `now` on: the plan was written on an earlier day when the app has not run since.
@@ -159,6 +218,21 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
         return PlayerWidgetData(
             days: plan.enumerated().map { Day(date: calendar.date(byAdding: .day, value: $0.offset, to: today) ?? today, items: $0.element) },
             last: Last(id: UUID(), kind: .match, date: now.addingTimeInterval(-3 * 86_400), opponent: "SK Lipová", seconds: 84 * 60,
-                       meters: 9_420, topSpeed: 8.1, sprints: 14, distanceOfUsual: 106))
+                       meters: 9_420, topSpeed: 8.1, sprints: 14, distanceOfUsual: 106, usualLow: 8_100, usualHigh: 9_900),
+            progress: sampleProgress(now: today, calendar: calendar))
+    }
+
+    private static func sampleProgress(now: Date, calendar: Calendar) -> WeekProgress? {
+        var monday = calendar
+        monday.firstWeekday = 2
+        guard let start = monday.dateInterval(of: .weekOfYear, for: now)?.start else { return nil }
+        let kinds: [WeekDayMark.Kind] = [.training, .extra(.gymStrength), .training, .extra(.mobility), .match, .ahead, .extra(.easyRun)]
+        let days = kinds.enumerated().map { offset, kind in
+            let day = calendar.date(byAdding: .day, value: offset, to: start) ?? start
+            return WeekDayMark(day: day, kind: kind, isPlanned: kind != .ahead && day >= now)
+        }
+        return WeekProgress(days: days, goals: [WeekGoal(slot: .strength, done: 1, planned: 2),
+                                                WeekGoal(slot: .conditioning, done: 0, planned: 1),
+                                                WeekGoal(slot: .mobility, done: 1, planned: 2)])
     }
 }

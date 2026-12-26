@@ -645,7 +645,7 @@ struct ReadinessDetailView: View {
     }
 }
 
-/// The readiness card: the light, the number with its points, each sign with its sentence, and the HRV measurement.
+/// The readiness card: the light, the number with what took points from it, and the HRV measurement.
 struct ReadinessCard: View {
     @Environment(AppModel.self) private var model
 
@@ -659,84 +659,14 @@ struct ReadinessCard: View {
             } trailing: {
                 ReadinessBadge(level: readiness.level, ill: readiness.ill)
             }
-            ReadinessScoreSection(report: model.readinessScoreReport(for: readiness), readiness: readiness)
+            ReadinessWhySection(report: model.readinessScoreReport(for: readiness), readiness: readiness)
             Divider().overlay(Theme.divider)
-            ForEach(readiness.components) { component in
-                HStack(alignment: .top, spacing: 10) {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: icon(component))
-                            .foregroundStyle(color(component))
-                            .frame(width: 20)
-                            .accessibilityLabel(statusLabel(component))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(component.title).font(.subheadline.weight(.semibold))
-                            Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
-                            if !component.affected, let hint = model.personalHint(component: component.id) {
-                                Text(hint).font(.footnote.weight(.semibold)).foregroundStyle(Theme.heartZones[3])
-                            }
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    Spacer(minLength: 0)
-                    if let info = MetricGuide.explanation(forComponent: component.id) {
-                        MetricInfoButton(explanation: info)
-                            .padding(.vertical, -10)
-                    }
-                }
-            }
-            ForEach(Array(readiness.notes.enumerated()), id: \.offset) { index, note in
-                Text(note)
-                    .font(index == 0 && readiness.ill ? Font.footnote.weight(.semibold) : Font.footnote)
-                    .foregroundStyle(index == 0 && readiness.ill ? Theme.text : Theme.secondary)
-            }
-            Text("Each sign is compared with your own usual values. Two or more off means take it easy.")
-                .font(.caption)
-                .foregroundStyle(Theme.secondary)
             Button {
                 model.showHRV = true
             } label: {
                 Label("Measure morning HRV with a chest strap", systemImage: "waveform.path.ecg")
                     .font(.subheadline.weight(.semibold))
             }
-        }
-    }
-
-    private func icon(_ component: ReadinessComponent) -> String {
-        component.affected ? "circle.dashed" : icon(component.status)
-    }
-
-    private func color(_ component: ReadinessComponent) -> Color {
-        component.affected ? Theme.secondary : color(component.status)
-    }
-
-    private func statusLabel(_ component: ReadinessComponent) -> Text {
-        component.affected ? Text(verbatim: EveningStrings.current.affectedTag) : Text(statusName(component.status))
-    }
-
-    private func icon(_ status: ComponentStatus) -> String {
-        switch status {
-        case .normal: "checkmark.circle.fill"
-        case .expected: "checkmark.circle"
-        case .deviation: "exclamationmark.triangle.fill"
-        case .insufficientData: "hourglass"
-        }
-    }
-
-    private func statusName(_ status: ComponentStatus) -> LocalizedStringKey {
-        switch status {
-        case .normal: "Usual"
-        case .expected: "Expected"
-        case .deviation: "Off your usual"
-        case .insufficientData: "Still learning"
-        }
-    }
-
-    private func color(_ status: ComponentStatus) -> Color {
-        switch status {
-        case .normal: Theme.accent
-        case .expected: Theme.secondary
-        case .deviation: Theme.heartZones[3]
-        case .insufficientData: Theme.secondary
         }
     }
 }

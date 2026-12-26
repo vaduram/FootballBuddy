@@ -20,20 +20,6 @@ enum SettingsGroup: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    /// A few of the rows inside, by their own names, so a setting can be found from the tile.
-    var detail: String {
-        let parts: [String] = switch self {
-        case .profile: [String(localized: "Position"), String(localized: "Heart rate zones"), String(localized: "Speed zones")]
-        case .club: [String(localized: "Club"), String(localized: "Team training"), String(localized: "Saved pitches")]
-        case .watch: [String(localized: "Half length"), WatchPlayStrings.current.waterLockTitle, MatchDayStrings.current.settingsToggle]
-        case .reminders: [String(localized: "Morning check-in"), String(localized: "Bedtime"), String(localized: "Habit questions")]
-        case .body: [L10n.body.title, L10n.nutrition.settingsTitle, L10n.pain.logTitle]
-        case .data: [String(localized: "Health data sources"), String(localized: "Backup"), String(localized: "Export sessions (CSV)")]
-        case .about: [WatchPlayStrings.current.aboutTitle, L10n.safety.libraryTitle, String(localized: "Version")]
-        }
-        return parts.joined(separator: " · ")
-    }
-
     var symbol: String {
         switch self {
         case .profile: "person.fill"
@@ -59,7 +45,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-/// One group of settings, opened from its tile under Me.
+/// One group of settings, opened from its row under Me.
 struct SettingsGroupView: View {
     let group: SettingsGroup
     @Environment(AppModel.self) private var model
@@ -165,9 +151,9 @@ struct SettingsGroupView: View {
             }
             .id("valuesfrom")
         } header: {
-            Text("You")
+            SettingsHeader(String(localized: "You"), [ValuesStrings.current.footer])
         } footer: {
-            Text(verbatim: ValuesStrings.current.footer)
+            Text(verbatim: MeStrings.current.choiceStays)
         }
     }
 
@@ -193,9 +179,11 @@ struct SettingsGroupView: View {
                 set: { value in model.updateWithoutReindex { $0.automaticPitchLookup = value } }
             ))
         } header: {
-            Text("Pitches")
+            SettingsHeader(String(localized: "Pitches"), [
+                String(localized: "After a session the app sends the area within about 300 m of it to OpenStreetMap's Overpass server to find the pitch, and the centre of a new pitch to Apple to name it after its street. Pitch outlines © OpenStreetMap contributors (ODbL)."),
+            ])
         } footer: {
-            Text("After a session the app sends the area within about 300 m of it to OpenStreetMap's Overpass server to find the pitch, and the centre of a new pitch to Apple to name it after its street. Pitch outlines © OpenStreetMap contributors (ODbL).")
+            Text(verbatim: MeStrings.current.pitchSends)
         }
     }
 
@@ -228,21 +216,22 @@ struct SettingsGroupView: View {
                 set: { value in model.update { $0.waterLock = value } }
             ))
             .id("waterlock")
+            NavigationLink(value: Route.liveScreen) {
+                Text(verbatim: LiveScreenStrings.current.title)
+            }
             Toggle(isOn: Binding(
                 get: { model.settings.openGymOnWatch },
                 set: { value in model.update { $0.openGymOnWatch = value } }
             )) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Open the gym session on the watch")
-                    Text("Off: you can still start it on the watch yourself.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
+                Text("Open the gym session on the watch")
             }
         } header: {
-            Text("Apple Watch")
-        } footer: {
-            Text(verbatim: WatchPlayStrings.current.waterLockNote)
+            SettingsHeader("Apple Watch", [
+                WatchPlayStrings.current.waterLockNote,
+                String(localized: "Open the gym session on the watch") + ". "
+                    + String(localized: "Off: you can still start it on the watch yourself."),
+                MatchRecordStrings.current.halfByFormatNote,
+            ])
         }
     }
 
@@ -253,8 +242,8 @@ struct SettingsGroupView: View {
                 set: { value in model.update { $0.halfTimeTips = value } }
             ))
             .id("halftimetips")
-        } footer: {
-            Text(verbatim: HalfTimeTipStrings.current.switchNote)
+        } header: {
+            SettingsHeader(about: HalfTimeTipStrings.current.switchTitle, [HalfTimeTipStrings.current.switchNote])
         }
     }
 
@@ -265,11 +254,9 @@ struct SettingsGroupView: View {
                 set: { value in model.update { $0.playForFun = value } }
             ))
             .id("playforfun")
-        } footer: {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: MatchRecordStrings.current.funDetail)
-                Text(verbatim: MatchRecordStrings.current.funWhy)
-            }
+        } header: {
+            SettingsHeader(about: MatchRecordStrings.current.funTitle,
+                           [MatchRecordStrings.current.funDetail, MatchRecordStrings.current.funWhy])
         }
     }
 
@@ -343,10 +330,13 @@ struct SettingsGroupView: View {
                 NotificationsOffRow()
                     .id("reminders")
             }
-            Toggle("Morning check-in", isOn: Binding(
+            ReminderDayAxis()
+            Toggle(isOn: Binding(
                 get: { model.settings.checkInReminderHour != nil },
                 set: { on in setReminder(on ? model.learnedCheckInHour ?? 8 : nil) }
-            ))
+            )) {
+                ReminderRowLabel(item: .checkIn)
+            }
             if let hour = model.settings.checkInReminderHour {
                 Stepper(value: Binding(get: { hour }, set: { value in
                     model.updateClub { $0.checkInHourChosen = true }
@@ -355,58 +345,46 @@ struct SettingsGroupView: View {
                     LabeledContent("Time", value: ScheduleFormat.time(minutes: hour * 60, language: .current))
                 }
                 .accessibilityIdentifier("settings.checkInTime")
-                if !model.settings.checkInHourChosen, let wake = model.usualWakeMinutes {
-                    Text("Follows when you usually wake up (\(ScheduleFormat.time(minutes: wake, language: .current))). Change the time to set it yourself.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
             }
-            Toggle("FIFA 11+ on training days", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { model.settings.warmUpReminder },
                 set: { value in
                     model.update { $0.warmUpReminder = value }
                     model.rescheduleWarmUpReminders()
                 }
-            ))
+            )) {
+                ReminderRowLabel(item: .warmUp,
+                                 detail: ReminderDayStrings.strings(.current).beforeTraining(FIFA11Plus.reminderLeadHours))
+            }
             if model.settings.warmUpReminder {
                 NavigationLink(value: Route.schedule) {
                     LabeledContent("Team training", value: model.settings.schedule.sessions.isEmpty
                                    ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule))
                 }
             }
-            Toggle("Bedtime", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { model.settings.bedtimeReminder },
                 set: { value in
                     model.updateWithoutReindex { $0.bedtimeReminder = value }
                     model.rescheduleBedtimeReminders()
                 }
-            ))
+            )) {
+                ReminderRowLabel(item: .bedtime,
+                                 detail: ReminderDayStrings.strings(.current).beforeBed(SleepPlanner.reminderLeadMinutes))
+            }
             WeeklyReviewReminderRows()
-            Toggle(MissedDayStrings.current.settingTitle, isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { model.settings.missedDayReminder },
                 set: { value in
                     model.updateWithoutReindex { $0.missedDayReminder = value }
                     model.rescheduleMissedDayReminders()
                 }
-            ))
+            )) {
+                ReminderRowLabel(item: .missedDay, detail: ReminderDayStrings.strings(.current).ifMissed)
+            }
             ReminderCountsRows()
         } header: {
             Text("Reminders")
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                if model.settings.warmUpReminder {
-                    Text("Two hours before each team training (the evening before for one that starts at \(ScheduleFormat.time(minutes: FIFA11Plus.eveningBeforeLatestStart, language: .current)) or earlier), until you have done the warm-up twice that week.")
-                }
-                if model.settings.bedtimeReminder {
-                    Text("30 minutes before the suggested bedtime, worked out from your sleep need and tomorrow's kickoff.")
-                }
-                if model.settings.weeklyReviewReminder {
-                    Text(verbatim: L10n.weekReview.reminderFooter)
-                }
-                if model.settings.missedDayReminder {
-                    Text(verbatim: MissedDayStrings.current.settingFooter)
-                }
-            }
         }
     }
 
@@ -439,12 +417,10 @@ struct SettingsGroupView: View {
                 KickFolderRow()
             }
         } header: {
-            Text("Beta: shots and passes")
+            SettingsHeader(String(localized: "Beta: shots and passes"),
+                           [KickStrings.current.settingsFooter, KickStrings.current.shareNote])
         } footer: {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: KickStrings.current.settingsFooter)
-                Text(verbatim: KickStrings.current.shareNote)
-            }
+            Text(verbatim: MeStrings.current.kickFile)
         }
     }
 
@@ -455,9 +431,11 @@ struct SettingsGroupView: View {
                 set: { value in model.update { $0.collectRepMotion = value } }
             ))
         } header: {
-            Text("Beta: rep counting")
+            SettingsHeader(String(localized: "Beta: rep counting"), [
+                String(localized: "In guided strength sets the watch counts the reps of some exercises from wrist motion, and you confirm or correct the number after each set. With this on, the watch also keeps the motion of each counted set with your number (about 40 kB a set), to tune the counting. It stays on your watch and iPhone and leaves them only if you share your recordings yourself."),
+            ])
         } footer: {
-            Text("In guided strength sets the watch counts the reps of some exercises from wrist motion, and you confirm or correct the number after each set. With this on, the watch also keeps the motion of each counted set with your number (about 40 kB a set), to tune the counting. It stays on your watch and iPhone and leaves them only if you share your recordings yourself.")
+            Text(verbatim: MeStrings.current.repStays)
         }
     }
 
@@ -498,7 +476,6 @@ struct SettingsGroupView: View {
             if !model.settings.halfMinutesByFormat.isEmpty {
                 Button(strings.halfByFormatReset) { model.update { $0.halfMinutesByFormat = [:] } }
             }
-            Text(verbatim: strings.halfByFormatNote).font(.footnote).foregroundStyle(Theme.secondary)
         }
         .id("halfbyformat")
         .task { if model.demoScreen == "settingshalf" { showsHalfByFormat = true } }
@@ -549,25 +526,19 @@ struct SpeedZonesView: View {
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(explanation, id: \.self) { Text($0) }
-                }
             }
 
             Section {
-                ForEach(Array(zones.bands.enumerated()), id: \.offset) { index, band in
-                    HStack {
-                        RoundedRectangle(cornerRadius: 3).fill(Theme.speedZones[index % 5]).frame(width: 12, height: 12)
-                        Text(band.title)
-                        Spacer()
-                        Text(Fmt.range(zones.bands, index: index)).monospacedDigit()
-                    }
-                }
+                SpeedRulerView(bands: zones.bands, topSpeedKmh: model.personalSpeeds.mssKmh)
+                    .padding(.vertical, 4)
             } header: {
-                Text("Zones in km/h")
-            } footer: {
-                Text(strings.standardComparisonText(for: model.settings.referenceValues))
+                HStack {
+                    Text("Zones in km/h")
+                    Spacer()
+                    InfoTextButton(title: String(localized: "Speed zones"),
+                                   lines: explanation + [strings.standardComparisonText(for: model.settings.referenceValues)])
+                        .textCase(nil)
+                }
             }
 
             Section {
@@ -619,7 +590,7 @@ struct HeartRateSettingsView: View {
                        detail: model.measuredMaxHeartRate.map { String(localized: "\(Int($0.rounded())) bpm in your sessions of the last 12 months") }
                            ?? (model.summaries.isEmpty ? String(localized: "No sessions yet") : String(localized: "Not confirmed by two sessions yet")),
                        source: .measured)
-                option(title: "Estimate from age", detail: String(localized: "208 − 0.7 × age (Tanaka et al. 2001)"), source: .estimate)
+                option(title: "Estimate from age", detail: MeStrings.current.ageFormula, source: .estimate)
                 if model.settings.maxHeartRateSource == .estimate || model.settings.maxHeartRateSource == .automatic {
                     LabeledContent("Year of birth") {
                         TextField("Year of birth", text: $birthYear)
@@ -638,12 +609,12 @@ struct HeartRateSettingsView: View {
                     }
                 }
             } header: {
-                Text("Maximum heart rate")
+                SettingsHeader(String(localized: "Maximum heart rate"), [
+                    String(localized: "208 − 0.7 × age (Tanaka et al. 2001)"),
+                    IFTMaxStrings.current.settingsLine,
+                ])
             } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    if let note = strings.maxHeartRateNote(model.maxHeartRateBasis, source: model.settings.maxHeartRateSource) { Text(note) }
-                    Text(verbatim: IFTMaxStrings.current.settingsLine)
-                }
+                if let note = strings.maxHeartRateNote(model.maxHeartRateBasis, source: model.settings.maxHeartRateSource) { Text(note) }
             }
 
             Section {
@@ -656,8 +627,13 @@ struct HeartRateSettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
+            } header: {
+                SettingsHeader(about: String(localized: "Heart rate zones"), [zoneModeNote(resting: resting)])
             } footer: {
-                Text(zoneModeNote(resting: resting))
+                // Reserve zones without a resting heart rate are not what the choice says, so that stays on the screen.
+                if model.settings.heartRateZoneMode == .reserve && resting == nil {
+                    Text(zoneModeNote(resting: resting))
+                }
             }
 
             Section("Zones at \(Int(maxHR.rounded())) bpm") {
@@ -775,8 +751,10 @@ struct PitchesView: View {
                 } label: {
                     Label("Add pitch on the map", systemImage: "plus")
                 }
-            } footer: {
-                Text("Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch.")
+            } header: {
+                SettingsHeader(about: String(localized: "Pitches"), [
+                    String(localized: "Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch."),
+                ])
             }
             Section {
                 SafetyCardLink(card: .collapse)

@@ -1,7 +1,7 @@
 import Foundation
 
 /// What a slot in the week's extras trains; plans and the suggester count sessions per slot.
-public enum ActivitySlot: String, Sendable, CaseIterable {
+public enum ActivitySlot: String, Sendable, CaseIterable, Codable {
     case strength, conditioning, upperCore, mobility
 }
 

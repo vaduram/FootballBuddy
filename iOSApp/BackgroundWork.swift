@@ -8,6 +8,15 @@ import UIKit
 final class AppDelegate: NSObject, UIApplicationDelegate {
     let model = AppModel()
 
+    /// A quick action that launched the app: its screen waits until the first scene is active.
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        model.launchAction = options.shortcutItem.flatMap { QuickAction(rawValue: $0.type) }
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        configuration.delegateClass = SceneDelegate.self
+        return configuration
+    }
+
     /// "Taken" on a supplement reminder can start the app without showing it, so its handler is set here, not in a view.
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {

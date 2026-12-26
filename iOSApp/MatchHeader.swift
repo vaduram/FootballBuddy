@@ -36,6 +36,9 @@ struct MatchHeader: View {
                 Text(verbatim: opponent.map(SeasonStrings.current.versus) ?? record.details.name)
                     .font(score == nil ? .largeTitle.bold() : .title3.bold())
                     .accessibilityAddTraits(.isHeader)
+                if let opponent, let name = SessionKind.match.ownName(record.details.name, opponent: opponent) {
+                    Text(verbatim: name).font(.subheadline).foregroundStyle(Theme.onPitch.opacity(0.75))
+                }
             }
             if let heatmap = analysis.heatmap {
                 NavigationLink(value: Route.pitch(id)) {

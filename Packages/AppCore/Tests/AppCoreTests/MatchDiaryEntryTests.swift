@@ -29,6 +29,24 @@ struct MatchDiaryEntryTests {
         #expect(saved.notes == "Strong second half")
     }
 
+    @Test func goalsMarkedOnTheWatchStartTheDiary() {
+        let marks = [SessionMark(time: 60, kind: .goal), SessionMark(time: 90, kind: .shot), SessionMark(time: 900, kind: .goal)]
+        let new = MatchDiaryPrefill.prefill(SessionDetails(name: "Match"), activeSeconds: 5400, fixture: nil, position: nil, marks: marks)
+        #expect(new.diary?.goals == 2)
+        let entered = SessionDetails(name: "Match", diary: MatchDiary(goals: 1))
+        let kept = MatchDiaryPrefill.prefill(entered, activeSeconds: 5400, fixture: nil, position: nil, marks: marks)
+        #expect(kept.diary?.goals == 1)
+    }
+
+    @Test func effortFromTheStepsIsSavedUnlessTheSessionHasOne() {
+        var entry = SessionDetails(name: "Match")
+        entry.effort = 7
+        var current = SessionDetails(name: "Match")
+        #expect(MatchDiaryPrefill.applyEntry(entry, to: current).effort == 7)
+        current.effort = 5
+        #expect(MatchDiaryPrefill.applyEntry(entry, to: current).effort == 5)
+    }
+
     @Test func clearingAFieldInTheSheetClearsIt() {
         var current = SessionDetails(name: "Match", opponent: "Slavoj", goalsFor: 1, goalsAgainst: 1)
         current.attackingDirectionFlipped = true

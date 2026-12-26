@@ -199,7 +199,13 @@ struct PitchSourceText: View {
 struct PitchView: View {
     let id: UUID
     @Environment(AppModel.self) private var model
-    @State private var showSprints = false
+    @State private var part = Part.heatmap
+    /// Not made in the body: it walks the whole track.
+    @State private var replay: MatchReplay?
+
+    private enum Part { case heatmap, sprints, replay }
+
+    private var showSprints: Bool { part == .sprints }
 
     var body: some View {
         if let session = model.session(id) {
@@ -207,31 +213,36 @@ struct PitchView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 14) {
-                        Picker("View", selection: $showSprints) {
-                            Text("Heatmap").tag(false)
-                            Text("Sprints").tag(true)
+                        Picker("View", selection: $part) {
+                            Text("Heatmap").tag(Part.heatmap)
+                            Text("Sprints").tag(Part.sprints)
+                            if replay != nil { Text(verbatim: MatchReplayStrings.current.title).tag(Part.replay) }
                         }
                         .pickerStyle(.segmented)
 
-                        PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
-                                    arrows: showSprints ? arrows : [], orientation: .vertical,
-                                    drawing: session.analysis.pitchDrawing)
-                            .overlay(alignment: .topLeading) {
-                                if !session.analysis.pitchIsEstimated {
-                                    Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                            .padding(.horizontal, 10)
-
-                        if !showSprints, let heatmap = session.analysis.heatmap, heatmap.peakShare != nil {
-                            HeatmapLegend(heatmap: heatmap)
+                        if part == .replay, let replay {
+                            MatchReplayView(replay: replay, heatmap: session.analysis.heatmap, drawing: session.analysis.pitchDrawing)
                         } else {
-                            (showSprints
-                                 ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
-                                 : Text("Brighter means more time spent there"))
-                                .font(.footnote)
-                                .foregroundStyle(Theme.secondary)
+                            PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
+                                        arrows: showSprints ? arrows : [], orientation: .vertical,
+                                        drawing: session.analysis.pitchDrawing)
+                                .overlay(alignment: .topLeading) {
+                                    if !session.analysis.pitchIsEstimated {
+                                        Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
+                                            .accessibilityHidden(true)
+                                    }
+                                }
+                                .padding(.horizontal, 10)
+
+                            if !showSprints, let heatmap = session.analysis.heatmap, heatmap.peakShare != nil {
+                                HeatmapLegend(heatmap: heatmap)
+                            } else {
+                                (showSprints
+                                     ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
+                                     : Text("Brighter means more time spent there"))
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.secondary)
+                            }
                         }
 
                         Button {
@@ -284,6 +295,12 @@ struct PitchView: View {
                 }
                 .background(Theme.background)
                 .navigationTitle("Pitch")
+                .task(id: replayKey(session.record)) {
+                    replay = session.analysis.pitchProjector.flatMap {
+                        MatchReplay(record: session.record, sprints: session.analysis.report.movement.sprints, projector: $0)
+                    }
+                    if replay == nil, part == .replay { part = .heatmap }
+                }
                 .task {
                     guard model.scrollToZones else { return }
                     model.scrollToZones = false
@@ -292,6 +309,12 @@ struct PitchView: View {
                 }
             }
         }
+    }
+
+    /// What the replay is drawn from besides the recording: the outline and the direction can change on this screen.
+    private func replayKey(_ record: SessionRecord) -> [String] {
+        [String(describing: record.details.pitch(in: model.settings)), String(record.details.attackingDirectionFlipped == true),
+         String(record.activeSeconds)]
     }
 
     private func swapDirectionButton(flipped: Bool) -> some View {

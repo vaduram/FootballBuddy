@@ -19,6 +19,7 @@ extension AppSettings {
         probe.collectRepMotion = old.collectRepMotion
         probe.waterLock = old.waterLock
         probe.halfTimeTips = old.halfTimeTips
+        probe.liveScreens = old.liveScreens
         probe.checkInReminderHour = old.checkInReminderHour
         probe.checkInHourChosen = old.checkInHourChosen
         probe.sleepSource = old.sleepSource

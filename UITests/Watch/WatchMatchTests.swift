@@ -10,12 +10,20 @@ final class WatchMatchTests: WatchTestCase {
     func testSetupStepsChangeTheMatch() {
         launchDemo("start")
         tap(button("2 × 45 min", partly: true))
+        tap(button("2 × 45 min", partly: true), "the length on the set-up screen")
         step("setup.halfMinutes", up: true)
         step("setup.halves", up: false)
-        app.swipeDown()
-        app.swipeDown()
+        tapButton("Done")
         tapButton("Match")
         expect(button("1 × 50 min", partly: true), "the tile shows the new set-up")
+    }
+
+    func testStartIsOnTheFirstScreen() {
+        launchDemo("startmatch")
+        tap(button("FK Dubina", partly: true))
+        expectOnScreen(button("Start"))
+        expect(button("2 × 45 min", partly: true), "the length, one tap further")
+        shot("watch-match-start")
     }
 
     func testRefereeNoticeBackAndStartOnce() {
@@ -119,6 +127,18 @@ final class WatchMatchTests: WatchTestCase {
         expectOnScreen(button("End"))
     }
 
+    func testLiveNumbersAndTheSecondPage() {
+        launchDemo("live")
+        expectOnScreen(element("Fastest sprint"))
+        expectOnScreen(element("Sprints"))
+        app.swipeUp()
+        expectOnScreen(element("Kicks"))
+        expectOnScreen(element("Accelerations"))
+        expectOnScreen(element("Total time"))
+        app.swipeDown()
+        expectOnScreen(element("Heart rate"))
+    }
+
     func testHalftimeStartNext() {
         launchDemo("halftime")
         expect(element("Half-time"))
@@ -172,6 +192,12 @@ final class WatchMatchTests: WatchTestCase {
         expectChange(effortQuestion, "value", from: before)
         tapButton("Save")
         expect(element("Saved"))
+    }
+
+    func testSummaryPraisesANewBest() {
+        launchDemo("finished")
+        expectText("Your fastest yet")
+        shot("watch-summary")
     }
 
     func testFinishedDoneReturnsToStart() {

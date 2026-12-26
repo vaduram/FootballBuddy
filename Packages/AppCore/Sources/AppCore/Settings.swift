@@ -97,6 +97,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Two short lines on the watch's half-time screen and one vibration during the break (`HalfTimeTips`). Off by default
     /// (decision C25: every prompt is optional); a match only.
     public var halfTimeTips = false
+    /// What the watch shows while recording a match, a training and an own run.
+    public var liveScreens = LiveScreenLayouts()
     /// Hour of the daily check-in reminder; `nil` means off.
     public var checkInReminderHour: Int?
     /// Days the player usually trains, as `Calendar` weekdays (1 = Sunday).
@@ -270,6 +272,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         collectRepMotion = try c.decodeIfPresent(Bool.self, forKey: .collectRepMotion) ?? d.collectRepMotion
         waterLock = try c.decodeIfPresent(Bool.self, forKey: .waterLock) ?? d.waterLock
         halfTimeTips = try c.decodeIfPresent(Bool.self, forKey: .halfTimeTips) ?? d.halfTimeTips
+        liveScreens = (try? c.decodeIfPresent(LiveScreenLayouts.self, forKey: .liveScreens)) ?? d.liveScreens
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
         trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays
         warmUpReminder = try c.decodeIfPresent(Bool.self, forKey: .warmUpReminder) ?? d.warmUpReminder
@@ -332,7 +335,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fitnessInviteClosed = (try? c.decodeIfPresent([Date].self, forKey: .fitnessInviteClosed)) ?? d.fitnessInviteClosed
         seasonGoals = ((try? c.decodeIfPresent([SeasonGoal].self, forKey: .seasonGoals)) ?? d.seasonGoals).compactMap { goal in
             let text = SeasonGoals.clipped(goal.text)
-            return text.isEmpty ? nil : SeasonGoal(half: goal.half, text: text)
+            return text.isEmpty ? nil : SeasonGoal(half: goal.half, text: text, weekly: goal.weekly)
         }
         myRuns = (try? c.decodeIfPresent(MyRunLibrary.self, forKey: .myRuns)) ?? d.myRuns
         valuesFrom = decoder.tolerant(ReferenceValues.self, c, .valuesFrom)
