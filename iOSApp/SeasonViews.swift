@@ -96,6 +96,7 @@ struct SeasonView: View {
         }
         .background(Theme.background)
         .navigationTitle("Season \(season.label)")
+        .undoBar()
         .toolbar {
             Button {
                 model.shareCard = .season(season)
@@ -144,7 +145,7 @@ struct SeasonView: View {
             if hasPhoto {
                 Button(role: .destructive) {
                     noPersonFound = false
-                    model.setPlayerPhoto(nil)
+                    model.removePlayerPhotoWithUndo()
                 } label: {
                     Label("Remove photo", systemImage: "trash")
                 }

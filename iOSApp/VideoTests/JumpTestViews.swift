@@ -9,7 +9,7 @@ struct JumpTestView: View {
 
     var body: some View {
         let s = L10n.video
-        let tests = model.videoTests.jumps
+        let tests = model.videoTests.jumps.filter { !model.isDeleting("videoTest", $0.id) }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let latest = tests.last, let best = latest.best {
@@ -33,7 +33,7 @@ struct JumpTestView: View {
                         ForEach(tests.reversed()) { test in
                             JumpHistoryRow(test: test)
                                 .contextMenu {
-                                    Button(role: .destructive) { model.deleteVideoTest(test.id) } label: {
+                                    Button(role: .destructive) { model.deleteWithUndo(videoTest: test.id) } label: {
                                         Label { Text(verbatim: s.deleteTest) } icon: { Image(systemName: "trash") }
                                     }
                                 }
@@ -54,6 +54,7 @@ struct JumpTestView: View {
         }
         .background(Theme.background)
         .navigationTitle(s.jumpTitle)
+        .undoBar()
         .fullScreenCover(isPresented: $testing) { JumpCaptureFlow() }
     }
 }

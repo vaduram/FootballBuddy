@@ -7,7 +7,6 @@ struct MyRunsView: View {
     @State private var quick: QuickRunKind?
     @State private var renaming: MyRun?
     @State private var newName = ""
-    @State private var deleting: MyRun?
     @State private var outcomes: [UUID: GuidedLaunchOutcome] = [:]
     @State private var opening: UUID?
 
@@ -31,12 +30,12 @@ struct MyRunsView: View {
                 }
 
                 sectionLabel(s.myRuns)
-                if library.runs.isEmpty {
+                if library.runs.allSatisfy({ model.isDeleting("myRun", $0.id) }) {
                     Card {
                         Text(verbatim: s.noRuns).font(.subheadline).foregroundStyle(Theme.secondary)
                     }
                 }
-                ForEach(library.recent) { run in
+                ForEach(library.recent.filter { !model.isDeleting("myRun", $0.id) }) { run in
                     runCard(run, s: s)
                 }
                 Button {
@@ -65,14 +64,7 @@ struct MyRunsView: View {
             Button(s.save) { model.renameRun(run.id, to: newName) }
             Button(s.cancel, role: .cancel) {}
         }
-        .confirmationDialog(Text(verbatim: deleting.map { s.deleteQuestion(MyRunFormat.name($0)) } ?? ""),
-                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { run in
-            Button(s.delete, role: .destructive) { model.deleteRun(run.id) }
-            Button(s.cancel, role: .cancel) {}
-        } message: { _ in
-            Text(verbatim: s.deleteNote)
-        }
+        .undoBar()
     }
 
     private func sectionLabel(_ text: String) -> some View {
@@ -110,7 +102,7 @@ struct MyRunsView: View {
                     }
                     .disabled(model.settings.myRuns.isFull)
                     Button(role: .destructive) {
-                        deleting = run
+                        model.deleteWithUndo(myRun: run.id)
                     } label: {
                         Label(s.delete, systemImage: "trash")
                     }
@@ -347,6 +339,7 @@ struct RunBuilderView: View {
             }
             .navigationTitle(Text(verbatim: target.isNew ? s.newRun : s.editRun))
             .navigationBarTitleDisplayMode(.inline)
+            .undoBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(s.cancel) { dismiss() }
@@ -360,6 +353,8 @@ struct RunBuilderView: View {
             }
         }
         .interactiveDismissDisabled()
+        // The draft the bar would restore goes with the editor.
+        .onDisappear { model.finishPendingDelete() }
     }
 
     private func blockSection(_ block: BlockDraft, index: Int) -> some View {
@@ -390,7 +385,7 @@ struct RunBuilderView: View {
                     }
                 }
                 Button(role: .destructive) {
-                    blocks.removeAll { $0.id == block.id }
+                    remove(block)
                 } label: {
                     Label(s.removeBlock, systemImage: "trash")
                 }
@@ -468,7 +463,7 @@ struct RunBuilderView: View {
                 }
                 if block.steps.count > 1 {
                     Button(role: .destructive) {
-                        change(block.id) { _ = $0.steps.remove(at: index) }
+                        remove(step: index, of: block.id)
                     } label: {
                         Label(s.removeStep, systemImage: "trash")
                     }
@@ -480,6 +475,27 @@ struct RunBuilderView: View {
                     .contentShape(Rectangle())
             }
         }
+    }
+
+    /// The draft changes at once; "Undo" puts the part back without touching what was edited since.
+    private func remove(_ block: BlockDraft) {
+        guard let index = blocks.firstIndex(where: { $0.id == block.id }) else { return }
+        blocks.remove(at: index)
+        let parts = $blocks
+        model.delete(.init(message: UndoStrings.current.blockRemoved, undo: {
+            Reinsert.element(block, at: index, in: &parts.wrappedValue)
+        }), key: "runBlock:\(block.id)")
+    }
+
+    private func remove(step index: Int, of block: UUID) {
+        guard let found = blocks.first(where: { $0.id == block }), found.steps.indices.contains(index) else { return }
+        let step = found.steps[index]
+        change(block) { _ = $0.steps.remove(at: index) }
+        let parts = $blocks
+        model.delete(.init(message: UndoStrings.current.stepRemoved, undo: {
+            guard let at = parts.wrappedValue.firstIndex(where: { $0.id == block }) else { return }
+            Reinsert.element(step, at: index, in: &parts.wrappedValue[at].steps)
+        }), key: "runStep:\(step.id)")
     }
 
     private func change(_ block: UUID, _ edit: (inout BlockDraft) -> Void) {

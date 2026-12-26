@@ -56,8 +56,17 @@ extension AppModel {
         gymDraft = GymGenerator.swap(gymPlan, replacing: old, with: new, progress: gymProgress)
     }
 
+    /// The set is only a draft, so it changes at once and "Undo" puts the exercise back in its place.
     func removeGymExercise(_ exercise: Exercise) {
-        gymDraft = GymGenerator.remove(gymPlan, exercise)
+        let plan = gymPlan
+        guard let index = plan.exercises.firstIndex(where: { $0.exercise == exercise }) else { return }
+        let removed = plan.exercises[index]
+        gymDraft = GymGenerator.remove(plan, exercise)
+        delete(.init(message: UndoStrings.current.exerciseRemoved, undo: { [weak self] in
+            guard let self, var draft = gymDraft, !draft.exercises.contains(where: { $0.exercise == exercise }) else { return }
+            Reinsert.element(removed, at: index, in: &draft.exercises)
+            gymDraft = draft
+        }), key: "exercise:\(exercise)")
     }
 
     /// "Don't suggest this exercise again": marked, and replaced in today's set by the first alternative.
