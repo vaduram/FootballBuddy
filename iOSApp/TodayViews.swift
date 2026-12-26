@@ -296,14 +296,13 @@ struct TodayView: View {
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {
                 Text(L10n.load.hardDaysTitle).font(.subheadline.weight(.semibold))
-                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))
+                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits), note: L10n.load.ledgerNote)
                     .padding(.vertical, -12)
                 Spacer()
             }
             ForEach(model.trainingMemory.ledgerLines(load: trend), id: \.self) { line in
                 Text(line).font(.footnote)
             }
-            Text(L10n.load.ledgerNote).font(.caption).foregroundStyle(Theme.secondary)
         }
     }
 

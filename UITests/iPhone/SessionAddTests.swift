@@ -139,6 +139,7 @@ final class FixtureEditTests: PhoneTestCase {
         button("United", partly: true).swipeLeft()
         tap(app.buttons["Delete"])
         expectText("No fixtures yet.")
+        leaveApp()
         relaunch()
         openSchedule()
         expectText("No fixtures yet.")

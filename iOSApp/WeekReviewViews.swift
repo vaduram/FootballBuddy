@@ -167,7 +167,7 @@ struct WeekReviewView: View {
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {
                 Text(verbatim: review.hardDaysLine()).font(.subheadline.weight(.semibold))
-                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))
+                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits), note: L10n.load.ledgerNote)
                     .padding(.vertical, -12)
                 Spacer(minLength: 0)
             }
@@ -179,10 +179,6 @@ struct WeekReviewView: View {
                     Spacer(minLength: 0)
                 }
                 Text(verbatim: review.fatigueLine()).font(.footnote)
-            }
-            HStack {
-                Spacer()
-                InfoTextButton(title: MetricGuide.hardDays(limits: model.trainingMemory.limits).title, lines: [L10n.load.ledgerNote])
             }
         }
     }

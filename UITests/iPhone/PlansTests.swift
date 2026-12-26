@@ -16,7 +16,9 @@ final class PlansTests: PhoneTestCase {
     }
 
     private func openQuiz() {
-        tapButton("No team training: fewer and shorter", partly: true)
+        // The title follows the month.
+        let title = NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "Winter break", "Off-season")
+        tap(reveal(app.buttons.matching(title).firstMatch, "the season break"), "the season break")
         expect(app.navigationBars["Plan your break"])
     }
 
@@ -24,17 +26,17 @@ final class PlansTests: PhoneTestCase {
         trainingLaunch()
         openPlans()
         expectText("Choose a plan")
-        tapButton("The weeks before the first match", partly: true)
+        tapButton("Pre-season build-up", partly: true)
         expectText("Week 1 starts this week.")
         app.navigationBars.buttons["Cancel"].tap()
         expectGone(element("Week 1 starts this week.", partly: true))
-        tapButton("The weeks before the first match", partly: true)
+        tapButton("Pre-season build-up", partly: true)
         trainingStep(0)
         expectText("6 weeks")
         app.navigationBars.buttons["Start"].tap()
         expectText("Your plan")
         back()
-        expect(button("Pre-season build-up", partly: true), "the plan on the card")
+        expect(button("Training plan"), "the tile")
 
         relaunch()
         open(.training)

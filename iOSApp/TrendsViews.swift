@@ -97,11 +97,9 @@ struct TrendsView: View {
             WeeklyLoadChart(weeks: data, demoWeek: model.demoScreen == "trendsweek" ? data.dropLast(3).last?.start : nil)
             HStack(spacing: 0) {
                 Text(model.trainingMemory.ledgerLines().first ?? "").font(.subheadline.weight(.semibold))
-                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))
+                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits), note: L10n.load.ledgerNote)
                     .padding(.vertical, -12)
-                Spacer()
-                InfoTextButton(title: MetricGuide.hardDays(limits: model.trainingMemory.limits).title, lines: [L10n.load.ledgerNote])
-                    .padding(.vertical, -12)
+                Spacer(minLength: 0)
             }
         }
     }

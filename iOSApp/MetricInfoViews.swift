@@ -4,6 +4,8 @@ import SwiftUI
 /// The ⓘ next to a metric; opens its explanation. With a `label` it reads as a text link instead.
 struct MetricInfoButton: View {
     let explanation: MetricExplanation
+    /// One more sentence, shown first.
+    var note: String?
     var label: LocalizedStringKey?
     @State private var showing = false
 
@@ -27,7 +29,7 @@ struct MetricInfoButton: View {
         .accessibilityLabel(label.map { Text($0) } ?? Text("About \(explanation.title)"))
         .sheet(isPresented: $showing) {
             NavigationStack {
-                MetricInfoView(explanation: explanation)
+                MetricInfoView(explanation: explanation, note: note)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showing = false }
@@ -41,6 +43,7 @@ struct MetricInfoButton: View {
 
 struct MetricInfoView: View {
     let explanation: MetricExplanation
+    var note: String?
     @Environment(AppModel.self) private var model
     @State private var showsGeneral = false
 
@@ -48,6 +51,7 @@ struct MetricInfoView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if let note { Text(verbatim: note) }
                     if let insight = model.personalInsight(explanation.id) {
                         PersonalInsightSection(insight: insight)
                         if explanation.id == "sleep" {

@@ -11,7 +11,7 @@ final class MyRunsTests: PhoneTestCase {
     private func reopenMyRuns() {
         relaunch()
         open(.training)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Run")).firstMatch, "the Run card")
+        tapButton("My runs")
         expect(app.navigationBars["Run"])
     }
 

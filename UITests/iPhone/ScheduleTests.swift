@@ -34,7 +34,7 @@ final class ScheduleTests: PhoneTestCase {
         addThursday()
         expectText("18:00 · 90 min")
         back()
-        expect(button("Thu 18:00", partly: true), "the summary on the card")
+        expect(button("Team training"), "the tile")
 
         relaunch()
         open(.training)
