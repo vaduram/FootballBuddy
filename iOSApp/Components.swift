@@ -122,6 +122,8 @@ struct StatTile: View {
     var showsChevron = false
     /// The value with its unit as VoiceOver says it, e.g. `Spoken.kmh(_:)`.
     var spoken: String?
+    /// The player's usual range and this value in the same unit, drawn under the number.
+    var usual: (value: Double, range: UsualRange, digits: Int)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -138,6 +140,7 @@ struct StatTile: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+            if let usual { MetricUsualBand(value: usual.value, usual: usual.range) }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -145,6 +148,8 @@ struct StatTile: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
+        .accessibilityHint(usual.map { Text("Your usual: \(Fmt.number($0.range.low, digits: $0.digits))–\(Fmt.number($0.range.high, digits: $0.digits))") }
+            ?? Text(verbatim: ""))
         .accessibilityValue(spoken.map { Text(verbatim: $0) } ?? valueText)
     }
 

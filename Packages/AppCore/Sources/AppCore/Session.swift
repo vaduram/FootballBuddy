@@ -13,6 +13,13 @@ public enum SessionKind: String, Codable, Sendable, CaseIterable {
         case .training: s.kindTraining
         }
     }
+
+    /// The name the player gave the session: nil for the one every session starts with (in any language) and for the opponent's.
+    public func ownName(_ name: String, opponent: String?) -> String? {
+        let given = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !given.isEmpty, given != opponent, !AppLanguage.allCases.contains(where: { title(in: $0) == given }) else { return nil }
+        return given
+    }
 }
 
 /// A moment the player marks on the watch; also labels data for kick detection later.

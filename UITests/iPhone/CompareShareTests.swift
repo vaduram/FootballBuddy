@@ -2,6 +2,16 @@ import XCTest
 
 /// Sprints, compare and the share card of a session.
 final class CompareShareTests: PhoneTestCase {
+    func testAMatchStartsWithItsResultAndPitch() {
+        launchDemo("summary")
+        let pitch = element("Heatmap of time spent on the pitch")
+        XCTAssertTrue(isInFront(expect(pitch)), "the pitch is on the first screen")
+        expect(saMatching(app.descendants(matching: .any), "label CONTAINS %@", "scored, "), "the result")
+        shot("match-first")
+        tap(pitch)
+        expect(app.navigationBars["Pitch"])
+    }
+
     func testSprintsListAndOnThePitch() {
         launchDemo("summary")
         tap(button("Sprints", partly: true))

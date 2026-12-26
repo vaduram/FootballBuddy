@@ -173,12 +173,16 @@ struct SessionSummaryView: View {
         let movement = analysis.report.movement
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        KindChip(kind: record.kind)
-                        Text(subtitle(record: record)).font(.footnote).foregroundStyle(Theme.secondary)
+                if record.kind == .match {
+                    MatchHeader(id: id, record: record, analysis: analysis, subtitle: subtitle(record: record))
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            KindChip(kind: record.kind)
+                            Text(subtitle(record: record)).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                        Text(record.details.name).font(.largeTitle.bold())
                     }
-                    Text(record.details.name).font(.largeTitle.bold())
                 }
 
                 AdaptiveStack(spacing: 8) {
@@ -210,24 +214,29 @@ struct SessionSummaryView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
                                          count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
                           spacing: 10) {
-                    StatTile(label: "Distance", value: Fmt.km(movement.meters), unit: "km", spoken: Spoken.km(movement.meters))
+                    StatTile(label: "Distance", value: Fmt.km(movement.meters), unit: "km", spoken: Spoken.km(movement.meters),
+                             usual: usual(record, summary, digits: 1) { $0.meters / 1000 })
                     StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h",
-                             spoken: Spoken.kmh(movement.sustainedTopSpeed))
+                             spoken: Spoken.kmh(movement.sustainedTopSpeed),
+                             usual: usual(record, summary, digits: 1) { $0.robustTopSpeed * 3.6 })
                     NavigationLink(value: Route.sprints(id)) {
-                        StatTile(label: "Sprints", value: "\(movement.sprints.count)", showsChevron: true)
+                        StatTile(label: "Sprints", value: "\(movement.sprints.count)", showsChevron: true,
+                                 usual: usual(record, summary, digits: 0) { Double($0.sprints) })
                     }
                     .buttonStyle(.press)
                     StatTile(label: "Avg heart rate",
                              value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm",
-                             spoken: analysis.report.heartRate.map { Spoken.bpm($0.average) })
+                             spoken: analysis.report.heartRate.map { Spoken.bpm($0.average) },
+                             usual: usual(record, summary, digits: 0) { $0.averageHeartRate })
+                }
+                if usual(record, summary, digits: 1, { $0.meters / 1000 }) != nil { UsualBandLegend() }
+
+                if record.kind == .match {
+                    MatchDiaryCard(id: id, details: record.details)
                 }
 
                 if let gps = GPSQuality.assess(share: analysis.report.gpsShare, hasGPS: movement.meters > 0) {
                     GPSQualityRow(quality: gps.quality, percent: gps.percent)
-                }
-
-                if record.kind == .match {
-                    MatchDiaryCard(id: id, details: record.details)
                 }
 
                 if let outcome = summary.fitnessTest {
@@ -244,26 +253,29 @@ struct SessionSummaryView: View {
                 }
 
                 AdaptiveColumns(spacing: 16) {
-                    Card {
-                        TrailingRow {
-                            Text("Heatmap").font(.headline)
-                        } trailing: {
-                            NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
-                        }
-                        PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal, drawing: analysis.pitchDrawing)
-                        if let heatmap = analysis.heatmap {
-                            HeatmapLegend(heatmap: heatmap)
-                        }
-                        if !analysis.pitchIsEstimated {
-                            HStack {
-                                Text("Own goal")
-                                Spacer()
-                                Text("Attacking →")
+                    // A match has its pitch at the top.
+                    if record.kind != .match || analysis.heatmap == nil {
+                        Card {
+                            TrailingRow {
+                                Text("Heatmap").font(.headline)
+                            } trailing: {
+                                NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
                             }
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text("Own goal on the left, attacking to the right"))
+                            PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal, drawing: analysis.pitchDrawing)
+                            if let heatmap = analysis.heatmap {
+                                HeatmapLegend(heatmap: heatmap)
+                            }
+                            if !analysis.pitchIsEstimated {
+                                HStack {
+                                    Text("Own goal")
+                                    Spacer()
+                                    Text("Attacking →")
+                                }
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text("Own goal on the left, attacking to the right"))
+                            }
                         }
                     }
 
@@ -298,6 +310,14 @@ struct SessionSummaryView: View {
     /// "I play for fun" (decision P11): a match's summary shows no comparison with references or with other matches.
     private func hidesComparisons(_ record: SessionRecord) -> Bool {
         record.kind == .match && model.settings.playForFun
+    }
+
+    /// This match's value against the player's usual one; `nil` for a training and while there are too few matches.
+    private func usual(_ record: SessionRecord, _ summary: SessionSummary, digits: Int,
+                       _ value: (SessionSummary) -> Double?) -> (value: Double, range: UsualRange, digits: Int)? {
+        guard record.kind == .match, !hidesComparisons(record), summary.meters > 0, let now = value(summary),
+              let range = UsualRange.matches(before: summary, in: model.summaries, value) else { return nil }
+        return (now, range, digits)
     }
 
     private func subtitle(record: SessionRecord) -> String {
