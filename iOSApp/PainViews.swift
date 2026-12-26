@@ -231,12 +231,8 @@ struct PainConsentView: View {
                     if let onAgree { onAgree() } else { model.agreeToPainLog() }
                 } label: {
                     Text(s.consentAgree)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
-                        .foregroundStyle(Theme.onAccent)
                 }
-                .buttonStyle(.press)
+                .buttonStyle(.action(.primary, wide: true))
                 Button(s.consentDecline, action: onDecline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }

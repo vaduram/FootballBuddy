@@ -133,7 +133,7 @@ struct StartPill: View {
             .font(.footnote.weight(.bold))
             .padding(.horizontal, 14)
             .frame(minHeight: 32)
-            .background(Theme.accentFill, in: Capsule())
+            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             .foregroundStyle(Theme.onAccent)
     }
 }

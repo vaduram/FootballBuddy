@@ -67,12 +67,8 @@ struct OnboardingView: View {
     private func primary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.row))
-                .foregroundStyle(Theme.onAccent)
         }
-        .buttonStyle(.press)
+        .buttonStyle(.action(.primary, wide: true))
     }
 
     /// Scrolls when the text does not fit one screen: a small phone or a large text size.
@@ -335,11 +331,7 @@ private struct PermissionRow: View {
         } else if let action {
             Button("Allow", action: action)
                 .font(.subheadline.weight(.bold))
-                .padding(.horizontal, 14)
-                .frame(minHeight: 36)
-                .background(Theme.accentFill, in: Capsule())
-                .foregroundStyle(Theme.onAccent)
-                .buttonStyle(.press)
+                .buttonStyle(.action(.primary))
         }
     }
 }

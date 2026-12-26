@@ -143,7 +143,7 @@ private struct StartTrainingButton: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
+            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             .foregroundStyle(Theme.onAccent)
         }
         .buttonStyle(.press)
