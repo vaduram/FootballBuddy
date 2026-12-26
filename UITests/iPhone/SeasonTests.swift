@@ -23,6 +23,12 @@ final class SeasonTests: PhoneTestCase {
         expectGone(app.navigationBars["Share card"])
     }
 
+    func testScoresAndDatesAreWrittenOneWay() {
+        launchDemo("season")
+        revealText("Minutes played")
+        shot("notation")
+    }
+
     func testGoalIsAddedEditedAndDeleted() {
         launchEmpty()
         openSeason()
