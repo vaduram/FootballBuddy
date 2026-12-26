@@ -10,6 +10,8 @@ struct MatchSetupFields: View {
         VStack(alignment: .leading, spacing: 10) {
             TrailingRow {
                 Text(verbatim: s.formatHeading).font(.subheadline.weight(.semibold))
+                InfoTextButton(title: s.formatHeading, lines: [s.setupNote])
+                    .padding(.vertical, -10)
             } trailing: {
                 Picker(selection: Binding(get: { diary.effectiveFormat }, set: { diary.format = $0 })) {
                     ForEach(MatchFormat.allCases, id: \.self) { Text(verbatim: s.format($0)).tag($0) }
@@ -24,7 +26,6 @@ struct MatchSetupFields: View {
                 Text(verbatim: s.typeHeading)
             }
             .pickerStyle(.segmented)
-            Text(verbatim: s.setupNote).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }
 }
@@ -98,7 +99,7 @@ struct RatingByResultCard: View {
     var body: some View {
         let s = MatchRecordStrings.current
         Card {
-            Text(verbatim: s.mirrorTitle).font(.headline).accessibilityAddTraits(.isHeader)
+            InfoTitle(s.mirrorTitle, [s.mirrorNote])
             ForEach(mirror.groups, id: \.result) { group in
                 TrailingRow {
                     Text(verbatim: title(group.result, s)).font(.subheadline)
@@ -107,7 +108,6 @@ struct RatingByResultCard: View {
                         .font(.subheadline.bold()).monospacedDigit()
                 }
             }
-            Text(verbatim: s.mirrorNote).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }
 

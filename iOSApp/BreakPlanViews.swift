@@ -173,17 +173,13 @@ struct BreakQuestionnaireView: View {
         Section {
             Picker(s.goalQuestion, selection: $setup.goal) {
                 ForEach(BreakGoal.allCases) { goal in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(s.goalTitle(goal))
-                        Text(s.goalDetail(goal)).font(.footnote).foregroundStyle(Theme.secondary)
-                    }
-                    .tag(goal)
+                    Text(s.goalTitle(goal)).tag(goal)
                 }
             }
             .pickerStyle(.inline)
             .labelsHidden()
         } header: {
-            Text(s.goalQuestion)
+            SettingsHeader(s.goalQuestion, BreakGoal.allCases.map { s.goalTitle($0) + ". " + s.goalDetail($0) })
         }
     }
 
@@ -203,7 +199,6 @@ struct BreakQuestionnaireView: View {
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(s.focusTitle(focus)).foregroundStyle(Theme.text)
-                            Text(s.focusDetail(focus)).font(.footnote).foregroundStyle(Theme.secondary)
                         }
                     }
                     .contentShape(Rectangle())
@@ -212,7 +207,7 @@ struct BreakQuestionnaireView: View {
                 .accessibilityAddTraits(chosen.contains(focus) ? .isSelected : [])
             }
         } header: {
-            Text(s.focusQuestion)
+            SettingsHeader(s.focusQuestion, BreakFocus.allCases.map { s.focusTitle($0) + ". " + s.focusDetail($0) })
         } footer: {
             Text(s.focusHint)
         }
@@ -269,8 +264,8 @@ struct BreakQuestionnaireView: View {
                     }
                 ))
             }
-        } footer: {
-            Text(s.weekdaysHint)
+        } header: {
+            SettingsHeader(about: s.daysQuestion, [s.weekdaysHint])
         }
     }
 
@@ -322,9 +317,7 @@ struct BreakQuestionnaireView: View {
                 }
             }
         } header: {
-            Text(s.sportQuestion)
-        } footer: {
-            Text(s.sportFooter)
+            SettingsHeader(s.sportQuestion, [s.sportFooter])
         }
     }
 
@@ -395,9 +388,7 @@ struct BreakQuestionnaireView: View {
             Section {
                 BreakDayRows(days: first.days, minutes: first.minutes, links: false)
             } header: {
-                Text(verbatim: "\(L10n.plans().week(first.index + 1)) · \(s.phaseTitle(first.phase.phase))")
-            } footer: {
-                Text(s.basis)
+                SettingsHeader("\(L10n.plans().week(first.index + 1)) · \(s.phaseTitle(first.phase.phase))", [s.basis])
             }
         }
     }
@@ -605,8 +596,8 @@ struct BreakPlanSections: View {
                 BreakTimelineRows(timeline: tests, current: snapshot.isRunning ? snapshot.weekIndex : nil)
             }
             Button(s.editAnswers, action: edit)
-        } footer: {
-            Text(s.basis)
+        } header: {
+            SettingsHeader(about: TrainingPlanner.title(.seasonBreak, start: Date()), [s.basis])
         }
     }
 }

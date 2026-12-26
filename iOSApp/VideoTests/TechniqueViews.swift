@@ -63,9 +63,10 @@ struct SprintTechniqueCard: View {
                 }
             }
             if let measured = t.measured(technique) {
-                VStack(alignment: .leading, spacing: 2) {
+                HStack {
                     Text(verbatim: measured).font(.footnote.monospacedDigit())
-                    Text(verbatim: t.measuredNote).font(.caption).foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    InfoTextButton(title: t.measuresTitle, lines: [t.measuredNote])
                 }
             }
             Text(verbatim: t.limits).font(.caption).foregroundStyle(Theme.secondary)
