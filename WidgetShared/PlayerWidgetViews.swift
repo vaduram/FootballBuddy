@@ -30,13 +30,11 @@ struct WeekWidgetView: View {
         let week = self.week
         switch family {
         case .accessoryRectangular:
-            VStack(spacing: 4) {
-                if data == nil {
-                    empty
-                } else {
-                    WeekDaysRow(days: week.days, today: now)
-                    WeekGoalStrip(goals: Array(week.goals.prefix(3)), size: 6)
-                }
+            // The lock screen has room for the days only.
+            if data == nil {
+                empty
+            } else {
+                WeekDaysRow(days: week.days, today: now)
             }
         default:
             VStack(alignment: .leading, spacing: 6) {

@@ -175,14 +175,13 @@ struct WeekGoalRows: View {
 /// The same side by side and without names, for the widget.
 struct WeekGoalStrip: View {
     let goals: [WeekGoal]
-    var size: CGFloat = 10
 
     var body: some View {
-        HStack(spacing: size) {
+        HStack(spacing: 10) {
             ForEach(goals) { goal in
                 HStack(spacing: 4) {
                     Image(systemName: goal.slot.symbol).font(.caption2.weight(.semibold)).accessibilityHidden(true)
-                    WeekGoalDots(done: goal.done, planned: goal.planned, size: size)
+                    WeekGoalDots(done: goal.done, planned: goal.planned, size: 10)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Text(verbatim: "\(L10n.plans().slotTitle(goal.slot)): \(L10n.plans().doneOf(goal.done, goal.planned))"))
