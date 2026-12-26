@@ -30,9 +30,6 @@ struct ReadinessScoreTrendCard: View {
                                             : Text(verbatim: "\(latest.day.formatted(.dateTime.weekday(.wide))), ") + Text("\(latest.value) out of 100"))
                 }
             }
-            Text(strings.trendNote)
-                .font(.subheadline)
-                .foregroundStyle(Theme.secondary)
             if trend.points.isEmpty {
                 Text(trend.caption)
                     .font(.subheadline)
@@ -43,14 +40,8 @@ struct ReadinessScoreTrendCard: View {
                 ReadinessScoreChart(trend: trend, days: days)
                     .frame(height: 150)
                 legend(trend)
-                Text(trend.caption)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-                if lines.count == 2 {
-                    Text(strings.trendLines(lines[0], lines[1]))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
+                InfoLine(trend.caption, title: strings.name,
+                         [strings.trendNote] + (lines.count == 2 ? [strings.trendLines(lines[0], lines[1])] : []))
             }
         }
     }

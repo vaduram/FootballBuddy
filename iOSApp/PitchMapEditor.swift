@@ -308,13 +308,17 @@ struct PitchMapEditor: View {
                     .textFieldStyle(.roundedBorder)
             }
             if isSession {
-                Toggle("Don't remember this pitch", isOn: $dontRemember)
-                    .font(.subheadline)
-                (dontRemember
-                    ? Text("Only this session uses this outline.")
-                    : Text("Football Buddy remembers this pitch and picks it by itself next time you play here. Without a name, it takes one from the map or the address."))
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
+                HStack {
+                    InfoTextButton(title: String(localized: "Don't remember this pitch"),
+                                   lines: [String(localized: "Football Buddy remembers this pitch and picks it by itself next time you play here. Without a name, it takes one from the map or the address.")])
+                    Toggle("Don't remember this pitch", isOn: $dontRemember)
+                        .font(.subheadline)
+                }
+                if dontRemember {
+                    Text("Only this session uses this outline.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
             }
             Text("Drag the corners onto the pitch lines. Drag the middle to move the outline, the arrows to turn it.")
                 .fixedSize(horizontal: false, vertical: true)

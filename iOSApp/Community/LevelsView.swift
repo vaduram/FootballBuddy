@@ -87,9 +87,7 @@ struct LevelsView: View {
                             }
                         }
                     } header: {
-                        Text(strings.studiesHeader)
-                    } footer: {
-                        Text(strings.studiesFooter)
+                        SettingsHeader(strings.studiesHeader, [strings.studiesFooter])
                     }
                 } else {
                     Section {
