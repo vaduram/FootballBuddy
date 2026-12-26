@@ -1021,7 +1021,7 @@ struct GymSummaryContent: View {
                 if let session {
                     Card {
                         Text(verbatim: session.request.partsTitle() + " · " + session.request.variant.title()).font(.title3.bold())
-                        Text(verbatim: session.date.formatted(date: .abbreviated, time: .shortened)
+                        Text(verbatim: "\(Format.day(session.date)) \(session.date.formatted(date: .omitted, time: .shortened))"
                              + (session.minutes.map { " · " + L10n.workouts.duration("\($0)") } ?? "")
                              + effortLine(session))
                             .font(.subheadline)
@@ -1107,7 +1107,7 @@ struct GymHistoryView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: session.request.partsTitle() + " · " + session.request.variant.title())
                                     .font(.subheadline.weight(.semibold))
-                                Text(verbatim: session.date.formatted(date: .abbreviated, time: .omitted))
+                                Text(verbatim: Format.day(session.date))
                                     .font(.caption)
                                     .foregroundStyle(Theme.secondary)
                             }
@@ -1168,7 +1168,7 @@ struct GymExerciseHistoryView: View {
                             chart.chartXAxis {
                                 AxisMarks(values: ends) { value in
                                     AxisGridLine()
-                                    AxisValueLabel(format: .dateTime.day().month(.defaultDigits),
+                                    AxisValueLabel(format: Format.dayMonthStyle(),
                                                    anchor: value.index == 0 ? .topLeading : .topTrailing)
                                 }
                             }
@@ -1192,7 +1192,7 @@ struct GymExerciseHistoryView: View {
                 }
                 ForEach(points.reversed()) { point in
                     Card {
-                        Text(verbatim: point.date.formatted(date: .abbreviated, time: .omitted)).font(.headline)
+                        Text(verbatim: Format.day(point.date)).font(.headline)
                         ForEach(Array(point.sets.enumerated()), id: \.offset) { number, set in
                             Text(verbatim: "\(number + 1). " + GymFormat.set(set)).font(.subheadline).monospacedDigit()
                         }

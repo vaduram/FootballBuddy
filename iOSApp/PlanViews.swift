@@ -283,7 +283,7 @@ struct PlansView: View {
                         Text(verbatim: "\(L10n.plans().week(week.index + 1)) · \(week.focus.title())"
                              + (week.repeated ? " · \(L10n.planning().repeatedWeek)" : ""))
                             .font(.subheadline.weight(.semibold))
-                        Text(week.start.formatted(.dateTime.day().month(.abbreviated)))
+                        Text(Format.dayMonth(week.start))
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                     }

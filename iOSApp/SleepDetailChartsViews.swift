@@ -65,9 +65,9 @@ struct DateCaptions: View {
 
     var body: some View {
         HStack {
-            if let first { Text(first, format: .dateTime.day().month(.abbreviated)) }
+            if let first { Text(first, format: Format.dayMonthStyle()) }
             Spacer()
-            if let last { Text(last, format: .dateTime.day().month(.abbreviated)) }
+            if let last { Text(last, format: Format.dayMonthStyle()) }
         }
         .font(.caption2)
         .foregroundStyle(Theme.secondary)

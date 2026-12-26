@@ -44,7 +44,7 @@ struct MatchWidgetView: View {
     }
 
     private func dayAndTime(_ match: ReadinessSnapshot.NextMatch) -> String {
-        let day = match.date(in: .current).formatted(.dateTime.weekday(.abbreviated).day().month(.defaultDigits))
+        let day = Format.day(match.date(in: .current))
         return match.hasKickoffTime ? "\(day) · \(kickOff(match))" : day
     }
 
