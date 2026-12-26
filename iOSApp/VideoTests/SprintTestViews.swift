@@ -32,10 +32,9 @@ struct SprintTestView: View {
                 }
                 StartTestButton(title: s.startSprint) { testing = true }
                 Card {
-                    Text(verbatim: s.howToFilm).font(.headline)
+                    InfoTitle(s.howToFilm, [s.wearingWatchDetail])
                     SprintSetupDiagram(setup: .wholeRun, spacing: 5, distance: nil)
                     NumberedSteps(steps: [s.markerSteps, s.landscapeHint, s.levelHint, s.startHint])
-                    Text(verbatim: s.wearingWatchDetail).font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 if tests.count > 1 {
                     Card {
@@ -52,12 +51,12 @@ struct SprintTestView: View {
                     }
                 }
                 Card {
-                    Text(verbatim: s.profileMethod).font(.footnote)
-                    Text(verbatim: s.sprintNoise).font(.footnote).foregroundStyle(Theme.secondary)
-                    Text(verbatim: s.mssRule).font(.footnote).foregroundStyle(Theme.secondary)
-                    Label { Text(verbatim: s.privacy) } icon: { Image(systemName: "lock.iphone") }
-                        .font(.caption)
-                        .foregroundStyle(Theme.secondary)
+                    HStack {
+                        Label { Text(verbatim: s.privacy) } icon: { Image(systemName: "lock.iphone") }
+                            .font(.footnote)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        InfoTextButton(title: s.sprintTitle, lines: [s.profileMethod, s.sprintNoise, s.mssRule])
+                    }
                 }
             }
             .padding(.horizontal, 20)
@@ -233,7 +232,11 @@ struct SprintProfileCard: View {
                 if result.profileApproximate {
                     Text(verbatim: s.approximateNote).font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                Text(verbatim: s.air(test)).font(.footnote).foregroundStyle(Theme.secondary)
+                HStack {
+                    Spacer()
+                    InfoTextButton(title: s.profileTitle, lines: [s.air(test)])
+                        .padding(.vertical, -10)
+                }
             } else {
                 Text(verbatim: s.profileMissing).font(.subheadline).foregroundStyle(Theme.secondary)
             }
