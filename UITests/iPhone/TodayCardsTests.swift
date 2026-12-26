@@ -25,6 +25,15 @@ final class TodayCardsTests: PhoneTestCase {
         expect(element("Morning"), "back on Today")
     }
 
+    func testReadinessWhyFoldsWhatIsFine() {
+        launchDemo("score")
+        expect(app.navigationBars["Football readiness"])
+        shot("readiness-why")
+        tap(app.buttons["readiness.headline"], "the line beside the ring")
+        revealText("Each sign is compared with your own usual values")
+        shot("readiness-why-open")
+    }
+
     func testHowReadinessAndLoadWork() {
         launchEmpty()
         tapButton("How readiness and load work")

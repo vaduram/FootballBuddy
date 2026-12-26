@@ -57,6 +57,8 @@ struct LocalizationAuditTests {
               instance: { CardHonestStrings.strings($0) }),
         Table(name: "ValuesStrings", fields: { fields(of: ValuesStrings.strings($0)) }, instance: { ValuesStrings.strings($0) }),
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
+        Table(name: "ReadinessBreakdownStrings", fields: { fields(of: ReadinessBreakdownStrings.strings($0)) },
+              instance: { ReadinessBreakdownStrings.strings($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
         Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
