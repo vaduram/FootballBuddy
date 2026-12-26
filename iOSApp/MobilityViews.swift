@@ -31,9 +31,7 @@ struct MobilitySection: View {
                 MobilityEntryRow(title: m.wholeSets, detail: m.wholeSetsDetail, symbol: "figure.mind.and.body")
             }
         } header: {
-            Text(verbatim: m.sectionTitle)
-        } footer: {
-            Text(verbatim: m.sectionFooter)
+            SettingsHeader(m.sectionTitle, [m.sectionFooter])
         }
     }
 }
@@ -60,7 +58,7 @@ struct MobilityAreasView: View {
 
     var body: some View {
         let m = L10n.mobility
-        MobilitySetList(ids: MobilitySetID.areaSets, planner: model.workoutPlanner, footer: m.areasFooter)
+        MobilitySetList(ids: MobilitySetID.areaSets, planner: model.workoutPlanner, title: m.byArea, note: m.areasFooter)
             .navigationTitle(m.byArea)
     }
 }
@@ -70,7 +68,7 @@ struct MobilityWholeSetsView: View {
 
     var body: some View {
         let m = L10n.mobility
-        MobilitySetList(ids: MobilitySetID.wholeSets, planner: model.workoutPlanner, footer: m.wholeSetsFooter)
+        MobilitySetList(ids: MobilitySetID.wholeSets, planner: model.workoutPlanner, title: m.wholeSets, note: m.wholeSetsFooter)
             .navigationTitle(m.wholeSets)
     }
 }
@@ -78,7 +76,8 @@ struct MobilityWholeSetsView: View {
 private struct MobilitySetList: View {
     let ids: [MobilitySetID]
     let planner: WorkoutPlanner
-    let footer: String
+    let title: String
+    let note: String
 
     var body: some View {
         List {
@@ -88,8 +87,8 @@ private struct MobilitySetList: View {
                         MobilitySetRow(id: id, options: planner.mobilityOptions(id))
                     }
                 }
-            } footer: {
-                Text(verbatim: footer)
+            } header: {
+                SettingsHeader(about: title, [note])
             }
         }
         .scrollContentBackground(.hidden)
@@ -179,14 +178,17 @@ struct MobilitySetView: View {
                 }
                 .pickerStyle(.segmented)
                 Card {
-                    Text(verbatim: m.setPurpose(id)).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                    HStack {
+                        Text(verbatim: m.setPurpose(id)).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        if set.isDynamicOnly {
+                            Spacer()
+                            InfoTextButton(title: id.title(), lines: [m.dynamicOnly])
+                        }
+                    }
                     Text(verbatim: s.duration("\(set.plannedMinutes)"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                         .monospacedDigit()
-                    if set.isDynamicOnly {
-                        Text(verbatim: m.dynamicOnly).font(.footnote).foregroundStyle(Theme.secondary)
-                    }
                     if !set.equipment.isEmpty {
                         Text(verbatim: s.youNeed.labelled(set.equipment.map { m.equipment($0) }.joined(separator: ", ")))
                             .font(.footnote)
@@ -211,9 +213,7 @@ struct MobilitySetView: View {
                 }
                 MobilityExercisesCard(set: set)
                 Card {
-                    Text(verbatim: s.whyItWorks).font(.headline).accessibilityAddTraits(.isHeader)
-                    Text(verbatim: m.setWhy(id)).font(.subheadline)
-                    Text(verbatim: s.source(id.sources)).font(.caption).foregroundStyle(Theme.secondary)
+                    InfoTitle(s.whyItWorks, [m.setWhy(id), s.source(id.sources)])
                 }
                 Card {
                     Label(s.safety, systemImage: "exclamationmark.shield").font(.headline).accessibilityAddTraits(.isHeader)

@@ -40,9 +40,7 @@ struct FitnessTestsView: View {
                     }
                 }
                 Card {
-                    Text(verbatim: s.explanation).font(.subheadline)
-                    Text(verbatim: s.conditionsHint).font(.footnote).foregroundStyle(Theme.secondary)
-                    Text(verbatim: s.sources).font(.caption).foregroundStyle(Theme.secondary)
+                    InfoLine(s.conditionsHint, title: s.title, [s.explanation, s.sources])
                 }
                 Card {
                     HStack(alignment: .firstTextBaseline) {
@@ -51,10 +49,7 @@ struct FitnessTestsView: View {
                         Text(verbatim: s.courseTitle).font(.footnote).foregroundStyle(Theme.secondary)
                     }
                     IFTCourseDiagram()
-                    Text(verbatim: s.coursePenaltyArea).font(.subheadline)
-                    Text(verbatim: s.courseTape).font(.footnote).foregroundStyle(Theme.secondary)
-                    Text(verbatim: s.courseZones).font(.footnote).foregroundStyle(Theme.secondary)
-                    Text(verbatim: s.autoEndRule).font(.footnote).foregroundStyle(Theme.secondary)
+                    InfoLine(s.coursePenaltyArea, title: s.courseTitle, [s.courseTape, s.courseZones, s.autoEndRule])
                 }
             }
             .padding(.horizontal, 20)
@@ -80,12 +75,10 @@ struct FitnessTestsView: View {
                     Text(Fmt.day(latest.date)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 if let change {
-                    Text(verbatim: s.viftChange(change, language: .current)).font(.subheadline)
-                    Text(verbatim: s.viftVerdict(change)).font(.subheadline)
-                    Text(verbatim: s.viftChangeNote).font(.footnote).foregroundStyle(Theme.secondary)
+                    Text(verbatim: s.viftChange(change, language: .current))
+                    InfoLine(s.viftVerdict(change), title: s.capacityTitle, [s.viftChangeNote])
                 } else {
-                    Text(verbatim: s.viftNeedsMore).font(.subheadline).foregroundStyle(Theme.secondary)
-                    Text(verbatim: s.viftFirstTest).font(.footnote).foregroundStyle(Theme.secondary)
+                    InfoLine(s.viftNeedsMore, title: s.capacityTitle, [s.viftFirstTest])
                 }
                 if ift.count >= 2 {
                     Chart {
@@ -230,18 +223,20 @@ struct FitnessResultCard: View {
                     }
                 }
                 if let drop = outcome.recoveryDrop {
-                    Text(verbatim: s.recoveryDrop(Int(drop.rounded()))).font(.footnote).foregroundStyle(Theme.secondary)
-                    Text(verbatim: s.recoveryInfo).font(.caption).foregroundStyle(Theme.secondary)
+                    InfoLine(s.recoveryDrop(Int(drop.rounded())), title: title ?? s.title, [s.recoveryInfo])
                 }
                 if !outcome.complete {
                     Text(verbatim: s.partial).font(.footnote).foregroundStyle(Theme.secondary)
                 }
             } else if let vift = outcome.viftKmh {
-                Text(verbatim: s.vift(FitnessStrings.kmh(vift)))
-                    .scaledFont(size: 34, weight: .bold, design: .rounded)
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityLabel(Text(verbatim: s.vift(Spoken.measurement(vift, UnitSpeed.kilometersPerHour, digits: 1))))
-                Text(verbatim: s.viftNote).font(.footnote).foregroundStyle(Theme.secondary)
+                HStack {
+                    Text(verbatim: s.vift(FitnessStrings.kmh(vift)))
+                        .scaledFont(size: 34, weight: .bold, design: .rounded)
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityLabel(Text(verbatim: s.vift(Spoken.measurement(vift, UnitSpeed.kilometersPerHour, digits: 1))))
+                    Spacer()
+                    InfoTextButton(title: s.iftName, lines: [s.viftNote])
+                }
                 IFTMaxHeartRateLines(summary: summary, outcome: outcome)
             }
             Label {
@@ -327,8 +322,7 @@ struct LiteratureContextCard: View {
         Card {
             Label { Text(verbatim: s.benchmarkTitle) } icon: { Image(systemName: "books.vertical") }
                 .font(.headline)
-            Text(verbatim: line).font(.subheadline)
-            Text(verbatim: LiteratureBenchmarks.sourceLine()).font(.caption).foregroundStyle(Theme.secondary)
+            InfoLine(line, title: s.benchmarkTitle, [LiteratureBenchmarks.sourceLine()])
         }
     }
 }

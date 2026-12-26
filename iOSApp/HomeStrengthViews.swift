@@ -91,8 +91,8 @@ struct HomeStrengthView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if !settings.isOn {
                     Card {
-                        Text(verbatim: s.intro).font(.headline)
-                        Text(verbatim: s.sameForEveryone + " " + s.withWhat).font(.subheadline).foregroundStyle(Theme.secondary)
+                        Text(verbatim: s.intro).font(.title3.bold())
+                        InfoLine(s.withWhat, title: s.title, [s.sameForEveryone])
                     }
                     setupLink(s.buildMine)
                 } else {
@@ -160,7 +160,7 @@ struct HomeStrengthView: View {
                         .font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 Text(verbatim: w.duration("\(routine.plannedMinutes)")).font(.subheadline.weight(.semibold)).monospacedDigit()
-                Text(verbatim: s.effortNote).font(.footnote)
+                Text(verbatim: s.effortNote)
             }
             if planner.homeIsNew {
                 Card {
@@ -342,9 +342,9 @@ struct HomeStrengthSetupView: View {
                     }
                 }
             } header: {
-                Text(verbatim: s.areasTitle)
+                SettingsHeader(s.areasTitle, [s.intro, s.sameForEveryone])
             } footer: {
-                Text(verbatim: [s.intro, s.sameForEveryone, settings.isOn ? nil : s.pickArea].compactMap { $0 }.joined(separator: " "))
+                if !settings.isOn { Text(verbatim: s.pickArea) }
             }
             Section {
                 ForEach(HomeEquipment.allCases) { item in

@@ -127,8 +127,6 @@ struct PlansView: View {
                 weeksSection(snapshot)
                 Section {
                     Button("Stop plan", role: .destructive) { confirmStop = true }
-                } footer: {
-                    Text(snapshot.plan.kind.basis())
                 }
             }
             Section {
@@ -141,9 +139,9 @@ struct PlansView: View {
                     .buttonStyle(.press)
                 }
             } header: {
-                if snapshot == nil { Text("Choose a plan") } else { Text("Other plans") }
-            } footer: {
-                Text("Plans only change the extra activities you picked; team training and matches stay as they are. Start or stop any time.")
+                SettingsHeader(snapshot == nil ? String(localized: "Choose a plan") : String(localized: "Other plans"),
+                               [String(localized: "Plans only change the extra activities you picked; team training and matches stay as they are. Start or stop any time.")]
+                                   + TrainingPlanKind.allCases.map { TrainingPlanner.title($0, start: Date()) + ". " + $0.summary() })
             }
         }
         .task {
@@ -191,7 +189,7 @@ struct PlansView: View {
                 }
                 if !snapshot.isFinished {
                     Text(snapshot.week.focus.title()).font(.headline)
-                    Text(snapshot.week.focus.detail()).font(.subheadline).foregroundStyle(Theme.secondary)
+                    Text(snapshot.week.focus.detail())
                     PlanNoteRows(notes: snapshot.notes)
                 }
             }
@@ -372,7 +370,10 @@ struct PlanKindRow: View {
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
             }
-            Text(kind.summary()).font(.footnote).foregroundStyle(Theme.secondary)
+            // The comeback summary says what to do after an injury, so it stays in the row.
+            if kind == .comeback {
+                Text(kind.summary()).font(.footnote)
+            }
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -389,8 +390,12 @@ struct PlanSuggestionSection: View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 Label(suggestion.title, systemImage: "sparkles").font(.headline)
-                Text(suggestion.reason).font(.subheadline)
-                Text(suggestion.plan.kind.summary()).font(.footnote).foregroundStyle(Theme.secondary)
+                if suggestion.plan.kind == .comeback {
+                    Text(suggestion.reason)
+                    Text(suggestion.plan.kind.summary()).font(.footnote)
+                } else {
+                    InfoLine(suggestion.reason, title: suggestion.title, [suggestion.plan.kind.summary()])
+                }
                 HStack(spacing: 10) {
                     if suggestion.plan.kind == .seasonBreak, let planBreak {
                         Button(BreakStrings.current.planIt, action: planBreak)
@@ -438,8 +443,7 @@ struct PlanStartSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(kind.summary())
-                    Text(kind.basis()).font(.footnote).foregroundStyle(Theme.secondary)
+                    InfoLine(kind.summary(), title: TrainingPlanner.title(kind, start: Date()), [kind.basis()])
                 }
                 Section {
                     if let range {
