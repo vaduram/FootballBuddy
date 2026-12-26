@@ -21,6 +21,8 @@ enum Theme {
     /// Filled buttons, badges and selected chips that carry `onAccent` text: volt in both.
     static let accentFill = Color(hex: 0xD4F55A)
     static let onAccent = Color(hex: 0x0B0E0C)
+    /// The track of a switched-on toggle: the light accent of dark mode would swallow the white knob.
+    static let switchOn = adaptive(dark: 0x5C8A14, light: 0x4D7C0F)
     static let heart = adaptive(dark: 0xFF8A4C, light: 0xC2410C)
     /// Fills that carry `onAccent` text (readiness badge).
     static let heartFill = Color(hex: 0xFF8A4C)
@@ -80,6 +82,13 @@ enum Theme {
         #else
         Color(hex: dark)
         #endif
+    }
+}
+
+/// Every switch of the app, set once at the root.
+struct SwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration).toggleStyle(.switch).tint(Theme.switchOn)
     }
 }
 

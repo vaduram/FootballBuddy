@@ -416,7 +416,8 @@ struct WorkoutDetailView: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.action(.primary))
+                    // The watch logs a workout it can guide, so Done is then the second choice.
+                    .buttonStyle(.action(GuidedPlan.supports(workout) ? .secondary : .primary))
                 }
             }
             .padding(.horizontal, 20)
@@ -453,6 +454,8 @@ struct StartOnWatchButton: View {
     var tried = false
     /// Advised against today; the player may start it all the same.
     var anyway = false
+    /// Off where the screen has another main button.
+    var prominent = true
     let opening: Bool
     let outcome: GuidedLaunchOutcome?
     let action: () -> Void
@@ -479,10 +482,9 @@ struct StartOnWatchButton: View {
             }
             Button(action: action) {
                 Label(sent || tried || outcome != nil ? g.startAgainOnWatch : anyway ? L10n.workouts.startAnywayOnWatch : g.startOnWatch, systemImage: "applewatch")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.action(.secondary))
+            // Once sent, or advised against, starting is no longer the main thing on the screen.
+            .buttonStyle(.action(sent || anyway || !prominent ? .secondary : .primary, wide: true))
         }
     }
 }

@@ -558,7 +558,9 @@ struct GymSessionView: View {
             VStack(alignment: .leading, spacing: 14) {
                 GymSessionProgress(running: running)
                 if let outcome = model.gymWatchOutcome {
-                    StartOnWatchButton(sentToday: false, opening: false, outcome: outcome) { model.startGymOnWatch() }
+                    StartOnWatchButton(sentToday: false, prominent: false, opening: false, outcome: outcome) {
+                        model.startGymOnWatch()
+                    }
                 }
                 if running.allDone {
                     doneCard(running)
