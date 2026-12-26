@@ -22,6 +22,7 @@ struct FootballBuddyWatchApp: App {
                 .environment(gym)
                 .environment(kicks)
                 .tint(Theme.accent)
+                .toggleStyle(SwitchStyle())
                 .task {
                     // The strap belongs to the match controller; a fitness test or a guided workout borrows its readings.
                     let test = fitnessTest

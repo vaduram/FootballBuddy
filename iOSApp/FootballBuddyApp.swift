@@ -18,6 +18,7 @@ struct FootballBuddyApp: App {
             RootView()
                 .environment(delegate.model)
                 .tint(Theme.accent)
+                .toggleStyle(SwitchStyle())
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
             await AppModel.refreshInBackground()

@@ -269,7 +269,7 @@ struct HomeStrengthView: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.action(sent ? .secondary : .primary))
+        .buttonStyle(.action(.secondary))
     }
 }
 

@@ -135,7 +135,7 @@ struct MyRunsView: View {
                     }
                 }
             }
-            StartOnWatchButton(sentToday: false, opening: opening == run.id, outcome: outcomes[run.id]) {
+            StartOnWatchButton(sentToday: false, prominent: false, opening: opening == run.id, outcome: outcomes[run.id]) {
                 opening = run.id
                 Task {
                     outcomes[run.id] = await model.startOnWatch(run)

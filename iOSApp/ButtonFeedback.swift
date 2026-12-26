@@ -32,8 +32,8 @@ extension ButtonStyle where Self == PressButtonStyle {
 
 // MARK: Action
 
-/// The filled button of a screen's actions. Under the finger it dips, darkens and taps back lightly; under Reduce Motion
-/// it only darkens and taps. The label decides the width. No haptic in `PressButtonStyle`: cards are touched to scroll.
+/// The filled button of a screen's actions: lime for the screen's main one, grey for the others. Under the finger it dips, darkens and taps back lightly; under Reduce Motion
+/// it only darkens and taps. The label decides the width unless `wide`. No haptic in `PressButtonStyle`: cards are touched to scroll.
 struct ActionButtonStyle: ButtonStyle {
     enum Tone {
         case primary, secondary
@@ -60,23 +60,28 @@ struct ActionButtonStyle: ButtonStyle {
     }
 
     let tone: Tone
+    /// The screen's button across its whole width.
+    var wide = false
 
     func makeBody(configuration: Configuration) -> some View {
-        ActionLabel(configuration: configuration, tone: tone)
+        ActionLabel(configuration: configuration, tone: tone, wide: wide)
     }
 
     private struct ActionLabel: View {
         let configuration: Configuration
         let tone: Tone
+        let wide: Bool
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             configuration.label
+                .font(wide ? .headline : nil)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(tone.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .frame(minHeight: 44)
+                .frame(maxWidth: wide ? .infinity : nil, minHeight: wide ? 52 : 44)
                 .background(tone.fill, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
                 .brightness(configuration.isPressed ? -0.1 : 0)
@@ -90,7 +95,9 @@ struct ActionButtonStyle: ButtonStyle {
 }
 
 extension ButtonStyle where Self == ActionButtonStyle {
-    static func action(_ tone: ActionButtonStyle.Tone) -> ActionButtonStyle { ActionButtonStyle(tone: tone) }
+    static func action(_ tone: ActionButtonStyle.Tone, wide: Bool = false) -> ActionButtonStyle {
+        ActionButtonStyle(tone: tone, wide: wide)
+    }
 }
 
 // MARK: Not yet
