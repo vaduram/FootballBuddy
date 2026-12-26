@@ -293,12 +293,12 @@ struct BodyCompositionTests {
         #expect(L10n.body(.en).fluidLines(flat, language: .en) == ["Less than 0.2 kg between the two weigh-ins: no measurable loss."])
         #expect(heavy.isAboveTwoPercent)
         #expect(L10n.body(.en).fluidLines(heavy, language: .en) == [
-            "1.8 kg lighter after the session (2.2% of body mass)",
+            "1.8 kg lighter after the session (2.2 % of body mass)",
             "To recover fully before your next session, drink about 2.2–2.7 L over the next few hours, ideally with a meal or a salty snack.",
-            "That is more than 2% of body mass. UEFA's nutrition statement advises avoiding a loss of more than 2–3 %. Above this, endurance often drops in lab studies; on hot days, try drinking a bit more during sessions.",
+            "That is more than 2 % of body mass. UEFA's nutrition statement advises avoiding a loss of more than 2–3 %. Above this, endurance often drops in lab studies; on hot days, try drinking a bit more during sessions.",
         ])
         let percentOnly = L10n.body(.en).fluidLines(heavy, showsKilograms: false, language: .en).first
-        let expectedShare = "2.2% lighter after the session"
+        let expectedShare = "2.2 % lighter after the session"
         #expect(percentOnly == expectedShare)
     }
 
