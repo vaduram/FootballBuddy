@@ -402,7 +402,7 @@ struct RecordingEditTests {
 
         #expect(first.analysisVersion == SessionSummary.currentAnalysisVersion)
         #expect(after.analysisVersion == SessionSummary.currentAnalysisVersion)
-        #expect(SessionSummary.currentAnalysisVersion == 17)
+        #expect(SessionSummary.currentAnalysisVersion == 18)
         #expect(after.activeSeconds < first.activeSeconds)
         #expect(try library.summaries().first { $0.id == record.id } == after)
         #expect(try library.store.record(record.id).isEdited)

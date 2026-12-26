@@ -25,8 +25,10 @@ final class SessionsListTests: PhoneTestCase {
         expect(saMatchRows.firstMatch, "a match row")
         expect(trainings.firstMatch, "a training row")
 
+        shot("sessions-all")
         saFilter("match")
         XCTAssertTrue(app.buttons["sessions.filter.match"].isSelected)
+        shot("sessions-matches")
         XCTAssertFalse(all.isSelected)
         expect(saMatchRows.firstMatch, "a match row")
         expectGone(trainings.firstMatch, "training rows under Matches")
