@@ -83,6 +83,8 @@ struct BodyView: View {
         return Card {
             HStack {
                 Text(verbatim: s.sourceTitle).font(.headline)
+                InfoTextButton(title: s.sourceTitle, lines: [s.sourceFooter])
+                    .padding(.vertical, -10)
                 Spacer()
                 if usage.count > 1 {
                     Picker(selection: Binding(get: { model.settings.body.source }, set: { model.setBodySource($0) })) {
