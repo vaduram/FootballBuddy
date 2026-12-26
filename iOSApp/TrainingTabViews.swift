@@ -15,7 +15,7 @@ struct TrainingTabView: View {
                     TrainingWeekCard()
                     StartTrainingButton()
                     TrendsLink(route: .myRuns, symbol: "figure.run", title: LocalizedStringKey(MyRunStrings.current.run),
-                               subtitle: runSubtitle)
+                               subtitle: runSubtitle, symbolTint: Theme.activity(.run))
                     SectionLabel(text: "Tests")
                     TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle, spark: fitnessSeries, sparkTint: Theme.heart)
                     CameraTestsCard()
@@ -24,7 +24,8 @@ struct TrainingTabView: View {
                     TrendsLink(route: .addTraining, symbol: "square.grid.2x2", title: "All trainings",
                                subtitle: WorkoutFormat.summary(model.workoutPlanner))
                     TrendsLink(route: .schedule, symbol: "person.3", title: "Team training",
-                               subtitle: model.settings.schedule.sessions.isEmpty ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule))
+                               subtitle: model.settings.schedule.sessions.isEmpty ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule),
+                               symbolTint: Theme.activity(.training))
                     TrendsLink(route: .plans, symbol: "chart.line.uptrend.xyaxis", title: "Training plan", subtitle: planSubtitle)
                     TrendsLink(route: .exerciseTechnique, symbol: "figure.strengthtraining.traditional",
                                title: LocalizedStringKey(L10n.exerciseAnimation.title), subtitle: nil)
@@ -180,9 +181,9 @@ enum StartChoice: Hashable, Identifiable {
     var tint: Color {
         switch self {
         case .warmUp: Theme.accent
-        case .running: Theme.heart
-        case .gym: Theme.seriesB
-        case .mobility: Theme.sleepDeep
+        case .running: Theme.activity(.run)
+        case .gym: Theme.activity(.gym)
+        case .mobility: Theme.activity(.stretching)
         case .all: Theme.secondary
         }
     }

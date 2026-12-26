@@ -72,7 +72,9 @@ struct AddTrainingView: View {
                 ForEach(WorkoutActivity.allCases) { activity in
                     NavigationLink(value: Route.trainingGoals(activity)) {
                         AdaptiveStack {
-                            Label(activity.title(), systemImage: activity.symbol)
+                            Label { Text(verbatim: activity.title()) } icon: {
+                                Image(systemName: activity.symbol).foregroundStyle(Theme.activity(activity.activityColor))
+                            }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             ActivityStatusText(status: planner.status(activity))
                         }

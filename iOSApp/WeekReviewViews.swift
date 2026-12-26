@@ -360,7 +360,7 @@ struct WeekReviewView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(day.fixtures) { fixture in
                             HStack(spacing: 6) {
-                                Image(systemName: "soccerball").foregroundStyle(Theme.accent)
+                                Image(systemName: "soccerball").foregroundStyle(Theme.activity(.match))
                                 Text(verbatim: fixture.label).font(.subheadline.weight(.semibold)).lineLimit(1)
                                 if fixture.hasKickoffTime {
                                     Text(fixture.kickoff.formatted(date: .omitted, time: .shortened))
@@ -370,11 +370,14 @@ struct WeekReviewView: View {
                             }
                         }
                         if day.manualMatch {
-                            Label(w.matchNoOpponent, systemImage: "soccerball").font(.subheadline.weight(.semibold))
+                            Label { Text(verbatim: w.matchNoOpponent) } icon: {
+                                Image(systemName: "soccerball").foregroundStyle(Theme.activity(.match))
+                            }
+                            .font(.subheadline.weight(.semibold))
                         }
                         ForEach(day.teamSessions) { session in
                             HStack(spacing: 6) {
-                                Image(systemName: "person.3").foregroundStyle(Theme.secondary)
+                                Image(systemName: "person.3").foregroundStyle(Theme.activity(.training))
                                 Text(verbatim: session.name ?? String(localized: "Team training")).font(.subheadline)
                                 if let time = session.timeText() {
                                     Text(verbatim: time).font(.footnote).foregroundStyle(Theme.secondary)

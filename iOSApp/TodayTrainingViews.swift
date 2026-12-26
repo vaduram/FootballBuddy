@@ -65,8 +65,8 @@ extension TodayDone {
 
     var symbol: (name: String, tint: Color) {
         switch self {
-        case .run: ("figure.run", Theme.heart)
-        case .gym: ("dumbbell.fill", Theme.seriesB)
+        case .run: ("figure.run", Theme.activity(.run))
+        case .gym: ("dumbbell.fill", Theme.activity(.gym))
         case .entry(let entry): (entry.kind.symbol, entry.kind.tint)
         }
     }
