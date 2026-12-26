@@ -19,6 +19,6 @@ final class MeSettingsTests: PhoneTestCase {
         expect(app.navigationBars["Achievements"])
         back()
         tapButton("Friends")
-        expect(app.navigationBars["Community"])
+        expect(app.navigationBars["Friends"])
     }
 }
