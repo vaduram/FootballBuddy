@@ -354,8 +354,11 @@ private struct GuidedPaceOptions: View {
                         Text(verbatim: style(guided.options.paceHaptics, s)).font(.caption2.weight(.semibold))
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .multilineTextAlignment(.leading)
+                    .padding(.vertical, 6)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .buttonBorderShape(.roundedRectangle(radius: 16))
             }
         }
     }

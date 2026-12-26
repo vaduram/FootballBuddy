@@ -45,21 +45,20 @@ struct SleepSettingsView: View {
         let t = L10n.sleepProfile
         List {
             Section {
-                SleepNeedRow()
-            } header: {
-                SettingsHeader(about: t.sleepSettingsTitle, [t.needQuestionNote])
+                HStack(alignment: .top) {
+                    SleepNeedRow()
+                    Spacer(minLength: 0)
+                    InfoTextButton(title: t.sleepSettingsTitle, lines: [t.needQuestionNote])
+                        .padding(.vertical, -10)
+                }
             } footer: {
                 Text(verbatim: MeStrings.current.choiceStays)
             }
             Section {
-                Toggle(isOn: Binding(
+                SettingsInfoToggle(t.worksShifts, [t.worksShiftsNote], isOn: Binding(
                     get: { model.settings.sleepProfile.worksShifts },
                     set: { value in model.updateSleepProfile { $0.worksShifts = value } }
-                )) {
-                    Text(verbatim: t.worksShifts)
-                }
-            } header: {
-                SettingsHeader(about: t.worksShifts, [t.worksShiftsNote])
+                ))
             }
             Section {
                 MarkNightsList()
@@ -113,9 +112,10 @@ struct MarkNightsView: View {
         List {
             Section {
                 MarkNightsList()
-            } header: {
-                SettingsHeader(about: t.markNightTitle, [t.markNightNote])
             }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { InfoTextButton(title: t.markNightTitle, lines: [t.markNightNote]) }
         }
         .scrollContentBackground(.hidden)
         .readableWidth()

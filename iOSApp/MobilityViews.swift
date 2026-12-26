@@ -87,9 +87,10 @@ private struct MobilitySetList: View {
                         MobilitySetRow(id: id, options: planner.mobilityOptions(id))
                     }
                 }
-            } header: {
-                SettingsHeader(about: title, [note])
             }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { InfoTextButton(title: title, lines: [note]) }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)

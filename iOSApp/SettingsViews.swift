@@ -237,26 +237,22 @@ struct SettingsGroupView: View {
 
     private var halfTimeTipsSection: some View {
         Section {
-            Toggle(HalfTimeTipStrings.current.switchTitle, isOn: Binding(
+            SettingsInfoToggle(HalfTimeTipStrings.current.switchTitle, [HalfTimeTipStrings.current.switchNote], isOn: Binding(
                 get: { model.settings.halfTimeTips },
                 set: { value in model.update { $0.halfTimeTips = value } }
             ))
             .id("halftimetips")
-        } header: {
-            SettingsHeader(about: HalfTimeTipStrings.current.switchTitle, [HalfTimeTipStrings.current.switchNote])
         }
     }
 
     private var playForFunSection: some View {
         Section {
-            Toggle(MatchRecordStrings.current.funTitle, isOn: Binding(
+            SettingsInfoToggle(MatchRecordStrings.current.funTitle,
+                               [MatchRecordStrings.current.funDetail, MatchRecordStrings.current.funWhy], isOn: Binding(
                 get: { model.settings.playForFun },
                 set: { value in model.update { $0.playForFun = value } }
             ))
             .id("playforfun")
-        } header: {
-            SettingsHeader(about: MatchRecordStrings.current.funTitle,
-                           [MatchRecordStrings.current.funDetail, MatchRecordStrings.current.funWhy])
         }
     }
 
@@ -628,7 +624,7 @@ struct HeartRateSettingsView: View {
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
             } header: {
-                SettingsHeader(about: String(localized: "Heart rate zones"), [zoneModeNote(resting: resting)])
+                SettingsHeader(String(localized: "Heart rate zones"), [zoneModeNote(resting: resting)])
             } footer: {
                 // Reserve zones without a resting heart rate are not what the choice says, so that stays on the screen.
                 if model.settings.heartRateZoneMode == .reserve && resting == nil {
@@ -751,14 +747,17 @@ struct PitchesView: View {
                 } label: {
                     Label("Add pitch on the map", systemImage: "plus")
                 }
-            } header: {
-                SettingsHeader(about: String(localized: "Pitches"), [
-                    String(localized: "Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch."),
-                    String(localized: "Delete") + ": " + String(localized: "Sessions on this pitch go back to the outline estimated from their track. Football Buddy won't add this pitch from the map again by itself; Find automatically on the map still finds it."),
-                ])
             }
             Section {
                 SafetyCardLink(card: .collapse)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                InfoTextButton(title: String(localized: "Pitches"), lines: [
+                    String(localized: "Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch."),
+                    String(localized: "Delete") + ": " + String(localized: "Sessions on this pitch go back to the outline estimated from their track. Football Buddy won't add this pitch from the map again by itself; Find automatically on the map still finds it."),
+                ])
             }
         }
         .scrollContentBackground(.hidden)
