@@ -43,58 +43,6 @@ extension ActivityKind {
     }
 }
 
-/// The seven days of the week plan as icons: match orange, team training volt, extras in their kind's colour, a dot for rest.
-struct WeekStrip: View {
-    let days: [PlannedDay]
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(days.prefix(7)) { day in
-                let isToday = Calendar.current.isDateInToday(day.day)
-                let mark = Self.mark(day)
-                VStack(spacing: 6) {
-                    Text(day.day.formatted(.dateTime.weekday(.abbreviated)))
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(isToday ? Theme.accent : Theme.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    if let mark {
-                        Image(systemName: mark.symbol)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(mark.tint)
-                            .frame(width: 32, height: 32)
-                            .background(mark.tint.opacity(0.2), in: Circle())
-                    } else {
-                        Circle().fill(Theme.divider).frame(width: 8, height: 8).frame(width: 32, height: 32)
-                    }
-                }
-                .padding(.vertical, 6)
-                .frame(maxWidth: .infinity)
-                .background(isToday ? Theme.divider.opacity(0.6) : Color.clear, in: RoundedRectangle(cornerRadius: Corner.chip))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: day.day.formatted(.dateTime.weekday(.wide))))
-                .accessibilityValue(Text(verbatim: Self.words(day)))
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private static func mark(_ day: PlannedDay) -> (symbol: String, tint: Color)? {
-        if day.isMatchDay { return ("soccerball", Theme.heart) }
-        if !day.teamSessions.isEmpty { return ("person.3.fill", Theme.accent) }
-        if let suggestion = day.suggestions.first { return (suggestion.kind.symbol, suggestion.kind.tint) }
-        return nil
-    }
-
-    private static func words(_ day: PlannedDay) -> String {
-        var parts: [String] = []
-        if day.isMatchDay { parts.append(day.matchLabel ?? "") }
-        parts += day.teamSessions.map { $0.name ?? L10n.schedule().teamTraining($0.timeText()) }
-        parts += day.suggestions.map { $0.workout?.title() ?? $0.kind.title() }
-        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
-    }
-}
-
 /// The last eight weeks of load in the Sessions chart's colours (training green, matches blue) against the usual week
 /// as a dashed line.
 struct EightWeekLoad: View {

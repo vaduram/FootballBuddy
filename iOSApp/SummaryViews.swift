@@ -2,55 +2,67 @@ import AppCore
 import Charts
 import SwiftUI
 
+/// Kilometres per week. No axis on the side: the average is written on its line and a finger on a week gives its numbers.
 struct WeeklyDistanceCard: View {
     let weeks: [WeekTotal]
     /// Taller at large text sizes so the axis labels do not run into each other.
     @ScaledMetric(relativeTo: .caption) private var chartHeight: CGFloat = 150
+    /// Room right of the last bar for the average's value.
+    @ScaledMetric(relativeTo: .caption) private var labelWidth: CGFloat = 52
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var selection: Date?
 
     var body: some View {
-        // Weeks before the first recorded session are not part of the player's average or the chart.
-        let recorded = weeks.drop { $0.total == 0 }
-        let average = recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + $1.total } / Double(recorded.count)
-        let shown = recorded.count >= 4 ? Array(recorded) : Array(weeks.suffix(4))
+        let data = WeeklyDistanceChartData(weeks: weeks)
+        let shown = data.weeks
         let training = String(localized: "Training"), match = String(localized: "Match"), run = String(localized: "Run")
-        let hasRuns = shown.contains { $0.run > 0 }
         let weekCalendar = Trends.chartCalendar(device: calendar)
-        Card {
-            CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km",
-                       spokenTrailing: String(localized: "average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
-            Chart {
-                ForEach(shown, id: \.start) { week in
-                    let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.training))
-                        .foregroundStyle(by: .value("Kind", training))
-                        .cornerRadius(3)
-                        .accessibilityLabel(Text(verbatim: weekName))
-                        .accessibilityValue(Text(verbatim: "\(training) \(Spoken.measurement(week.training, UnitLength.kilometers, digits: 1))"))
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.match))
-                        .foregroundStyle(by: .value("Kind", match))
-                        .cornerRadius(3)
-                        .accessibilityLabel(Text(verbatim: weekName))
-                        .accessibilityValue(Text(verbatim: "\(match) \(Spoken.measurement(week.match, UnitLength.kilometers, digits: 1))"))
-                    if hasRuns {
-                        BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.run))
-                            .foregroundStyle(by: .value("Kind", run))
-                            .cornerRadius(3)
-                            .accessibilityLabel(Text(verbatim: weekName))
-                            .accessibilityValue(Text(verbatim: "\(run) \(Spoken.measurement(week.run, UnitLength.kilometers, digits: 1))"))
+        let selected = selection.flatMap { data.week(at: $0) }
+        func name(_ kind: WeeklyDistanceChartData.Kind) -> String {
+            switch kind {
+            case .training: training
+            case .match: match
+            case .run: run
+            }
+        }
+        return Card {
+            CardHeader(title: "Distance per week")
+            ChartReadout(title: selected.map(Self.weekName), value: selected.map { "\(Fmt.number($0.total, digits: 1)) km" }) {
+                if let selected {
+                    ForEach(data.segments.filter { $0.week == selected.start }, id: \.kind) { part in
+                        Text(verbatim: "\(name(part.kind)) \(Fmt.number(part.km, digits: 1))")
                     }
                 }
-                // The average from the header, as a line across the weeks; VoiceOver already has it in the header.
-                if average > 0 {
+            } resting: {
+                Text("Touch a week for its numbers")
+            }
+            Chart {
+                ForEach(data.segments, id: \.self) { part in
+                    BarMark(x: .value("Week", part.week, unit: .weekOfYear, calendar: weekCalendar),
+                            yStart: .value("km", part.low), yEnd: .value("km", part.high))
+                        .foregroundStyle(by: .value("Kind", name(part.kind)))
+                        .opacity(selected == nil || selected?.start == part.week ? 1 : 0.35)
+                        .cornerRadius(5)
+                        .accessibilityLabel(Text(verbatim: String(localized: "Week of \(part.week.formatted(.dateTime.day().month(.wide)))")))
+                        .accessibilityValue(Text(verbatim: "\(name(part.kind)) \(Spoken.measurement(part.km, UnitLength.kilometers, digits: 1))"))
+                }
+                if let average = data.average, let label = data.averageLabel() {
                     RuleMark(y: .value("km", average))
                         .foregroundStyle(Theme.text.opacity(0.7))
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-                        .accessibilityHidden(true)
+                        .annotation(position: .top, alignment: .trailing, spacing: 2) {
+                            Text(verbatim: label).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.text)
+                        }
+                        .accessibilityLabel(Text("average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
                 }
             }
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB, run: Theme.heart])
             .chartLegend(position: .top, alignment: .leading)
+            .chartYAxis(.hidden)
+            .chartYScale(domain: 0...data.top)
+            .chartXScale(range: .plotDimension(endPadding: data.average == nil ? 0 : labelWidth))
+            .chartXSelection(value: $selection)
             .chartXAxis {
                 // At accessibility sizes only the first and the last week, in digits and inside the chart: a date
                 // centred under the last bar was cut off at the edge. The last label ends at the chart's end.
@@ -69,7 +81,12 @@ struct WeeklyDistanceCard: View {
             }
             .environment(\.calendar, weekCalendar)
             .frame(height: chartHeight)
+            .sensoryFeedback(.selection, trigger: selected?.start)
         }
+    }
+
+    private static func weekName(_ week: WeekTotal) -> String {
+        String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
     }
 }
 
@@ -296,20 +313,22 @@ struct SessionSummaryView: View {
     private func speedZones(_ movement: MovementSummary, thresholds: SpeedThresholds) -> some View {
         let bands = movement.zones.map(\.band)
         return Card {
-            CardHeader(title: "Speed zones", trailing: "distance · time")
-            StackedBar(segments: movement.zones.enumerated().map { ($1.meters, Theme.speedZones[$0 % 5]) })
+            TrailingRow {
+                Text("Speed zones").font(.headline).accessibilityAddTraits(.isHeader)
+            } trailing: {
+                InfoTextButton(title: String(localized: "Speed zones"), lines: [L10n.metrics.thresholdsLine(thresholds)])
+                    .padding(.vertical, -10)
+            }
+            StackedBar(segments: movement.zones.enumerated().map { ($1.meters, Theme.speedRuler[$0 % 5]) })
             VStack(spacing: 4) {
                 ForEach(Array(movement.zones.enumerated()), id: \.offset) { index, zone in
-                    LegendRow(color: Theme.speedZones[index % 5], title: zone.band.title,
+                    LegendRow(color: Theme.speedRuler[index % 5], title: zone.band.title,
                               detail: Fmt.range(bands, index: index) + (index == 0 ? " km/h" : ""),
                               value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds),
                               spoken: [Fmt.spokenRange(bands, index: index, unit: Spoken.kmhUnit), Spoken.km(zone.meters),
                                        Spoken.duration(zone.seconds)].joined(separator: ", "))
                 }
             }
-            Text(L10n.metrics.thresholdsLine(thresholds))
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
         }
     }
 
@@ -370,22 +389,14 @@ struct SessionSummaryView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Heart rate over the session"))
                 .accessibilityValue(Text(verbatim: analysis.report.heartRate.map { Self.spokenHeartRate($0) } ?? ""))
-                StackedBar(segments: zones.enumerated().map { ($1.seconds, Theme.heartZones[$0 % 5]) })
-                VStack(spacing: 4) {
-                    ForEach(Array(zones.enumerated()), id: \.offset) { index, zone in
-                        LegendRow(color: Theme.heartZones[index % 5], title: zone.band.title,
-                                  detail: Fmt.range(bands, index: index, digits: 0),
-                                  secondary: Format.duration(zone.seconds),
-                                  spoken: Fmt.spokenRange(bands, index: index, digits: 0, unit: String(localized: "beats per minute"))
-                                      + ", " + Spoken.duration(zone.seconds))
-                    }
+                HeartZoneBarsView(bands: bands, seconds: zones.map(\.seconds)) {
+                    highHeartRate(analysis)
                 }
                 if let coverage = analysis.heartRateCoverage {
                     let strings = HeartRateTrustStrings.current
                     HeartRateWhyRow(label: strings.coverageLine(coverage), whyTitle: strings.whyTitle,
                                     why: [strings.coverageWhy, strings.wearAdvice, strings.wearWhy])
                 }
-                highHeartRate(analysis)
             }
         }
     }
@@ -394,18 +405,17 @@ struct SessionSummaryView: View {
         String(localized: "average \(Int(heartRate.average.rounded())), maximum \(Spoken.bpm(heartRate.maximum))")
     }
 
-    /// Minutes above 85 % and 90 % of maximum: the football-relevant intensity numbers. The 90 % number is shown only
-    /// with a chest strap or a measured maximum (`HeartRateTrust`); otherwise the tile stays, muted, and says what is needed.
+    /// Minutes above 85 % and 90 % of maximum: the football-relevant intensity numbers, listed under the zone limits. The
+    /// 90 % number is shown only with a chest strap or a measured maximum (`HeartRateTrust`); otherwise it says what is needed.
     @ViewBuilder
     private func highHeartRate(_ analysis: SessionAnalysis) -> some View {
         let strings = L10n.metrics
         let trust = HeartRateTrustStrings.current
         let shows90 = analysis.showsMinutesAbove90
         if let above85 = analysis.secondsAbove85, let above90 = analysis.secondsAbove90 {
-            AdaptiveStack(spacing: 10) {
-                highHeartRateTile(strings.aboveShare(85), seconds: above85, mutedHint: nil)
-                highHeartRateTile(strings.aboveShare(90), seconds: shows90 ? above90 : nil, mutedHint: trust.minutesNeed)
-            }
+            Divider().overlay(Theme.divider)
+            highHeartRateRow(strings.aboveShare(85), seconds: above85, mutedHint: nil)
+            highHeartRateRow(strings.aboveShare(90), seconds: shows90 ? above90 : nil, mutedHint: trust.minutesNeed)
             if !shows90 {
                 Text(trust.minutesNeed).font(.footnote).foregroundStyle(Theme.secondary)
                 HeartRateWhyRow(label: nil, whyTitle: trust.whyTitle, why: [trust.minutesWhy])
@@ -416,19 +426,18 @@ struct SessionSummaryView: View {
         }
     }
 
-    /// `seconds == nil` is the muted tile: a dash instead of the number, read aloud as `mutedHint`.
-    private func highHeartRateTile(_ title: String, seconds: Double?, mutedHint: String?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.footnote).foregroundStyle(Theme.secondary)
-            Text(seconds.map { Format.duration($0) } ?? "--").scaledFont(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()
+    /// `seconds == nil` is the muted row: a dash instead of the number, read aloud as `mutedHint`.
+    private func highHeartRateRow(_ title: String, seconds: Double?, mutedHint: String?) -> some View {
+        TrailingRow {
+            Text(title).foregroundStyle(Theme.secondary)
+        } trailing: {
+            Text(seconds.map { Format.duration($0) } ?? "--").fontWeight(.bold).monospacedDigit()
                 .accessibilityLabel(Text(verbatim: seconds.map { Spoken.duration($0) } ?? mutedHint ?? ""))
         }
+        .font(.subheadline.weight(.regular))
+        .frame(minHeight: 28)
         .accessibilityElement(children: .combine)
         .opacity(seconds == nil ? 0.5 : 1)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
     }
 
     private func halves(_ periods: [PeriodReport]) -> some View {

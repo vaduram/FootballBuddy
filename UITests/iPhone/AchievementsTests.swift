@@ -12,8 +12,19 @@ final class AchievementsTests: PhoneTestCase {
         revealText("Levels")
     }
 
+    func testBadgeAndChallengeTellMoreAfterATap() {
+        launchDemo("achievements")
+        expect(app.navigationBars["Achievements"])
+        tap(app.buttons["challenge.card"].firstMatch, "a challenge")
+        shot("achievements-challenges")
+        tapButton("First match", partly: true)
+        shot("achievements-badge")
+        tap(app.navigationBars.buttons["Done"])
+    }
+
     func testChallengeSwapCanBeCancelledAndDone() throws {
         launchDemo("challengeswap")
+        tap(app.buttons["challenge.card"].firstMatch, "the closest challenge")
         let swap = button("Swap for another challenge")
         tap(swap, "the swap button")
         let title = saMatching(app.staticTexts, "label BEGINSWITH %@", "Swap for “")
@@ -26,6 +37,7 @@ final class AchievementsTests: PhoneTestCase {
         tap(swap)
         tap(app.buttons["Swap"])
         expect(reveal(element(new, partly: true)), "the new challenge \(new)")
+        tap(app.buttons["challenge.card"].firstMatch, "a challenge after the swap")
         expectGone(swap, "a second swap this month")
     }
 }

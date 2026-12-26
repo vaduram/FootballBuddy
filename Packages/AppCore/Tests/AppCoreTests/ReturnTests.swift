@@ -286,6 +286,38 @@ struct SeasonGoalTests {
         #expect(goals.map(\.half) == [100, 106])
     }
 
+    @Test func aCountedGoalIsWordedInTheLanguageAndSurvivesStorage() throws {
+        let goal = WeeklyGoal(kind: .trainings, perWeek: 2)
+        var settings = AppSettings()
+        SeasonGoals.set(&settings.seasonGoals, half: 100, text: "2 trainings a week", weekly: goal)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(SeasonGoals.weekly(decoded.seasonGoals, half: 100) == goal)
+        #expect(SeasonGoals.text(decoded.seasonGoals, half: 100, language: .cs) == "2 tréninky týdně")
+
+        let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(
+            #"{"seasonGoals":[{"half":100,"text":"Line","weekly":{"kind":"runs","perWeek":2}}]}"#.utf8))
+        #expect(unknown.seasonGoals == [SeasonGoal(half: 100, text: "Line")])
+    }
+
+    @Test func aCountedGoalCountsItsKindWeekByWeekFromTheFirstRecording() {
+        let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "Europe/Prague")!)
+        func day(_ month: Int, _ day: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 18))!
+        }
+        let half = 2026 * 12 + 6
+        let goal = WeeklyGoal(kind: .trainings, perWeek: 2)
+        let sessions: [(kind: SessionKind, date: Date)] = [
+            (.training, day(9, 1)), (.training, day(9, 3)), (.match, day(9, 5)), (.training, day(9, 15)),
+        ]
+        let weeks = SeasonGoals.weeks(goal, half: half, sessions: sessions, now: day(9, 17), calendar: calendar)
+        #expect(weeks.map(\.done) == [2, 0, 1])
+        #expect(weeks.map(\.isCurrent) == [false, false, true])
+        let later = SeasonGoals.weeks(goal, half: half, sessions: sessions, now: day(12, 20), calendar: calendar)
+        #expect(later.count == SeasonGoals.weekLimit)
+        #expect(SeasonGoals.weeks(goal, half: half, sessions: [], now: day(9, 17), calendar: calendar).map(\.done) == [0])
+        #expect(SeasonGoals.weeks(goal, half: half + 6, sessions: sessions, now: day(9, 17), calendar: calendar).isEmpty)
+    }
+
     @Test func goalsGoThroughStorageAndOldSettingsStillLoad() throws {
         var settings = AppSettings()
         SeasonGoals.set(&settings.seasonGoals, half: 100, text: "Two trainings a week")
@@ -388,6 +420,12 @@ extension LocalizationAuditTests {
             "goalHalf": [s.goalHalf(1, Probe.texts[0]), s.goalHalf(2, Probe.texts[0])],
             "goalEarlier": [s.goalEarlier],
             "reviewGoal": [s.reviewGoal(Probe.texts[0])],
+            "goalCounted": [s.goalCounted],
+            "goalCountedTitle": WeeklyGoal.Kind.allCases.map { s.goalCountedTitle($0, Probe.ints[0]) },
+            "goalCountedNote": [s.goalCountedNote],
+            "goalWeeksMet": [s.goalWeeksMet(Probe.ints[0], Probe.ints[1])],
+            "goalThisWeek": [s.goalThisWeek(Probe.ints[0], Probe.ints[1])],
+            "goalWeekSpoken": [s.goalWeekSpoken(Probe.texts[0], Probe.ints[0], Probe.ints[1])],
         ]
     }
 }

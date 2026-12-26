@@ -14,6 +14,20 @@ final class AfterTrainingTests: PhoneTestCase {
         expect(app.navigationBars.buttons["Export"])
     }
 
+    func testTheMealsAreOnPlates() {
+        launchDemo("aftertraining")
+        expect(app.navigationBars["Why these amounts"])
+        expectText("cooked")
+        shot("food-plates")
+        launchDemo("aftertrainingveg")
+        expect(app.navigationBars["Why these amounts"])
+        XCTAssertFalse(element("chicken", partly: true).exists, "The vegetarian examples leave out meat")
+        shot("food-plates-vegetarian")
+        launchDemo("todayevening")
+        revealText("After the match")
+        shot("food-plates-today")
+    }
+
     func testHiddenCardStaysHidden() {
         launchEmpty()
         saAddSession("Training")

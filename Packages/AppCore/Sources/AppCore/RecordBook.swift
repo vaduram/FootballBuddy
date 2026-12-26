@@ -21,6 +21,10 @@ public enum RecordBook {
     public static let paceMinimumMeters = 5000.0
     /// Sleep is read this far back; Health keeps years, but every night has to be put together from its samples.
     public static let sleepDays = 365
+    /// Fewer steps than this draw no staircase (design choice).
+    public static let minimumSteps = 3
+    /// The staircase keeps the newest steps only (design choice).
+    public static let maxSteps = 6
     /// Exercises listed under Gym, the most often done first.
     public static let maxExercises = 12
     static let weekNights = 7
@@ -47,21 +51,29 @@ public enum RecordBook {
         ]
     }
 
-    /// The highest value above zero; an equal one later does not replace it. `previous` is the record it replaced.
-    static func best(_ id: String, _ title: String, unit: String = "", digits: Int = 0, _ entries: [Entry]) -> PersonalRecord? {
-        var holder: Entry?, before: Entry?
+    /// The highest value above zero; an equal one later does not replace it. `previous` is the record it replaced, left out
+    /// when both read the same at the shown precision. `gain` words the difference of two records written as text.
+    static func best(_ id: String, _ title: String, unit: String = "", digits: Int = 0,
+                     gain: ((_ old: Double, _ new: Double) -> String?)? = nil, _ entries: [Entry]) -> PersonalRecord? {
+        var history: [Entry] = []
         for entry in entries.sorted(by: { $0.date < $1.date }) where entry.value.isFinite && entry.value > 0 {
-            if let current = holder {
-                guard entry.value > current.value else { continue }
-                before = current
-            }
-            holder = entry
+            if let current = history.last, entry.value <= current.value { continue }
+            history.append(entry)
         }
-        guard let holder else { return nil }
+        guard let holder = history.last else { return nil }
+        func shown(_ entry: Entry) -> String { entry.text ?? String(format: "%.\(digits)f", entry.value) }
+        var steps: [Entry] = []
+        for entry in history {
+            if let last = steps.last, shown(last) == shown(entry) { steps.removeLast() }
+            steps.append(entry)
+        }
+        let before = history.dropLast().last.flatMap { shown($0) == shown(holder) ? nil : $0 }
         var record = PersonalRecord(id: id, title: title, value: holder.value, unit: unit, digits: digits, date: holder.date,
                                     sessionID: holder.sessionID, detail: holder.detail)
         record.text = holder.text
         record.previous = before.map { PreviousRecord(value: $0.value, text: $0.text, date: $0.date) }
+        record.steps = steps.suffix(maxSteps).map { PreviousRecord(value: $0.value, text: $0.text, date: $0.date) }
+        if holder.text != nil, steps.count > 1 { record.gain = gain?(steps[steps.count - 2].value, holder.value) }
         return record
     }
 
@@ -71,8 +83,8 @@ public enum RecordBook {
                                  language: AppLanguage) -> [PersonalRecord] {
         let s = L10n.strings(language), t = RecordStrings.strings(language)
         func top(_ id: String, _ title: String, _ unit: String = "", _ digits: Int = 0, text: ((Double) -> String)? = nil,
-                 _ value: (SessionSummary) -> Double?) -> PersonalRecord? {
-            best(id, title, unit: unit, digits: digits, sessions.compactMap { session in
+                 gain: ((Double, Double) -> String?)? = nil, _ value: (SessionSummary) -> Double?) -> PersonalRecord? {
+            best(id, title, unit: unit, digits: digits, gain: gain, sessions.compactMap { session in
                 value(session).map {
                     Entry(date: session.startDate, value: $0, detail: session.opponent ?? "", sessionID: session.id, text: text?($0))
                 }
@@ -85,7 +97,8 @@ public enum RecordBook {
             top("longestSprint", s.recordLongestSprint, "m") { $0.longestSprintMeters },
             top("highSpeed", s.recordMostHighSpeed, "km", 2) { $0.highSpeedMeters / 1000 },
             top("accelerations", t.mostAccelerations) { $0.accelerations.map(Double.init) },
-            top("time", kind == .match ? t.longestPlayed : t.longestTraining, text: { time($0, language) }) { $0.activeSeconds },
+            top("time", kind == .match ? t.longestPlayed : t.longestTraining, text: { time($0, language) },
+                gain: { timeGain($0, $1, language) }) { $0.activeSeconds },
             top("load", t.highestLoad) { $0.load },
             top("heartRate", t.highestHeartRate, "bpm") { $0.sustainedMaxHeartRate ?? $0.maxHeartRate },
         ]
@@ -109,17 +122,23 @@ public enum RecordBook {
     private static func running(_ runs: [GuidedRunRecord], calendar: Calendar, language: AppLanguage) -> [PersonalRecord] {
         let s = L10n.strings(language), t = RecordStrings.strings(language), r = RunStrings.strings(language)
         func top(_ id: String, _ title: String, _ unit: String = "", _ digits: Int = 0, text: ((Double) -> String)? = nil,
-                 _ value: (GuidedRunRecord) -> Double?) -> PersonalRecord? {
-            best(id, title, unit: unit, digits: digits, runs.compactMap { run in
+                 gain: ((Double, Double) -> String?)? = nil, _ value: (GuidedRunRecord) -> Double?) -> PersonalRecord? {
+            best(id, title, unit: unit, digits: digits, gain: gain, runs.compactMap { run in
                 value(run).map { Entry(date: run.start, value: $0, detail: run.title, sessionID: run.id, text: text?($0)) }
             })
         }
         func pace(_ kmh: Double) -> String { RunFormat.paceSeconds(kmh: kmh).map { RunFormat.pace(secondsPerKilometer: $0) + " /km" } ?? "" }
+        /// Seconds per kilometre saved, from the two paces as they are written.
+        func paceGain(_ old: Double, _ new: Double) -> String? {
+            guard let slow = RunFormat.paceSeconds(kmh: old), let fast = RunFormat.paceSeconds(kmh: new) else { return nil }
+            return "−" + RunFormat.pace(secondsPerKilometer: slow.rounded() - fast.rounded()) + " /km"
+        }
         return [
             top("longestRun", r.recordLongestRun, "km", 2) { $0.meters.map { $0 / 1000 } },
-            top("runTime", t.longestRunTime, text: { time($0, language) }) { $0.seconds },
-            top("fastestKilometer", r.recordFastestKilometer, text: pace) { $0.fastestKilometerKmh },
-            top("runPace", t.bestPace, text: pace) { ($0.meters ?? 0) >= paceMinimumMeters ? $0.averageSpeedKmh : nil },
+            top("runTime", t.longestRunTime, text: { time($0, language) },
+                gain: { timeGain($0, $1, language) }) { $0.seconds },
+            top("fastestKilometer", r.recordFastestKilometer, text: pace, gain: paceGain) { $0.fastestKilometerKmh },
+            top("runPace", t.bestPace, text: pace, gain: paceGain) { ($0.meters ?? 0) >= paceMinimumMeters ? $0.averageSpeedKmh : nil },
             top("runTopSpeed", s.recordTopSpeed, "km/h", 1) { $0.topSpeedKmh },
             top("runHeartRate", t.highestHeartRate, "bpm") { $0.maxHeartRate },
             best("runWeek", t.mostKilometersInWeek, unit: "km", digits: 1, weeks(runs.compactMap { run in
@@ -134,7 +153,7 @@ public enum RecordBook {
         let t = RecordStrings.strings(language)
         var result = [
             best("gymSets", t.mostSets, log.sessions.map { Entry(date: $0.date, value: Double($0.setCount), detail: "") }),
-            best("gymTime", t.longestGym, log.sessions.compactMap { session in
+            best("gymTime", t.longestGym, gain: { timeGain($0 * 60, $1 * 60, language) }, log.sessions.compactMap { session in
                 session.minutes.map { Entry(date: session.date, value: Double($0), detail: "", text: time(Double($0) * 60, language)) }
             }),
             best("gymWeek", t.mostInWeek, weeks(log.sessions.map { ($0.date, 1) }, calendar).map {
@@ -163,7 +182,7 @@ public enum RecordBook {
         var record = best(id, title, unit: "kg", digits: loads.contains { $0.1 != $0.1.rounded() } ? 1 : 0, loads.map { date, load, reps in
             let most = loads.filter { $0.0 == date && $0.1 == load }.compactMap(\.2).max() ?? reps
             return Entry(date: date, value: load, detail: most.map(t.reps) ?? "")
-        }) ?? best(id, title, sets.compactMap { date, set in
+        }) ?? best(id, title, gain: { "+" + t.reps(Int($1 - $0)) }, sets.compactMap { date, set in
             set.reps.map { Entry(date: date, value: Double($0), detail: "", text: t.reps($0)) }
         }) ?? best(id, title, unit: "s", sets.compactMap { date, set in
             set.seconds.map { Entry(date: date, value: Double($0), detail: "") }
@@ -178,7 +197,7 @@ public enum RecordBook {
         let t = RecordStrings.strings(language)
         let nights = all.filter(\.countsAsNight).map { (day: calendar.storedDay($0.day), night: $0) }.sorted { $0.day < $1.day }
         func top(_ id: String, _ title: String, _ seconds: (SleepNight) -> Double?) -> PersonalRecord? {
-            best(id, title, nights.compactMap { item in
+            best(id, title, gain: { timeGain($0, $1, language) }, nights.compactMap { item in
                 seconds(item.night).map { Entry(date: item.day, value: $0, detail: "", text: time($0, language)) }
             })
         }
@@ -201,8 +220,8 @@ public enum RecordBook {
         let ends = rows.enumerated().filter { $0.offset + 1 == rows.count || rows[$0.offset + 1].value <= $0.element.value }.map(\.element)
         return [
             top("sleepLongest", t.longestSleep) { $0.asleepSeconds },
-            best("sleepWeek", t.bestSleepWeek, weeks),
-            best("sleepRow", t.nightsInRow, ends),
+            best("sleepWeek", t.bestSleepWeek, gain: { timeGain($0, $1, language) }, weeks),
+            best("sleepRow", t.nightsInRow, gain: { "+" + t.nights(Int($1 - $0)) }, ends),
             top("sleepDeep", t.mostDeep) { $0.stages?.deepSeconds },
             top("sleepREM", t.mostREM) { $0.stages?.remSeconds },
         ].compactMap { $0 }
@@ -216,6 +235,11 @@ public enum RecordBook {
             if let week = calendar.dateInterval(of: .weekOfYear, for: date)?.start { totals[week, default: 0] += value }
         }
         return totals.map { (week: $0.key, total: $0.value) }
+    }
+
+    /// The difference of two times as `time` writes them, so it matches the numbers on the screen.
+    static func timeGain(_ old: Double, _ new: Double, _ language: AppLanguage) -> String {
+        "+" + time(((new / 60).rounded() - (old / 60).rounded()) * 60, language)
     }
 
     /// "1 h 25 min", "45 min".

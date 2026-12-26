@@ -158,7 +158,7 @@ private struct SessionReadout: View {
 }
 
 /// One line above a chart. The resting text keeps its place while a finger is down, so the chart does not jump.
-private struct ChartReadout<Detail: View, Resting: View>: View {
+struct ChartReadout<Detail: View, Resting: View>: View {
     let title: String?
     let value: String?
     @ViewBuilder let detail: Detail

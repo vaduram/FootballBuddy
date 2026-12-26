@@ -23,8 +23,17 @@ extension AppModel {
         SeasonGoals.text(settings.seasonGoals, half: currentHalf)
     }
 
+    var currentWeeklyGoal: WeeklyGoal? {
+        SeasonGoals.weekly(settings.seasonGoals, half: currentHalf)
+    }
+
     func setSeasonGoal(half: Int, text: String) {
         updateWithoutReindex { SeasonGoals.set(&$0.seasonGoals, half: half, text: text) }
+    }
+
+    func setSeasonGoal(half: Int, weekly: WeeklyGoal) {
+        let text = ReturnStrings.current.goalCountedTitle(weekly.kind, weekly.perWeek)
+        updateWithoutReindex { SeasonGoals.set(&$0.seasonGoals, half: half, text: text, weekly: weekly) }
     }
 
     /// "Delete all data": the player's own goals go, and the closed card is forgotten with the sessions.
@@ -81,8 +90,8 @@ private struct EarlierGoal: Identifiable {
     var id: Int { half }
 }
 
-/// The Season screen's line for the half-season: free text, a hint, nothing that judges it. For a past season only what was written.
-/// Closed, the card is the title with the saved line or one button; the field, the hint and the privacy line show while editing.
+/// The Season screen's goal for the half-season: free text, or a counted one with a dot per thing done each week. For a past
+/// season only what was written. The hint and the privacy line are behind the info button.
 struct SeasonGoalCard: View {
     @Environment(AppModel.self) private var model
     let season: Season
@@ -99,13 +108,22 @@ struct SeasonGoalCard: View {
         if isCurrent || !earlier.isEmpty {
             Card {
                 if isCurrent {
-                    Text(verbatim: s.goalTitle).font(.headline).accessibilityAddTraits(.isHeader)
+                    TrailingRow {
+                        Text(verbatim: s.goalTitle).font(.headline).accessibilityAddTraits(.isHeader)
+                    } trailing: {
+                        InfoTextButton(title: s.goalTitle, lines: [s.goalHint, s.goalCountedNote, s.goalPrivacy])
+                            .padding(.vertical, -10)
+                    }
                     if editing {
                         editor(s, half: current)
                     } else if let goal = model.currentSeasonGoal {
                         Text(verbatim: goal)
                             .font(.body)
                             .fixedSize(horizontal: false, vertical: true)
+                        if let weekly = model.currentWeeklyGoal {
+                            GoalDots(target: weekly.perWeek, weeks: SeasonGoals.weeks(
+                                weekly, half: current, sessions: model.summaries.map { (kind: $0.kind, date: $0.startDate) }, now: Date()))
+                        }
                         Button(s.goalEdit) {
                             draft = goal
                             editing = true
@@ -152,20 +170,63 @@ struct SeasonGoalCard: View {
             .onChange(of: draft) { draft = MatchDaySettings.clipped(draft, limit: SeasonGoals.limit) }
         Button(s.goalSave) { save(half) }
             .frame(minHeight: 44, alignment: .leading)
-        Text(verbatim: s.goalHint)
-            .font(.footnote)
-            .foregroundStyle(Theme.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-        Text(verbatim: s.goalPrivacy)
-            .font(.caption)
-            .foregroundStyle(Theme.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+        Menu {
+            ForEach(WeeklyGoal.Kind.allCases, id: \.self) { kind in
+                Section {
+                    ForEach(Array(kind.choices), id: \.self) { count in
+                        Button(s.goalCountedTitle(kind, count)) {
+                            model.setSeasonGoal(half: half, weekly: WeeklyGoal(kind: kind, perWeek: count))
+                            editing = false
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label(s.goalCounted, systemImage: "circle.grid.2x2")
+                .frame(minHeight: 44, alignment: .leading)
+        }
     }
 
     /// An empty line removes the goal (`SeasonGoals.set`).
     private func save(_ half: Int) {
-        model.setSeasonGoal(half: half, text: draft)
+        // Saved as it was, a counted goal stays counted.
+        if model.currentWeeklyGoal == nil || draft != model.currentSeasonGoal {
+            model.setSeasonGoal(half: half, text: draft)
+        }
         editing = false
+    }
+}
+
+/// A column per week with a dot per thing to do, filled from the bottom; the running week is outlined.
+private struct GoalDots: View {
+    let target: Int
+    let weeks: [GoalWeek]
+
+    var body: some View {
+        let s = ReturnStrings.current
+        let finished = weeks.filter { !$0.isCurrent }
+        let line = finished.isEmpty
+            ? s.goalThisWeek(weeks.last?.done ?? 0, target)
+            : s.goalWeeksMet(finished.filter { $0.done >= target }.count, finished.count)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 5) {
+                ForEach(weeks) { week in
+                    VStack(spacing: 4) {
+                        ForEach((0..<max(1, target)).reversed(), id: \.self) { index in
+                            Circle()
+                                .fill(index < week.done ? Theme.accent : Theme.raised)
+                                .overlay(Circle().strokeBorder(week.isCurrent ? Theme.text : Theme.secondary.opacity(index < week.done ? 0 : 0.5)))
+                                .aspectRatio(1, contentMode: .fit)
+                                .frame(maxWidth: 22)
+                        }
+                    }
+                }
+            }
+            Text(verbatim: line).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: line))
+        .accessibilityValue(Text(verbatim: weeks.map { s.goalWeekSpoken(Fmt.day($0.start), $0.done, target) }.joined(separator: "; ")))
     }
 }
 
@@ -191,6 +252,6 @@ enum ReturnDemo {
         let now = Date()
         let current = SeasonGoals.half(containing: now, calendar: .current)
         return [SeasonGoal(half: current - 6, text: "Warm up before every match"),
-                SeasonGoal(half: current, text: "Two trainings a week")]
+                SeasonGoal(half: current, text: "2 trainings a week", weekly: WeeklyGoal(kind: .trainings, perWeek: 2))]
     }
 }

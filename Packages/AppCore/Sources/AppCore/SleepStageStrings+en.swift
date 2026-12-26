@@ -22,6 +22,8 @@ extension SleepStageStrings {
         shorterNights: { "These nights were also shorter (median \($0), usually \($1)). A shorter night takes mostly REM and core sleep (Brunner 1990, experiment)." },
         intro: "Last night as your device estimated it. Tap a stage to see what it does and what helps it.",
         accuracyNote: "Stages are estimated from movement, much less accurately than total sleep; deep sleep often shows shorter than in a sleep lab. One night says little, so the app only compares your own nights from the same device.",
+        estimateNote: "Stages are a rough estimate from movement.",
+        gaugeNote: "Band: your usual. Dot: last night.",
 
         learning: { "Your usual range for each stage shows after \($0) more \($0 == 1 ? "night" : "nights") with stages." },
         noStages: "Last night has no sleep stages in Apple Health, only total sleep. Stages come from Apple Watch with watchOS 9 or later and from some other devices. Everything else on this page works without them.",

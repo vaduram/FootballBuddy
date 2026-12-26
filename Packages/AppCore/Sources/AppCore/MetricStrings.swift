@@ -59,6 +59,10 @@ public struct MetricStrings: Sendable {
     public let trendZonesPersonal: String
     public let trendZonesStandard: String
     public let trendNote: String
+    /// Heading over the bands: "Last 4 matches".
+    public let trendRecent: String
+    /// How to read a band.
+    public let trendBandNote: String
 }
 
 extension L10n {
@@ -154,13 +158,16 @@ extension MetricStrings {
     }
 
     /// "Last 4 matches: 410 m per 90 …".
+    /// A per-90 value as the trends write it.
+    public func trendValue(_ value: Double, _ metric: RunningTrend.Metric, language: AppLanguage = .current) -> String {
+        metric == .highSpeed ? "\(Int(value.rounded())) m" : Format.number(value, digits: 1, language: language)
+    }
+
     public func trendText(_ trend: RunningTrend, language: AppLanguage = .current) -> String {
         guard let verdict = trend.verdict else {
             return trendLearning(trend.matches, RunningTrendCalculator.minimumMatches)
         }
-        func value(_ v: Double) -> String {
-            trend.metric == .highSpeed ? "\(Int(v.rounded())) m" : Format.number(v, digits: 1, language: language)
-        }
+        func value(_ v: Double) -> String { trendValue(v, trend.metric, language: language) }
         // A change beyond the noise must read larger than it: 14.2 % against 14.1 % would round to "14 % … (14 %)".
         let threshold = Int(trend.thresholdPercent.rounded(.down))
         let change = max(Int(abs(trend.changePercent ?? 0).rounded()), threshold + 1)
@@ -226,7 +233,9 @@ extension MetricStrings {
         trendDown: { m, c, t in "Last 4 matches: \(m) per 90 minutes, \(c) % less than the 4 before, beyond match-to-match noise (\(t) %). Position, tactics and the score line change this a lot." },
         trendZonesPersonal: "personal zones",
         trendZonesStandard: "standard zones",
-        trendNote: "Watch GPS reads short fast efforts low, and position, tactics and the score line move these numbers a lot: compare yourself with yourself."
+        trendNote: "Watch GPS reads short fast efforts low, and position, tactics and the score line move these numbers a lot: compare yourself with yourself.",
+        trendRecent: "Last 4 matches",
+        trendBandNote: "The green band is your usual swing around the 4 matches before; the dot is the last 4."
     )
 
     static let cs = MetricStrings(
@@ -269,7 +278,9 @@ extension MetricStrings {
         trendDown: { m, c, t in "Poslední 4 zápasy: \(m) na 90 minut, o \(c) % míň než 4 předchozí, víc než běžné kolísání (\(t) %). Pozice, taktika i stav zápasu tohle číslo silně mění." },
         trendZonesPersonal: "osobní zóny",
         trendZonesStandard: "standardní zóny",
-        trendNote: "GPS v hodinkách krátké rychlé úseky podhodnocuje a pozice, taktika i stav zápasu tato čísla silně mění: porovnávej se sám se sebou."
+        trendNote: "GPS v hodinkách krátké rychlé úseky podhodnocuje a pozice, taktika i stav zápasu tato čísla silně mění: porovnávej se sám se sebou.",
+        trendRecent: "Poslední 4 zápasy",
+        trendBandNote: "Zelené pásmo je tvoje běžné kolísání kolem 4 předchozích zápasů; tečka jsou poslední 4."
     )
 
     static let de = MetricStrings(
@@ -307,7 +318,9 @@ extension MetricStrings {
         trendDown: { m, c, t in "Letzte 4 Spiele: \(m) pro 90 Minuten, \(c) % weniger als die 4 davor, mehr als normales Schwanken (\(t) %). Position, Taktik und Spielstand verändern diesen Wert stark." },
         trendZonesPersonal: "persönliche Zonen",
         trendZonesStandard: "Standardzonen",
-        trendNote: "Uhr-GPS misst kurze schnelle Antritte zu niedrig, und Position, Taktik und Spielstand bewegen diese Werte stark: Vergleiche dich mit dir selbst."
+        trendNote: "Uhr-GPS misst kurze schnelle Antritte zu niedrig, und Position, Taktik und Spielstand bewegen diese Werte stark: Vergleiche dich mit dir selbst.",
+        trendRecent: "Letzte 4 Spiele",
+        trendBandNote: "Das grüne Band ist dein normales Schwanken um die 4 Spiele davor; der Punkt sind die letzten 4."
     )
 
     static let fr = MetricStrings(
@@ -345,7 +358,9 @@ extension MetricStrings {
         trendDown: { m, c, t in "4 derniers matchs : \(m) sur 90 minutes, \(c) % de moins que les 4 précédents, au-delà de la variation normale (\(t) %). Le poste, la tactique et le score changent beaucoup cette valeur." },
         trendZonesPersonal: "zones personnelles",
         trendZonesStandard: "zones standard",
-        trendNote: "Le GPS de la montre sous-estime les efforts rapides courts, et le poste, la tactique et le score font beaucoup varier ces valeurs : compare-toi à toi-même."
+        trendNote: "Le GPS de la montre sous-estime les efforts rapides courts, et le poste, la tactique et le score font beaucoup varier ces valeurs : compare-toi à toi-même.",
+        trendRecent: "4 derniers matchs",
+        trendBandNote: "La bande verte est ta variation habituelle autour des 4 matchs précédents ; le point, ce sont les 4 derniers."
     )
 
     static let es = MetricStrings(
@@ -383,7 +398,9 @@ extension MetricStrings {
         trendDown: { m, c, t in "Últimos 4 partidos: \(m) por 90 minutos, un \(c) % menos que los 4 anteriores, más que la variación normal (\(t) %). La posición, la táctica y el marcador cambian mucho este valor." },
         trendZonesPersonal: "zonas personales",
         trendZonesStandard: "zonas estándar",
-        trendNote: "El GPS del reloj se queda corto en esfuerzos rápidos breves, y la posición, la táctica y el marcador mueven mucho estos valores: compárate contigo mismo."
+        trendNote: "El GPS del reloj se queda corto en esfuerzos rápidos breves, y la posición, la táctica y el marcador mueven mucho estos valores: compárate contigo mismo.",
+        trendRecent: "Últimos 4 partidos",
+        trendBandNote: "La banda verde es tu variación habitual alrededor de los 4 partidos anteriores; el punto son los últimos 4."
     )
 
     static let pl = MetricStrings(
@@ -426,6 +443,8 @@ extension MetricStrings {
         trendDown: { m, c, t in "Ostatnie 4 mecze: \(m) na 90 minut, o \(c) % mniej niż 4 poprzednie, ponad zwykłe wahania (\(t) %). Pozycja, taktyka i wynik mocno zmieniają tę wartość." },
         trendZonesPersonal: "strefy osobiste",
         trendZonesStandard: "strefy standardowe",
-        trendNote: "GPS zegarka zaniża krótkie szybkie wysiłki, a pozycja, taktyka i wynik mocno zmieniają te wartości: porównuj się ze sobą."
+        trendNote: "GPS zegarka zaniża krótkie szybkie wysiłki, a pozycja, taktyka i wynik mocno zmieniają te wartości: porównuj się ze sobą.",
+        trendRecent: "Ostatnie 4 mecze",
+        trendBandNote: "Zielone pasmo to twoje zwykłe wahania wokół 4 poprzednich meczów; kropka to ostatnie 4."
     )
 }

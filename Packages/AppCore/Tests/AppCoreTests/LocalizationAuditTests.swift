@@ -36,6 +36,8 @@ struct LocalizationAuditTests {
               instance: { HeartRateTrustStrings.strings($0) }),
         Table(name: "ReminderPlanStrings", fields: { fields(of: ReminderPlanStrings.strings($0)) },
               instance: { ReminderPlanStrings.strings($0) }),
+        Table(name: "MatchReplayStrings", fields: { fields(of: MatchReplayStrings.strings($0)) },
+              instance: { MatchReplayStrings.strings($0) }),
         Table(name: "MatchDayStrings", fields: { fields(of: MatchDayStrings.strings($0)) },
               instance: { MatchDayStrings.strings($0) }),
         Table(name: "MatchDayTimelineStrings", fields: { fields(of: MatchDayTimelineStrings.strings($0)) },
@@ -93,6 +95,7 @@ struct LocalizationAuditTests {
         Table(name: "SupplementStrings", fields: { fields(of: SupplementStrings.strings($0)) },
               instance: { SupplementStrings.strings($0) }),
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
+        Table(name: "MeStrings", fields: { fields(of: MeStrings.strings($0)) }, instance: { MeStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -980,14 +983,12 @@ extension LocalizationAuditTests {
             "matchDescription": probe(s.matchDescription),
             "lastSession": probe(s.lastSession),
             "lastSessionDescription": probe(s.lastSessionDescription),
-            "freeDay": probe(s.freeDay),
-            "nothingPlanned": probe(s.nothingPlanned),
             "noSessionYet": probe(s.noSessionYet),
-            "then": probe(s.then),
-            "distance": probe(s.distance),
+            "daysUnit": probe(s.daysUnit),
+            "usual": probe(s.usual),
+            "planned": probe(s.planned),
             "topSpeed": probe(s.topSpeed),
             "sprints": probe(s.sprints),
-            "time": probe(s.time),
             "ofUsualDistance": probe(s.ofUsualDistance),
         ]
     }
@@ -1493,6 +1494,8 @@ extension LocalizationAuditTests {
             "trendZonesPersonal": probe(s.trendZonesPersonal),
             "trendZonesStandard": probe(s.trendZonesStandard),
             "trendNote": probe(s.trendNote),
+            "trendRecent": probe(s.trendRecent),
+            "trendBandNote": probe(s.trendBandNote),
         ]
     }
 
@@ -1902,6 +1905,8 @@ extension LocalizationAuditTests {
             "shorterNights": probe(s.shorterNights),
             "intro": probe(s.intro),
             "accuracyNote": probe(s.accuracyNote),
+            "estimateNote": probe(s.estimateNote),
+            "gaugeNote": probe(s.gaugeNote),
             "learning": probe(s.learning),
             "noStages": probe(s.noStages),
             "noStagesSource": probe(s.noStagesSource),
@@ -2453,6 +2458,13 @@ extension LocalizationAuditTests {
     static func fields(of s: WatchStartStrings) -> [String: [String]] {
         ["today": probe(s.today), "allWorkouts": probe(s.allWorkouts), "openPhoneOnce": probe(s.openPhoneOnce),
          "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match)]
+    }
+
+    static func fields(of s: MeStrings) -> [String: [String]] {
+        ["badges": probe(s.badges), "friends": probe(s.friends), "cardStays": probe(s.cardStays),
+         "choiceStays": probe(s.choiceStays), "pitchSends": probe(s.pitchSends), "kickFile": probe(s.kickFile),
+         "repStays": probe(s.repStays), "bodyPrivacy": probe(s.bodyPrivacy), "nutritionPrivacy": probe(s.nutritionPrivacy),
+         "painPrivacy": probe(s.painPrivacy), "notMedical": probe(s.notMedical), "ageFormula": probe(s.ageFormula)]
     }
 
     static func fields(of s: KickStrings) -> [String: [String]] {

@@ -4,6 +4,8 @@ import SwiftUI
 /// The match whose diary is open; RootView shows it as a sheet.
 struct DiaryEntryTarget: Identifiable, Hashable {
     let id: UUID
+    /// The three short steps (`AfterMatchSheet`) instead of the whole diary.
+    var quick = false
 }
 
 /// The few taps after a match: result, format and type, minutes, position, goals, assists, the counters of the position, own rating,
@@ -19,6 +21,12 @@ struct MatchDiarySheet: View {
     @State private var fixtureScore: [Int]?
     /// The reflection questions are folded away until the player opens them (the demo screens open them).
     @State private var reflectionOpen = false
+
+    /// `start`: what the short steps already hold; without it the diary starts from the saved session.
+    init(id: UUID, start: SessionDetails? = nil) {
+        self.id = id
+        _draft = State(initialValue: start)
+    }
 
     var body: some View {
         NavigationStack {
@@ -207,7 +215,7 @@ struct MatchDiaryCard: View {
 
     var body: some View {
         Button {
-            model.diaryEntry = DiaryEntryTarget(id: id)
+            model.diaryEntry = DiaryEntryTarget(id: id, quick: details.diary == nil)
         } label: {
             Card {
                 if let diary = details.diary {

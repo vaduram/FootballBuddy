@@ -32,6 +32,22 @@ public struct RunningTrend: Sendable, Hashable {
     public var ownVariation: Bool
     /// `nil` until `RunningTrendCalculator.minimumMatches`.
     public var verdict: Verdict?
+
+    /// Where the usual range and the last matches sit on one scale, each 0...1.
+    public struct Band: Sendable, Hashable {
+        public var low, high, value: Double
+    }
+
+    /// The mean of the matches before plus and minus the noise threshold, with room on both sides; `nil` without a verdict.
+    public var band: Band? {
+        guard verdict != nil, let before = previousMean, before > 0 else { return nil }
+        let low = max(0, before * (1 - thresholdPercent / 100)), high = before * (1 + thresholdPercent / 100)
+        let room = (high - low) / 2
+        let from = max(0, min(low - room, recentMean)), to = max(high + room, recentMean)
+        guard to > from else { return nil }
+        func place(_ x: Double) -> Double { (x - from) / (to - from) }
+        return Band(low: place(low), high: place(high), value: place(recentMean))
+    }
 }
 
 public enum RunningTrendCalculator {

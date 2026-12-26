@@ -36,7 +36,11 @@ struct EnjoymentCard: View {
     var body: some View {
         let s = MatchRecordStrings.current
         Card {
-            Text(verbatim: s.joyQuestion).font(.headline)
+            HStack {
+                Text(verbatim: s.joyQuestion).font(.headline)
+                Spacer(minLength: 0)
+                InfoTextButton(title: s.joyQuestion, lines: [s.joyWhy])
+            }
             Text(verbatim: s.joyScale).font(.footnote).foregroundStyle(Theme.secondary)
             HStack(spacing: 6) {
                 ForEach(1...5, id: \.self) { value in
@@ -55,7 +59,6 @@ struct EnjoymentCard: View {
                     .accessibilityAddTraits(chosen ? .isSelected : [])
                 }
             }
-            Text(verbatim: s.joyWhy).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }
 }

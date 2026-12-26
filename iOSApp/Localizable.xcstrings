@@ -632,6 +632,40 @@
         }
       }
     },
+    "Sleep stages": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fáze spánku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlafphasen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phases du sommeil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fases del sueño"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fazy snu"
+          }
+        }
+      }
+    },
     "That day: %@": {
       "localizations": {
         "cs": {
@@ -6589,6 +6623,40 @@
         }
       }
     },
+    "Touch a week for its numbers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotkni se týdne a uvidíš čísla"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf eine Woche für die Zahlen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche une semaine pour voir ses chiffres"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca una semana para ver sus cifras"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotknij tygodnia, aby zobaczyć liczby"
+          }
+        }
+      }
+    },
     "Training today": {
       "localizations": {
         "cs": {
@@ -12314,6 +12382,40 @@
         }
       }
     },
+    "Your top speed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje nejvyšší rychlost"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Höchsttempo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta vitesse maximale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu velocidad máxima"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja prędkość maksymalna"
+          }
+        }
+      }
+    },
     "Your usual week appears after four weeks of sessions.": {
       "localizations": {
         "cs": {
@@ -12378,6 +12480,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twój zegarek"
+          }
+        }
+      }
+    },
+    "Zone limits": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hranice zón"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonengrenzen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limites des zones"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límites de las zonas"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Granice stref"
           }
         }
       }
@@ -12650,40 +12786,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "cm"
-          }
-        }
-      }
-    },
-    "distance · time": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "vzdálenost · čas"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Distanz · Zeit"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "distance · temps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "distancia · tiempo"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dystans · czas"
           }
         }
       }

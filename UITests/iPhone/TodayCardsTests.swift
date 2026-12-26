@@ -89,6 +89,12 @@ final class TodayCardsTests: PhoneTestCase {
         expect(app.navigationBars["Club & fixtures"])
     }
 
+    func testWidgetsDrawOnePictureEach() {
+        launchDemo("widgets")
+        expectText("usual")
+        shot("widgets-pictures")
+    }
+
     func testPlanCardOpensTheWeekPlan() {
         launchDemo("today")
         tapButton("Week plan")

@@ -39,10 +39,6 @@ struct SleepStagesSection: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(Text(verbatim: expanded ? p.stagesHide : p.stagesShow))
             if expanded, let stages = report.lastNight {
-                Text(t.intro)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 SleepStageBar(stages: stages)
                 VStack(spacing: 0) {
                     ForEach(report.rows) { row in
@@ -68,18 +64,6 @@ struct SleepStagesSection: View {
                     Image(systemName: report.lastNight == nil ? "moon.zzz" : "hourglass").foregroundStyle(Theme.secondary)
                 }
             }
-            if expanded, let newSeries = report.newSeries {
-                Label {
-                    Text(verbatim: newSeries).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "applewatch").foregroundStyle(Theme.secondary)
-                }
-            }
-            if expanded, let context = report.context {
-                Text(context)
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if expanded, !report.patterns.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Stage patterns").font(.headline)
@@ -90,17 +74,32 @@ struct SleepStagesSection: View {
                             Text(pattern.text).font(.body).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    Text(L10n.insights.patternNote)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
                 }
             }
             if report.showsAccuracyNote {
-                Text(t.accuracyNote)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SleepStageCaption(report: report, rowsShown: expanded,
+                                  more: expanded ? [t.intro, t.accuracyNote, report.context, report.newSeries,
+                                                    report.patterns.isEmpty ? nil : L10n.insights.patternNote]
+                                      : [t.accuracyNote])
             }
+        }
+    }
+}
+
+/// The one line under the stages, with the rest behind an i.
+struct SleepStageCaption: View {
+    let report: SleepStageReport
+    var rowsShown = true
+    let more: [String?]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(verbatim: report.caption(rowsShown: rowsShown))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            InfoTextButton(title: String(localized: "Sleep stages"), lines: more.compactMap { $0 })
         }
     }
 }
@@ -141,29 +140,30 @@ struct SleepStageBar: View {
     }
 }
 
+/// A stage's minutes and, once the usual range is known, where last night sits against it. The range in numbers is
+/// on the stage's card, one tap away.
 struct SleepStageRowView: View {
     let row: SleepStageRow
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Circle().fill(SleepStageStyle.color(row.stage)).frame(width: 10, height: 10)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.name).font(.subheadline.weight(.semibold))
-                if let share = row.share {
-                    Text(share).font(.caption).foregroundStyle(Theme.secondary)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                TrailingRow(alignment: .firstTextBaseline, stackedSpacing: 2) {
+                    Circle().fill(SleepStageStyle.color(row.stage)).frame(width: 10, height: 10)
+                        .accessibilityHidden(true)
+                    Text(row.name).font(.subheadline.weight(.semibold))
+                } trailing: {
+                    Text(row.value).font(.subheadline.weight(.bold)).monospacedDigit()
                 }
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(row.value).font(.subheadline.weight(.bold)).monospacedDigit()
-                if let usual = row.usual {
-                    Text(usual).font(.caption).foregroundStyle(Theme.secondary).monospacedDigit()
+                if let gauge = row.gauge {
+                    SleepStageGaugeView(gauge: gauge, color: SleepStageStyle.color(row.stage))
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(verbatim: row.usual ?? ""))
                 }
                 if let deviation = row.deviationText {
                     Text(deviation)
                         .font(.caption.weight(.semibold))
-                        .multilineTextAlignment(.trailing)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -174,6 +174,32 @@ struct SleepStageRowView: View {
         }
         .padding(.vertical, 10)
         .contentShape(Rectangle())
+    }
+}
+
+/// The usual range as a band on a track and last night as a dot.
+private struct SleepStageGaugeView: View {
+    let gauge: SleepStageGauge
+    let color: Color
+
+    private static let dotSize: CGFloat = 16
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = max(0, proxy.size.width - Self.dotSize)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.raised).frame(height: 8)
+                Capsule().fill(Theme.secondary.opacity(0.45))
+                    .frame(width: width * (gauge.bandEnd - gauge.bandStart), height: 8)
+                    .offset(x: Self.dotSize / 2 + width * gauge.bandStart)
+                Circle().fill(color)
+                    .overlay(Circle().stroke(Theme.surface, lineWidth: 2))
+                    .frame(width: Self.dotSize, height: Self.dotSize)
+                    .offset(x: width * gauge.dot)
+            }
+            .frame(height: proxy.size.height)
+        }
+        .frame(height: Self.dotSize)
     }
 }
 

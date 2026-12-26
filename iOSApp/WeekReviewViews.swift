@@ -59,6 +59,7 @@ struct WeekReviewView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }
+                Card { WeekDaysRow(days: review.days) }
                 if !review.highlights.isEmpty {
                     highlights(review)
                 }
@@ -390,7 +391,10 @@ struct WeekReviewView: View {
                 } trailing: {
                     Text(verbatim: next.weekText()).font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
-                PlanTargetRows(target: next.week.target)
+                // On Monday and later the week after the reviewed one is already running.
+                let running = review.week.end <= Date() ? model.weekGoal : nil
+                PlanTargetRows(target: running ?? next.week.target,
+                               goals: running == nil ? nil : model.weekProgress(model.weekPlan).goals)
             }
             NavigationLink(value: Route.week) {
                 Label(w.openWeekPlan, systemImage: "calendar").font(.subheadline.weight(.semibold))

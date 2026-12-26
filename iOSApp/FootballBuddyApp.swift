@@ -35,7 +35,9 @@ struct RootView: View {
             .modifier(DonePill())
             .sheet(item: $model.pendingRestore) { RestoreSheet(pending: $0) }
             .sheet(item: $model.editingPitch) { PitchMapEditor(target: $0) }
-            .sheet(item: $model.diaryEntry) { MatchDiarySheet(id: $0.id) }
+            .sheet(item: $model.diaryEntry) { target in
+                if target.quick { AfterMatchSheet(id: target.id) } else { MatchDiarySheet(id: target.id) }
+            }
             .sheet(item: $model.shareCard) { ShareCardSheet(target: $0) }
             .sheet(isPresented: $model.showCardEditor) { PlayerCardEditor() }
             .fullScreenCover(isPresented: $model.showTour) { TourView() }
@@ -115,12 +117,14 @@ struct RootView: View {
                     .tabItem { Label("Me", systemImage: "person.crop.circle") }
                     .tag(AppTab.me)
             }
+            .modifier(MinimizingTabBar())
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
             .onChange(of: scenePhase, initial: true) { oldPhase, phase in
                 if phase == .active {
                     model.cameToFront()
                     model.rollDay()
                     model.openRequestedScreen()
+                    QuickAction.publish()
                     model.settleReminders()
                     model.rescheduleWarmUpReminders()
                     model.rescheduleWeeklyReview()
@@ -170,6 +174,17 @@ struct RootView: View {
             LookupConsentScreen()
         } else {
             OnboardingView()
+        }
+    }
+}
+
+/// Scrolling down shrinks the tab bar to the open tab, scrolling up brings it back. Before iOS 26 the bar stays.
+private struct MinimizingTabBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
         }
     }
 }

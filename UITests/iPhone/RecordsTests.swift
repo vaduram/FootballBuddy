@@ -26,6 +26,13 @@ final class RecordsTests: PhoneTestCase {
         }
     }
 
+    func testRecordStepsSayHowItGrew() {
+        launchDemo("records")
+        pick("match")
+        expect(element("How the record grew", partly: true), "the steps of a record")
+        shot("records-steps")
+    }
+
     func testMatchRecordOpensItsSession() {
         launchDemo("records")
         pick("match")

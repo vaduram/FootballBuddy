@@ -1,0 +1,45 @@
+import SwiftUI
+
+/// The ⓘ of a card: the sentences the card itself has no room for.
+struct InfoTextButton: View {
+    let title: String
+    let lines: [String]
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.body)
+                .foregroundStyle(Theme.secondary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel(Text("About \(title)"))
+        .sheet(isPresented: $showing) {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(lines, id: \.self) { line in
+                            Text(verbatim: line).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+                    .readableWidth()
+                }
+                .background(Theme.background)
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showing = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+}

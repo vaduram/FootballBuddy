@@ -21,8 +21,12 @@ public struct PersonalRecord: Sendable, Hashable, Identifiable {
     public var detail: String
     /// The whole value as text ("5:12 /km", "1 h 25 min") where a number with a unit does not say it.
     public var text: String?
-    /// The record this one replaced (`RecordBook`).
+    /// The record this one replaced, unless it reads the same as this one (`RecordBook`).
     public var previous: PreviousRecord?
+    /// How the record grew, oldest first and ending with this one; values that read the same are one step (`RecordBook`).
+    public var steps: [PreviousRecord] = []
+    /// The difference to the step before, for a record written as text ("+5 min", "−0:12 /km").
+    public var gain: String?
     /// The exercise whose history a gym record opens.
     public var exercise: Exercise?
 }

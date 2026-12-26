@@ -29,7 +29,7 @@ final class RunDetailTests: PhoneTestCase {
         expectText("Effort about 6")
         tapButton("Add effort")
         expect(app.navigationBars["How did it go?"])
-        saPlus(1)
+        trainingEffort(7)
         tapButton("Save")
         expectGone(app.navigationBars["How did it go?"])
         expectText("Effort 7 · load")

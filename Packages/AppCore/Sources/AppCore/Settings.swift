@@ -335,7 +335,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fitnessInviteClosed = (try? c.decodeIfPresent([Date].self, forKey: .fitnessInviteClosed)) ?? d.fitnessInviteClosed
         seasonGoals = ((try? c.decodeIfPresent([SeasonGoal].self, forKey: .seasonGoals)) ?? d.seasonGoals).compactMap { goal in
             let text = SeasonGoals.clipped(goal.text)
-            return text.isEmpty ? nil : SeasonGoal(half: goal.half, text: text)
+            return text.isEmpty ? nil : SeasonGoal(half: goal.half, text: text, weekly: goal.weekly)
         }
         myRuns = (try? c.decodeIfPresent(MyRunLibrary.self, forKey: .myRuns)) ?? d.myRuns
         valuesFrom = decoder.tolerant(ReferenceValues.self, c, .valuesFrom)

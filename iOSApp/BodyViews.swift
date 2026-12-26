@@ -371,15 +371,10 @@ struct BodySettingsSection: View {
                 }
             }
         } header: {
-            Text(verbatim: s.title)
+            SettingsHeader(s.title, [s.settingsFooter] + (model.settings.body.enabled
+                ? [model.isBodyMinor ? s.minorNote : s.compositionFooter, s.backupFooter] : []))
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: s.settingsFooter)
-                if model.settings.body.enabled {
-                    Text(verbatim: model.isBodyMinor ? s.minorNote : s.compositionFooter)
-                    Text(verbatim: s.backupFooter)
-                }
-            }
+            Text(verbatim: MeStrings.current.bodyPrivacy)
         }
     }
 }

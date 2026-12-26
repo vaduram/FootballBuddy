@@ -126,12 +126,14 @@ public enum MatchDiaryPrefill {
         return out
     }
 
-    /// Fills what the recording and the fixture know; anything the player already entered stays.
+    /// Fills what the recording and the fixture know; anything the player already entered stays. A goal marked on the watch
+    /// (`marks`) counts as the player's own.
     public static func prefill(_ details: SessionDetails, activeSeconds: Double, fixture: Fixture?,
-                               position: PlayingPosition?, setup: MatchSetup = .standard) -> SessionDetails {
+                               position: PlayingPosition?, setup: MatchSetup = .standard, marks: [SessionMark] = []) -> SessionDetails {
         var out = fixture.map { applyFixture(details, fixture: $0) } ?? details
         if out.diary == nil {
             out.diary = MatchDiary(minutesPlayed: Int((activeSeconds / 60).rounded()), position: position,
+                                   goals: marks.count { $0.kind == .goal },
                                    isHome: fixture?.isHome, format: setup.format, type: setup.type)
         }
         return out
@@ -156,6 +158,8 @@ public enum MatchDiaryPrefill {
             out.diary?.goalsConceded = conceded
         }
         out.notes = entry.notes
+        // Given in the steps after the match; a rating the session has by now, for example from the watch, stays.
+        if out.effort == nil { out.effort = entry.effort }
         return out
     }
 

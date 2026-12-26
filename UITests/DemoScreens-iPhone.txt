@@ -16,6 +16,7 @@ sprints
 details
 compare
 matchdiary
+aftermatch
 share
 trends
 trendsweek
@@ -156,6 +157,7 @@ todayload
 todaymatch
 gymrest
 gymdone
+gymfinish
 gymparts
 gympartsset
 breakgoals
