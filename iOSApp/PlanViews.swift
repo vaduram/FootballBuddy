@@ -139,9 +139,7 @@ struct PlansView: View {
                     .buttonStyle(.press)
                 }
             } header: {
-                SettingsHeader(snapshot == nil ? String(localized: "Choose a plan") : String(localized: "Other plans"),
-                               [String(localized: "Plans only change the extra activities you picked; team training and matches stay as they are. Start or stop any time.")]
-                                   + TrainingPlanKind.allCases.map { TrainingPlanner.title($0, start: Date()) + ". " + $0.summary() })
+                SettingsHeader(snapshot == nil ? String(localized: "Choose a plan") : String(localized: "Other plans"), planNotes)
             }
         }
         .task {
@@ -175,6 +173,14 @@ struct PlansView: View {
         } message: {
             Text("Your done and skipped activities stay in the week plan.")
         }
+    }
+
+    private var planNotes: [String] {
+        var lines = [String(localized: "Plans only change the extra activities you picked; team training and matches stay as they are. Start or stop any time.")]
+        for kind in TrainingPlanKind.allCases {
+            lines.append(TrainingPlanner.title(kind, start: Date()) + ". " + kind.summary())
+        }
+        return lines
     }
 
     private func currentSection(_ snapshot: PlanSnapshot) -> some View {
@@ -216,7 +222,7 @@ struct PlansView: View {
                 }
             }
         } header: {
-            Text("Your plan")
+            SettingsHeader(String(localized: "Your plan"), [snapshot.plan.kind.basis()])
         }
     }
 

@@ -54,11 +54,13 @@ struct FitnessIntroView: View {
                     .font(.headline)
                     .foregroundStyle(Theme.accent)
                 if test.kind == .ift3015 {
-                    Text(verbatim: s.courseTitle).font(.caption.bold())
+                    HStack {
+                        Text(verbatim: s.courseTitle).font(.caption.bold())
+                        Spacer()
+                        WatchInfoButton(title: s.courseTitle, lines: [s.courseTape, s.courseZones, s.autoEndRule, s.doubleTapHint])
+                    }
                     CourseDiagram()
-                    Text(verbatim: s.coursePenaltyArea).font(.caption2)
-                    Text(verbatim: s.courseTape).font(.caption2).foregroundStyle(Theme.secondary)
-                    Text(verbatim: s.courseZones).font(.caption2).foregroundStyle(Theme.secondary)
+                    Text(verbatim: s.coursePenaltyArea).font(.footnote)
                     Button {
                         test.openCourseCheck()
                     } label: {
@@ -73,8 +75,6 @@ struct FitnessIntroView: View {
                     }
                 }
                 if test.kind == .ift3015 {
-                    Text(verbatim: s.autoEndRule).font(.caption2).foregroundStyle(Theme.secondary)
-                    Text(verbatim: s.doubleTapHint).font(.caption2).foregroundStyle(Theme.secondary)
                     Label { Text(verbatim: s.iftSafety) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
                         .font(.caption2)
                         .foregroundStyle(Theme.warningFill)
@@ -373,9 +373,11 @@ struct FitnessResultView: View {
                             Text(verbatim: s.partial).font(.caption2).foregroundStyle(Theme.secondary)
                         }
                     } else if let vift = outcome.viftKmh {
-                        BigNumber(text: s.vift(kmh(vift)), color: Theme.accent, size: 30,
-                                  spoken: s.vift(Spoken.measurement(vift, UnitSpeed.kilometersPerHour, digits: 1)))
-                        Text(verbatim: s.viftNote).font(.caption2).foregroundStyle(Theme.secondary)
+                        HStack {
+                            BigNumber(text: s.vift(kmh(vift)), color: Theme.accent, size: 30,
+                                      spoken: s.vift(Spoken.measurement(vift, UnitSpeed.kilometersPerHour, digits: 1)))
+                            WatchInfoButton(title: s.iftName, lines: [s.viftNote])
+                        }
                     }
                 }
                 if let source = test.heartRateSource {
