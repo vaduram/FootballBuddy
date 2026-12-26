@@ -63,6 +63,12 @@ extension AppModel {
                 $0.supplements.setAtHome(supplement, true)
             }
             $0.supplements.reminders.insert(.caffeine)
+            if demoScreen == "supplementstoday" {
+                for supplement in [Supplement.iron, .multivitamin, .calcium] {
+                    $0.supplements.setAtHome(supplement, true)
+                    $0.supplements.setReminder(supplement, true)
+                }
+            }
             $0.supplements.noticeRead = noticeRead ? Date() : nil
             $0.supplements.setTaken([.creatine], noticeRead, day: Date(), calendar: .current)
         }
@@ -88,16 +94,29 @@ struct SupplementsTodayCard: View {
         let football = model.supplementFootball
         let doses = SupplementPlanner.doses(on: day, settings: settings, football: football, calendar: .current)
         let late = SupplementPlanner.leavesOutCaffeine(on: day, settings: settings, football: football, calendar: .current)
+        let close = SupplementPlanner.tooCloseToIron(on: day, settings: settings, football: football, calendar: .current)
         if !doses.isEmpty || late {
             let s = SupplementStrings.current
             let taken = settings.taken(on: day, calendar: .current)
             Card {
-                header(s.todayTitle)
+                HStack {
+                    header(s.todayTitle)
+                    Spacer(minLength: 0)
+                    let why = reasons(doses, s)
+                    if !why.isEmpty { InfoTextButton(title: s.todayTitle, lines: why) }
+                }
                 ForEach(doses) { dose in
                     row(dose, done: taken.contains(dose.supplement), s)
                 }
                 if late {
-                    Text(verbatim: s.lateCaffeine).font(.footnote).foregroundStyle(Theme.secondary)
+                    note(s.lateCaffeine)
+                }
+                if doses.contains(where: { $0.supplement == .iron }) {
+                    note(s.ironDoctor)
+                    if SupplementPlanner.ironLacksTimeBeforeBreakfast(settings) { note(s.ironTooEarly) }
+                }
+                if !close.isEmpty {
+                    note("\(s.tooCloseToIron) \(close.map(s.name).joined(separator: ", "))")
                 }
                 NavigationLink(value: Route.supplements) {
                     Text(verbatim: s.change).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -105,6 +124,19 @@ struct SupplementsTodayCard: View {
                 .font(.subheadline.weight(.semibold))
             }
         }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(verbatim: text).font(.footnote).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func reasons(_ doses: [SupplementDose], _ s: SupplementStrings) -> [String] {
+        var lines = doses.compactMap { dose in s.reason(dose.supplement).map { "\(s.name(dose.supplement)): \($0)" } }
+        if doses.contains(where: { $0.supplement == .iron }),
+           doses.contains(where: { SupplementSpacing.keptApart(.iron, $0.supplement) }) {
+            lines.append(s.apartNote)
+        }
+        return lines
     }
 
     private func header(_ title: String) -> some View {
@@ -127,7 +159,7 @@ struct SupplementsTodayCard: View {
                     .foregroundStyle(done ? Theme.accent : Theme.secondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: s.name(dose.supplement)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                    Text(verbatim: "\(Self.time(dose.due)) · \(s.when(dose.supplement.timing))")
+                    Text(verbatim: "\(Self.time(dose.due)) · \(s.hint(dose.supplement) ?? s.when(dose.timing))")
                         .font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 Spacer(minLength: 0)
@@ -244,7 +276,12 @@ struct SupplementsView: View {
                         Image(systemName: home ? "checkmark.square.fill" : "square")
                             .font(.title3)
                             .foregroundStyle(home ? Theme.accent : Theme.secondary)
-                        Text(verbatim: s.name(supplement)).foregroundStyle(Theme.text)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: s.name(supplement)).foregroundStyle(Theme.text)
+                            if let hint = s.hint(supplement) {
+                                Text(verbatim: hint).font(.footnote).foregroundStyle(Theme.secondary)
+                            }
+                        }
                         Spacer(minLength: 0)
                     }
                     .frame(minHeight: 44)
@@ -253,7 +290,9 @@ struct SupplementsView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(Text(verbatim: s.atHome))
                 .accessibilityAddTraits(home ? .isSelected : [])
-                if !home {
+                if let reason = s.reason(supplement) {
+                    InfoTextButton(title: s.name(supplement), lines: home ? [reason] : [reason, s.advice(supplement)])
+                } else if !home {
                     Button {
                         withAnimation { opened.formSymmetricDifference([supplement]) }
                     } label: {
@@ -274,7 +313,8 @@ struct SupplementsView: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: s.remind).font(.subheadline.weight(.semibold))
-                        Text(verbatim: s.when(supplement.timing)).font(.footnote).foregroundStyle(Theme.secondary)
+                        Text(verbatim: s.when(SupplementSpacing.slot(for: supplement, settings: settings)?.timing ?? supplement.timing))
+                            .font(.footnote).foregroundStyle(Theme.secondary)
                     }
                 }
             }
@@ -284,8 +324,9 @@ struct SupplementsView: View {
 
     @ViewBuilder
     private func times(_ s: SupplementStrings) -> some View {
-        let morning = settings.planned.contains { $0.timing == .breakfast }
-        let evening = settings.planned.contains { $0.timing == .dinner }
+        let used = settings.planned.flatMap { [$0.timing, SupplementSpacing.slot(for: $0, settings: settings)?.timing ?? $0.timing] }
+        let morning = used.contains(.breakfast) || used.contains(.beforeBreakfast)
+        let evening = used.contains(.dinner)
         if morning || evening {
             Section {
                 if morning { time(s.morning, \.morningMinutes) }

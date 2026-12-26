@@ -181,6 +181,92 @@ struct SupplementTests {
         #expect(ReminderKind.supplements.canThin == false)
     }
 
+    @Test func ironComesFastingAndWhatGetsInItsWayMoves() {
+        let settings = settings([.iron, .multivitamin, .calcium, .creatine])
+        let doses = SupplementPlanner.doses(on: date(1, 18, 6), settings: settings, football: SupplementDay(), calendar: calendar)
+        #expect(doses.map(\.supplement) == [.iron, .creatine, .calcium, .multivitamin])
+        #expect(doses.map(\.due) == [date(1, 18, 7), date(1, 18, 8), date(1, 18, 19), date(1, 18, 19)])
+        #expect(doses.map(\.timing) == [.beforeBreakfast, .breakfast, .dinner, .dinner])
+    }
+
+    @Test func withoutIronNothingMoves() {
+        let doses = SupplementPlanner.doses(on: date(1, 18, 6), settings: settings([.multivitamin, .calcium, .zinc]),
+                                            football: SupplementDay(), calendar: calendar)
+        #expect(doses.map(\.supplement) == [.multivitamin, .calcium, .zinc])
+        #expect(doses.map(\.due) == [date(1, 18, 8), date(1, 18, 19), date(1, 18, 19)])
+    }
+
+    @Test func aVeryEarlyBreakfastKeepsIronOnTheSameDayAndSaysSo() {
+        var settings = settings([.iron])
+        settings.morningMinutes = 30
+        let doses = SupplementPlanner.doses(on: date(1, 18, 6), settings: settings, football: SupplementDay(), calendar: calendar)
+        #expect(doses.map(\.due) == [date(1, 18, 0)])
+        #expect(SupplementPlanner.ironLacksTimeBeforeBreakfast(settings))
+        settings.morningMinutes = 60
+        #expect(!SupplementPlanner.ironLacksTimeBeforeBreakfast(settings))
+    }
+
+    @Test func noBreakfastAndDinnerTimePutsAPairCloserThanTheGap() {
+        let times = Array(stride(from: 0, to: 1440, by: 15)) + [1, 59, 61, 119, 121, 1439]
+        var settings = settings([.iron, .calcium, .zinc, .magnesium, .multivitamin])
+        var broken: [String] = []
+        for morning in times {
+            for evening in times {
+                settings.morningMinutes = morning
+                settings.eveningMinutes = evening
+                let iron = SupplementSpacing.ironMinutes(breakfast: morning)
+                if iron < 0 || iron > morning { broken.append("iron \(morning)") }
+                for supplement in SupplementSpacing.keptFromIron {
+                    let slot = SupplementSpacing.slot(for: supplement, settings: settings)
+                    let kept = slot.map { (0..<1440).contains($0.minutes) && !$0.tooClose
+                        && SupplementSpacing.distance($0.minutes, iron) >= SupplementSpacing.gapMinutes } ?? false
+                    if !kept { broken.append("\(supplement) \(morning) \(evening)") }
+                }
+            }
+        }
+        #expect(broken.isEmpty, "\(broken.prefix(10))")
+    }
+
+    /// The quiet hour brings reminders forward; a pair must not meet that way either, unless the card says so.
+    @Test func noKickoffBringsAPairOfRemindersCloserThanTheGap() {
+        var settings = settings([.iron, .calcium, .multivitamin])
+        var broken: [String] = []
+        for morning in stride(from: 6 * 60, through: 11 * 60, by: 30) {
+            for kickoff in stride(from: 7 * 60, through: 22 * 60, by: 15) {
+                settings.morningMinutes = morning
+                settings.eveningMinutes = morning + 30
+                let football = SupplementDay(kickoffs: [date(1, 16, kickoff / 60, kickoff % 60)])
+                let reminders = SupplementPlanner.reminders(now: date(1, 16, 0), settings: settings, football: football, calendar: calendar)
+                    .filter { calendar.isDate($0.date, inSameDayAs: date(1, 16, 12)) }
+                let flagged = SupplementPlanner.tooCloseToIron(on: date(1, 16, 0), settings: settings, football: football,
+                                                               calendar: calendar)
+                guard let iron = reminders.first(where: { $0.supplements.contains(.iron) }) else { continue }
+                for reminder in reminders {
+                    for supplement in reminder.supplements where supplement != .iron && !flagged.contains(supplement) {
+                        if abs(reminder.date.timeIntervalSince(iron.date)) < Double(SupplementSpacing.gapMinutes * 60) {
+                            broken.append("\(supplement) \(morning) \(kickoff)")
+                        }
+                    }
+                }
+            }
+        }
+        #expect(broken.isEmpty, "\(broken.prefix(10))")
+    }
+
+    @Test func hintsAreShortAndTheIronOneIsInTheReminder() {
+        for language in AppLanguage.allCases {
+            let strings = SupplementStrings.strings(language)
+            for supplement in Supplement.allCases {
+                let explained = (strings.hint(supplement) == nil) == (strings.reason(supplement) == nil)
+                #expect(explained, "\(language) \(supplement)")
+                if let hint = strings.hint(supplement) {
+                    #expect((2...5).contains(hint.split(separator: " ").count), "\(language) \(hint)")
+                }
+            }
+        }
+        #expect(SupplementStrings.en.list([.iron, .creatine]) == "Iron (empty stomach, no coffee), Creatine")
+    }
+
     /// The numbers must be the same in every language, whatever its thousands separator.
     @Test func everyLanguageGivesTheSameDoses() {
         func numbers(_ text: String) -> [String] {
@@ -188,9 +274,10 @@ struct SupplementTests {
             return joined.split { !$0.isNumber }.map(String.init).filter { !$0.isEmpty }.sorted()
         }
         for supplement in Supplement.allCases {
-            let english = numbers(SupplementStrings.en.advice(supplement))
+            let english = numbers(SupplementStrings.en.advice(supplement) + (SupplementStrings.en.reason(supplement) ?? ""))
             for language in AppLanguage.allCases {
-                #expect(numbers(SupplementStrings.strings(language).advice(supplement)) == english, "\(supplement) \(language)")
+                let strings = SupplementStrings.strings(language)
+                #expect(numbers(strings.advice(supplement) + (strings.reason(supplement) ?? "")) == english, "\(supplement) \(language)")
             }
         }
         for language in AppLanguage.allCases {
@@ -204,6 +291,8 @@ extension LocalizationAuditTests {
         ["title": [s.title], "offer": [s.offer], "offerOpen": [s.offerOpen], "offerDismiss": [s.offerDismiss], "intro": [s.intro],
          "atHome": [s.atHome], "verdict": Supplement.Verdict.allCases.map(s.verdict), "name": Supplement.allCases.map(s.name),
          "advice": Supplement.allCases.map(s.advice), "when": Supplement.Timing.allCases.map(s.when), "remind": [s.remind],
+         "hint": Supplement.allCases.compactMap(s.hint), "reason": Supplement.allCases.compactMap(s.reason),
+         "ironDoctor": [s.ironDoctor], "ironTooEarly": [s.ironTooEarly], "tooCloseToIron": [s.tooCloseToIron], "apartNote": [s.apartNote],
          "timesTitle": [s.timesTitle], "morning": [s.morning], "evening": [s.evening], "notifications": [s.notifications],
          "notificationsNote": [s.notificationsNote], "todayTitle": [s.todayTitle], "taken": [s.taken], "change": [s.change],
          "lateCaffeine": [s.lateCaffeine], "safetyTitle": [s.safetyTitle], "safety": s.safety, "safetyConfirm": [s.safetyConfirm],
