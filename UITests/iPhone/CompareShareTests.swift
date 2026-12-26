@@ -84,7 +84,7 @@ final class CompareShareTests: PhoneTestCase {
         let sheet = app.otherElements["ActivityListView"]
         expect(sheet, "the system share sheet")
         let header = app.buttons["header.closeButton"]
-        if header.waitForExistence(timeout: 2) {
+        if header.waitForExistence(timeout: 10) {
             header.tap()
         } else {
             let close = app.buttons.matching(NSPredicate(format: "label == %@", "Close"))

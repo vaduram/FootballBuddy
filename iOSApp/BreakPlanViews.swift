@@ -251,7 +251,7 @@ struct BreakQuestionnaireView: View {
                 LabeledContent(s.daysQuestion, value: s.daysValue(setup.daysPerWeek))
             }
         } header: {
-            Text(s.daysQuestion)
+            SettingsHeader(s.daysQuestion, [s.weekdaysHint])
         }
         Section {
             ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { weekday in
@@ -264,8 +264,6 @@ struct BreakQuestionnaireView: View {
                     }
                 ))
             }
-        } header: {
-            SettingsHeader(about: s.daysQuestion, [s.weekdaysHint])
         }
     }
 
@@ -591,13 +589,16 @@ struct BreakPlanSections: View {
             }
         }
         Section {
-            BreakEndRow(plan: snapshot.plan)
+            HStack {
+                BreakEndRow(plan: snapshot.plan)
+                Spacer(minLength: 0)
+                InfoTextButton(title: TrainingPlanner.title(.seasonBreak, start: Date()), lines: [s.basis])
+                    .padding(.vertical, -10)
+            }
             if !snapshot.isFinished {
                 BreakTimelineRows(timeline: tests, current: snapshot.isRunning ? snapshot.weekIndex : nil)
             }
             Button(s.editAnswers, action: edit)
-        } header: {
-            SettingsHeader(about: TrainingPlanner.title(.seasonBreak, start: Date()), [s.basis])
         }
     }
 }

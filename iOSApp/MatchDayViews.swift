@@ -389,9 +389,8 @@ struct MatchDaySettingsSection: View {
     var body: some View {
         let s = MatchDayStrings.current
         Section {
-            Toggle(isOn: Binding(get: { model.settings.matchDay.enabled }, set: { model.setMatchDayCard($0) })) {
-                Text(verbatim: s.settingsToggle)
-            }
+            SettingsInfoToggle(s.settingsToggle, [s.settingsFooter],
+                               isOn: Binding(get: { model.settings.matchDay.enabled }, set: { model.setMatchDayCard($0) }))
             .id("matchday")
             NavigationLink {
                 MatchDayWordsForm()
@@ -400,8 +399,6 @@ struct MatchDaySettingsSection: View {
             } label: {
                 Text(verbatim: s.settingsRoutineRow)
             }
-        } header: {
-            SettingsHeader(about: s.settingsToggle, [s.settingsFooter])
         } footer: {
             Text(verbatim: MeStrings.current.notMedical)
         }

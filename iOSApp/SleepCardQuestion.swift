@@ -38,8 +38,13 @@ struct SleepCardQuestion: View {
     private var need: some View {
         let t = L10n.sleepProfile
         return card {
-            Text(verbatim: t.needQuestion).font(.subheadline.weight(.semibold))
-            Text(verbatim: t.needQuestionNote).font(.footnote).foregroundStyle(Theme.secondary)
+            HStack {
+                Text(verbatim: t.needQuestion)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                InfoTextButton(title: t.sleepSettingsTitle, lines: [t.needQuestionNote])
+                    .padding(.vertical, -6)
+            }
             Menu {
                 Button(t.needNotSure) { answer(nil) }
                 ForEach(SleepProfile.answerChoices, id: \.self) { hours in

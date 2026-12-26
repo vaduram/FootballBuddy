@@ -6,31 +6,31 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O metrice %@"
+            "value" : "Víc o: %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Über %@"
+            "value" : "Mehr zu: %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À propos : %@"
+            "value" : "En savoir plus : %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acerca de %@"
+            "value" : "Más sobre: %@"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informacje: %@"
+            "value" : "Więcej o: %@"
           }
         }
       }
