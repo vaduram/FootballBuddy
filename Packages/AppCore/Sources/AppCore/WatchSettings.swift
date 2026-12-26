@@ -57,6 +57,8 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     /// What the live screen shows (`AppSettings.liveScreens`). Optional: older phones do not send it, and their watch shows
     /// the defaults.
     public var liveScreens: LiveScreenLayouts?
+    /// For the praise on the watch's summary. Optional: older phones do not send it, and their watch praises no record.
+    public var footballBests: FootballBests?
 
     /// The one key of the watch's application context to the phone: whether this watch has the 800 Hz accelerometer.
     public static let kickSensorKey = "kickSensor"
@@ -93,6 +95,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         effortScale = try? c.decodeIfPresent(EffortScale.self, forKey: .effortScale)
         healthAsked = try? c.decodeIfPresent(Bool.self, forKey: .healthAsked)
         liveScreens = try? c.decodeIfPresent(LiveScreenLayouts.self, forKey: .liveScreens)
+        footballBests = try? c.decodeIfPresent(FootballBests.self, forKey: .footballBests)
     }
 
     /// `analysis` is the context the phone gives a session that arrives now (`SessionLibrary.context`).

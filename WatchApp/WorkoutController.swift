@@ -37,6 +37,8 @@ final class WorkoutController {
     var batteryWarning = false
     /// The session was ended and saved because the battery ran out.
     var savedOnLowBattery = false
+    /// Decided before the finished session goes to the phone, whose records would include it afterwards.
+    private(set) var finishedPraise: SavedSummary.Praise?
     /// The effort picker's value (CR-10).
     var effort = 5
     /// What the heart rate suggests for the finished session; `nil` without a usable one.
@@ -821,6 +823,9 @@ final class WorkoutController {
         flushTask = nil
         let record = PitchMemory.preselected(finished, among: pitches)
         finishedRecord = record
+        // A session the phone has not confirmed may hold a better value than the records it sent.
+        let upToDate = !sync.hasUnconfirmedSessions && journal.setAsideFiles.isEmpty
+        finishedPraise = upToDate ? praise(for: record, bests: latestSettings?.footballBests) : nil
         screen = .finished
         do {
             try sync.send(record)
@@ -834,6 +839,12 @@ final class WorkoutController {
             unsentJournalFor = record.id
             errorMessage = String(localized: "The session is kept on the watch and will be sent next time.")
         }
+    }
+
+    private func praise(for record: SessionRecord, bests: FootballBests?) -> SavedSummary.Praise? {
+        let movement = analysis(of: record).report.movement
+        return SavedSummary.praise(topSpeed: movement.sustainedTopSpeed ?? movement.topSpeed,
+                                   longestSprintMeters: movement.sprints.map(\.meters).max() ?? 0, bests: bests)
     }
 
     /// Sessions whose journal was set aside because the outbox could not take them: tried again at
@@ -856,6 +867,7 @@ final class WorkoutController {
     func done() {
         recorder = nil
         finishedRecord = nil
+        finishedPraise = nil
         transferDone = false
         errorMessage = nil
         savedOnLowBattery = false
@@ -992,6 +1004,7 @@ final class WorkoutController {
         case "finished", "batterysaved":
             finishedRecord = record
             savedOnLowBattery = name == "batterysaved"
+            finishedPraise = praise(for: record, bests: FootballBests(topSpeed: 1))
             screen = .finished
         case "effort":
             finishedRecord = record

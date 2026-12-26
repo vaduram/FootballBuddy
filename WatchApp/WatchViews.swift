@@ -313,25 +313,87 @@ private struct StatusDot: View {
     }
 }
 
+/// The match about to start: Start stays on the screen, the length is one tap further for the game played differently.
 struct SetupView: View {
     @Environment(WorkoutController.self) private var controller
+    @State private var changingLength = false
+
+    var body: some View {
+        if changingLength {
+            MatchLengthView { changingLength = false }
+        } else {
+            start
+        }
+    }
+
+    private var start: some View {
+        let match = FixtureAutofill.currentMatch(controller.upcomingMatches, now: Date())
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
+                // One row for both: the length has to fit above Start.
+                HStack {
+                    Button {
+                        controller.screen = .start
+                    } label: {
+                        Label("Match", systemImage: "chevron.left")
+                            .font(.headline)
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .buttonStyle(.plain)
+                    Spacer(minLength: 4)
+                    if let match {
+                        Text("Kick-off \(match.kickoff.formatted(date: .omitted, time: .shortened))")
+                            .font(.caption2).foregroundStyle(Theme.secondary)
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                if let title = match?.title() {
+                    Text(verbatim: title).font(.headline).lineLimit(2)
+                }
+                Button {
+                    changingLength = true
+                } label: {
+                    HStack {
+                        Text(verbatim: "\(controller.halves) × \(controller.halfMinutes)")
+                            .font(.title3.bold())
+                            .monospacedDigit()
+                        Spacer(minLength: 4)
+                        Text(verbatim: WatchStartStrings.current.change)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: "\(controller.halves) × \(controller.halfMinutes) min"))
+                .accessibilityHint(Text(verbatim: WatchStartStrings.current.change))
+                .accessibilityIdentifier("setup.change")
+            }
+        }
+        // Outside the scrolled content, so no watch size or text size pushes it off the screen.
+        .safeAreaInset(edge: .bottom) {
+            Button("Start") {
+                controller.begin()
+            }
+            .buttonStyle(.borderedProminent)
+            .foregroundStyle(Theme.onAccent)
+        }
+    }
+}
+
+private struct MatchLengthView: View {
+    @Environment(WorkoutController.self) private var controller
+    let done: () -> Void
 
     var body: some View {
         @Bindable var controller = controller
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Button {
-                    controller.screen = .start
-                } label: {
-                    Label("Match", systemImage: "chevron.left")
-                        .font(.headline)
-                        .foregroundStyle(Theme.accent)
-                }
-                .buttonStyle(.plain)
-                if let title = FixtureAutofill.currentMatch(controller.upcomingMatches, now: Date())?.title() {
-                    Text(verbatim: title).font(.caption).foregroundStyle(Theme.secondary)
-                }
-
                 Text("Half length").font(.caption2).foregroundStyle(Theme.secondary)
                     .accessibilityHidden(true)
                 Stepper(value: $controller.halfMinutes, in: 10...60, step: 5) {
@@ -348,11 +410,7 @@ struct SetupView: View {
                 .accessibilityLabel(Text("Halves"))
                 .accessibilityIdentifier("setup.halves")
                 .accessibilityValue(Text(verbatim: "\(controller.halves)"))
-                Button("Start") {
-                    controller.begin()
-                }
-                .buttonStyle(.borderedProminent)
-                .foregroundStyle(Theme.onAccent)
+                Button("Done", action: done)
             }
         }
     }
@@ -827,25 +885,28 @@ struct EffortPicker: View {
 
 struct FinishedView: View {
     @Environment(WorkoutController.self) private var controller
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let analysis = controller.finishedRecord.map { controller.analysis(of: $0) }
+        let report = controller.finishedRecord.map { controller.analysis(of: $0) }?.report
         let lowBattery = controller.savedOnLowBattery
+        let meters = report?.movement.meters ?? 0
+        let duration = report?.duration ?? 0
+        let heartRate = report?.heartRate?.average
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: lowBattery ? "battery.25" : "checkmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(lowBattery ? Theme.heart : Theme.accent)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading) {
-                        Text(lowBattery ? "Battery low — session saved" : "Saved" as LocalizedStringKey).font(.headline)
-                        Text("\(controller.kind.title) · \(Format.duration(analysis?.report.duration ?? 0))")
-                            .font(.caption2).foregroundStyle(Theme.secondary)
-                            .accessibilityLabel(Text(verbatim: "\(controller.kind.title), \(Spoken.duration(analysis?.report.duration ?? 0))"))
-                    }
+                SavedHeader(title: Text(lowBattery ? "Battery low — session saved" : "Saved" as LocalizedStringKey),
+                            lowBattery: lowBattery)
+                SavedFigures(summary: .session(
+                    seconds: duration, meters: meters, sprints: report?.movement.sprints.count ?? 0,
+                    topSpeed: report.map { $0.movement.sustainedTopSpeed ?? $0.movement.topSpeed } ?? 0,
+                    heartRate: heartRate, praise: controller.finishedPraise))
+                if let message = controller.errorMessage {
+                    Text(message).font(.caption2).foregroundStyle(Theme.heart)
                 }
+                Text("\(controller.kind.title) · \(Format.duration(duration))")
+                    .font(.caption2).foregroundStyle(Theme.secondary)
+                    .padding(.top, 8)
+                    .accessibilityLabel(Text(verbatim: "\(controller.kind.title), \(Spoken.duration(duration))"))
                 if let pitchName = controller.finishedPitchName {
                     Label {
                         Text(verbatim: pitchName).lineLimit(1)
@@ -856,15 +917,10 @@ struct FinishedView: View {
                     .foregroundStyle(Theme.secondary)
                     .accessibilityLabel(Text("Pitch: \(pitchName)"))
                 }
-                // One under the other at accessibility sizes: side by side "10.22" and "8" ran into one number.
-                let statsLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                                                                : AnyLayout(HStackLayout())
-                statsLayout {
-                    Stat(value: ((analysis?.report.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km",
-                         spoken: (Text("Distance"), Spoken.km(analysis?.report.movement.meters ?? 0)))
-                    Stat(value: "\(analysis?.report.movement.sprints.count ?? 0)", label: "sprints")
-                    Stat(value: analysis?.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm",
-                         spoken: (Text("Average heart rate"), analysis?.report.heartRate.map { Spoken.bpm($0.average) } ?? "--"))
+                // Without GPS the heart rate is already under the big number.
+                if meters > 0 {
+                    Stat(value: heartRate.map { "\(Int($0.rounded()))" } ?? "--", label: "avg bpm",
+                         spoken: (Text("Average heart rate"), heartRate.map { Spoken.bpm($0) } ?? "--"))
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     if controller.transferDone {
@@ -884,9 +940,6 @@ struct FinishedView: View {
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-                if let message = controller.errorMessage {
-                    Text(message).font(.caption2).foregroundStyle(Theme.heart)
-                }
                 Button("Done") { controller.done() }
                     .doubleTapPrimaryAction()
             }
