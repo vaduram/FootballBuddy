@@ -120,6 +120,7 @@ struct SleepGlanceCard: View {
         let series = model.recoverySeries("sleep")
         let today = series?.points.last.flatMap { Calendar.current.isDateInToday($0.day) ? $0 : nil }
         let stages = model.sleepStageReport.lastNight
+        VStack(alignment: .leading, spacing: 8) {
         Button {
             model.scrollToSleepStages = stages != nil
             model.shownExplanation = MetricGuide.explanation(forComponent: "sleep")
@@ -146,6 +147,8 @@ struct SleepGlanceCard: View {
             }
         }
         .buttonStyle(.press)
+        SleepCardQuestion()
+        }
     }
 }
 

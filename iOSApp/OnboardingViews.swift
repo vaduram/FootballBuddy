@@ -4,13 +4,11 @@ import SwiftUI
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var step = 0
-    @State private var healthAsked = false
+    @State private var step = OnboardingStep.welcome
+    @State private var healthAsked = HealthAccess.asked
     @State private var birthYear = ""
     @State private var birthYearFromHealth = false
     @State private var editingBirthYear = false
-
-    private static let steps = 4
 
     /// The club step's Country and Competition pickers push their lists: outside a navigation stack
     /// such a picker is greyed out and can't be opened.
@@ -24,22 +22,16 @@ struct OnboardingView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
-            if step > 0 {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        ForEach(1...Self.steps, id: \.self) { index in
-                            Capsule().fill(index <= step ? Theme.accent : Theme.divider).frame(height: 4)
-                        }
-                    }
-                    Text("Step \(step) of \(Self.steps)").font(.footnote).foregroundStyle(Theme.secondary)
-                }
+            if step != .welcome {
+                progress
             }
             switch step {
-            case 0: welcome
-            case 1: permissions
-            case 2: club
-            case 3: lookups
-            default: watch
+            case .welcome: welcome
+            case .health: health
+            case .birthYear: birth
+            case .club: club
+            case .lookups: lookups
+            case .watch: watch
             }
         }
         .padding(.horizontal, 24)
@@ -49,17 +41,33 @@ struct OnboardingView: View {
         .background(Theme.background)
     }
 
-    /// The country defaults to the one the phone is set to. The demo `access` screen shows the
-    /// state after Health was allowed.
+    private var progress: some View {
+        HStack(spacing: 6) {
+            ForEach(1...OnboardingStep.counted, id: \.self) { index in
+                Capsule().fill(index <= step.rawValue ? Theme.accent : Theme.divider).frame(height: 6)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Step \(step.rawValue) of \(OnboardingStep.counted)"))
+    }
+
+    private func advance() {
+        step = step.next(lookupsAnswered: model.settings.lookupConsentAnswered != nil)
+    }
+
+    /// The country defaults to the one the phone is set to.
     private func prepare() {
-        step = max(step, model.onboardingStartStep)
+        if step.rawValue < model.onboardingStartStep {
+            step = OnboardingStep(rawValue: model.onboardingStartStep) ?? .welcome
+        }
         if model.settings.country == nil,
            let country = AppSettings.defaultCountry(regionIdentifier: Locale.current.region?.identifier) {
             model.updateClub { $0.country = country }
         }
-        if model.demoScreen == "access" {
-            healthAsked = true
-            birthYear = "1992"
+        if birthYear.isEmpty, let known = model.settings.birthYear {
+            birthYear = String(known)
+        }
+        if model.demoScreen == "birthstep" {
             birthYearFromHealth = true
         }
     }
@@ -87,20 +95,25 @@ struct OnboardingView: View {
                 // A picture of the idea, not the player's data: its sprint summary would mislead here.
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Football Buddy").font(.headline).foregroundStyle(Theme.accent)
+                TrailingRow {
+                    Text("Football Buddy").font(.headline).foregroundStyle(Theme.accent)
+                } trailing: {
+                    InfoTextButton(title: "Football Buddy", lines: [
+                        String(localized: "Readiness from your sleep, resting heart rate and how you feel."),
+                        String(localized: "Sprints, distance, heart rate and a map of where you played."),
+                        String(localized: "What to train, when to ease off and how you are improving."),
+                    ])
+                }
                 Text("Be ready for match day.").scaledFont(size: 32, weight: .heavy).accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 16) {
-                WelcomePoint(symbol: "bolt.fill", title: "In the morning: how ready you are",
-                             detail: "Readiness from your sleep, resting heart rate and how you feel.")
-                WelcomePoint(symbol: "soccerball", title: "On the pitch: your watch measures",
-                             detail: "Sprints, distance, heart rate and a map of where you played.")
-                WelcomePoint(symbol: "chart.line.uptrend.xyaxis", title: "Afterwards: what comes next",
-                             detail: "What to train, when to ease off and how you are improving.")
+                WelcomePoint(symbol: "bolt.fill", title: "In the morning: how ready you are")
+                WelcomePoint(symbol: "soccerball", title: "On the pitch: your watch measures")
+                WelcomePoint(symbol: "chart.line.uptrend.xyaxis", title: "Afterwards: what comes next")
             }
             Spacer(minLength: 0)
-            primary("Get started") { step = 1 }
+            primary("Get started", action: advance)
             RestoreOnWelcome()
             Text("Works with Apple Watch Series 4 or newer")
                 .font(.footnote)
@@ -109,14 +122,52 @@ struct OnboardingView: View {
         }
     }
 
-    private var permissions: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Allow access").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                Text("Football Buddy keeps your data on your devices.").foregroundStyle(Theme.secondary)
-                PermissionRow(symbol: "heart.fill", color: Theme.heart, title: "Health",
-                              detail: "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements. Turn it all on in the sheet and you won't be asked again.",
-                              done: healthAsked) {
+    /// A step: what scrolls above, the answer's buttons always in reach below.
+    private func question(_ title: String, @ViewBuilder picture: () -> some View,
+                          @ViewBuilder buttons: () -> some View) -> some View {
+        let shown = picture()
+        let answers = buttons()
+        return VStack(spacing: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(verbatim: title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    shown
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            answers
+        }
+    }
+
+    private func skip(action: @escaping () -> Void) -> some View {
+        Button("Skip for now", action: action)
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondary)
+            .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    /// The one Health sheet (`HealthAccess`) opens from here, under a picture of what it is for.
+    private var health: some View {
+        let t = OnboardingStrings.current
+        return question(t.healthTitle) {
+            Text(verbatim: t.healthSee).foregroundStyle(Theme.secondary)
+            SleepExamplePicture()
+            Text("Football Buddy keeps your data on your devices.").font(.subheadline)
+            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements. Turn it all on in the sheet and you won't be asked again.")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            Label {
+                Text(verbatim: t.changeLater)
+            } icon: {
+                Image(systemName: "checkmark").accessibilityHidden(true)
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.secondary)
+        } buttons: {
+            if healthAsked {
+                primary("Continue", action: advance)
+            } else {
+                primary("Allow") {
                     Task {
                         await model.requestHealthAccess()
                         healthAsked = true
@@ -126,23 +177,27 @@ struct OnboardingView: View {
                         } else if let known = model.settings.birthYear {
                             birthYear = String(known)
                         }
+                        advance()
                     }
                 }
-                if healthAsked {
-                    birthYearRow
-                }
-                PermissionRow(symbol: "location.fill", color: Theme.accent, title: "Location",
-                              detail: "GPS on the watch for distance, speed, sprints and the heatmap. The watch asks when you start a session.",
-                              done: false, action: nil)
-                SleepNeedRow()
-                Text("Heart rate zones start from an estimate for your age and move up by themselves when a session measures a higher maximum. Position and stronger foot are optional, in Settings.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-                primary("Continue") {
-                    saveBirthYear()
-                    step = 2
-                }
+                skip(action: advance)
             }
+        }
+    }
+
+    private var birth: some View {
+        question(OnboardingStrings.current.birthTitle) {
+            HeartZonesPicture()
+            birthYearRow
+            Text("Heart rate zones start from an estimate for your age and move up by themselves when a session measures a higher maximum. Position and stronger foot are optional, in Settings.")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+        } buttons: {
+            primary("Continue") {
+                saveBirthYear()
+                advance()
+            }
+            skip(action: advance)
         }
     }
 
@@ -167,7 +222,7 @@ struct OnboardingView: View {
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
-                if !birthYearFromHealth && model.settings.birthYear == nil {
+                if healthAsked && !birthYearFromHealth && model.settings.birthYear == nil {
                     Text("Not in Apple Health. Optional: it fits the heart rate zones to your age.")
                         .font(.footnote).foregroundStyle(Theme.secondary)
                 }
@@ -181,19 +236,13 @@ struct OnboardingView: View {
         model.update { $0.birthYear = year }
     }
 
-    /// At accessibility text sizes the intro scrolls with the list, so the list keeps room and the intro is not cut off.
     private var club: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Where do you play?").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            if !typeSize.isAccessibilitySize {
-                clubIntro
-            }
             List {
-                if typeSize.isAccessibilitySize {
-                    clubIntro
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                }
+                clubIntro
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 ClubForm()
                 OnboardingScheduleRow()
             }
@@ -201,26 +250,33 @@ struct OnboardingView: View {
             .listStyle(.insetGrouped)
             .padding(.horizontal, -20)
             primary("Continue") {
-                step = 3
+                advance()
                 Task { await model.refreshFixtures(force: true) }
             }
-            Button("Skip for now") { step = 3 }
-                .font(.subheadline)
-                .foregroundStyle(Theme.secondary)
-                .frame(maxWidth: .infinity, minHeight: 44)
+            skip(action: advance)
         }
     }
 
     private var clubIntro: some View {
-        Text("Your club's matches plan the week: recovery after a match, the hardest session a few days before the next one.")
-            .foregroundStyle(Theme.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            TrailingRow {
+                Text(verbatim: OnboardingStrings.current.clubLine).foregroundStyle(Theme.secondary)
+            } trailing: {
+                InfoTextButton(title: String(localized: "Where do you play?"), lines: [
+                    String(localized: "Your club's matches plan the week: recovery after a match, the hardest session a few days before the next one."),
+                ])
+            }
+            if !typeSize.isAccessibilitySize {
+                MatchWeekPicture()
+            }
+        }
     }
 
     /// S1: answered before anything goes to Open-Meteo, OpenStreetMap or Apple's geocoder.
     private var lookups: some View {
         LookupConsentContent { allow in
             model.answerLookups(allow: allow)
-            step = 4
+            advance()
         }
     }
 
@@ -229,7 +285,15 @@ struct OnboardingView: View {
         return VStack(alignment: .leading, spacing: 16) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Your watch").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    TrailingRow {
+                        Text("Your watch").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    } trailing: {
+                        InfoTextButton(title: String(localized: "Your watch"), lines: [
+                            String(localized: "Leave your iPhone in the locker room. The watch records on its own and sends the session when the phone is near again."),
+                            "\(GPSQualityStrings.current.whyTitle) \(GPSQualityStrings.current.wearWhy)",
+                        ])
+                    }
+                    PlayedPitchPicture()
                     HStack(spacing: 14) {
                         Image(systemName: "applewatch").font(.system(size: 36)).foregroundStyle(Theme.accent)
                             .accessibilityHidden(true)
@@ -242,9 +306,18 @@ struct OnboardingView: View {
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
-                    Text("Leave your iPhone in the locker room. The watch records on its own and sends the session when the phone is near again.")
-                        .foregroundStyle(Theme.secondary)
-                    WearAdviceNote()
+                    Label {
+                        Text("GPS on the watch for distance, speed, sprints and the heatmap. The watch asks when you start a session.")
+                    } icon: {
+                        Image(systemName: "location.fill").foregroundStyle(Theme.accent).accessibilityHidden(true)
+                    }
+                    .font(.subheadline)
+                    Label {
+                        Text(verbatim: GPSQualityStrings.current.wearAdvice)
+                    } icon: {
+                        Image(systemName: "applewatch").accessibilityHidden(true)
+                    }
+                    .font(.subheadline)
                 }
             }
             primary("Done") {
@@ -256,82 +329,17 @@ struct OnboardingView: View {
     }
 }
 
-/// How to wear the watch for a good GPS track, with the reason and how sure it is.
-private struct WearAdviceNote: View {
-    var body: some View {
-        let strings = GPSQualityStrings.current
-        VStack(alignment: .leading, spacing: 6) {
-            Label {
-                Text(verbatim: strings.wearAdvice)
-            } icon: {
-                Image(systemName: "applewatch").accessibilityHidden(true)
-            }
-            .font(.subheadline.weight(.semibold))
-            Text(verbatim: "\(strings.whyTitle) \(strings.wearWhy)")
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
 private struct WelcomePoint: View {
     let symbol: String
     let title: LocalizedStringKey
-    let detail: LocalizedStringKey
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 28)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(Theme.secondary)
-            }
+            Text(title).font(.headline)
             .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct PermissionRow: View {
-    let symbol: String
-    let color: Color
-    let title: LocalizedStringKey
-    let detail: LocalizedStringKey
-    let done: Bool
-    let action: (() -> Void)?
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// At accessibility text sizes the status goes under the description, which would otherwise be squeezed.
-    var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(color).frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(Theme.secondary)
-                if typeSize.isAccessibilitySize {
-                    status.padding(.top, 6)
-                }
-            }
-            Spacer(minLength: 8)
-            if !typeSize.isAccessibilitySize {
-                status
-            }
-        }
-        .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
-    }
-
-    @ViewBuilder
-    private var status: some View {
-        if done {
-            Label("Done", systemImage: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
-        } else if let action {
-            Button("Allow", action: action)
-                .font(.subheadline.weight(.bold))
-                .buttonStyle(.action(.primary))
-        }
     }
 }

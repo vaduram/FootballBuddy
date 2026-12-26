@@ -367,7 +367,10 @@ struct SleepPresentationTests {
 
     @Test func oldSettingsAndOldNightsStillLoad() throws {
         let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":true,"birthYear":1992}"#.utf8))
-        #expect(settings.sleepProfile == SleepProfile())
+        // A player past the onboarding has seen the sleep need question there.
+        var seen = SleepProfile()
+        seen.needAsked = true
+        #expect(settings.sleepProfile == seen)
         let profile = try JSONDecoder().decode(SleepProfile.self, from: Data("{}".utf8))
         #expect(profile.needAnswerHours == nil && !profile.worksShifts && profile.nights.isEmpty && profile.departureMinutes.isEmpty)
         // A damaged answer or a departure outside the day is dropped, the rest stays.

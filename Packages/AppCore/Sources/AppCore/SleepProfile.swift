@@ -25,6 +25,8 @@ public struct LabelledNight: Codable, Sendable, Hashable {
 public struct SleepProfile: Codable, Sendable, Hashable {
     /// "How many hours of sleep do you need to feel rested?" `nil` = not answered.
     public var needAnswerHours: Double?
+    /// The question was answered on the sleep card, "Not sure" included. `nil` = saved before this was kept.
+    public var needAsked: Bool? = false
     /// "I work shifts" (decision P22).
     public var worksShifts = false
     public var nights: [LabelledNight] = []
@@ -42,6 +44,7 @@ public struct SleepProfile: Codable, Sendable, Hashable {
         let d = SleepProfile()
         let answer = try? c.decodeIfPresent(Double.self, forKey: .needAnswerHours)
         needAnswerHours = answer.flatMap { $0.isFinite && (4.0...12.0).contains($0) ? $0 : nil }
+        needAsked = try? c.decodeIfPresent(Bool.self, forKey: .needAsked)
         worksShifts = (try? c.decodeIfPresent(Bool.self, forKey: .worksShifts)) ?? d.worksShifts
         nights = (try? c.decodeIfPresent([LabelledNight].self, forKey: .nights)) ?? d.nights
         departureMinutes = ((try? c.decodeIfPresent([String: Int].self, forKey: .departureMinutes)) ?? d.departureMinutes)

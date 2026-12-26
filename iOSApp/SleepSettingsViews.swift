@@ -10,14 +10,9 @@ extension AppModel {
     }
 }
 
-/// "How many hours of sleep do you need to feel rested?": in the onboarding and in the sleep settings.
+/// "How many hours of sleep do you need to feel rested?" in the sleep settings.
 struct SleepNeedRow: View {
-    private let showsNote: Bool
     @Environment(AppModel.self) private var model
-
-    init(showsNote: Bool = true) {
-        self.showsNote = showsNote
-    }
 
     var body: some View {
         let t = L10n.sleepProfile
@@ -38,12 +33,6 @@ struct SleepNeedRow: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            if showsNote {
-                Text(verbatim: t.needQuestionNote)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 }
@@ -56,7 +45,7 @@ struct SleepSettingsView: View {
         let t = L10n.sleepProfile
         List {
             Section {
-                SleepNeedRow(showsNote: false)
+                SleepNeedRow()
             } header: {
                 SettingsHeader(about: t.sleepSettingsTitle, [t.needQuestionNote])
             } footer: {
