@@ -1,8 +1,8 @@
 import Foundation
 
-/// One day of the reviewed week by the most important thing on it: a match, a team training, a run, another training.
-public struct WeekDayMark: Sendable, Equatable, Identifiable {
-    public enum Kind: Sendable, Equatable {
+/// One day of a week by the most important thing on it: a match, a team training, a run, another training.
+public struct WeekDayMark: Sendable, Equatable, Identifiable, Codable {
+    public enum Kind: Sendable, Equatable, Codable {
         case match, training, run
         case extra(ActivityKind)
         /// A past day, or today so far, without a session.
@@ -14,7 +14,27 @@ public struct WeekDayMark: Sendable, Equatable, Identifiable {
 
     public var day: Date
     public var kind: Kind
+    /// Still to come: what the week plan puts there, not something done.
+    public var isPlanned: Bool
     public var id: Date { day }
+
+    public init(day: Date, kind: Kind, isPlanned: Bool = false) {
+        self.day = day
+        self.kind = kind
+        self.isPlanned = isPlanned
+    }
+
+    /// The main thing the week plan has on a day; an empty mark on a free one.
+    public static func planned(_ day: PlannedDay) -> WeekDayMark {
+        let kind: Kind? = if day.isMatchDay {
+            .match
+        } else if !day.teamSessions.isEmpty {
+            .training
+        } else {
+            day.suggestions.first.map { .extra($0.kind) }
+        }
+        return WeekDayMark(day: day.day, kind: kind ?? .ahead, isPlanned: kind != nil)
+    }
 
     static func week(_ week: DateInterval, sessions: [SessionSummary], runs: [GuidedRunRecord], extras: [ActivityLogEntry],
                      now: Date, calendar: Calendar) -> [WeekDayMark] {

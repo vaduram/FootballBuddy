@@ -237,7 +237,7 @@ struct TourView: View {
                 sessionRow(daysAgo: 3, kind: .training, score: nil, meters: 5200, sprints: 9)
             }
         case .training:
-            Card { WeekStrip(days: TourSample.week(now: now, calendar: calendar)) }
+            Card { WeekDaysRow(days: TourSample.week(now: now, calendar: calendar).map(WeekDayMark.planned), today: now) }
             LinkRowLabel(symbol: "stopwatch", title: "Fitness test", subtitle: nil)
         case .form:
             Card { EightWeekLoad(weeks: TourSample.weeks(now: now, calendar: Trends.weekCalendar()), usual: TourSample.usualWeek) }

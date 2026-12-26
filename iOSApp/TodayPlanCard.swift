@@ -11,7 +11,9 @@ struct TodayPlanCard: View {
         let advice = model.advice
         let closing = model.closingToday
         let done = model.todayDone
-        let today = model.weekPlan.first
+        let plan = model.weekPlan
+        let week = model.weekProgress(plan)
+        let today = plan.first
         // The week plan already drops what a finished session rules out; a break plan's second unit of the day stays (L21).
         let planned = TodayTraining.planned(today?.suggestions ?? [], done: done, log: model.activityLog)
         let finished = !closing.isEmpty && planned.isEmpty
@@ -82,6 +84,11 @@ struct TodayPlanCard: View {
             if closing.isEmpty, let target = model.loadTarget(for: advice) {
                 Divider().overlay(Theme.divider)
                 TargetLoadRow(target: target, outcome: model.loadOutcome(target))
+            }
+            Divider().overlay(Theme.divider)
+            WeekDaysRow(days: week.days, today: Date())
+            if !week.goals.isEmpty {
+                WeekGoalRows(goals: week.goals)
             }
             NavigationLink(value: Route.week) {
                 HStack {
