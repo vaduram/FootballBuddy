@@ -76,11 +76,11 @@ public struct SessionViewStrings: Sendable {
     )
 
     static let fr = SessionViewStrings(
-        monthMatches: { n in "\(n) \(n == 1 ? "match" : "matchs")" },
-        monthTrainings: { n in "\(n) \(n == 1 ? "entraînement" : "entraînements")" },
-        monthRuns: { n in "\(n) \(n == 1 ? "course" : "courses")" },
+        monthMatches: { n in "\(n) \(n < 2 ? "match" : "matchs")" },
+        monthTrainings: { n in "\(n) \(n < 2 ? "entraînement" : "entraînements")" },
+        monthRuns: { n in "\(n) \(n < 2 ? "course" : "courses")" },
         monthGym: { n in "\(n)× muscu" },
-        monthOther: { n in "\(n) \(n == 1 ? "autre" : "autres")" },
+        monthOther: { n in "\(n) \(n < 2 ? "autre" : "autres")" },
         firstMatch: "Ton premier match apparaîtra ici",
         howToRecord: "Comment l’enregistrer sur la montre",
         tapSprint: "Touche un sprint pour voir sa longueur"
