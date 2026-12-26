@@ -124,8 +124,8 @@ struct MarkNightsView: View {
         List {
             Section {
                 MarkNightsList()
-            } footer: {
-                Text(verbatim: t.markNightNote)
+            } header: {
+                SettingsHeader(about: t.markNightTitle, [t.markNightNote])
             }
         }
         .scrollContentBackground(.hidden)
