@@ -5,13 +5,22 @@ final class SessionsListTests: PhoneTestCase {
     func testEmptyStateKeepsTheScheduleAndTheWeek() {
         launchEmpty()
         open(.sessions)
-        expectText("No sessions yet")
-        expectText("Your first training or match shows up here after the watch sends it.")
+        expectText("Your first match will show up here")
+        shot("sessions-empty")
+        tap(button("How to record it on the watch"))
+        expectText("Choose Match or Training and play")
+        tap(app.navigationBars.buttons["Done"])
         tap(button("Match schedule", partly: true))
         expectText("No fixtures yet.")
         back()
         tap(button("Your week", partly: true))
         expect(app.navigationBars["Your week"])
+    }
+
+    func testMonthsHaveAHeadingWithTotals() {
+        launchDemo("sessionsruns")
+        expect(saMatching(app.staticTexts, "label CONTAINS %@ AND label CONTAINS %@", "match", " km"), "a month's totals")
+        shot("sessions-months")
     }
 
     func testFiltersNarrowTheList() {
@@ -25,6 +34,7 @@ final class SessionsListTests: PhoneTestCase {
         expect(saMatchRows.firstMatch, "a match row")
         expect(trainings.firstMatch, "a training row")
 
+        XCTAssertNotNil(Int(all.value as? String ?? ""), "the count on the chip: \(String(describing: all.value))")
         shot("sessions-all")
         saFilter("match")
         XCTAssertTrue(app.buttons["sessions.filter.match"].isSelected)

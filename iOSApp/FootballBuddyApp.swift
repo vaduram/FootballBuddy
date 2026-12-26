@@ -393,41 +393,29 @@ struct SessionsView: View {
 
     private func list(selectable: Bool) -> some View {
         let otherRows = others
-        let shown = SessionListing.items(summaries: model.summaries, runs: runs, gym: gymSessions, other: otherRows, filter: filter)
+        let chips = SessionListing.filters(summaries: model.summaries, runs: runs, gym: gymSessions, other: otherRows)
+        // The chip of a type whose last record was deleted is gone; the list falls back to all.
+        let chosen = chips.contains { $0.filter == filter } ? filter : .all
+        let shown = SessionListing.items(summaries: model.summaries, runs: runs, gym: gymSessions, other: otherRows, filter: chosen)
         return ScrollView {
             VStack(spacing: 12) {
                 if model.isReindexing {
                     ReindexingLine()
                 }
-                // At accessibility sizes the chips keep whole words and scroll sideways.
-                if typeSize.isAccessibilitySize || SessionListing.filters(runs: runs, gym: gymSessions, other: otherRows).count > 3 {
+                // At accessibility sizes the chips no longer fit two rows: they keep whole words and scroll sideways.
+                if typeSize.isAccessibilitySize {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) { filterChips }
+                        HStack(spacing: 8) { filterChips(chips, chosen: chosen) }
                     }
                 } else {
-                    HStack(spacing: 8) {
-                        filterChips
-                        Spacer()
-                    }
+                    FlowLayout(spacing: 8) { filterChips(chips, chosen: chosen) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 WeeklyDistanceCard(weeks: model.weeklyDistance(weeks: 8))
-                SectionLabel(text: "Recent")
-                ForEach(shown) { item in
-                    if let route = item.route, selectable {
-                        Button {
-                            model.sessionsPath = [route]
-                        } label: {
-                            itemRow(item, isSelected: model.sessionsPath.first == route)
-                        }
-                        .buttonStyle(.press)
-                        .accessibilityAddTraits(model.sessionsPath.first == route ? .isSelected : [])
-                    } else if let route = item.route {
-                        NavigationLink(value: route) {
-                            itemRow(item).zoomSource(route)
-                        }
-                        .buttonStyle(.press)
-                    } else {
-                        itemRow(item)
+                ForEach(SessionListing.months(shown)) { month in
+                    MonthHeading(month: month)
+                    ForEach(month.items) { item in
+                        row(item, selectable: selectable)
                     }
                 }
                 SectionLabel(text: "More")
@@ -470,11 +458,30 @@ extension SessionsView {
         model.nextFixture.map { "\($0.opponent) · \(Fmt.day($0.kickoff(in: .current)))" }
     }
 
+    private func filterChips(_ chips: [SessionFilterCount], chosen: SessionFilter) -> some View {
+        ForEach(chips, id: \.filter) { chip in
+            FilterChip(title: chip.filter.chipTitle, count: chip.count, selected: chosen == chip.filter) { filter = chip.filter }
+                .accessibilityIdentifier("sessions.filter.\(chip.filter)")
+        }
+    }
+
     @ViewBuilder
-    private var filterChips: some View {
-        ForEach(SessionListing.filters(runs: runs, gym: gymSessions, other: others), id: \.self) { option in
-            FilterChip(title: option.chipTitle, selected: filter == option) { filter = option }
-                .accessibilityIdentifier("sessions.filter.\(option)")
+    private func row(_ item: SessionListItem, selectable: Bool) -> some View {
+        if let route = item.route, selectable {
+            Button {
+                model.sessionsPath = [route]
+            } label: {
+                itemRow(item, isSelected: model.sessionsPath.first == route)
+            }
+            .buttonStyle(.press)
+            .accessibilityAddTraits(model.sessionsPath.first == route ? .isSelected : [])
+        } else if let route = item.route {
+            NavigationLink(value: route) {
+                itemRow(item).zoomSource(route)
+            }
+            .buttonStyle(.press)
+        } else {
+            itemRow(item)
         }
     }
 
@@ -489,6 +496,32 @@ extension SessionsView {
     }
 }
 
+/// The month a group of rows belongs to and what it adds up to.
+private struct MonthHeading: View {
+    let month: SessionMonth
+
+    var body: some View {
+        FittingStack(alignment: .firstTextBaseline, spacing: 8, stackedSpacing: 2) {
+            Text(verbatim: name).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Text(verbatim: totals).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+        .padding(.top, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var name: String {
+        let thisYear = Calendar.current.isDate(month.id, equalTo: Date(), toGranularity: .year)
+        let text = month.id.formatted(thisYear ? .dateTime.month(.wide) : .dateTime.month(.wide).year())
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    private var totals: String {
+        SessionViewStrings.current.monthTotals(month, distance: month.meters > 0
+            ? String(localized: "\(Fmt.number(month.meters / 1000, digits: 0)) km") : nil)
+    }
+}
+
 private struct MoreRow: Identifiable {
     let route: Route
     let symbol: String
@@ -499,20 +532,25 @@ private struct MoreRow: Identifiable {
 
 private struct FilterChip: View {
     let title: LocalizedStringKey
+    let count: Int
     let selected: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
+            HStack(spacing: 6) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(verbatim: "\(count)").font(.footnote).monospacedDigit().opacity(0.7)
+            }
                 .fixedSize()
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 14)
                 .frame(minHeight: 36)
                 .background(selected ? Theme.text : Theme.surface, in: Capsule())
                 .foregroundStyle(selected ? Theme.background : Theme.text)
         }
         .buttonStyle(.press)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(verbatim: "\(count)"))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -539,8 +577,8 @@ struct SessionRow: View {
 
     var body: some View {
         SessionRowCard(date: summary.startDate, name: summary.name, isMatch: summary.kind == .match, score: score, line: line,
-                       spokenLine: spokenLine, isSelected: isSelected, opponent: opponent,
-                       heat: summary.kind == .match ? summary.heat?.heatmap : nil)
+                       spokenLine: spokenLine, isSelected: isSelected, edge: summary.kind == .match ? Theme.seriesB : Theme.seriesA,
+                       opponent: opponent, heat: summary.kind == .match ? summary.heat?.heatmap : nil)
     }
 
     /// A match's result, when the player entered it.
@@ -586,6 +624,8 @@ struct SessionRowCard: View {
     let line: String
     let spokenLine: String
     var isSelected = false
+    /// The colour of the row's kind, down its leading side.
+    let edge: Color
     /// A run or gym row's small mark beside the name, in its colour.
     var symbol: (name: String, tint: Color)?
     /// A match shows its opponent as the title and where the player moved instead of the date column.
@@ -641,7 +681,9 @@ struct SessionRowCard: View {
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 64)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
+        .background(Theme.surface)
+        .overlay(alignment: .leading) { edge.frame(width: 6).accessibilityHidden(true) }
+        .clipShape(RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: Corner.row, style: .continuous)
                 .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)
@@ -666,8 +708,9 @@ struct SessionRowCard: View {
 
 struct EmptySessionsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showingSteps = false
 
-    /// Scrolls at accessibility text sizes, where the steps no longer fit one screen and would be cut off.
+    /// Scrolls at accessibility text sizes, where it may no longer fit one screen and would be cut off.
     var body: some View {
         if typeSize.isAccessibilitySize {
             ScrollView { content }
@@ -677,27 +720,37 @@ struct EmptySessionsView: View {
     }
 
     private var content: some View {
-        VStack(spacing: 24) {
+        let strings = SessionViewStrings.current
+        return VStack {
             Spacer()
-            Image(systemName: "applewatch")
-                .font(.system(size: 64))
-                .foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
-            VStack(spacing: 8) {
-                Text("No sessions yet").font(.title2.bold())
-                    .multilineTextAlignment(.center)
-                Text("Your first training or match shows up here after the watch sends it.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Theme.secondary)
-            }
-            Card {
-                Step(number: 1, text: "Open Football Buddy on your Apple Watch")
-                Step(number: 2, text: "Choose Match or Training and play")
-                Step(number: 3, text: "End the session, then bring the watch near your iPhone")
-            }
+            PitchEmptyState(sentence: strings.firstMatch, button: strings.howToRecord) { showingSteps = true }
             Spacer()
         }
         .padding(.horizontal, 20)
+        .sheet(isPresented: $showingSteps) { steps(title: strings.howToRecord) }
+    }
+
+    private func steps(title: String) -> some View {
+        NavigationStack {
+            ScrollView {
+                Card {
+                    Step(number: 1, text: "Open Football Buddy on your Apple Watch")
+                    Step(number: 2, text: "Choose Match or Training and play")
+                    Step(number: 3, text: "End the session, then bring the watch near your iPhone")
+                }
+                .padding(20)
+                .readableWidth()
+            }
+            .background(Theme.background)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { showingSteps = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     private struct Step: View {

@@ -43,7 +43,7 @@ final class SessionAddTests: PhoneTestCase {
         saAddMenu("Session without the watch")
         tap(app.navigationBars.buttons["Cancel"])
         expectGone(app.navigationBars["Session without the watch"])
-        expectText("No sessions yet")
+        expectText("Your first match will show up here")
     }
 
     func testMatchFromTheMenuIsKept() {
@@ -105,7 +105,7 @@ final class SessionAddTests: PhoneTestCase {
         close.tap()
         expectGone(close, "the file picker")
         expect(app.navigationBars["Sessions"])
-        expectText("No sessions yet")
+        expectText("Your first match will show up here")
     }
 }
 

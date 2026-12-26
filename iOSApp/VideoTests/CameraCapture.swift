@@ -203,19 +203,12 @@ struct CameraPreview: UIViewRepresentable {
 /// Shown instead of the camera when it cannot run: no permission, no camera (simulator), or demo mode.
 struct CameraUnavailableView: View {
     let denied: Bool
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         let s = L10n.video
-        VStack(spacing: 14) {
-            Image(systemName: denied ? "video.slash" : "video")
-                .font(.largeTitle)
-                .foregroundStyle(Theme.secondary)
-                .accessibilityHidden(true)
-            Text(verbatim: denied ? s.cameraDenied : s.cameraUnavailable)
-                .multilineTextAlignment(.center)
-            if denied, let url = URL(string: UIApplication.openSettingsURLString) {
-                Link(destination: url) { Text(verbatim: s.openSettings).bold() }
-            }
+        PitchEmptyState(sentence: denied ? s.cameraDenied : s.cameraUnavailable, button: denied ? s.openSettings : nil) {
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

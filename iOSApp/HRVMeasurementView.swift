@@ -344,10 +344,7 @@ struct HRVMeasurementView: View {
                            finish: { dismiss() })
             }
         case .failed(let message):
-            Card {
-                Text(message).foregroundStyle(Theme.heart)
-                Button("Try again") { measurement.start() }
-            }
+            PitchEmptyState(sentence: message, button: String(localized: "Try again")) { measurement.start() }
         }
     }
 
