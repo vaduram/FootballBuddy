@@ -33,12 +33,19 @@ struct ChartCard<Content: View>: View {
     var subtitle: LocalizedStringKey?
     let value: String?
     let usual: String?
+    /// How to read the chart, behind an ⓘ next to the title.
+    var about: [String] = []
+    var aboutTitle = ""
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TrailingRow {
                 Text(title).font(.subheadline.weight(.semibold))
+                if !about.isEmpty {
+                    InfoTextButton(title: aboutTitle, lines: about)
+                        .padding(.vertical, -10)
+                }
             } trailing: {
                 if let value {
                     Text(verbatim: value).font(.headline).monospacedDigit()
@@ -55,7 +62,8 @@ struct ChartCard<Content: View>: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
-        .accessibilityElement(children: .combine)
+        // Combined, the card would swallow its ⓘ.
+        .accessibilityElement(children: about.isEmpty ? .combine : .contain)
     }
 }
 
@@ -175,21 +183,25 @@ private struct SleepSeriesCard: View {
     var body: some View {
         let latest = series.latest?.value
         ChartCard(title: title, subtitle: subtitle, value: latest.map(format),
-                  usual: series.usual.map { String(localized: "Your usual: \(formatNumber($0.lowerBound))–\(formatNumber($0.upperBound) + unitSuffix)") }) {
+                  usual: series.usual.map { String(localized: "Your usual: \(formatNumber($0.lowerBound))–\(formatNumber($0.upperBound) + unitSuffix)") },
+                  about: about, aboutTitle: aboutTitle) {
             SleepSeriesChart(values: series.values, usual: series.usual, color: color)
             DateCaptions(first: series.values.first?.day, last: series.values.last?.day)
-            if series.kind == .heartRateVariability {
-                Text("Your watch measures HRV at random moments, so one night is noisy and reads lower than a chest strap. Look at the trend, not one night.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if series.kind == .nightHeartRate {
-                Text("The middle value while you slept. A late match, alcohol, heat or an illness can raise it for a night.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        }
+    }
+
+    private var aboutTitle: String {
+        series.kind == .heartRateVariability ? String(localized: "HRV during sleep") : String(localized: "Heart rate during sleep")
+    }
+
+    private var about: [String] {
+        switch series.kind {
+        case .heartRateVariability:
+            [String(localized: "Your watch measures HRV at random moments, so one night is noisy and reads lower than a chest strap. Look at the trend, not one night.")]
+        case .nightHeartRate:
+            [String(localized: "The middle value while you slept. A late match, alcohol, heat or an illness can raise it for a night.")]
+        default:
+            []
         }
     }
 
