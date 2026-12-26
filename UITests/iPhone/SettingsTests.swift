@@ -291,16 +291,16 @@ final class WatchScreenSettingsTests: PhoneTestCase {
         tmOpenGroup("Watch and match")
         tapButton("Watch screen")
         tap(button("Hide: Sprints"), "hide sprints")
-        expect(button("Add: Sprints"), "sprints are hidden")
+        reveal(button("Add: Sprints"), "sprints are hidden")
         tapButton("Run")
         tap(button("Add: Sprints"), "add sprints to the run")
-        expect(button("Hide: Sprints"), "sprints are shown")
+        reveal(button("Hide: Sprints"), "sprints are shown")
 
         relaunch()
         tmOpenGroup("Watch and match")
         tapButton("Watch screen")
-        expect(button("Add: Sprints"), "still hidden in a match")
+        reveal(button("Add: Sprints"), "still hidden in a match")
         tapButton("Run")
-        expect(button("Hide: Sprints"), "still shown in a run")
+        reveal(button("Hide: Sprints"), "still shown in a run")
     }
 }

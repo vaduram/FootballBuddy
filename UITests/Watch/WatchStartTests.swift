@@ -26,7 +26,7 @@ final class WatchStartTests: WatchTestCase {
     func testTodayTrainingStartsRecording() {
         launchDemo("watchtoday")
         tap(button("Team training", partly: true))
-        expect(element("Elapsed time"), "the recording")
+        expect(element("Total time"), "the recording")
         expectText("Training")
     }
 
