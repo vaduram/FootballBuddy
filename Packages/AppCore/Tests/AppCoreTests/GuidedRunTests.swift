@@ -164,13 +164,16 @@ struct GuidedRunTests {
         #expect(runs.allSatisfy { $0.fastestKilometerSeconds != nil && !$0.route.isEmpty })
     }
 
-    @Test func theListGetsAChipPerTypeThatHasARecord() {
+    @Test func theListGetsAChipPerTypeThatHasARecordWithItsCount() {
         let runs = DemoData.guidedRuns(now: now, calendar: calendar).runs
         let gym = DemoData.gymLog(now: now, calendar: calendar).sessions
-        #expect(SessionListing.filters(runs: [], gym: []) == [.all, .match, .training])
-        #expect(SessionListing.filters(runs: runs, gym: []) == [.all, .match, .training, .run])
-        #expect(SessionListing.filters(runs: runs, gym: gym) == [.all, .match, .training, .run, .gym])
-        #expect(SessionListing.filters(runs: [], gym: gym) == [.all, .match, .training, .gym])
+        let none = SessionListing.filters(summaries: [], runs: [], gym: [])
+        #expect(none == [SessionFilterCount(filter: .all, count: 0)])
+        let onlyRuns = SessionListing.filters(summaries: [], runs: runs, gym: []).map(\.filter)
+        #expect(onlyRuns == [.all, .run])
+        let both = SessionListing.filters(summaries: [], runs: runs, gym: gym)
+        #expect(both.map(\.filter) == [.all, .run, .gym])
+        #expect(both.map(\.count) == [runs.count + gym.count, runs.count, gym.count])
     }
 
     @Test func theListMixesTheTypesNewestFirst() {

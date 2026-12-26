@@ -377,22 +377,23 @@ struct SessionsView: View {
 
     private func list(selectable: Bool) -> some View {
         let otherRows = others
-        let shown = SessionListing.items(summaries: model.summaries, runs: runs, gym: gymSessions, other: otherRows, filter: filter)
+        let chips = SessionListing.filters(summaries: model.summaries, runs: runs, gym: gymSessions, other: otherRows)
+        // The chip of a type whose last record was deleted is gone; the list falls back to all.
+        let chosen = chips.contains { $0.filter == filter } ? filter : .all
+        let shown = SessionListing.items(summaries: model.summaries, runs: runs, gym: gymSessions, other: otherRows, filter: chosen)
         return ScrollView {
             VStack(spacing: 12) {
                 if model.isReindexing {
                     ReindexingLine()
                 }
-                // At accessibility sizes the chips keep whole words and scroll sideways.
-                if typeSize.isAccessibilitySize || SessionListing.filters(runs: runs, gym: gymSessions, other: otherRows).count > 3 {
+                // At accessibility sizes the chips no longer fit two rows: they keep whole words and scroll sideways.
+                if typeSize.isAccessibilitySize {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) { filterChips }
+                        HStack(spacing: 8) { filterChips(chips, chosen: chosen) }
                     }
                 } else {
-                    HStack(spacing: 8) {
-                        filterChips
-                        Spacer()
-                    }
+                    FlowLayout(spacing: 8) { filterChips(chips, chosen: chosen) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 WeeklyDistanceCard(weeks: model.weeklyDistance(weeks: 8))
                 ForEach(SessionListing.months(shown)) { month in
@@ -441,11 +442,10 @@ extension SessionsView {
         model.nextFixture.map { "\($0.opponent) · \(Fmt.day($0.kickoff(in: .current)))" }
     }
 
-    @ViewBuilder
-    private var filterChips: some View {
-        ForEach(SessionListing.filters(runs: runs, gym: gymSessions, other: others), id: \.self) { option in
-            FilterChip(title: option.chipTitle, selected: filter == option) { filter = option }
-                .accessibilityIdentifier("sessions.filter.\(option)")
+    private func filterChips(_ chips: [SessionFilterCount], chosen: SessionFilter) -> some View {
+        ForEach(chips, id: \.filter) { chip in
+            FilterChip(title: chip.filter.chipTitle, count: chip.count, selected: chosen == chip.filter) { filter = chip.filter }
+                .accessibilityIdentifier("sessions.filter.\(chip.filter)")
         }
     }
 
@@ -516,20 +516,25 @@ private struct MoreRow: Identifiable {
 
 private struct FilterChip: View {
     let title: LocalizedStringKey
+    let count: Int
     let selected: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
+            HStack(spacing: 6) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(verbatim: "\(count)").font(.footnote).monospacedDigit().opacity(0.7)
+            }
                 .fixedSize()
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 14)
                 .frame(minHeight: 36)
                 .background(selected ? Theme.text : Theme.surface, in: Capsule())
                 .foregroundStyle(selected ? Theme.background : Theme.text)
         }
         .buttonStyle(.press)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(verbatim: "\(count)"))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

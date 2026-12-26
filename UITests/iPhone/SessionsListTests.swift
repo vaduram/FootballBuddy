@@ -31,6 +31,7 @@ final class SessionsListTests: PhoneTestCase {
         expect(saMatchRows.firstMatch, "a match row")
         expect(trainings.firstMatch, "a training row")
 
+        XCTAssertNotNil(Int(all.value as? String ?? ""), "the count on the chip: \(String(describing: all.value))")
         shot("sessions-all")
         saFilter("match")
         XCTAssertTrue(app.buttons["sessions.filter.match"].isSelected)

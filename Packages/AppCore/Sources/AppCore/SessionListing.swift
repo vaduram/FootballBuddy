@@ -1,8 +1,19 @@
 import Foundation
 
 /// The chips above the Sessions list.
-public enum SessionFilter: Hashable, Sendable {
+public enum SessionFilter: Hashable, Sendable, CaseIterable {
     case all, match, training, run, gym, other
+}
+
+/// A chip and how many rows it shows.
+public struct SessionFilterCount: Hashable, Sendable {
+    public var filter: SessionFilter
+    public var count: Int
+
+    public init(filter: SessionFilter, count: Int) {
+        self.filter = filter
+        self.count = count
+    }
 }
 
 /// An activity-log entry listed under "Other": a library workout logged by Done or by a watch result without a track, a mobility
@@ -123,9 +134,15 @@ public enum SessionListing {
         return months
     }
 
-    /// All, Matches and Training always; Run, Gym and Other only once there is a record of that type.
-    public static func filters(runs: [GuidedRunRecord], gym: [GymSessionLog], other: [OtherActivity] = []) -> [SessionFilter] {
-        [.all, .match, .training] + (runs.isEmpty ? [] : [.run]) + (gym.isEmpty ? [] : [.gym]) + (other.isEmpty ? [] : [.other])
+    /// All, then a chip for every type that has a record, each with its number of rows.
+    public static func filters(summaries: [SessionSummary], runs: [GuidedRunRecord], gym: [GymSessionLog],
+                               other: [OtherActivity] = []) -> [SessionFilterCount] {
+        let all = items(summaries: summaries, runs: runs, gym: gym, other: other, filter: .all)
+        let counts = Dictionary(grouping: all, by: \.filter).mapValues(\.count)
+        return SessionFilter.allCases.compactMap { filter in
+            let count = filter == .all ? all.count : counts[filter] ?? 0
+            return filter == .all || count > 0 ? SessionFilterCount(filter: filter, count: count) : nil
+        }
     }
 
     /// The activity log's done entries that have no row of their own: not a gym set (the gym diary lists it), not a workout a guided
