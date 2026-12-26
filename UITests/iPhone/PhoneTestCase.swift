@@ -24,8 +24,11 @@ class PhoneTestCase: AppTestCase {
 
     func open(_ tab: Tab, file: StaticString = #filePath, line: UInt = #line) {
         let item = app.tabBars.buttons[tab.rawValue]
-        // After a scroll down the bar shows only the open tab (iOS 26).
-        if !item.exists || !item.isHittable { app.swipeDown() }
+        // After a scroll down the bar shows only the open tab (iOS 26). A swipe made while a sheet closes is lost.
+        for _ in 0..<4 where !item.exists || !item.isHittable {
+            app.swipeDown()
+            _ = item.waitForExistence(timeout: 2)
+        }
         expect(item, "tab \(tab.rawValue)", file: file, line: line)
         item.tap()
     }
