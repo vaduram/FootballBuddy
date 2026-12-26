@@ -42,7 +42,7 @@ struct WhenWherePlanCard: View {
     var body: some View {
         let s = ReminderPlanStrings.current
         Card {
-            Text(verbatim: s.planTitle).font(.headline)
+            InfoTitle(s.planTitle, [s.planNote])
             if let plan = model.settings.whenWherePlan {
                 Text(verbatim: PlanText.summary(plan, s)).font(.subheadline.weight(.semibold))
                 Text(verbatim: PlanText.fallback(plan, s)).font(.subheadline).foregroundStyle(Theme.secondary)
@@ -53,11 +53,10 @@ struct WhenWherePlanCard: View {
                 }
                 .font(.subheadline)
             } else {
-                Text(verbatim: s.planIntro).font(.subheadline).foregroundStyle(Theme.secondary)
+                Text(verbatim: s.planIntro)
                 Button(s.planMake) { editing = true }
                     .font(.subheadline.weight(.semibold))
             }
-            Text(verbatim: s.planNote).font(.footnote).foregroundStyle(Theme.secondary)
         }
         .sheet(isPresented: $editing) {
             WhenWherePlanSheet(existing: model.settings.whenWherePlan)

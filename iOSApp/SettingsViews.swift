@@ -396,10 +396,10 @@ struct SettingsGroupView: View {
             ))
             EveningSettingsRows()
         } header: {
-            Text("Check-in")
+            SettingsHeader(String(localized: "Check-in"), [String(localized: "Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Form then shows how your sleep looks after each.")])
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Form then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.")
+                Text("The answers stay on your iPhone and in your own backups and are never sent anywhere.")
                 EveningSettingsFooter()
             }
         }
