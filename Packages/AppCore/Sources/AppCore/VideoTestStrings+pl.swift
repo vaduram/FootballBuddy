@@ -56,7 +56,7 @@ extension VideoTestStrings {
         baselineNote: { $0 == 1 ? "W porównaniu z poprzednim testem." : "W porównaniu ze średnią z ostatnich \($0) testów." },
         needsMore: "Do trendu potrzebny jest jeszcze jeden test.",
         jumpMethod: "Wysokość = g·t²/8 z czasu lotu (metoda My Jump). W porównaniu z platformą dynamometryczną różnica wyniosła 1,1 ± 0,5 cm (ICC 0,997; Balsalobre-Fernández i in. 2015).",
-        jumpNoise: "Pojedyncze skoki różnią się o około 2,8% (Markovic i in. 2004), więc trend zgłasza tylko większe zmiany.",
+        jumpNoise: "Pojedyncze skoki różnią się o około 2,8 % (Markovic i in. 2004), więc trend zgłasza tylko większe zmiany.",
 
         setupWholeRun: "Całe 30 m",
         setupWholeRunDetail: "Start, międzyczasy i profil siła–prędkość",
@@ -133,15 +133,15 @@ extension VideoTestStrings {
         approximateNote: "Start pochodzi z wideo. Źle wykryty pierwszy ruch zawyża F0 i zaniża V0 (Stockdale i in. 2025), więc traktuj profil jako przybliżony.",
         profileMethod: "Metoda Samozino z międzyczasów (Samozino i in. 2016). Aplikacja nagrywająca 240 kl./s zgadzała się z radarem na poziomie r = 0,974–0,999 (Romero-Franco i in. 2017).",
         profileMissing: "Brak profilu: potrzebny jest start i co najmniej 4 międzyczasy, w tym jeden do 10 m.",
-        sprintNoise: "Pojedyncze czasy na 30 m różnią się o około 2%, a prędkość maksymalna o około 2,9% (Haugen i Buchheit 2016), więc trend zgłasza tylko większe zmiany.",
+        sprintNoise: "Pojedyncze czasy na 30 m różnią się o około 2 %, a prędkość maksymalna o około 2,9 % (Haugen i Buchheit 2016), więc trend zgłasza tylko większe zmiany.",
         timeTrend: "Czas na 30 m",
         speedTrend: "Prędkość maksymalna",
 
         mssCounts: "Liczy się do twojej prędkości maksymalnej (MSS) i strefy sprintu.",
         mssNeedsGPS: { "Jeszcze się nie liczy: do porównania potrzeba prędkości maksymalnej z GPS z \($0) sesji (teraz \($1))." },
-        mssSlower: { "Nie liczy się: to \($0)% twojej prędkości maksymalnej z GPS. Może nie na maksa albo znacznik jest źle ustawiony." },
-        mssFaster: { "Nie liczy się: to \($0)% twojej prędkości maksymalnej z GPS, więcej, niż GPS zaniża. Sprawdź znaczniki." },
-        mssRule: "Prędkość z kamery liczy się tylko w zakresie 90–108% prędkości z GPS, bo strefy działają na prędkościach z GPS.",
+        mssSlower: { "Nie liczy się: to \($0) % twojej prędkości maksymalnej z GPS. Może nie na maksa albo znacznik jest źle ustawiony." },
+        mssFaster: { "Nie liczy się: to \($0) % twojej prędkości maksymalnej z GPS, więcej, niż GPS zaniża. Sprawdź znaczniki." },
+        mssRule: "Prędkość z kamery liczy się tylko w zakresie 90–108 % prędkości z GPS, bo strefy działają na prędkościach z GPS.",
 
         privacy: "Wszystko jest analizowane w tym telefonie. Wideo to plik tymczasowy, usuwany po analizie, chyba że zapiszesz je w Zdjęciach.",
         saveToPhotos: "Zapisz wideo w Zdjęciach",

@@ -51,7 +51,7 @@ struct RunRow: View {
     private var line: String {
         var parts: [String] = []
         if let meters = run.meters { parts.append(String(localized: "\(Fmt.km(meters)) km")) }
-        if let pace = run.averagePaceSeconds { parts.append(RunFormat.pace(secondsPerKilometer: pace) + " /km") }
+        if let pace = run.averagePaceSeconds { parts.append(RunFormat.paceWithUnit(secondsPerKilometer: pace)) }
         if let hr = run.averageHeartRate { parts.append(String(localized: "\(Int(hr.rounded())) bpm")) }
         return parts.isEmpty ? Format.duration(run.seconds) : parts.joined(separator: " · ")
     }
@@ -179,11 +179,11 @@ struct RunDetailView: View {
                     StatTile(label: "Avg speed", value: run.averageSpeedKmh.map { Fmt.number($0, digits: 1) } ?? "--", unit: "km/h",
                              spoken: run.averageSpeedKmh.map { Spoken.kmh($0 / 3.6) })
                     StatTile(label: "Avg pace", value: run.averagePaceSeconds.map { RunFormat.pace(secondsPerKilometer: $0) } ?? "--",
-                             unit: "min/km")
+                             unit: "/km")
                     StatTile(label: "Top speed", value: run.topSpeedKmh.map { Fmt.number($0, digits: 1) } ?? "--", unit: "km/h",
                              spoken: run.topSpeedKmh.map { Spoken.kmh($0 / 3.6) })
                     if let fastest = run.fastestKilometerSeconds {
-                        StatTile(label: "Fastest 1 km", value: RunFormat.pace(secondsPerKilometer: fastest), unit: "min/km")
+                        StatTile(label: "Fastest 1 km", value: RunFormat.pace(secondsPerKilometer: fastest), unit: "/km")
                     }
                     StatTile(label: "Avg heart rate", value: run.averageHeartRate.map { "\(Int($0.rounded()))" } ?? "--", unit: "bpm",
                              spoken: run.averageHeartRate.map { Spoken.bpm($0) })

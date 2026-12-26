@@ -298,6 +298,11 @@ public struct GuidedRunRecord: Codable, Sendable, Hashable, Identifiable {
 public enum RunFormat {
     public static func pace(secondsPerKilometer: Double) -> String { Format.duration(secondsPerKilometer) }
 
+    /// "5:38 /km".
+    public static func paceWithUnit(secondsPerKilometer: Double) -> String {
+        pace(secondsPerKilometer: secondsPerKilometer) + " /km"
+    }
+
     /// Seconds per kilometre at a speed in km/h; `nil` when it is not moving.
     public static func paceSeconds(kmh: Double) -> Double? { kmh > 0.5 ? 3600 / kmh : nil }
 }

@@ -30155,7 +30155,7 @@
         }
       }
     },
-    "min/km": {
+    "/km": {
       "shouldTranslate": false
     },
     "Avg cadence": {

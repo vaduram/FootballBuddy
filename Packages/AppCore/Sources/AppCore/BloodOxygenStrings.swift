@@ -37,8 +37,8 @@ public struct BloodOxygenStrings: Sendable {
 
     private static let en = BloodOxygenStrings(
         title: "Blood oxygen",
-        percent: { "\($0)%" },
-        usual: { "Your usual: \($0)–\($1)%" },
+        percent: { "\($0) %" },
+        usual: { "Your usual: \($0)–\($1) %" },
         usualLater: { "Your usual range shows after readings on \($0) days." },
         lastNight: { "Last night's average: \($0)" },
         empty: "Nothing here yet. Measure in the Blood Oxygen app on an Apple Watch Series 6 or later or Ultra (not SE), and let Football Buddy read it in Health.",
@@ -52,7 +52,7 @@ public struct BloodOxygenStrings: Sendable {
         warmUpAction: "Open the warm-up",
         breathing: "Calm down before a match or training: slow breathing",
         breathingNote: "It's for calm, not for a higher number: healthy blood at low altitude is already nearly full of oxygen.",
-        footer: "Most people have 95–100%, some are normally lower. Not for medical use. It doesn't change your readiness or load.")
+        footer: "Most people have 95–100 %, some are normally lower. Not for medical use. It doesn't change your readiness or load.")
 
     private static let cs = BloodOxygenStrings(
         title: "Okysličení krve",

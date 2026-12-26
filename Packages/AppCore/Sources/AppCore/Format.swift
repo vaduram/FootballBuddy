@@ -9,6 +9,33 @@ public enum Format {
         number(metersPerSecond * 3.6, digits: 1, language: language) + " km/h"
     }
 
+    /// "3 : 1", ours first.
+    public static func score(_ ours: Int, _ theirs: Int) -> String {
+        "\(ours) : \(theirs)"
+    }
+
+    /// The short date of the apps and widgets, in the order of the iPhone's region: "pá 25. 12.", "Fri, 12/25".
+    public static func day(_ date: Date, locale: Locale = .autoupdatingCurrent, timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        date.formatted(dateStyle(locale, timeZone).weekday(.abbreviated).day().month(.defaultDigits))
+    }
+
+    /// The same without the weekday, for chart axes and ranges: "25. 12.", "12/25".
+    public static func dayMonth(_ date: Date, locale: Locale = .autoupdatingCurrent,
+                                timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        date.formatted(dayMonthStyle(locale: locale, timeZone: timeZone))
+    }
+
+    public static func dayMonthStyle(locale: Locale = .autoupdatingCurrent,
+                                     timeZone: TimeZone = .autoupdatingCurrent) -> Date.FormatStyle {
+        dateStyle(locale, timeZone).day().month(.defaultDigits)
+    }
+
+    private static func dateStyle(_ locale: Locale, _ timeZone: TimeZone) -> Date.FormatStyle {
+        var style = Date.FormatStyle(locale: locale)
+        style.timeZone = timeZone
+        return style
+    }
+
     public static func bpm(_ value: Double) -> String {
         "\(Int(value.rounded())) bpm"
     }
