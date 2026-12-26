@@ -754,6 +754,7 @@ struct PitchesView: View {
             } header: {
                 SettingsHeader(about: String(localized: "Pitches"), [
                     String(localized: "Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch."),
+                    String(localized: "Delete") + ": " + String(localized: "Sessions on this pitch go back to the outline estimated from their track. Football Buddy won't add this pitch from the map again by itself; Find automatically on the map still finds it."),
                 ])
             }
             Section {
