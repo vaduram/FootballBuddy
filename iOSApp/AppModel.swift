@@ -226,7 +226,7 @@ final class AppModel {
     let savesEntries: Bool
     /// Comparison with other players and friends; nothing is shared before the player opts in.
     @ObservationIgnored let community: CommunityModel
-    /// The onboarding step to open; the `access` and `clubstep` demo screens start further in.
+    /// The `OnboardingStep` to open; the `access`, `birthstep` and `clubstep` demo screens start further in.
     let onboardingStartStep: Int
     /// The `-screen` a demo run opens, for views that stage a moment (the HRV countdown).
     let demoScreen: String?
@@ -321,7 +321,8 @@ final class AppModel {
         demo = arguments.contains("-demo")
         community = CommunityModel(demo: arguments.contains("-demo"))
         let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
-        onboardingStartStep = !demo ? 0 : screen == "watchstep" ? 4 : screen == "lookupstep" ? 3 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
+        onboardingStartStep = !demo ? 0 : screen == "watchstep" ? 5 : screen == "lookupstep" ? 4 : screen == "clubstep" ? 3
+            : screen == "birthstep" ? 2 : screen == "access" ? 1 : 0
         demoScreen = demo ? screen : nil
 
         let uiTest = UITestRun(arguments: arguments)
@@ -336,7 +337,8 @@ final class AppModel {
 
         if demo && uiTest == nil {
             var settings = AppSettings()
-            settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep", "watchstep"].contains(screen)
+            settings.onboardingDone = !["welcome", "clubstep", "access", "birthstep", "lookupstep", "watchstep"].contains(screen)
+            settings.sleepProfile.needAsked = screen != "sleepask"
             settings.birthYear = 1992
             settings.position = ["cardgk", "matchdaykeeper", "aboutrefereekeeper"].contains(screen ?? "") ? .goalkeeper : .midfielder
             settings.foot = .right
@@ -3066,7 +3068,7 @@ final class AppModel {
         case "habits": tab = .form; formHalf = .body; formPath = [.habits]
         case "records", "recordstraining", "recordsrun", "recordsgym", "recordssleep": tab = .form; formPath = [.records]
         case "watchnumbers": tab = .form; formHalf = .body; formPath = [.watchNumbers]
-        case "recovery", "recoverytrends", "bloodoxygen", "bloodoxygenlow": tab = .form; formHalf = .body; formPath = [.recovery]
+        case "recovery", "sleepask", "recoverytrends", "bloodoxygen", "bloodoxygenlow": tab = .form; formHalf = .body; formPath = [.recovery]
         case "recoveryday":
             tab = .form
             formHalf = .body

@@ -331,6 +331,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         communityRetiredIDs = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityRetiredIDs)) ?? d.communityRetiredIDs
         illnessReturn = try? c.decodeIfPresent(IllnessReturn.self, forKey: .illnessReturn)
         sleepProfile = (try? c.decodeIfPresent(SleepProfile.self, forKey: .sleepProfile)) ?? d.sleepProfile
+        // The onboarding used to ask the sleep need: after it, the player has seen the question.
+        if !c.contains(.sleepProfile) || sleepProfile.needAsked == nil { sleepProfile.needAsked = onboardingDone }
         welcomeBackClosed = try? c.decodeIfPresent(Int.self, forKey: .welcomeBackClosed)
         fitnessInviteClosed = (try? c.decodeIfPresent([Date].self, forKey: .fitnessInviteClosed)) ?? d.fitnessInviteClosed
         seasonGoals = ((try? c.decodeIfPresent([SeasonGoal].self, forKey: .seasonGoals)) ?? d.seasonGoals).compactMap { goal in

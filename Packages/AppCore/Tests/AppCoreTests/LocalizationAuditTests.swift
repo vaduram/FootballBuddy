@@ -106,6 +106,8 @@ struct LocalizationAuditTests {
         Table(name: "SupplementStrings", fields: { fields(of: SupplementStrings.strings($0)) },
               instance: { SupplementStrings.strings($0) }),
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
+        Table(name: "OnboardingStrings", fields: { fields(of: OnboardingStrings.strings($0)) },
+              instance: { OnboardingStrings.strings($0) }),
         Table(name: "MeStrings", fields: { fields(of: MeStrings.strings($0)) }, instance: { MeStrings.strings($0) }),
     ]
 
@@ -2624,5 +2626,26 @@ extension LocalizationAuditTests {
 extension LocalizationAuditTests {
     static func fields(of s: TodayFloorStrings) -> [String: [String]] {
         ["now": [s.now], "state": [s.state], "later": [s.later], "plan": [s.plan], "done": [s.done]]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: OnboardingStrings) -> [String: [String]] {
+        [
+            "healthTitle": probe(s.healthTitle),
+            "healthSee": probe(s.healthSee),
+            "example": probe(s.example),
+            "restingHeartRate": probe(s.restingHeartRate),
+            "changeLater": probe(s.changeLater),
+            "birthTitle": probe(s.birthTitle),
+            "zonesPicture": probe(s.zonesPicture),
+            "clubLine": probe(s.clubLine),
+            "matchDay": probe(s.matchDay),
+            "recoveryDay": probe(s.recoveryDay),
+            "hardDay": probe(s.hardDay),
+            "watchPicture": probe(s.watchPicture),
+            "sleepCardHealth": probe(s.sleepCardHealth),
+            "choose": probe(s.choose),
+        ]
     }
 }

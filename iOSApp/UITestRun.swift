@@ -39,6 +39,7 @@ struct UITestRun {
         guard onboarded else { return settings }
         settings.onboardingDone = true
         settings.tourSeen = true
+        settings.sleepProfile.needAsked = true
         settings.lookupConsentAnswered = Date()
         settings.kickNoticeAnswered = Date()
         return settings
