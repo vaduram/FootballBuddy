@@ -235,9 +235,12 @@ struct RunDetailView: View {
                 repRows(run.reps)
             }
             if !judged.isEmpty {
-                Text("On target: the rep kept the pace, distance or heart rate band the plan asked for, with the watch's allowance for GPS and sensor error.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
+                HStack {
+                    Spacer()
+                    InfoTextButton(title: String(localized: "On target"), lines: [
+                        String(localized: "On target: the rep kept the pace, distance or heart rate band the plan asked for, with the watch's allowance for GPS and sensor error."),
+                    ])
+                }
             }
         }
     }

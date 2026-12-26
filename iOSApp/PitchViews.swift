@@ -160,7 +160,7 @@ struct HeatmapLegend: View {
         if let share = heatmap.peakShare {
             let percent = share * 100
             let peak = Fmt.number(percent, digits: percent < 10 ? 1 : 0)
-            VStack(alignment: .leading, spacing: 4) {
+            HStack {
                 HStack(spacing: 8) {
                     Text(verbatim: "0 %")
                     LinearGradient(colors: [Theme.heat.opacity(PitchCanvas.heatFloor), Theme.heat.opacity(PitchCanvas.heatCeiling)],
@@ -171,13 +171,13 @@ struct HeatmapLegend: View {
                     Text(verbatim: "\(peak) %")
                 }
                 .font(.caption.monospacedDigit())
-                Text(verbatim: ReminderPlanStrings.current.heatLegend(peak, heatmap.columns * heatmap.rows))
-                    .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: ReminderPlanStrings.current.heatLegend(peak, heatmap.columns * heatmap.rows)))
+                InfoTextButton(title: String(localized: "Heatmap"),
+                               lines: [ReminderPlanStrings.current.heatLegend(peak, heatmap.columns * heatmap.rows)])
             }
-            .foregroundStyle(Theme.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: ReminderPlanStrings.current.heatLegend(peak, heatmap.columns * heatmap.rows)))
         }
     }
 }
@@ -319,18 +319,22 @@ struct PitchView: View {
 
     private func swapDirectionButton(flipped: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Button {
-                model.swapAttackingDirection(id)
-            } label: {
-                Label("Swap attacking direction", systemImage: "arrow.up.arrow.down")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            HStack {
+                Button {
+                    model.swapAttackingDirection(id)
+                } label: {
+                    Label("Swap attacking direction", systemImage: "arrow.up.arrow.down")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                InfoTextButton(title: String(localized: "Swap attacking direction"),
+                               lines: [String(localized: "Football Buddy assumes you attack up in the first half. If the heatmap shows the opposite, swap it.")])
             }
-            (flipped
-                ? Text("Swapped for this session. Tap again to go back.")
-                : Text("Football Buddy assumes you attack up in the first half. If the heatmap shows the opposite, swap it."))
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
+            if flipped {
+                Text("Swapped for this session. Tap again to go back.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

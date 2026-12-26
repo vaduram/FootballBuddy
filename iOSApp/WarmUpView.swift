@@ -35,10 +35,7 @@ struct WarmUpView: View {
                         }
                     }
                     if mode == .afterTraining || mode == .beforeTrainingSplit {
-                        Text(p.warmUpAfterNote).font(.footnote).foregroundStyle(Theme.secondary)
-                        Text(p.postTrainingThisWeek(model.postTrainingWarmUpsThisWeek))
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
+                        InfoLine(p.postTrainingThisWeek(model.postTrainingWarmUpsThisWeek), title: "FIFA 11+", [p.warmUpAfterNote])
                     }
                     if mode == .training {
                         if model.warmUpLowAdherence {

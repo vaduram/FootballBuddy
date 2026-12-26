@@ -6,7 +6,9 @@ final class TechniqueTests: PhoneTestCase {
         trainingLaunch()
         tapButton("Exercise technique", partly: true)
         expect(app.navigationBars["Exercise technique"])
+        tapButton("About Exercise technique")
         expectText("Our own drawings of each exercise's key positions.")
+        tapButton("Done")
     }
 
     func testPlayPauseSpeedAndScrub() {
@@ -20,7 +22,7 @@ final class TechniqueTests: PhoneTestCase {
         trainingExpectSelected(half)
         app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.5)
         expect(button("Play"), "paused by scrubbing")
-        reveal(element("Key positions after", partly: true), "sources")
+        reveal(button("About Key positions after"), "sources")
     }
 
     func testOtherSide() {

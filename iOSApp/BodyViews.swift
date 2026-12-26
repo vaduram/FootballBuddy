@@ -83,6 +83,8 @@ struct BodyView: View {
         return Card {
             HStack {
                 Text(verbatim: s.sourceTitle).font(.headline)
+                InfoTextButton(title: s.sourceTitle, lines: [s.sourceFooter])
+                    .padding(.vertical, -10)
                 Spacer()
                 if usage.count > 1 {
                     Picker(selection: Binding(get: { model.settings.body.source }, set: { model.setBodySource($0) })) {
@@ -106,9 +108,6 @@ struct BodyView: View {
                 }
                 .font(.subheadline)
             }
-            Text(verbatim: s.sourceFooter)
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
         }
     }
 }
@@ -263,19 +262,7 @@ struct BodyAccuracyCard: View {
     var body: some View {
         let s = L10n.body
         Card {
-            Text(verbatim: s.tipsTitle).font(.headline)
-            ForEach(s.tips, id: \.self) { tip in
-                Label {
-                    Text(verbatim: tip)
-                } icon: {
-                    Image(systemName: "checkmark").foregroundStyle(Theme.secondary)
-                }
-                .font(.subheadline)
-            }
-            Text(verbatim: s.accuracyTitle).font(.headline)
-            Text(verbatim: s.accuracyNote)
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
+            InfoTitle(s.accuracyTitle, [s.accuracyNote, s.tipsTitle + ":"] + s.tips)
         }
     }
 }

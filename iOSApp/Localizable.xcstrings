@@ -1883,31 +1883,31 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "O metrice %@"
+            "value": "Víc o: %@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Über %@"
+            "value": "Mehr zu: %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "À propos : %@"
+            "value": "En savoir plus : %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acerca de %@"
+            "value": "Más sobre: %@"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informacje: %@"
+            "value": "Więcej o: %@"
           }
         }
       }
@@ -2659,6 +2659,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "W prowadzonych seriach siłowych zegarek liczy powtórzenia niektórych ćwiczeń z ruchu nadgarstka, a ty po każdej serii potwierdzasz lub poprawiasz liczbę. Gdy to jest włączone, zegarek zapisuje też ruch każdej policzonej serii z twoją liczbą (ok. 40 kB na serię), żeby dostroić liczenie. Zostaje na zegarku i iPhonie i opuszcza je tylko wtedy, gdy sam udostępnisz swoje nagrania."
+          }
+        }
+      }
+    },
+    "The answers stay on your iPhone and in your own backups and are never sent anywhere.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpovědi zůstávají v tvém iPhonu a ve tvých zálohách a nikam se neposílají."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antworten bleiben auf deinem iPhone und in deinen eigenen Backups und werden nirgendwohin gesendet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réponses restent sur ton iPhone et dans tes propres sauvegardes et ne sont envoyées nulle part."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las respuestas se quedan en tu iPhone y en tus propias copias de seguridad y no se envían a ningún sitio."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpowiedzi zostają na twoim iPhonie i w twoich kopiach zapasowych i nigdzie nie są wysyłane."
           }
         }
       }
@@ -6619,6 +6653,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wczytaj terminarz teraz"
+          }
+        }
+      }
+    },
+    "Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Form then shows how your sleep looks after each.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tři nepovinné otázky: alkohol, kofein po 14:00 a stres mimo fotbal. Ve Formě pak uvidíš, jak po nich vypadá tvůj spánek."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drei optionale Fragen: Alkohol, Koffein nach 14 Uhr und Stress außerhalb des Fußballs. Unter Form siehst du dann, wie dein Schlaf danach aussieht."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trois questions facultatives : alcool, caféine après 14 h et stress hors football. Forme montre ensuite à quoi ressemble ton sommeil après chacun."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres preguntas opcionales: alcohol, cafeína después de las 14:00 y estrés fuera del fútbol. Forma muestra después cómo es tu sueño tras cada uno."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trzy opcjonalne pytania: alkohol, kofeina po 14:00 i stres poza piłką. W Formie zobaczysz potem, jak wygląda twój sen po każdym z nich."
           }
         }
       }
@@ -24699,40 +24767,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pytania o nawyki"
-          }
-        }
-      }
-    },
-    "Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Form then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tři nepovinné otázky: alkohol, kofein po 14:00 a stres mimo fotbal. Ve Formě pak uvidíš, jak po nich vypadá tvůj spánek. Odpovědi zůstávají v tvém iPhonu a ve tvých zálohách a nikam se neposílají."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drei optionale Fragen: Alkohol, Koffein nach 14 Uhr und Stress außerhalb des Fußballs. Unter Form siehst du dann, wie dein Schlaf danach aussieht. Die Antworten bleiben auf deinem iPhone und in deinen eigenen Backups und werden nirgendwohin gesendet."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trois questions facultatives : alcool, caféine après 14 h et stress hors football. Forme montre ensuite à quoi ressemble ton sommeil après chacun. Les réponses restent sur ton iPhone et dans tes propres sauvegardes et ne sont envoyées nulle part."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tres preguntas opcionales: alcohol, cafeína después de las 14:00 y estrés fuera del fútbol. Forma muestra después cómo es tu sueño tras cada uno. Las respuestas se quedan en tu iPhone y en tus propias copias de seguridad y no se envían a ningún sitio."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trzy opcjonalne pytania: alkohol, kofeina po 14:00 i stres poza piłką. W Formie zobaczysz potem, jak wygląda twój sen po każdym z nich. Odpowiedzi zostają na twoim iPhonie i w twoich kopiach zapasowych i nigdzie nie są wysyłane."
           }
         }
       }

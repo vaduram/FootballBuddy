@@ -248,10 +248,7 @@ struct DetailsView: View {
                     }
                     .accessibilityElement(children: .combine)
                     if effort != nil, effort == record.details.effort, record.ratedLate {
-                        Text(verbatim: L10n.srpe.lateMark)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.secondary)
-                        Text(verbatim: L10n.srpe.lateWhy).font(.caption).foregroundStyle(Theme.secondary)
+                        InfoLine(L10n.srpe.lateMark, title: L10n.srpe.lateMark, [L10n.srpe.lateWhy])
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 5 : 10),
                               spacing: 4) {
@@ -302,13 +299,15 @@ struct DetailsView: View {
                 }
 
                 Card {
-                    Toggle(isOn: Binding(
-                        get: { model.settings.isHardDayOutside(record.startDate) },
-                        set: { model.setHardDayOutside(record.startDate, $0) }
-                    )) {
-                        Text(verbatim: L10n.srpe.hardDayOutside).font(.subheadline.weight(.semibold))
+                    HStack {
+                        InfoTextButton(title: L10n.srpe.hardDayOutside, lines: [L10n.srpe.hardDayOutsideNote])
+                        Toggle(isOn: Binding(
+                            get: { model.settings.isHardDayOutside(record.startDate) },
+                            set: { model.setHardDayOutside(record.startDate, $0) }
+                        )) {
+                            Text(verbatim: L10n.srpe.hardDayOutside).font(.subheadline.weight(.semibold))
+                        }
                     }
-                    Text(verbatim: L10n.srpe.hardDayOutsideNote).font(.footnote).foregroundStyle(Theme.secondary)
                 }
 
                 field("Notes") {
@@ -364,7 +363,12 @@ struct DetailsView: View {
     private func drankField(_ details: Binding<SessionDetails>) -> some View {
         let s = L10n.body
         return VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: s.drankTitle).font(.subheadline.weight(.semibold))
+            HStack {
+                Text(verbatim: s.drankTitle).font(.subheadline.weight(.semibold))
+                Spacer()
+                InfoTextButton(title: s.drankTitle, lines: [s.drankFooter])
+                    .padding(.vertical, -10)
+            }
             Stepper(value: Binding(
                 get: { details.wrappedValue.drankLitres ?? 0 },
                 set: { details.wrappedValue.drankLitres = $0 > 0.05 ? ($0 * 10).rounded() / 10 : nil }
@@ -374,9 +378,6 @@ struct DetailsView: View {
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.button))
-            Text(verbatim: s.drankFooter)
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
         }
     }
 

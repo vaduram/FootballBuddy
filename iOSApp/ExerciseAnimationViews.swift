@@ -455,9 +455,7 @@ struct ExerciseAnimationContent: View {
                 }
             }
             Card {
-                Text(verbatim: s.sourcesTitle).font(.headline).accessibilityAddTraits(.isHeader)
-                Text(verbatim: animation.sources).font(.footnote)
-                Text(verbatim: s.drawingNote).font(.caption).foregroundStyle(Theme.secondary)
+                InfoTitle(s.sourcesTitle, [animation.sources, s.drawingNote])
             }
         }
     }
@@ -537,9 +535,6 @@ struct ExerciseTechniqueListView: View {
                         .buttonStyle(.press)
                     }
                 }
-                Text(verbatim: s.listNote)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -547,6 +542,9 @@ struct ExerciseTechniqueListView: View {
         .background(Theme.background)
         .navigationTitle(s.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { InfoTextButton(title: s.title, lines: [s.listNote]) }
+        }
     }
 }
 

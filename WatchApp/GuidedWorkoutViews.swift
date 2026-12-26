@@ -326,10 +326,13 @@ private struct GuidedPaceOptions: View {
             set: { guided.setPace($0 < GuidedOptions.paceRange.lowerBound ? nil : $0, for: plan) }
         )
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: s.paceSection)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.secondary)
-                .padding(.top, 4)
+            HStack {
+                Text(verbatim: s.paceSection)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.secondary)
+                Spacer()
+                WatchInfoButton(title: s.paceSection, lines: [s.paceHint])
+            }
             Stepper(value: value, in: none...GuidedOptions.paceRange.upperBound, step: GuidedOptions.paceStep) {
                 Text(verbatim: pace.map { GuidedFormat.pace($0...$0) } ?? s.paceNone)
                     .font(.title3.bold())
@@ -342,7 +345,6 @@ private struct GuidedPaceOptions: View {
             .accessibilityValue(Text(verbatim: pace.map {
                 Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: $0 == $0.rounded() ? 0 : 1)
             } ?? s.paceNone))
-            Text(verbatim: s.paceHint).font(.caption2).foregroundStyle(Theme.secondary)
             if pace != nil {
                 Button {
                     guided.cyclePaceHaptics()

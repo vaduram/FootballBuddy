@@ -42,11 +42,12 @@ struct JumpTestView: View {
                     }
                 }
                 Card {
-                    Text(verbatim: s.jumpMethod).font(.footnote)
-                    Text(verbatim: s.jumpNoise).font(.footnote).foregroundStyle(Theme.secondary)
-                    Label { Text(verbatim: s.privacy) } icon: { Image(systemName: "lock.iphone") }
-                        .font(.caption)
-                        .foregroundStyle(Theme.secondary)
+                    HStack {
+                        Label { Text(verbatim: s.privacy) } icon: { Image(systemName: "lock.iphone") }
+                            .font(.footnote)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        InfoTextButton(title: s.jumpTitle, lines: [s.jumpMethod, s.jumpNoise])
+                    }
                 }
             }
             .padding(.horizontal, 20)

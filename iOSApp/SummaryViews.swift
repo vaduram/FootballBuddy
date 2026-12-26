@@ -369,7 +369,12 @@ struct SessionSummaryView: View {
             CardHeader(title: "Accelerations", trailing: LocalizedStringKey(L10n.metrics.accelerationBadge(rule)),
                        spokenTrailing: String(localized: "\(Spoken.measurement(rule.minGain * 3.6, UnitSpeed.kilometersPerHour, digits: 0)) or more within \(Spoken.seconds(rule.windowSeconds, digits: 0))"))
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: "\(movement.accelerations.count)").scaledFont(size: 28, weight: .bold).monospacedDigit()
+                HStack {
+                    Text(verbatim: "\(movement.accelerations.count)").scaledFont(size: 28, weight: .bold).monospacedDigit()
+                    Spacer()
+                    InfoTextButton(title: String(localized: "Accelerations"), lines: [L10n.metrics.accelerationRule(rule)])
+                        .padding(.vertical, -10)
+                }
                 Group {
                     if let usual, summary.kind == .match {
                         Text("Your usual in matches: \(usual)")
@@ -384,10 +389,7 @@ struct SessionSummaryView: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
-            .accessibilityElement(children: .combine)
-            Text(L10n.metrics.accelerationRule(rule))
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
+            .accessibilityElement(children: .contain)
         }
     }
 

@@ -213,9 +213,7 @@ struct LeagueView: View {
                         }
                     }
                 } header: {
-                    Text("Last \(table.periodWeeks) weeks")
-                } footer: {
-                    Text(L10n.community.scoreNote(table.periodWeeks))
+                    SettingsHeader(String(localized: "Last \(table.periodWeeks) weeks"), [L10n.community.scoreNote(table.periodWeeks)])
                 }
                 let unranked = table.standings.filter { $0.rank == nil }
                 if !unranked.isEmpty {

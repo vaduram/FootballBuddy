@@ -123,11 +123,13 @@ struct ClubSettingsView: View {
                 NavigationLink(value: Route.fixtures) {
                     LabeledContent("Fixtures", value: String(localized: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming"))
                 }
+            } header: {
+                SettingsHeader(about: String(localized: "Fixtures"), [
+                    String(localized: "Matches plan your week: recovery after a match, the hardest session three to four days before the next one, a short activation the day before."),
+                ])
             } footer: {
                 if let message = model.fixtureMessage {
                     Text(message).foregroundStyle(Theme.heart)
-                } else {
-                    Text("Matches plan your week: recovery after a match, the hardest session three to four days before the next one, a short activation the day before.")
                 }
             }
             FixtureTeamSection()

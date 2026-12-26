@@ -150,6 +150,8 @@ struct MatchDiarySheet: View {
                     Card {
                         TrailingRow {
                             Text("Your rating").font(.headline)
+                            InfoTextButton(title: String(localized: "Your rating"), lines: [strings.ratingAnchors, strings.ratingLater])
+                                .padding(.vertical, -10)
                         } trailing: {
                             Text(rating.map { "\($0) / 10" } ?? String(localized: "Not set"))
                                 .font(.subheadline).foregroundStyle(Theme.secondary)
@@ -172,8 +174,6 @@ struct MatchDiarySheet: View {
                                 .accessibilityAddTraits(value == rating ? .isSelected : [])
                             }
                         }
-                        Text(verbatim: strings.ratingAnchors).font(.footnote).foregroundStyle(Theme.secondary)
-                        Text(verbatim: strings.ratingLater).font(.footnote).foregroundStyle(Theme.secondary)
                     }
                 }
 

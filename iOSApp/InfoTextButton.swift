@@ -43,3 +43,46 @@ struct InfoTextButton: View {
         }
     }
 }
+
+/// The one sentence a card keeps in view, with the ⓘ that holds the rest.
+struct InfoLine: View {
+    let text: String
+    let title: String
+    let lines: [String]
+
+    init(_ text: String, title: String, _ lines: [String]) {
+        self.text = text
+        self.title = title
+        self.lines = lines
+    }
+
+    var body: some View {
+        HStack {
+            Text(verbatim: text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            InfoTextButton(title: title, lines: lines)
+                .padding(.vertical, -6)
+        }
+    }
+}
+
+/// A card's title when all its sentences sit behind the ⓘ.
+struct InfoTitle: View {
+    let title: String
+    let lines: [String]
+
+    init(_ title: String, _ lines: [String]) {
+        self.title = title
+        self.lines = lines
+    }
+
+    var body: some View {
+        HStack {
+            Text(verbatim: title).font(.headline).accessibilityAddTraits(.isHeader)
+            Spacer()
+            InfoTextButton(title: title, lines: lines)
+                .padding(.vertical, -10)
+        }
+    }
+}

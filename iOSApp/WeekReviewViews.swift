@@ -180,7 +180,10 @@ struct WeekReviewView: View {
                 }
                 Text(verbatim: review.fatigueLine()).font(.footnote)
             }
-            Text(L10n.load.ledgerNote).font(.caption).foregroundStyle(Theme.secondary)
+            HStack {
+                Spacer()
+                InfoTextButton(title: MetricGuide.hardDays(limits: model.trainingMemory.limits).title, lines: [L10n.load.ledgerNote])
+            }
         }
     }
 

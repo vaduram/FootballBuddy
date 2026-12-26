@@ -363,7 +363,6 @@ struct PlayerCardEditor: View {
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(strings.name(attribute)).font(.subheadline.weight(.semibold))
-                                Text(strings.explanation(attribute, values: model.settings.referenceValues)).font(.footnote).foregroundStyle(Theme.secondary)
                                 if let t = card.rating.score(attribute)?.tScore {
                                     Text(strings.tScore(Int(t.rounded()))).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                                 }
@@ -384,7 +383,7 @@ struct PlayerCardEditor: View {
                         .accessibilityElement(children: .combine)
                     }
                 } header: {
-                    Text("How the numbers work")
+                    SettingsHeader(String(localized: "How the numbers work"), numberNotes(card))
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         if !card.comparing {
@@ -396,10 +395,7 @@ struct PlayerCardEditor: View {
                         } else if card.rating.comparison == .noComparableMatches {
                             Text(honest.noComparableNote)
                         } else {
-                            Text(strings.scaleNote)
-                            Text(strings.overallNote)
                             Text(strings.reference(for: card.position))
-                            Text(honest.whyBands)
                         }
                         if card.rating.scores.keys.allSatisfy({ $0 == .regularity }) {
                             Text(strings.notEnoughData)
@@ -429,6 +425,18 @@ struct PlayerCardEditor: View {
                 model.setPlayerPhoto(photo)
             }
         }
+    }
+
+    private func numberNotes(_ card: PlayerCardData) -> [String] {
+        let strings = PlayerCardStrings.current
+        var lines: [String] = []
+        for attribute in CardAttribute.allCases {
+            lines.append(strings.name(attribute) + ". " + strings.explanation(attribute, values: model.settings.referenceValues))
+        }
+        if card.comparing && card.position != .goalkeeper && card.rating.comparison == .compared {
+            lines += [strings.scaleNote, strings.overallNote, CardHonestStrings.current.whyBands]
+        }
+        return lines
     }
 
     private func saveName() {
