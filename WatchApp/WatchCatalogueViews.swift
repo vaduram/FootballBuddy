@@ -82,20 +82,24 @@ struct WatchTodayView: View {
         let item = entry.workout.flatMap { guided.catalogue?.item($0) }
         var title = entry.title ?? ""
         var symbol = "figure.run"
+        var color: ActivityColor?
         var minutes = entry.minutes
         var action: (() -> Void)?
         switch entry.kind {
         case .match:
             if title.isEmpty { title = WatchStartStrings.current.match }
             symbol = "soccerball"
+            color = .match
             minutes = controller.halves * controller.halfMinutes
             action = { controller.choose(.match) }
         case .training:
+            color = .training
             action = { controller.choose(.training) }
         case .workout:
             let workout = entry.workout?.workout
             title = workout?.title ?? ""
             symbol = workout?.activity.watchSymbol ?? symbol
+            color = workout?.activity.activityColor
             if let item, let plan = guided.catalogue?.startPlan(item, now: now, calendar: .current) {
                 minutes = plan.plannedMinutes
                 action = { guided.openCatalogueItem(item, from: .start) }
@@ -103,10 +107,12 @@ struct WatchTodayView: View {
         case .gym:
             title = gym.strings.title
             symbol = "figure.strengthtraining.traditional"
+            color = .gym
             if gym.offer != nil { action = { gym.openOffer() } }
         case .mobility:
             title = L10n.mobility.sectionTitle
             symbol = "figure.yoga"
+            color = .stretching
             if guided.catalogue?.items.isEmpty == false { action = { guided.openCatalogue() } }
         }
         return Button {
@@ -115,7 +121,7 @@ struct WatchTodayView: View {
             HStack(spacing: 10) {
                 Image(systemName: symbol)
                     .font(.title2)
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.activity(color))
                     .frame(width: 32)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
