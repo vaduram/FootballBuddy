@@ -354,7 +354,7 @@ struct BreakQuestionnaireView: View {
                         if on { setup.awayWeeks.append(start) }
                     }
                 )) {
-                    Text(start.formatted(.dateTime.day().month(.abbreviated)))
+                    Text(Format.dayMonth(start))
                 }
             }
         } header: {
@@ -464,7 +464,7 @@ struct BreakTimelineRows: View {
                     }
                 }
                 Spacer()
-                Text(week.start.formatted(.dateTime.day().month(.abbreviated)))
+                Text(Format.dayMonth(week.start))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
             }

@@ -123,8 +123,7 @@ struct WeekReviewView: View {
 
     static func range(_ week: DateInterval) -> String {
         let last = week.end.addingTimeInterval(-1)
-        return week.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + " – "
-            + last.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        return Format.day(week.start) + " – " + Format.day(last)
     }
 
     // MARK: Highlights

@@ -120,6 +120,13 @@ final class LibraryTests: PhoneTestCase {
         expect(button("Done"), "Done stays after sending")
     }
 
+    func testStartOnWatchIsTheMainButton() {
+        trainingLaunch()
+        openEasyRun()
+        reveal(button("Start on watch"))
+        shot("main-button")
+    }
+
     func testCombineWorkouts() {
         trainingLaunch()
         openEasyRun()

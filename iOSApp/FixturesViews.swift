@@ -269,7 +269,7 @@ struct FixtureRow: View {
             if typeSize.isAccessibilitySize {
                 // The date column and the badge beside the name would break words apart: stack them.
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(fixture.kickoff(in: .current).formatted(.dateTime.day().month(.abbreviated)))
+                    Text(Format.day(fixture.kickoff(in: .current)))
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.secondary)
                     Text(fixture.opponent).font(.headline)
@@ -277,12 +277,7 @@ struct FixtureRow: View {
                     Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
             } else {
-                VStack(spacing: 0) {
-                    Text(fixture.kickoff(in: .current).formatted(.dateTime.day())).font(.title3.bold())
-                    Text(fixture.kickoff(in: .current).formatted(.dateTime.month(.abbreviated)).uppercased())
-                        .font(.caption2)
-                        .foregroundStyle(Theme.secondary)
-                }
+                DateTile(date: fixture.kickoff(in: .current))
                 .fixedSize()
                 .frame(minWidth: 40)
                 VStack(alignment: .leading, spacing: 3) {

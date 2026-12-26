@@ -363,7 +363,7 @@ struct WeekPlanView: View {
                     }
                 } header: {
                     HStack {
-                        Text(day.day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
+                        Text(Format.day(day.day))
                         Spacer()
                         if let code = day.matchDayCode { Text(code).monospacedDigit() }
                     }

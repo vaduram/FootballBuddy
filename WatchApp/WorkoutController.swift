@@ -893,7 +893,7 @@ final class WorkoutController {
         marking?.markCorner()
         if demo { demoWalkToCorner() }
         guard let marking, marking.isComplete else { return }
-        let day = Date().formatted(.dateTime.day().month(.abbreviated))
+        let day = Format.dayMonth(Date())
         let name = String(localized: "Pitch \(day)")
         markedPitch = marking.calibration(name: name)
         markedResultLine = markedPitch == nil ? nil : marking.resultLine()

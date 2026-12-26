@@ -76,7 +76,7 @@ struct ActionButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(wide ? .headline : nil)
+                .transformEnvironment(\.font) { if wide && $0 == nil { $0 = .headline } }
                 .multilineTextAlignment(.center)
                 .foregroundStyle(tone.text)
                 .padding(.horizontal, 14)

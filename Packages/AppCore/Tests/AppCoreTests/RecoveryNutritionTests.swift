@@ -726,9 +726,9 @@ struct RecoveryNutritionTests {
             return
         }
         let drink = "To recover fully before your next session, drink about 1.5–1.8 L over the next few hours, ideally with a meal or a salty snack."
-        #expect(laterLines == ["1.2 kg lighter after the session (1.6% of body mass)", drink, s.noRushDrink, s.weighInDrinksNote])
-        #expect(unknownLines == ["1.2 kg lighter after the session (1.6% of body mass)", drink, s.unknownNextDrink, s.weighInDrinksNote])
-        #expect(soonLines == ["1.2 kg lighter after the session (1.6% of body mass)", drink, s.weighInDrinksNote])
+        #expect(laterLines == ["1.2 kg lighter after the session (1.6 % of body mass)", drink, s.noRushDrink, s.weighInDrinksNote])
+        #expect(unknownLines == ["1.2 kg lighter after the session (1.6 % of body mass)", drink, s.unknownNextDrink, s.weighInDrinksNote])
+        #expect(soonLines == ["1.2 kg lighter after the session (1.6 % of body mass)", drink, s.weighInDrinksNote])
         for language in AppLanguage.allCases {
             let text = L10n.nutrition(language).card(RecoveryNutrition.advice(later, calendar: calendar), language: language)
             #expect(text.row(.fluid)?.lines.last == L10n.nutrition(language).weighInDrinksNote, "\(language)")

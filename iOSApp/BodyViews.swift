@@ -175,7 +175,7 @@ struct BodyTrendCard: View {
         .chartXAxis {
             AxisMarks(values: .stride(by: .day, count: trend.weeks > 4 ? 21 : 7)) { _ in
                 AxisGridLine().foregroundStyle(Theme.divider)
-                AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                AxisValueLabel(format: Format.dayMonthStyle())
             }
         }
         .chartYAxis {

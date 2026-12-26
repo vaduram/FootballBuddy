@@ -71,12 +71,12 @@ struct WeeklyDistanceCard: View {
                    let end = weekCalendar.date(byAdding: .weekOfYear, value: 1, to: last) {
                     AxisMarks(values: [first, end]) { value in
                         AxisValueLabel(anchor: value.index == 0 ? .topLeading : .topTrailing) {
-                            Text(value.index == 0 ? first : last, format: .dateTime.day().month(.defaultDigits))
+                            Text(value.index == 0 ? first : last, format: Format.dayMonthStyle())
                         }
                     }
                 } else {
                     AxisMarks(values: .stride(by: .weekOfYear, count: 2, calendar: weekCalendar)) { _ in
-                        AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                        AxisValueLabel(format: Format.dayMonthStyle())
                     }
                 }
             }

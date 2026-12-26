@@ -585,7 +585,7 @@ struct SessionRow: View {
     /// A match's result, when the player entered it.
     private var score: String? {
         guard summary.kind == .match, let goalsFor = summary.goalsFor, let goalsAgainst = summary.goalsAgainst else { return nil }
-        return "\(goalsFor) : \(goalsAgainst)"
+        return Format.score(goalsFor, goalsAgainst)
     }
 
     private var opponent: String? {
@@ -639,7 +639,7 @@ struct SessionRowCard: View {
             if typeSize.isAccessibilitySize {
                 // The date column and the chip beside the name would break words apart: stack them.
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(date.formatted(.dateTime.day().month(.abbreviated)))
+                    Text(Format.day(date))
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                     if let heat { picture(heat) }
                     Text(opponent ?? name).font(.headline)
@@ -653,16 +653,12 @@ struct SessionRowCard: View {
                 picture(heat)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(opponent ?? name).font(.headline).lineLimit(2)
-                    Text(date.formatted(.dateTime.day().month(.abbreviated))).font(.footnote.weight(.semibold))
+                    Text(Format.day(date)).font(.footnote.weight(.semibold))
                     if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(Theme.secondary) }
                 }
                 .padding(.vertical, 10)
             } else {
-                VStack(spacing: 0) {
-                    Text(date.formatted(.dateTime.day())).font(.title3.bold())
-                    Text(date.formatted(.dateTime.month(.abbreviated)).uppercased())
-                        .font(.caption2).foregroundStyle(Theme.secondary)
-                }
+                DateTile(date: date)
                 .fixedSize()
                 .frame(minWidth: 40)
                 VStack(alignment: .leading, spacing: 3) {

@@ -242,6 +242,20 @@ struct LegendRow: View {
     }
 }
 
+/// The date column of a row: the weekday over "25. 12.".
+struct DateTile: View {
+    let date: Date
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(date.formatted(.dateTime.weekday(.abbreviated))).font(.caption2).foregroundStyle(Theme.secondary)
+            Text(Format.dayMonth(date)).font(.subheadline.bold()).monospacedDigit()
+        }
+        .fixedSize()
+        .frame(minWidth: 40)
+    }
+}
+
 struct KindChip: View {
     let kind: SessionKind
 
@@ -397,7 +411,7 @@ enum Fmt {
     /// Units come from the calculations as they are; only the heart rate is written differently by language.
     static func unit(_ unit: String) -> String { unit == "bpm" ? String(localized: "bpm") : unit }
     static func day(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        Format.day(date)
     }
 
     static func km(_ meters: Double) -> String {

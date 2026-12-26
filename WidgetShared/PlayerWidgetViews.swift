@@ -77,7 +77,7 @@ struct LastSessionWidgetView: View {
     }
 
     private func day(_ last: PlayerWidgetData.Last) -> String {
-        last.date.formatted(.dateTime.weekday(.abbreviated).day().month(.defaultDigits))
+        Format.day(last.date)
     }
 
     /// The big number: the distance, or the time without GPS.

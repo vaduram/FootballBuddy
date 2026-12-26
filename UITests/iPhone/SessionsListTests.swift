@@ -23,6 +23,12 @@ final class SessionsListTests: PhoneTestCase {
         shot("sessions-months")
     }
 
+    func testActivitiesHaveTheirColourAndIcon() {
+        launchDemo("sessionsruns")
+        expect(saMatchRows.firstMatch, "a match row")
+        shot("activity-colours")
+    }
+
     func testFiltersNarrowTheList() {
         launchDemo("sessionsruns")
         let all = app.buttons["sessions.filter.all"]
