@@ -50,12 +50,8 @@ struct CommunityHubView: View {
                             showConsent = true
                         } label: {
                             Text("Set up sharing")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
-                                .foregroundStyle(Theme.onAccent)
                         }
-                        .buttonStyle(.press)
+                        .buttonStyle(.action(.primary, wide: true))
                     }
                     .padding(.vertical, 6)
                 }

@@ -19,14 +19,8 @@ struct PitchEmptyState: View {
             if let button {
                 Button(action: action) {
                     Text(verbatim: button)
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 12)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
-                        .foregroundStyle(Theme.onAccent)
                 }
-                .buttonStyle(.press)
+                .buttonStyle(.action(.primary, wide: true))
             }
         }
         .frame(maxWidth: 420)

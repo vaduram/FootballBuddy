@@ -130,11 +130,8 @@ struct ShareCardSheet: View {
             if let image {
                 ShareLink(item: image, preview: SharePreview(Text(verbatim: "Football Buddy"), image: image)) {
                     Label("Share", systemImage: "square.and.arrow.up")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
-                        .foregroundStyle(Theme.onAccent)
                 }
+                .buttonStyle(.action(.primary, wide: true))
             } else {
                 ProgressView().frame(minHeight: 50)
             }

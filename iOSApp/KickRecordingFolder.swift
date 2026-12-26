@@ -79,12 +79,8 @@ struct KickNoticeSheet: View {
                 Text(verbatim: s.noticeText).foregroundStyle(Theme.secondary)
                 Button { model.answerKickNotice(turnOff: false) } label: {
                     Text(verbatim: "OK")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.row))
-                        .foregroundStyle(Theme.onAccent)
                 }
-                .buttonStyle(.press)
+                .buttonStyle(.action(.primary, wide: true))
                 Button { model.answerKickNotice(turnOff: true) } label: {
                     Text(verbatim: s.turnOff).frame(maxWidth: .infinity, minHeight: 44)
                 }

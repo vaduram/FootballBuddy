@@ -117,22 +117,16 @@ struct TourView: View {
                     Button { show(index - 1) } label: {
                         Text(verbatim: strings.back)
                             .font(.headline)
-                            .padding(.horizontal, 20)
-                            .frame(minHeight: 52)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row))
+                            .frame(minHeight: 36)
                     }
-                    .buttonStyle(.press)
+                    .buttonStyle(.action(.tinted(Theme.text)))
                 }
                 Button {
                     if index == pages.count - 1 { dismiss() } else { show(index + 1) }
                 } label: {
                     Text(verbatim: index == pages.count - 1 ? strings.finish : strings.next)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.row))
-                        .foregroundStyle(Theme.onAccent)
                 }
-                .buttonStyle(.press)
+                .buttonStyle(.action(.primary, wide: true))
             }
         }
         .padding(.horizontal, 24)

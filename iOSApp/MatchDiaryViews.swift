@@ -232,7 +232,7 @@ struct MatchDiaryCard: View {
                             .font(.subheadline.bold())
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
-                            .background(Theme.accentFill, in: Capsule())
+                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
                             .foregroundStyle(Theme.onAccent)
                     }
                 }

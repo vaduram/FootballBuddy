@@ -26,20 +26,12 @@ struct LookupConsentContent: View {
             }
             Button { answer(true) } label: {
                 Text("Allow")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.row))
-                    .foregroundStyle(Theme.onAccent)
             }
-            .buttonStyle(.press)
+            .buttonStyle(.action(.primary, wide: true))
             Button { answer(false) } label: {
                 Text("Don't allow")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.row))
-                    .foregroundStyle(Theme.text)
             }
-            .buttonStyle(.press)
+            .buttonStyle(.action(.tinted(Theme.text), wide: true))
         }
     }
 }

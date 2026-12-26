@@ -303,12 +303,8 @@ struct HRVMeasurementView: View {
                         measurement.start()
                     } label: {
                         Text("Start now")
-                            .font(.subheadline.weight(.bold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
-                            .foregroundStyle(Theme.onAccent)
                     }
-                    .buttonStyle(.press)
+                    .buttonStyle(.action(.primary, wide: true))
                     Button {
                         measurement.cancel()
                     } label: {

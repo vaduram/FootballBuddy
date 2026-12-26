@@ -93,12 +93,8 @@ struct AfterMatchSheet: View {
                         go(to: next)
                     } label: {
                         Text("Continue")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
-                            .foregroundStyle(Theme.onAccent)
                     }
-                    .buttonStyle(.press)
+                    .buttonStyle(.action(.primary, wide: true))
                 } else {
                     SaveButton(title: String(localized: "Save"),
                                save: { if let draft { model.saveDiary(id, entry: draft) } }, finish: { dismiss() })

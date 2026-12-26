@@ -21,22 +21,14 @@ struct ScheduleSuggestionCard: View {
                         model.acceptScheduleSuggestion()
                     } label: {
                         Text("Use this")
-                            .font(.subheadline.weight(.bold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Corner.button))
-                            .foregroundStyle(Theme.onAccent)
                     }
-                    .buttonStyle(.press)
+                    .buttonStyle(.action(.primary, wide: true))
                     Button {
                         model.dismissScheduleSuggestion()
                     } label: {
                         Text("Not now")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.button))
-                            .foregroundStyle(Theme.text)
                     }
-                    .buttonStyle(.press)
+                    .buttonStyle(.action(.tinted(Theme.text), wide: true))
                 }
             }
         }
