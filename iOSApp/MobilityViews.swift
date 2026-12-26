@@ -50,7 +50,7 @@ private struct MobilityEntryRow: View {
                 Text(verbatim: detail).font(.footnote).foregroundStyle(Theme.secondary)
             }
         } icon: {
-            Image(systemName: symbol)
+            Image(systemName: symbol).foregroundStyle(Theme.activity(.stretching))
         }
     }
 }

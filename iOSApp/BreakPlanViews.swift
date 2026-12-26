@@ -570,8 +570,8 @@ extension BreakFocus {
 
     var color: Color {
         switch self {
-        case .endurance: Theme.heart
-        case .strength: Theme.seriesB
+        case .endurance: Theme.activity(.run)
+        case .strength: Theme.activity(.gym)
         case .speed: Theme.accent
         }
     }

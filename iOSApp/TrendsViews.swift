@@ -188,10 +188,12 @@ struct TrendsLink: View {
     let subtitle: String?
     var spark: [Double] = []
     var sparkTint: Color = Theme.accent
+    var symbolTint: Color = Theme.accent
 
     var body: some View {
         NavigationLink(value: route) {
-            LinkRowLabel(symbol: symbol, title: title, subtitle: subtitle, spark: spark, sparkTint: sparkTint).zoomSource(route)
+            LinkRowLabel(symbol: symbol, title: title, subtitle: subtitle, spark: spark, sparkTint: sparkTint,
+                         symbolTint: symbolTint).zoomSource(route)
         }
         .buttonStyle(.press)
     }
@@ -204,10 +206,11 @@ struct LinkRowLabel: View {
     let subtitle: String?
     var spark: [Double] = []
     var sparkTint: Color = Theme.accent
+    var symbolTint: Color = Theme.accent
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
+            Image(systemName: symbol).foregroundStyle(symbolTint).frame(width: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
@@ -325,10 +328,10 @@ extension RecordArea {
 
     var tint: Color {
         switch self {
-        case .match: Theme.accent
-        case .training: Theme.seriesB
-        case .run: Theme.seriesA
-        case .gym: Theme.heart
+        case .match: Theme.activity(.match)
+        case .training: Theme.activity(.training)
+        case .run: Theme.activity(.run)
+        case .gym: Theme.activity(.gym)
         case .sleep: Theme.sleepCore
         }
     }
