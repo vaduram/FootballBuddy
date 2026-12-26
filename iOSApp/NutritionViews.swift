@@ -28,6 +28,7 @@ struct AfterTrainingCard: View {
                         .foregroundStyle(Theme.secondary)
                 }
             }
+            if !text.plates.isEmpty { MealPlates(rows: Array(text.plates.prefix(3))) }
             ForEach(text.rows) { row in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: row.label)
@@ -143,10 +144,14 @@ struct TodayAfterTrainingCard: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
                 }
-                ForEach(text.summaryLines, id: \.self) { line in
-                    Text(verbatim: line)
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
+                if text.plates.isEmpty {
+                    ForEach(text.summaryLines, id: \.self) { line in
+                        Text(verbatim: line)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    MealPlates(rows: Array(text.plates.prefix(3)))
                 }
                 if advice.asksForMass { AddMassLink() }
                 NavigationLink(value: Route.afterTraining(id)) {
