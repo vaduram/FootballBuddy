@@ -105,8 +105,11 @@ private struct SleepStagesTodayCard: View {
                         }
                     }
                 }
-                ForEach([report.note, report.showsAccuracyNote ? L10n.sleepStages.accuracyNote : nil].compactMap { $0 }, id: \.self) { line in
-                    Text(verbatim: line).font(.footnote).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+                if let note = report.note {
+                    Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                if report.showsAccuracyNote {
+                    SleepStageCaption(report: report, rowsShown: report.lastNight != nil, more: [L10n.sleepStages.accuracyNote])
                 }
             }
         }

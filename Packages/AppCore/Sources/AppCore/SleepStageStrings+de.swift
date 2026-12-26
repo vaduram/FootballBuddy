@@ -22,6 +22,8 @@ extension SleepStageStrings {
         shorterNights: { "Diese Nächte waren auch kürzer (Median \($0), sonst \($1)). Eine kürzere Nacht kostet vor allem REM- und Kernschlaf (Brunner 1990, Experiment)." },
         intro: "Letzte Nacht, wie dein Gerät sie geschätzt hat. Tippe auf eine Phase, um zu sehen, wofür sie da ist und was ihr hilft.",
         accuracyNote: "Phasen werden aus der Bewegung geschätzt, viel ungenauer als die Gesamtschlafdauer; Tiefschlaf erscheint oft kürzer als im Schlaflabor. Eine Nacht sagt wenig, deshalb vergleicht die App nur deine eigenen Nächte vom selben Gerät.",
+        estimateNote: "Phasen sind nur grob aus der Bewegung geschätzt.",
+        gaugeNote: "Band: sonst. Punkt: letzte Nacht.",
 
         learning: { "Dein üblicher Bereich je Phase erscheint nach \($0) \($0 == 1 ? "weiteren Nacht" : "weiteren Nächten") mit Phasen." },
         noStages: "Die letzte Nacht hat in Apple Health keine Schlafphasen, nur die Gesamtdauer. Phasen kommen von der Apple Watch ab watchOS 9 und von einigen anderen Geräten. Alles andere auf dieser Seite funktioniert auch ohne sie.",
