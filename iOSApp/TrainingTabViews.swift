@@ -36,7 +36,7 @@ struct TrainingTabView: View {
         let rest = [
             activityTile(WorkoutActivity.running.title(), WorkoutActivity.running.symbol, .trainingGoals(.running), .run),
             activityTile(String(localized: "Gym"), WorkoutActivity.gym.symbol, .gym, .gym),
-            activityTile(HomeStrengthStrings.current.title, "figure.strengthtraining.functional", home, .training),
+            activityTile(HomeStrengthStrings.current.title, "figure.strengthtraining.functional", home, .gym),
             activityTile(WorkoutActivity.mobility.title(), WorkoutActivity.mobility.symbol, .mobilityAreas, .stretching),
             TrainingTileItem(title: String(localized: "All trainings"), symbol: "square.grid.2x2", route: .addTraining),
         ]
