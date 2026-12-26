@@ -11,7 +11,10 @@ struct UITestRun {
     init?(arguments: [String]) {
         guard arguments.contains("-demo"), arguments.contains("-uitest-store") else { return nil }
         onboarded = arguments.contains("-uitest-onboarded")
-        if arguments.contains("-uitest-reset") { try? FileManager.default.removeItem(at: Self.folder) }
+        if arguments.contains("-uitest-reset") {
+            try? FileManager.default.removeItem(at: Self.folder)
+            UserDefaults.standard.removeObject(forKey: AppModel.formHalfKey)
+        }
         try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
     }
 

@@ -9,7 +9,7 @@ final class BodyFitnessTests: PhoneTestCase {
         XCTAssertTrue(app.segmentedControls.buttons["12 weeks"].isSelected)
         tapButton("Turn off body measurements")
         expect(app.navigationBars["Form"])
-        expectGone(saMatching(app.buttons, "label BEGINSWITH %@", "Body"), "the link to body measurements")
+        expectGone(app.buttons["form.weight"], "the link to body measurements")
     }
 
     func testFitnessHistoryOpensItsSession() {

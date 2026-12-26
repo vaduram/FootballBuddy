@@ -85,53 +85,6 @@ struct EightWeekLoad: View {
     }
 }
 
-/// One sign of the Recovery screen as a tile: its latest value and its days as a line.
-struct RecoveryMiniCard: View {
-    let series: RecoverySeries
-    let tint: Color
-
-    var body: some View {
-        let quote = series.points.last.map { series.quote($0) }
-        VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: series.title).font(.footnote).foregroundStyle(Theme.secondary).lineLimit(2)
-            if let quote {
-                Text(verbatim: "\(Fmt.number(quote.value, digits: quote.digits)) \(Fmt.unit(series.unit))")
-                    .font(.title3.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            }
-            Sparkline(values: series.points.map(\.value), tint: tint).frame(height: 36)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.background, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Recovery on Form: sleep and resting heart rate as two small lines; opens the Recovery screen with every sign.
-struct RecoveryTrendsLink: View {
-    let sleep: RecoverySeries
-    let heart: RecoverySeries
-    let subtitle: String
-
-    var body: some View {
-        NavigationLink(value: Route.recovery) {
-            Card {
-                HStack {
-                    Text("Recovery").font(.headline)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
-                }
-                AdaptiveStack(horizontalAlignment: .leading, verticalAlignment: .top, spacing: 12) {
-                    RecoveryMiniCard(series: sleep, tint: Theme.sleepCore)
-                    RecoveryMiniCard(series: heart, tint: Theme.heart)
-                }
-                Text(subtitle).font(.footnote).foregroundStyle(Theme.secondary)
-            }
-        }
-        .buttonStyle(.press)
-    }
-}
-
 /// The first records as tiles; opens the full list.
 struct RecordsTilesLink: View {
     let records: [PersonalRecord]

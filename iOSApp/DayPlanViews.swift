@@ -181,27 +181,6 @@ struct BedtimeView: View {
     }
 }
 
-/// The first card on Trends: the last four weeks in one sentence.
-struct TrainingStatusCard: View {
-    let status: TrainingStatus
-    var weeks: [WeekTotal] = []
-    var usual: Double?
-
-    var body: some View {
-        Card {
-            CardHeader(title: "Training status", trailing: "4 weeks")
-            Text(status.headline()).font(.subheadline.weight(.semibold))
-            if weeks.contains(where: { $0.total > 0 }) {
-                EightWeekLoad(weeks: weeks, usual: usual)
-            }
-            ForEach(status.details(), id: \.self) { line in
-                Text(line).font(.footnote).foregroundStyle(Theme.secondary)
-            }
-            Text(L10n.plan.statusNote).font(.caption).foregroundStyle(Theme.secondary)
-        }
-    }
-}
-
 struct HabitPatternsView: View {
     @Environment(AppModel.self) private var model
 

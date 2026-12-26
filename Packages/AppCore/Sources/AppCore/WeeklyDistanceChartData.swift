@@ -53,6 +53,18 @@ public struct WeeklyDistanceChartData: Sendable, Hashable {
         average.map { Format.number($0, digits: 1, language: language) + " km" }
     }
 
+    /// The kilometres of the rows the Sessions list shows under `filter`; `nil` for rows that have none.
+    public static func weeks(_ weeks: [WeekTotal], shownBy filter: SessionFilter) -> [WeekTotal]? {
+        if filter == .gym || filter == .other { return nil }
+        return weeks.map { week in
+            var shown = week
+            if filter != .all && filter != .training { shown.training = 0 }
+            if filter != .all && filter != .match { shown.match = 0 }
+            if filter != .all && filter != .run { shown.run = 0 }
+            return shown
+        }
+    }
+
     /// The week under a finger at `date`: the last one that had started by then.
     public func week(at date: Date) -> WeekTotal? {
         weeks.last { $0.start <= date } ?? weeks.first
