@@ -28,7 +28,7 @@ struct GymWatchTile: View {
                 gym.openOffer()
             } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "figure.strengthtraining.traditional").foregroundStyle(Theme.accent)
+                    Image(systemName: "figure.strengthtraining.traditional").foregroundStyle(Theme.activity(.gym))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: g.title).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         Text(verbatim: offer.state.plan.request.part.title()).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(1)

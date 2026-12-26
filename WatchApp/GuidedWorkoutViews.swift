@@ -113,7 +113,7 @@ struct GuidedPlanTile: View {
             HStack(spacing: 10) {
                 Image(systemName: plan.activity.watchSymbol)
                     .font(.title3)
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.activity(plan.activity.activityColor))
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {

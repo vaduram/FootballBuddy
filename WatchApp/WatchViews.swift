@@ -30,12 +30,12 @@ struct StartView: View {
                 }
                 WatchTodayView(today: today, highlightsFirst: match == nil, now: now)
                 if match == nil && !offered.contains(.match) {
-                    StartTile(title: "Match", subtitle: "\(controller.halves) × \(controller.halfMinutes) min", symbol: "soccerball") {
+                    StartTile(title: "Match", subtitle: "\(controller.halves) × \(controller.halfMinutes) min", symbol: "soccerball", activity: .match) {
                         controller.choose(.match)
                     }
                 }
                 if !offered.contains(.training) {
-                    StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run") {
+                    StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run", activity: .training) {
                         controller.choose(.training)
                     }
                 }
@@ -229,6 +229,7 @@ private struct StartTile: View {
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
     let symbol: String
+    let activity: ActivityColor
     let action: () -> Void
 
     var body: some View {
@@ -236,7 +237,7 @@ private struct StartTile: View {
             HStack(spacing: 10) {
                 Image(systemName: symbol)
                     .font(.title2)
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.activity(activity))
                     .frame(width: 32)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -259,7 +260,7 @@ private struct RunTile: View {
 
     var body: some View {
         let s = MyRunStrings.current
-        StartTile(title: LocalizedStringKey(s.run), subtitle: LocalizedStringKey(s.myRuns), symbol: "figure.run.circle") {
+        StartTile(title: LocalizedStringKey(s.run), subtitle: LocalizedStringKey(s.myRuns), symbol: "figure.run.circle", activity: .run) {
             guided.openRunMenu()
         }
     }
@@ -277,7 +278,7 @@ private struct MatchNowTile: View {
             VStack(alignment: .leading, spacing: 2) {
                 Label("Kick-off \(match.kickoff.formatted(date: .omitted, time: .shortened))", systemImage: "soccerball")
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.activity(.match))
                 if let title = match.title() {
                     Text(verbatim: title).font(.headline).lineLimit(2)
                 } else {
@@ -289,7 +290,7 @@ private struct MatchNowTile: View {
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.accent, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.activity(.match), lineWidth: 2))
         }
         .buttonStyle(.plain)
     }

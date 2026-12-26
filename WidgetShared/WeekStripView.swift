@@ -58,13 +58,7 @@ struct WeekDaysRow: View {
     private var oneColour: Bool { rendering != .fullColor }
 
     private func color(_ kind: WeekDayMark.Kind) -> Color {
-        switch kind {
-        case .match: Theme.accentFill
-        case .training: Theme.seriesA
-        case .run: Theme.seriesB
-        case .extra: Theme.heartFill
-        case .nothing, .ahead: Theme.divider
-        }
+        kind.isActive ? Theme.activity(kind.activityColor) : Theme.divider
     }
 
     @ViewBuilder
@@ -83,7 +77,7 @@ struct WeekDaysRow: View {
 
     private func ink(_ day: WeekDayMark) -> Color {
         if !day.kind.isActive { return .secondary }
-        if day.kind == .match && !oneColour { return Theme.onAccent }
+        if day.kind == .match && !oneColour { return Theme.onActivity }
         return .primary
     }
 
@@ -159,7 +153,7 @@ struct WeekGoalRows: View {
                 HStack(spacing: 8) {
                     Image(systemName: goal.slot.symbol)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.secondary)
+                        .foregroundStyle(Theme.activity(goal.slot.activityColor))
                         .frame(width: 22)
                         .accessibilityHidden(true)
                     Text(verbatim: L10n.plans().slotTitle(goal.slot)).font(.subheadline)
@@ -180,7 +174,8 @@ struct WeekGoalStrip: View {
         HStack(spacing: 10) {
             ForEach(goals) { goal in
                 HStack(spacing: 4) {
-                    Image(systemName: goal.slot.symbol).font(.caption2.weight(.semibold)).accessibilityHidden(true)
+                    Image(systemName: goal.slot.symbol).font(.caption2.weight(.semibold))
+                        .foregroundStyle(Theme.activity(goal.slot.activityColor)).accessibilityHidden(true)
                     WeekGoalDots(done: goal.done, planned: goal.planned, size: 10)
                 }
                 .accessibilityElement(children: .combine)
