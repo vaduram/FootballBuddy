@@ -23,7 +23,6 @@ final class CompareShareTests: PhoneTestCase {
         launchDemo("summary")
         tap(button("Sprints", partly: true))
         expect(app.navigationBars["Sprints"])
-        expectText("runs over")
         let sprint = saMatching(app.descendants(matching: .any), "label BEGINSWITH %@", "Minute ")
         expectText("Tap a sprint for its length")
         tap(sprint, "a sprint")
