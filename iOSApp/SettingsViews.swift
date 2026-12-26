@@ -216,6 +216,9 @@ struct SettingsGroupView: View {
                 set: { value in model.update { $0.waterLock = value } }
             ))
             .id("waterlock")
+            NavigationLink(value: Route.liveScreen) {
+                Text(verbatim: LiveScreenStrings.current.title)
+            }
             Toggle(isOn: Binding(
                 get: { model.settings.openGymOnWatch },
                 set: { value in model.update { $0.openGymOnWatch = value } }

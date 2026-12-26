@@ -284,3 +284,23 @@ final class DataSettingsTests: PhoneTestCase {
         expectGone(button("Withdraw consent"))
     }
 }
+
+final class WatchScreenSettingsTests: PhoneTestCase {
+    func testRemovedAndAddedFieldsStay() {
+        launchEmpty()
+        tmOpenGroup("Watch and match")
+        tapButton("Watch screen")
+        tap(button("Hide: Sprints"), "hide sprints")
+        reveal(button("Add: Sprints"), "sprints are hidden")
+        tapButton("Run")
+        tap(button("Add: Sprints"), "add sprints to the run")
+        reveal(button("Hide: Sprints"), "sprints are shown")
+
+        relaunch()
+        tmOpenGroup("Watch and match")
+        tapButton("Watch screen")
+        reveal(button("Add: Sprints"), "still hidden in a match")
+        tapButton("Run")
+        reveal(button("Hide: Sprints"), "still shown in a run")
+    }
+}

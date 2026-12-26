@@ -51,6 +51,8 @@ enum Route: Hashable {
     case sleepSettings
     case about
     case aboutReferee
+    /// What the watch shows while it records (`LiveScreenSettingsView`).
+    case liveScreen
     /// One group of settings under Me (`SettingsGroup`).
     case settings(SettingsGroup)
     case addTraining
@@ -3111,6 +3113,7 @@ final class AppModel {
                             ClubTeam(name: "TJ Sokol Lipová U19", matches: 22)]
         case "healthsave": tab = .me; mePath = [.settings(.data)]; settingsScrollTarget = "data"
         case "matchdaysettings": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "matchday"
+        case "livescreen": tab = .me; mePath = [.settings(.watch), .liveScreen]
         case "watchsettings": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "waterlock"
         case "about": tab = .me; mePath = [.settings(.about), .about]
         case "aboutreferee", "aboutrefereekeeper": tab = .me; mePath = [.settings(.about), .about, .aboutReferee]

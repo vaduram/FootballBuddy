@@ -119,6 +119,18 @@ final class WatchMatchTests: WatchTestCase {
         expectOnScreen(button("End"))
     }
 
+    func testLiveNumbersAndTheSecondPage() {
+        launchDemo("live")
+        expectOnScreen(element("Fastest sprint"))
+        expectOnScreen(element("Sprints"))
+        app.swipeUp()
+        expectOnScreen(element("Kicks"))
+        expectOnScreen(element("Accelerations"))
+        expectOnScreen(element("Total time"))
+        app.swipeDown()
+        expectOnScreen(element("Heart rate"))
+    }
+
     func testHalftimeStartNext() {
         launchDemo("halftime")
         expect(element("Half-time"))
