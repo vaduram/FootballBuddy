@@ -490,18 +490,21 @@ struct BreakPromptView: View {
 /// The live screen the player composed: the big number and four small ones, the rest a turn of the crown further.
 struct MetricsView: View {
     @Environment(WorkoutController.self) private var controller
+    // Without a selection watchOS sometimes opens the second page first.
+    @State private var page = 0
 
     var body: some View {
         let pages = controller.liveLayout.pages()
         if pages.more.isEmpty {
             firstPage(pages)
         } else {
-            TabView {
-                firstPage(pages)
-                ForEach(Array(pages.more.enumerated()), id: \.offset) { _, fields in
+            TabView(selection: $page) {
+                firstPage(pages).tag(0)
+                ForEach(Array(pages.more.enumerated()), id: \.offset) { index, fields in
                     LiveMatchPage { reading in
                         LiveGrid(fields: fields, reading: reading)
                     }
+                    .tag(index + 1)
                 }
             }
             .tabViewStyle(.verticalPage)
