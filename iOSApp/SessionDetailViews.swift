@@ -12,9 +12,6 @@ struct SprintsView: View {
             let movement = session.analysis.report.movement
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("\(sprints.count) runs over \(Fmt.number(session.analysis.thresholds.sprintKmh, digits: 1)) km/h for at least \(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
                     let longest = sprints.map(\.meters).max() ?? 0, total = sprints.reduce(0) { $0 + $1.meters }
                     let topUsual = usual(session.record, digits: 1) { $0.robustTopSpeed * 3.6 }
                     let longestUsual = usual(session.record, digits: 0) { $0.longestSprintMeters }
@@ -31,16 +28,8 @@ struct SprintsView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     if topUsual != nil || longestUsual != nil || totalUsual != nil { UsualBandLegend() }
-                    let periods = Set(sprints.map { $0.period ?? 0 }).sorted()
-                    ForEach(periods, id: \.self) { period in
-                        let inPeriod = sprints.filter { ($0.period ?? 0) == period }
-                        Card {
-                            SectionLabel(text: "\(periodTitle(period, of: session.analysis.periods.count, kind: session.record.kind)) · \(inPeriod.count)")
-                            ForEach(Array(inPeriod.enumerated()), id: \.offset) { _, sprint in
-                                SprintRow(sprint: sprint, longest: sprints.map(\.meters).max() ?? 1)
-                            }
-                        }
-                    }
+                    SprintAxisCard(sprints: sprints, record: session.record,
+                                   rule: String(localized: "\(sprints.count) runs over \(Fmt.number(session.analysis.thresholds.sprintKmh, digits: 1)) km/h for at least \(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s"))
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -61,63 +50,107 @@ struct SprintsView: View {
               let now = value(summary), let range = UsualRange.matches(before: summary, in: model.summaries, value) else { return nil }
         return (now, range, digits)
     }
-
-    /// A session played straight through is one card named after its kind.
-    private func periodTitle(_ period: Int, of count: Int, kind: SessionKind) -> String {
-        guard count > 1 else { return kind == .match ? String(localized: "Match") : String(localized: "Session") }
-        return PeriodName.title(period, of: count, isMatch: kind == .match)
-    }
 }
 
-private struct SprintRow: View {
-    let sprint: SprintDetail
-    let longest: Double
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var minuteWidth: CGFloat = 36
-    @ScaledMetric(relativeTo: .subheadline) private var metersWidth: CGFloat = 48
-    @ScaledMetric(relativeTo: .subheadline) private var speedWidth: CGFloat = 84
+/// The sprints where they happened in the session, height for speed; a tap shows one sprint's numbers.
+private struct SprintAxisCard: View {
+    let sprints: [SprintDetail]
+    let record: SessionRecord
+    /// What counts as a sprint, behind the info button.
+    let rule: String
+    @State private var selected: Int?
+    @ScaledMetric(relativeTo: .caption) private var labelHeight: CGFloat = 18
+    private let barsHeight: CGFloat = 96
 
     var body: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        minute
-                        Spacer()
-                        Text("\(Int(sprint.meters.rounded())) m")
-                        Text("\(Fmt.kmh(sprint.topSpeed)) km/h")
-                    }
-                    bar
-                }
-            } else {
-                HStack(spacing: 8) {
-                    minute.frame(width: minuteWidth, alignment: .leading)
-                    bar
-                    Text("\(Int(sprint.meters.rounded())) m").frame(width: metersWidth, alignment: .trailing)
-                    Text("\(Fmt.kmh(sprint.topSpeed)) km/h").frame(width: speedWidth, alignment: .trailing)
-                }
+        let timeline = SprintTimeline(sprints: sprints, intervals: record.intervals, activeSeconds: record.activeSeconds)
+        Card {
+            HStack {
+                Text("\(sprints.count) sprints").font(.headline)
+                Spacer()
+                InfoTextButton(title: String(localized: "Sprints"), lines: [rule])
+            }
+            chart(timeline)
+            if timeline.periods.count > 1 {
+                periodNames(timeline)
+            }
+            if !sprints.isEmpty {
+                line(timeline)
             }
         }
-        .font(.subheadline)
-        .monospacedDigit()
-        .frame(minHeight: 30)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Minute \(sprint.minute)"))
-        .accessibilityValue(Text(verbatim: "\(Spoken.meters(sprint.meters)), \(Spoken.kmh(sprint.topSpeed))"))
     }
 
-    private var minute: some View {
-        Text("\(sprint.minute)′").foregroundStyle(Theme.secondary)
-    }
-
-    private var bar: some View {
+    private func chart(_ timeline: SprintTimeline) -> some View {
         GeometryReader { proxy in
-            RoundedRectangle(cornerRadius: 3)
-                .fill(Theme.speedZones[3])
-                .frame(width: max(4, proxy.size.width * sprint.meters / max(longest, 1)))
-                .frame(maxHeight: .infinity)
+            let width = proxy.size.width
+            let bottom = labelHeight + barsHeight
+            ZStack(alignment: .topLeading) {
+                ForEach(timeline.periods, id: \.index) { period in
+                    Rectangle().fill(Theme.secondary)
+                        .frame(width: width * (period.end - period.start), height: 1)
+                        .offset(x: width * period.start, y: bottom)
+                        .accessibilityHidden(true)
+                }
+                ForEach(timeline.marks) { mark in
+                    let height = max(8, barsHeight * mark.height)
+                    let left = min(width - 7, width * mark.position)
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(mark.id == timeline.fastest ? Color(hex: 0xD9A514) : Theme.speedZones[3])
+                        .frame(width: 7, height: height)
+                        .overlay {
+                            if mark.id == selected {
+                                RoundedRectangle(cornerRadius: 3).stroke(Theme.text, lineWidth: 2)
+                            }
+                        }
+                        .accessibilityElement()
+                        .accessibilityLabel(Text("Minute \(mark.sprint.minute)"))
+                        .accessibilityValue(Text(verbatim: "\(Spoken.meters(mark.sprint.meters)), \(Spoken.kmh(mark.sprint.topSpeed))"))
+                        .accessibilityAddTraits(mark.id == selected ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityAction { selected = mark.id }
+                        .offset(x: left, y: bottom - height)
+                    if mark.id == timeline.fastest {
+                        Text(verbatim: Fmt.kmh(mark.sprint.topSpeed))
+                            .font(.caption.weight(.semibold)).monospacedDigit().fixedSize()
+                            .position(x: min(max(left + 3.5, 20), width - 20), y: bottom - height - labelHeight / 2)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .frame(width: width, height: proxy.size.height, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .local) { point in
+                selected = timeline.nearest(to: point.x / max(width, 1))
+            }
         }
-        .frame(height: 8)
+        .frame(height: labelHeight + barsHeight + 1)
+        // Time runs from the left in any layout direction.
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func periodNames(_ timeline: SprintTimeline) -> some View {
+        GeometryReader { proxy in
+            ForEach(timeline.periods, id: \.index) { period in
+                Text(verbatim: PeriodName.title(period.index, of: timeline.periods.count, isMatch: record.kind == .match))
+                    .font(.caption).foregroundStyle(Theme.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(width: proxy.size.width * (period.end - period.start), alignment: .leading)
+                    .offset(x: proxy.size.width * period.start)
+            }
+        }
+        .frame(height: labelHeight)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    @ViewBuilder
+    private func line(_ timeline: SprintTimeline) -> some View {
+        if let mark = timeline.marks.first(where: { $0.id == selected }) {
+            Text(verbatim: "\(mark.sprint.minute)′ · \(Int(mark.sprint.meters.rounded())) m · \(Fmt.kmh(mark.sprint.topSpeed)) km/h")
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                .accessibilityIdentifier("sprints.selected")
+        } else {
+            Text(verbatim: SessionViewStrings.current.tapSprint)
+                .font(.footnote).foregroundStyle(Theme.secondary)
+        }
     }
 }
 
