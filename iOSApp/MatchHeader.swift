@@ -28,7 +28,7 @@ struct MatchHeader: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 if let score {
-                    Text(verbatim: "\(score.scored) : \(score.conceded)")
+                    Text(verbatim: Format.score(score.scored, score.conceded))
                         .scaledFont(size: 48, weight: .bold)
                         .monospacedDigit()
                         .accessibilityLabel(Text("\(score.scored) scored, \(score.conceded) conceded"))

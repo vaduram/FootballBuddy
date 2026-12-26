@@ -105,7 +105,7 @@ struct BodyWordingTests {
 
         #expect(s.value(.mass, 78.44, language: .cs) == "78,4 kg")
         #expect(s.value(.fatPercentage, 17.24, language: .cs) == "17,2 %")
-        #expect(L10n.body(.en).value(.fatPercentage, 17.24, language: .en) == "17.2%")
+        #expect(L10n.body(.en).value(.fatPercentage, 17.24, language: .en) == "17.2 %")
     }
 }
 

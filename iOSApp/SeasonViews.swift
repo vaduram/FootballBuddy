@@ -252,7 +252,7 @@ struct SeasonView: View {
                             }
                             Spacer()
                             if let goalsFor = match.goalsFor, let goalsAgainst = match.goalsAgainst {
-                                Text(verbatim: "\(goalsFor):\(goalsAgainst)").font(.subheadline).monospacedDigit()
+                                Text(verbatim: Format.score(goalsFor, goalsAgainst)).font(.subheadline).monospacedDigit()
                                     .accessibilityLabel(Text("\(goalsFor) scored, \(goalsAgainst) conceded"))
                             }
                             if let rating = match.diary?.rating {

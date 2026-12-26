@@ -370,7 +370,7 @@ extension PlanStrings {
             "\(slavicPlural(days, one: "\(days) dzień", few: "\(days) dni", many: "\(days) dni")) bez piłki: wracaj stopniowo przez \(slavicPlural(weeks, one: "\(weeks) tydzień", few: "\(weeks) tygodnie", many: "\(weeks) tygodni"))."
         },
         withIntervals: "w tym jedna sesja interwałów",
-        shorterSessions: { "Sesje o ok. \($0)% krótsze" },
+        shorterSessions: { "Sesje o ok. \($0) % krótsze" },
         teamPaused: "Treningi drużyny są pomijane, dopóki trwa plan.",
         reasonIntervals: "Twój plan ma w tym tygodniu jedną sesję interwałów: krótkie mocne odcinki utrzymują formę meczową."
     )

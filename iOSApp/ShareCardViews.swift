@@ -218,7 +218,7 @@ struct ShareCardSheet: View {
         let details = session?.record.details
         var result: String?
         if summary.kind == .match, let goalsFor = details?.goalsFor, let goalsAgainst = details?.goalsAgainst {
-            result = "\(goalsFor):\(goalsAgainst)"
+            result = Format.score(goalsFor, goalsAgainst)
         }
         let minutes = details?.diary?.minutesPlayed.map(Double.init) ?? summary.activeSeconds / 60
         return SessionShareData(
