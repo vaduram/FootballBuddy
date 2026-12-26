@@ -116,23 +116,31 @@ struct BedtimeCard: View {
         let lastNight = model.sleepNights.last { night in
             night.countsAsNight && night.endedAt.map { Calendar.current.isDateInToday($0) } == true
         }?.startedAt
+        let lines = plan.lines(calendar: .current)
         NavigationLink(value: Route.bedtime) {
             TintedCard(fill: Theme.sleepTint, border: Theme.sleepTintBorder, spacing: 12) {
                 HStack {
                     SleepCardLabel(text: String(localized: "Tonight"))
                     Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+                    // The info button sits here; it cannot be inside the link.
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                        .opacity(lines.count > 1 ? 0 : 1)
+                        .accessibilityHidden(true)
                 }
                 Text(plan.headline(calendar: .current)).font(.title2.bold()).monospacedDigit()
                 if usual != nil || lastNight != nil {
                     NightTrack(bedtime: plan.bedtime, usualFallAsleep: usual, lastNight: lastNight)
                 }
-                ForEach(plan.lines(calendar: .current), id: \.self) { line in
-                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
-                }
+                Text(verbatim: plan.cardLine(calendar: .current)).font(.footnote).foregroundStyle(Theme.secondary)
             }
         }
         .buttonStyle(.press)
+        .overlay(alignment: .topTrailing) {
+            if lines.count > 1 {
+                InfoTextButton(title: String(localized: "Tonight"), lines: lines)
+                    .padding(8)
+            }
+        }
     }
 }
 

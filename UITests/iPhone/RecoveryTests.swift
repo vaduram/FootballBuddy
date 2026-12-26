@@ -17,6 +17,13 @@ final class RecoveryTests: PhoneTestCase {
         expect(app.navigationBars["Recovery"])
     }
 
+    func testChartsSayTheVerdictAboveTheUsualBand() {
+        launchDemo("recovery")
+        shot("usual-band-today")
+        reveal(saMatching(app.buttons, "label ENDSWITH %@", ", last 7 days"), "a chart of the week")
+        shot("usual-band-charts")
+    }
+
     func testSleepCardOpensItsExplanation() {
         launchDemo("recovery")
         tap(saMatching(app.buttons, "label BEGINSWITH[c] %@ AND NOT label CONTAINS %@", "Sleep", ", last "), "the sleep card")

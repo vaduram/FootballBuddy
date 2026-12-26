@@ -69,6 +69,71 @@ struct TodayLayoutTests {
         #expect(TodayLayout.order(.morning).last == .bedtime)
     }
 
+    @Test func theDayIsAboutThePlanAndTheEveningAboutTheBedtime() {
+        for part in [DayPart.morning, .day] {
+            #expect(TodayLayout.floors(part, bedtimePlanned: true).now == .advice, "\(part)")
+        }
+        #expect(TodayLayout.floors(.evening, bedtimePlanned: true).now == .bedtime)
+        #expect(TodayLayout.floors(.evening, bedtimePlanned: false).now == .advice)
+    }
+
+    @Test func theFloorsHoldEveryCardOnce() {
+        for part in DayPart.allCases {
+            for painLogged in [true, false] {
+                for beforeMatch in [true, false] {
+                    let floors = TodayLayout.floors(part, painLogged: painLogged, beforeMatch: beforeMatch, bedtimePlanned: true,
+                                                    attention: [.load], done: Set(TodayCardID.allCases))
+                    let cards = floors.safety + [floors.now].compactMap { $0 } + floors.state + floors.later.map(\.card)
+                    #expect(cards.count == TodayCardID.allCases.count, "\(part)")
+                    #expect(Set(cards) == Set(TodayCardID.allCases), "\(part)")
+                }
+            }
+        }
+    }
+
+    @Test func healthAndSafetyAreNeverFolded() {
+        let health: Set<TodayCardID> = [.welcomeBack, .illnessStopped, .illnessReturn, .pain, .body]
+        for part in DayPart.allCases {
+            for painLogged in [true, false] {
+                let floors = TodayLayout.floors(part, painLogged: painLogged, bedtimePlanned: true, done: Set(TodayCardID.allCases))
+                for item in floors.later where health.contains(item.card) { #expect(item.form == .whole, "\(part) \(item.card)") }
+            }
+            let safety = TodayLayout.floors(part, painLogged: true).safety
+            #expect(safety == [.welcomeBack, .illnessStopped, .illnessReturn, .pain], "\(part)")
+        }
+    }
+
+    @Test func whatIsDoneShrinksToATickAtTheEndUnlessItWarns() {
+        let floors = TodayLayout.floors(.day, done: [.supplements, .homeStrength])
+        #expect(floors.later.suffix(2).map(\.card) == [.supplements, .homeStrength])
+        #expect(floors.later.suffix(2).allSatisfy { $0.form == .tick })
+        let warned = TodayLayout.floors(.day, attention: [.supplements], done: [.supplements])
+        #expect(warned.later.contains(TodayItem(.supplements, .whole)))
+    }
+
+    @Test func theDoneCheckInTicksOnlyWhileThePlanIsFolded() {
+        #expect(TodayLayout.floors(.morning, done: [.checkIn]).later.contains(TodayItem(.checkIn, .whole)))
+        let evening = TodayLayout.floors(.evening, bedtimePlanned: true, done: [.checkIn])
+        #expect(evening.later.contains(TodayItem(.checkIn, .tick)))
+        #expect(evening.later.contains(TodayItem(.advice, .row)))
+    }
+
+    @Test func beforeAMatchTheDayStaysOneColumnOfWholeCards() {
+        let floors = TodayLayout.floors(.morning, beforeMatch: true, done: Set(TodayCardID.allCases))
+        #expect(floors.now == nil && floors.safety.isEmpty && floors.state.isEmpty)
+        #expect(floors.later.map(\.card) == TodayLayout.order(.morning, beforeMatch: true))
+        #expect(floors.later.allSatisfy { $0.form == .whole })
+    }
+
+    @Test func theTonightCardKeepsOneLineBeforeAMatch() throws {
+        let match = AppCore.Fixture(kickoff: at(24 + 15), opponent: "FK Dubina", isHome: true)
+        let plan = try #require(SleepPlanner.plan(night: monday, nights: [], wellness: [], fixtures: [match], today: at(20),
+                                                  calendar: calendar))
+        let lines = plan.lines(calendar: calendar, language: .en)
+        #expect(plan.cardLine(calendar: calendar, language: .en).contains("FK Dubina"))
+        #expect(lines.count > 1)
+    }
+
     @Test func theWideLayoutKeepsItsTwoColumns() {
         let leading = TodayCardID.allCases.filter(TodayLayout.isLeading)
         #expect(leading.contains(.advice) && leading.contains(.readiness))

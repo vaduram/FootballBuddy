@@ -255,15 +255,14 @@ private struct SleepStageLegend: View {
     }
 }
 
-/// The last nights as a line with a dot each, the usual as a dashed line and the latest night as a larger volt dot.
+/// The last nights as a line with a dot each, the usual range as a band and the latest night as a larger volt dot.
 private struct SleepNightsLine: View {
     let points: [RecoveryPoint]
     let usual: ClosedRange<Double>?
 
     var body: some View {
         let values = points.map(\.value)
-        let centre = usual.map { ($0.lowerBound + $0.upperBound) / 2 }
-        let low = min(values.min() ?? 0, centre ?? .infinity), high = max(values.max() ?? 1, centre ?? 0)
+        let low = min(values.min() ?? 0, usual?.lowerBound ?? .infinity), high = max(values.max() ?? 1, usual?.upperBound ?? 0)
         let span = max(high - low, 0.5)
         Canvas { context, size in
             let inset: CGFloat = 6
@@ -273,11 +272,9 @@ private struct SleepNightsLine: View {
             func y(_ value: Double) -> CGFloat {
                 inset + (size.height - 2 * inset) * CGFloat(1 - (value - low) / span)
             }
-            if let centre {
-                var guide = Path()
-                guide.move(to: CGPoint(x: 0, y: y(centre)))
-                guide.addLine(to: CGPoint(x: size.width, y: y(centre)))
-                context.stroke(guide, with: .color(Theme.sleepGuide), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+            if let usual {
+                let band = CGRect(x: 0, y: y(usual.upperBound), width: size.width, height: y(usual.lowerBound) - y(usual.upperBound))
+                context.fill(Path(roundedRect: band, cornerRadius: 3), with: .color(Theme.usualBand))
             }
             var line = Path()
             for (index, value) in values.enumerated() {

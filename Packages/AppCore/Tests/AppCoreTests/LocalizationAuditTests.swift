@@ -14,6 +14,8 @@ struct LocalizationAuditTests {
     }
 
     static let tables: [Table] = [
+        Table(name: "TodayFloorStrings", fields: { fields(of: TodayFloorStrings.strings($0)) },
+              instance: { TodayFloorStrings.strings($0) }),
         Table(name: "Strings", fields: { fields(of: L10n.strings($0)) }, instance: { L10n.strings($0) }),
         Table(name: "InsightStrings", fields: { fields(of: L10n.insights($0)) }, instance: { L10n.insights($0) }),
         Table(name: "ScheduleStrings", fields: { fields(of: L10n.schedule($0)) }, instance: { L10n.schedule($0) }),
@@ -2592,5 +2594,11 @@ extension LocalizationAuditTests {
             "howToRecord": probe(s.howToRecord),
             "tapSprint": probe(s.tapSprint),
         ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: TodayFloorStrings) -> [String: [String]] {
+        ["now": [s.now], "state": [s.state], "later": [s.later], "plan": [s.plan], "done": [s.done]]
     }
 }

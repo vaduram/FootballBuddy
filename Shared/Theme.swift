@@ -56,11 +56,12 @@ enum Theme {
     static let sleepTint = adaptive(dark: 0x141A2E, light: 0xEAEEFA)
     static let sleepTintBorder = adaptive(dark: 0x27325C, light: 0xC6D1EE)
     static let sleepLink = adaptive(dark: 0x3A4672, light: 0x9AA6D0)
-    static let sleepGuide = adaptive(dark: 0x6B76A8, light: 0x5C6796)
     static let recoveryTint = adaptive(dark: 0x211812, light: 0xFBEFE5)
     static let recoveryTintBorder = adaptive(dark: 0x40291B, light: 0xEBCDB4)
     static let recoveryTrack = adaptive(dark: 0x33231A, light: 0xF0D9C5)
-    static let recoveryBand = adaptive(dark: 0x6B4027, light: 0xDDA97C)
+    static let recoveryBand = adaptive(dark: 0x55742A, light: 0xAFCB7E)
+    /// The player's usual range behind a chart, the same green on every one.
+    static let usualBand = accent.opacity(0.18)
     static let accentOnTint = adaptive(dark: 0xD4F55A, light: 0x3B6309)
     static let heartOnTint = adaptive(dark: 0xFF8A4C, light: 0x9E3409)
 

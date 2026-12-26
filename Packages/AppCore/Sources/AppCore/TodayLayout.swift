@@ -36,7 +36,60 @@ public enum TodayCardID: String, Sendable, CaseIterable {
     case nextMatch, load, body, bedtime, supplements
 }
 
+/// How a card stands on Today: in full, as a row that opens it, or shrunk to a tick because it is done.
+public enum TodayForm: String, Sendable, Equatable {
+    case whole, row, tick
+}
+
+public struct TodayItem: Sendable, Equatable {
+    public var card: TodayCardID
+    public var form: TodayForm
+
+    public init(_ card: TodayCardID, _ form: TodayForm) {
+        self.card = card
+        self.form = form
+    }
+}
+
+/// Today in three floors: what matters now as one big card, how the player is, and the rest for later.
+public struct TodayFloors: Sendable, Equatable {
+    /// Above everything, in full.
+    public var safety: [TodayCardID]
+    /// `nil` before a match: the day then keeps one column of whole cards, in `later`.
+    public var now: TodayCardID?
+    public var state: [TodayCardID]
+    public var later: [TodayItem]
+}
+
 public enum TodayLayout {
+    /// Cards that may wait as a row. The rest, health and safety among them, are never folded.
+    static let rowCards: Set<TodayCardID> = [.advice, .planToday, .homeStrength, .addTraining, .weekReview, .load, .bedtime,
+                                             .supplements]
+    /// Cards with something to tick off.
+    static let tickCards: Set<TodayCardID> = [.checkIn, .supplements, .homeStrength]
+
+    /// `attention`: cards that carry a warning or ask for something, shown in full. `done`: what the player finished today.
+    /// The evening is about the bedtime when there is a plan for it, any other time about the day's plan.
+    public static func floors(_ part: DayPart, painLogged: Bool = true, beforeMatch: Bool = false, bedtimePlanned: Bool = false,
+                              attention: Set<TodayCardID> = [], done: Set<TodayCardID> = []) -> TodayFloors {
+        let order = order(part, painLogged: painLogged, beforeMatch: beforeMatch)
+        if beforeMatch {
+            return TodayFloors(safety: [], now: nil, state: [], later: order.map { TodayItem($0, .whole) })
+        }
+        var safety: Set<TodayCardID> = [.welcomeBack, .illnessStopped, .illnessReturn]
+        if painLogged { safety.insert(.pain) }
+        let now: TodayCardID = part == .evening && bedtimePlanned ? .bedtime : .advice
+        let state: [TodayCardID] = [.readiness]
+        let later = order.filter { !safety.contains($0) && $0 != now && !state.contains($0) }.map { card -> TodayItem in
+            if attention.contains(card) { return TodayItem(card, .whole) }
+            // The check-in is a row of the day's plan; it needs its own tick only while the plan is folded away.
+            if done.contains(card), tickCards.contains(card), card != .checkIn || now != .advice { return TodayItem(card, .tick) }
+            return TodayItem(card, rowCards.contains(card) ? .row : .whole)
+        }
+        return TodayFloors(safety: order.filter(safety.contains), now: now, state: state,
+                           later: later.filter { $0.form != .tick } + later.filter { $0.form == .tick })
+    }
+
     /// The return after a break or an illness and a logged pain come first at any hour; the rest by the part of the day.
     /// With nothing in the pain log its card (the button to log one) goes down next to the body note. Every card is in
     /// every order: a card the player does not need now is lower, never gone. `beforeMatch`: until today's kickoff the night

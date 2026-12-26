@@ -64,7 +64,7 @@ extension AppModel {
     }
 }
 
-private extension HomeStrengthStrings {
+extension HomeStrengthStrings {
     static var current: HomeStrengthStrings { strings(.current) }
 }
 
