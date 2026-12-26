@@ -122,7 +122,7 @@ struct MatchDistanceChart: View {
             AxisMarks(values: Array(matches.indices)) { value in
                 AxisValueLabel {
                     if let index = value.as(Int.self), matches.indices.contains(index) {
-                        Text(Fmt.day(matches[index].startDate))
+                        Text(Format.dayMonth(matches[index].startDate))
                     }
                 }
             }
