@@ -191,6 +191,11 @@ final class AppModel {
     var sessionsPath: [Route] = []
     var trainingPath: [Route] = []
     var formPath: [Route] = []
+    /// Which half of Form the player looked at last.
+    var formHalf = FormHalf.football {
+        didSet { if savesEntries { UserDefaults.standard.set(formHalf.rawValue, forKey: Self.formHalfKey) } }
+    }
+    static let formHalfKey = "formHalf"
     var mePath: [Route] = []
     /// The app tour over everything (`TourView`).
     var showTour = false
@@ -575,6 +580,7 @@ final class AppModel {
         reload()
         community.attach(to: self)
         migrateTrainingPlan()
+        if savesEntries, let half = UserDefaults.standard.string(forKey: Self.formHalfKey).flatMap(FormHalf.init) { formHalf = half }
         open(screen: screen)
 
         receiver.onSessionData = { [weak self] data, transferID in
@@ -3057,15 +3063,16 @@ final class AppModel {
         case "exercisegym3": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.broadJump)]
         case "exercisegym4": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.cableWoodchop)]
         case "exercisegym5": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.suitcaseCarry)]
-        case "habits": tab = .form; formPath = [.habits]
+        case "habits": tab = .form; formHalf = .body; formPath = [.habits]
         case "records", "recordstraining", "recordsrun", "recordsgym", "recordssleep": tab = .form; formPath = [.records]
-        case "watchnumbers": tab = .form; formPath = [.watchNumbers]
-        case "recovery", "recoverytrends", "bloodoxygen", "bloodoxygenlow": tab = .form; formPath = [.recovery]
+        case "watchnumbers": tab = .form; formHalf = .body; formPath = [.watchNumbers]
+        case "recovery", "recoverytrends", "bloodoxygen", "bloodoxygenlow": tab = .form; formHalf = .body; formPath = [.recovery]
         case "recoveryday":
             tab = .form
+            formHalf = .body
             let checkIn = recoveryTrends.first { $0.id == "wellness" }
             formPath = [.recovery, .recoveryDetail("wellness", selected: checkIn?.points.last { $0.status == .deviation }?.day)]
-        case "body": tab = .form; formPath = [.body]
+        case "body": tab = .form; formHalf = .body; formPath = [.body]
         case "fitnesstest", "baselinefirst": tab = .training; trainingPath = [.fitnessTests]
         case "baselineinvite", "baselineagain": todayScrollTarget = "fitnessInviteCard"
         case "fitnessmax":

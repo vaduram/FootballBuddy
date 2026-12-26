@@ -58,6 +58,7 @@ struct LocalizationAuditTests {
         Table(name: "CardHonestStrings", fields: { fields(of: CardHonestStrings.strings($0)) },
               instance: { CardHonestStrings.strings($0) }),
         Table(name: "ValuesStrings", fields: { fields(of: ValuesStrings.strings($0)) }, instance: { ValuesStrings.strings($0) }),
+        Table(name: "FormStrings", fields: { fields(of: FormStrings.strings($0)) }, instance: { FormStrings.strings($0) }),
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
         Table(name: "ReadinessBreakdownStrings", fields: { fields(of: ReadinessBreakdownStrings.strings($0)) },
               instance: { ReadinessBreakdownStrings.strings($0) }),
@@ -1456,6 +1457,29 @@ extension LocalizationAuditTests {
             "noComparableNote": probe(s.noComparableNote),
             "developmentTitle": probe(s.developmentTitle),
             "comparisonTitle": probe(s.comparisonTitle),
+        ]
+    }
+
+    static func fields(of s: FormStrings) -> [String: [String]] {
+        [
+            "football": probe(s.football),
+            "body": probe(s.body),
+            "lastFourWeeks": probe(s.lastFourWeeks),
+            "comparedNote": probe(s.comparedNote),
+            "matches": probe(s.matches),
+            "trainings": probe(s.trainings),
+            "before": probe(s.before),
+            "playMore": probe(s.playMore),
+            "playSame": probe(s.playSame),
+            "playLess": probe(s.playLess),
+            "trainMore": probe(s.trainMore),
+            "trainSame": probe(s.trainSame),
+            "trainLess": probe(s.trainLess),
+            "nothingRecent": probe(s.nothingRecent),
+            "learning": probe(s.learning),
+            "bodyUsual": probe(s.bodyUsual),
+            "bodyOff": probe(s.bodyOff),
+            "bodyNoData": probe(s.bodyNoData),
         ]
     }
 

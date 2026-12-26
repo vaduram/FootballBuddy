@@ -85,9 +85,9 @@ public struct TourStrings: Sendable {
             "Further down: your own runs, team training and the training plan.",
         ]),
         form: TourPage(title: "How it changes over time", points: [
-            "Trends over weeks: load, top speed, match distance.",
-            "Recovery: your signs against your own usual range.",
-            "Personal records and achievements.",
+            "Football: load, top speed, records and your season.",
+            "Body: sleep, heart rate and weight against your usual.",
+            "Switch between the two at the top.",
         ]),
         me: TourPage(title: "Profile and settings", points: [
             "Your player card: tap it to add a photo and name.",
@@ -136,9 +136,9 @@ public struct TourStrings: Sendable {
             "Níž jsou vlastní běhy, týmový trénink a tréninkový plán.",
         ]),
         form: TourPage(title: "Jak se to vyvíjí", points: [
-            "Trendy za týdny: zátěž, nejvyšší rychlost, vzdálenost v zápasech.",
-            "Regenerace: tvoje ukazatele proti tvému obvyklému pásmu.",
-            "Osobní rekordy a odznaky.",
+            "Fotbal: zátěž, nejvyšší rychlost, rekordy a sezona.",
+            "Tělo: spánek, tep a váha proti tomu, co je u tebe obvyklé.",
+            "Mezi nimi přepínáš nahoře.",
         ]),
         me: TourPage(title: "Profil a nastavení", points: [
             "Tvoje hráčská karta: ťukni na ni a přidej fotku a jméno.",
@@ -187,9 +187,9 @@ public struct TourStrings: Sendable {
             "Weiter unten: eigene Läufe, Mannschaftstraining und Trainingsplan.",
         ]),
         form: TourPage(title: "Wie es sich entwickelt", points: [
-            "Trends über Wochen: Belastung, Höchsttempo, Laufstrecke im Spiel.",
-            "Erholung: deine Werte gegen deinen eigenen üblichen Bereich.",
-            "Persönliche Bestwerte und Erfolge.",
+            "Fußball: Belastung, Höchsttempo, Bestwerte und Saison.",
+            "Körper: Schlaf, Puls und Gewicht gegen dein Übliches.",
+            "Oben wechselst du zwischen beiden.",
         ]),
         me: TourPage(title: "Profil und Einstellungen", points: [
             "Deine Spielerkarte: tippe darauf für Foto und Name.",
@@ -238,9 +238,9 @@ public struct TourStrings: Sendable {
             "Plus bas : tes courses, les entraînements d’équipe et le plan d’entraînement.",
         ]),
         form: TourPage(title: "Comment ça évolue", points: [
-            "Tendances sur des semaines : charge, vitesse max, distance en match.",
-            "Récupération : tes indicateurs face à ta plage habituelle.",
-            "Tes records personnels et tes succès.",
+            "Football : charge, vitesse max, records et saison.",
+            "Corps : sommeil, pouls et poids face à tes habitudes.",
+            "Passe de l’un à l’autre en haut.",
         ]),
         me: TourPage(title: "Profil et réglages", points: [
             "Ta carte de joueur : touche-la pour ajouter photo et nom.",
@@ -289,9 +289,9 @@ public struct TourStrings: Sendable {
             "Más abajo: tus carreras, los entrenamientos del equipo y el plan de entrenamiento.",
         ]),
         form: TourPage(title: "Cómo va cambiando", points: [
-            "Tendencias de semanas: carga, velocidad máxima, distancia en partidos.",
-            "Recuperación: tus indicadores frente a tu rango habitual.",
-            "Récords personales y logros.",
+            "Fútbol: carga, velocidad máxima, récords y temporada.",
+            "Cuerpo: sueño, pulso y peso frente a lo habitual en ti.",
+            "Cambia entre los dos arriba.",
         ]),
         me: TourPage(title: "Perfil y ajustes", points: [
             "Tu carta de jugador: tócala para añadir foto y nombre.",
@@ -340,9 +340,9 @@ public struct TourStrings: Sendable {
             "Niżej: własne biegi, trening drużyny i plan treningowy.",
         ]),
         form: TourPage(title: "Jak to się zmienia", points: [
-            "Trendy z tygodni: obciążenie, prędkość maksymalna, dystans w meczach.",
-            "Regeneracja: twoje wskaźniki na tle twojego zwykłego zakresu.",
-            "Rekordy osobiste i odznaki.",
+            "Piłka: obciążenie, prędkość maksymalna, rekordy i sezon.",
+            "Ciało: sen, tętno i waga na tle twojej normy.",
+            "Przełączasz między nimi u góry.",
         ]),
         me: TourPage(title: "Profil i ustawienia", points: [
             "Twoja karta zawodnika: stuknij ją, aby dodać zdjęcie i imię.",
