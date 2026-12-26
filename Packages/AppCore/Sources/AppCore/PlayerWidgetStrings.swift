@@ -8,13 +8,14 @@ public struct PlayerWidgetStrings: Sendable {
     public let lastSession: String
     public let lastSessionDescription: String
     public let noSessionYet: String
-    public let then: String
+    /// "days" under the number of days to go.
+    public let daysUnit: @Sendable (Int) -> String
+    /// Under the bar of the usual range.
+    public let usual: String
     /// A day of the week strip that is still to come.
     public let planned: String
-    public let distance: String
     public let topSpeed: String
     public let sprints: String
-    public let time: String
     /// "106 % of your usual distance".
     public let ofUsualDistance: @Sendable (Int) -> String
 
@@ -38,14 +39,13 @@ extension PlayerWidgetStrings {
         myWeekDescription: "This week: what you have done, what is planned and how many sessions are left.",
         matchDescription: "Days to your next match, the opponent and the kick-off.",
         lastSession: "Last session",
-        lastSessionDescription: "Distance, top speed and sprints of your last match or training.",
+        lastSessionDescription: "Distance of your last match or training against your usual.",
         noSessionYet: "No session yet",
-        then: "Then",
+        daysUnit: { $0 == 1 ? "day" : "days" },
+        usual: "usual",
         planned: "planned",
-        distance: "Distance",
         topSpeed: "Top speed",
         sprints: "Sprints",
-        time: "Time",
         ofUsualDistance: { "\($0) % of your usual distance" }
     )
 
@@ -54,14 +54,13 @@ extension PlayerWidgetStrings {
         myWeekDescription: "Tento týden: co máš hotové, co je v plánu a kolik tréninků zbývá.",
         matchDescription: "Kolik dní zbývá do zápasu, soupeř a výkop.",
         lastSession: "Poslední výkon",
-        lastSessionDescription: "Vzdálenost, nejvyšší rychlost a sprinty z posledního zápasu nebo tréninku.",
+        lastSessionDescription: "Vzdálenost z posledního zápasu nebo tréninku proti tvé obvyklé.",
         noSessionYet: "Zatím žádný výkon",
-        then: "Potom",
+        daysUnit: { $0 == 1 ? "den" : (2...4).contains($0) ? "dny" : "dní" },
+        usual: "obvyklé",
         planned: "v plánu",
-        distance: "Vzdálenost",
         topSpeed: "Nejvyšší rychlost",
         sprints: "Sprinty",
-        time: "Čas",
         ofUsualDistance: { "\($0) % tvé obvyklé vzdálenosti" }
     )
 
@@ -70,14 +69,13 @@ extension PlayerWidgetStrings {
         myWeekDescription: "Diese Woche: was geschafft ist, was ansteht und wie viele Einheiten fehlen.",
         matchDescription: "Tage bis zum nächsten Spiel, Gegner und Anstoß.",
         lastSession: "Letzte Einheit",
-        lastSessionDescription: "Distanz, Höchsttempo und Sprints aus dem letzten Spiel oder Training.",
+        lastSessionDescription: "Distanz aus dem letzten Spiel oder Training im Vergleich zu deiner üblichen.",
         noSessionYet: "Noch keine Einheit",
-        then: "Danach",
+        daysUnit: { $0 == 1 ? "Tag" : "Tage" },
+        usual: "üblich",
         planned: "geplant",
-        distance: "Distanz",
         topSpeed: "Höchsttempo",
         sprints: "Sprints",
-        time: "Zeit",
         ofUsualDistance: { "\($0) % deiner üblichen Distanz" }
     )
 
@@ -86,14 +84,13 @@ extension PlayerWidgetStrings {
         myWeekDescription: "Cette semaine : ce qui est fait, ce qui est prévu et les séances restantes.",
         matchDescription: "Jours avant ton prochain match, adversaire et coup d’envoi.",
         lastSession: "Dernière séance",
-        lastSessionDescription: "Distance, vitesse max et sprints de ton dernier match ou entraînement.",
+        lastSessionDescription: "Distance du dernier match ou entraînement comparée à ton habitude.",
         noSessionYet: "Aucune séance pour l’instant",
-        then: "Ensuite",
+        daysUnit: { $0 == 1 ? "jour" : "jours" },
+        usual: "habituel",
         planned: "prévu",
-        distance: "Distance",
         topSpeed: "Vitesse max",
         sprints: "Sprints",
-        time: "Temps",
         ofUsualDistance: { "\($0) % de ta distance habituelle" }
     )
 
@@ -102,14 +99,13 @@ extension PlayerWidgetStrings {
         myWeekDescription: "Esta semana: lo hecho, lo previsto y las sesiones que quedan.",
         matchDescription: "Días hasta tu próximo partido, rival y hora de inicio.",
         lastSession: "Última sesión",
-        lastSessionDescription: "Distancia, velocidad máxima y sprints de tu último partido o entrenamiento.",
+        lastSessionDescription: "Distancia del último partido o entrenamiento frente a la habitual.",
         noSessionYet: "Aún no hay sesiones",
-        then: "Después",
+        daysUnit: { $0 == 1 ? "día" : "días" },
+        usual: "habitual",
         planned: "previsto",
-        distance: "Distancia",
         topSpeed: "Velocidad máx.",
         sprints: "Sprints",
-        time: "Tiempo",
         ofUsualDistance: { "\($0) % de tu distancia habitual" }
     )
 
@@ -118,14 +114,13 @@ extension PlayerWidgetStrings {
         myWeekDescription: "Ten tydzień: co zrobione, co w planie i ile sesji zostało.",
         matchDescription: "Ile dni do następnego meczu, rywal i godzina rozpoczęcia.",
         lastSession: "Ostatnia sesja",
-        lastSessionDescription: "Dystans, najwyższa prędkość i sprinty z ostatniego meczu lub treningu.",
+        lastSessionDescription: "Dystans z ostatniego meczu lub treningu na tle twojego zwykłego.",
         noSessionYet: "Brak sesji",
-        then: "Potem",
+        daysUnit: { $0 == 1 ? "dzień" : "dni" },
+        usual: "zwykle",
         planned: "w planie",
-        distance: "Dystans",
         topSpeed: "Prędkość maks.",
         sprints: "Sprinty",
-        time: "Czas",
         ofUsualDistance: { "\($0) % twojego zwykłego dystansu" }
     )
 }

@@ -72,8 +72,13 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
         public var sprints: Int?
         /// The distance against the player's median of the same kind, in percent (100 = as usual); `nil` while there are too few.
         public var distanceOfUsual: Int?
+        /// The shortest and longest of the earlier sessions that median comes from; `nil` with it.
+        public var usualLow: Double?
+        public var usualHigh: Double?
+
         public init(id: UUID, kind: SessionKind, date: Date, opponent: String? = nil, seconds: Double, meters: Double? = nil,
-                    topSpeed: Double? = nil, sprints: Int? = nil, distanceOfUsual: Int? = nil) {
+                    topSpeed: Double? = nil, sprints: Int? = nil, distanceOfUsual: Int? = nil, usualLow: Double? = nil,
+                    usualHigh: Double? = nil) {
             self.id = id
             self.kind = kind
             self.date = date
@@ -83,7 +88,24 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
             self.topSpeed = topSpeed
             self.sprints = sprints
             self.distanceOfUsual = distanceOfUsual
+            self.usualLow = usualLow
+            self.usualHigh = usualHigh
         }
+
+        /// Where the usual range and this distance sit on a bar, each from 0 to 1.
+        public var usualBar: UsualBar? {
+            guard let meters, let usualLow, let usualHigh else { return nil }
+            let from = min(usualLow, meters) * 0.85, to = max(usualHigh, meters) * 1.15
+            guard to > from else { return nil }
+            func at(_ value: Double) -> Double { (value - from) / (to - from) }
+            return UsualBar(low: at(usualLow), high: at(usualHigh), value: at(meters))
+        }
+    }
+
+    public struct UsualBar: Sendable, Equatable {
+        public var low: Double
+        public var high: Double
+        public var value: Double
     }
 
     public static let storageKey = "playerWidgets"
@@ -143,11 +165,12 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
         let sessions = summaries.filter { $0.fitnessTest == nil }.sorted { $0.startDate > $1.startDate }
         guard let newest = sessions.first else { return nil }
         let measured = newest.meters > 0
+        let usual = measured ? ofUsual(newest, among: sessions.dropFirst()) : nil
         return Last(id: newest.id, kind: newest.kind, date: newest.startDate, opponent: newest.opponent,
                     seconds: newest.activeSeconds, meters: measured ? newest.meters : nil,
                     topSpeed: measured && newest.robustTopSpeed > 0 ? newest.robustTopSpeed : nil,
                     sprints: measured ? newest.sprints : nil,
-                    distanceOfUsual: measured ? ofUsual(newest, among: sessions.dropFirst()) : nil)
+                    distanceOfUsual: usual?.percent, usualLow: usual?.low, usualHigh: usual?.high)
     }
 
     /// A session the GPS covered only in part has too short a distance to compare.
@@ -155,13 +178,15 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
         s.meters > 0 && (s.gpsShare ?? 1) >= SeasonCalculator.minimumGPSShare
     }
 
-    private static func ofUsual(_ session: SessionSummary, among earlier: ArraySlice<SessionSummary>) -> Int? {
+    private static func ofUsual(_ session: SessionSummary, among earlier: ArraySlice<SessionSummary>)
+        -> (percent: Int, low: Double, high: Double)? {
         guard isWhole(session) else { return nil }
         let since = session.startDate.addingTimeInterval(-Double(usualDays) * 86_400)
         let distances = earlier.filter { $0.kind == session.kind && isWhole($0) && $0.startDate >= since }
             .prefix(usualSessions.upperBound).map(\.meters)
-        guard distances.count >= usualSessions.lowerBound, let usual = Stats.median(distances), usual > 0 else { return nil }
-        return Int((session.meters / usual * 100).rounded())
+        guard distances.count >= usualSessions.lowerBound, let usual = Stats.median(distances), usual > 0,
+              let low = distances.min(), let high = distances.max() else { return nil }
+        return (Int((session.meters / usual * 100).rounded()), low, high)
     }
 
     /// The days from `now` on: the plan was written on an earlier day when the app has not run since.
@@ -193,7 +218,7 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
         return PlayerWidgetData(
             days: plan.enumerated().map { Day(date: calendar.date(byAdding: .day, value: $0.offset, to: today) ?? today, items: $0.element) },
             last: Last(id: UUID(), kind: .match, date: now.addingTimeInterval(-3 * 86_400), opponent: "SK Lipová", seconds: 84 * 60,
-                       meters: 9_420, topSpeed: 8.1, sprints: 14, distanceOfUsual: 106),
+                       meters: 9_420, topSpeed: 8.1, sprints: 14, distanceOfUsual: 106, usualLow: 8_100, usualHigh: 9_900),
             progress: sampleProgress(now: today, calendar: calendar))
     }
 

@@ -982,8 +982,14 @@ final class AppModel {
 
     /// The calendar week for the strip and its circles; `plan` is `weekPlan`, which callers already have.
     func weekProgress(_ plan: [PlannedDay]) -> WeekProgress {
-        WeekProgress(plan: plan, target: planSnapshot?.isRunning == true ? weekPlanTarget : nil, sessions: summaries,
-                     runs: guidedRuns.runs, log: activityLog, now: Date())
+        phoneDay.weekProgress(week: plan, plan: planSnapshot, adjustment: trainingAdjustment, runs: guidedRuns.runs)
+    }
+
+    var weekGoal: PlanWeekTarget? { phoneDay.weekGoal(plan: planSnapshot, adjustment: trainingAdjustment) }
+
+    /// "1 of 3" for the plan's current week: the same sessions as the circles while the plan runs.
+    func weekCount(_ current: PlanWeekProgress) -> (done: Int, planned: Int) {
+        planSnapshot?.isRunning == true ? weekProgress(weekPlan).total : (done: current.done, planned: current.planned)
     }
 
     func emptyWeekNote(_ days: [PlannedDay]) -> String? {

@@ -24,6 +24,11 @@ public struct WeekProgress: Sendable, Equatable, Codable {
         self.goals = goals
     }
 
+    /// The circles added up, for the places that say "1 of 3".
+    public var total: (done: Int, planned: Int) {
+        goals.reduce((0, 0)) { ($0.0 + $1.done, $0.1 + $1.planned) }
+    }
+
     /// `plan` is the week plan from today on; `target` the running training plan's week, without one the week asks
     /// for what is done and what the week plan still suggests until Sunday.
     public init(plan: [PlannedDay], target: PlanWeekTarget?, sessions: [SessionSummary], runs: [GuidedRunRecord],
@@ -56,5 +61,19 @@ public struct WeekProgress: Sendable, Equatable, Codable {
             return planned > 0 ? WeekGoal(slot: slot, done: count, planned: planned) : nil
         }
         self.init(days: days, goals: goals)
+    }
+}
+
+extension PhoneDay {
+    /// What a running plan asks of this week, eased before an important match; `nil` without one.
+    public func weekGoal(plan: PlanSnapshot?, adjustment: TrainingAdjustment) -> PlanWeekTarget? {
+        plan?.isRunning == true ? weekPlanTarget(plan: plan, adjustment: adjustment) : nil
+    }
+
+    /// The one count of this week's sessions; `week` is the week plan from today on.
+    public func weekProgress(week: [PlannedDay], plan: PlanSnapshot?, adjustment: TrainingAdjustment,
+                             runs: [GuidedRunRecord]) -> WeekProgress {
+        WeekProgress(plan: week, target: weekGoal(plan: plan, adjustment: adjustment), sessions: summaries, runs: runs,
+                     log: activityLog, now: now, calendar: Trends.weekCalendar(timeZone: calendar.timeZone))
     }
 }

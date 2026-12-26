@@ -17,14 +17,17 @@ struct WidgetsDemoView: View {
                     tile(148) { MatchWidgetView(snapshot: readiness, now: now, family: .systemSmall) }
                     tile(148) { WeekWidgetView(data: data, now: now, family: .systemSmall) }
                 }
-                tile(321) { MatchWidgetView(snapshot: readiness, now: now, family: .systemMedium) }
                 tile(321) { WeekWidgetView(data: data, now: now, family: .systemMedium) }
+                tile(321) { MatchWidgetView(snapshot: readiness, now: now, family: .systemMedium) }
                 tile(321) { LastSessionWidgetView(data: data, family: .systemMedium) }
                 HStack(spacing: 10) {
                     tile(148) { LastSessionWidgetView(data: data, family: .systemSmall) }
                     VStack(spacing: 10) {
-                        MatchWidgetView(snapshot: readiness, now: now, family: .accessoryRectangular)
+                        // The lock screen gives these their height; here it has to be said.
+                        MatchWidgetView(snapshot: readiness, now: now, family: .accessoryRectangular).frame(height: 60)
                         WeekWidgetView(data: data, now: now, family: .accessoryRectangular)
+                        LastSessionWidgetView(data: data, family: .accessoryRectangular)
+                        MatchWidgetView(snapshot: readiness, now: now, family: .accessoryCircular).frame(width: 60, height: 60)
                     }
                     .frame(width: 148)
                 }

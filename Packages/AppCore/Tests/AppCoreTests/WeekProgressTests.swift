@@ -84,4 +84,17 @@ struct WeekProgressTests {
         let sample = PlayerWidgetData.sample(now: now, calendar: calendar, language: .en)
         #expect(PlayerWidgetData.decode(try sample.encoded()) == sample)
     }
+
+    @Test func theRingFillsTowardTheMatch() {
+        #expect(ReadinessSnapshot.countdownShare(days: 0) == 1)
+        #expect(ReadinessSnapshot.countdownShare(days: 3) == 4.0 / 7)
+        #expect(ReadinessSnapshot.countdownShare(days: 12) == 0.04)
+    }
+
+    @Test func theUsualBarHoldsTheRangeAndTheDistance() throws {
+        let last = PlayerWidgetData.Last(id: UUID(), kind: .match, date: now, seconds: 5400, meters: 12_000, usualLow: 8000,
+                                         usualHigh: 10_000)
+        let bar = try #require(last.usualBar)
+        #expect(bar.low > 0 && bar.low < bar.high && bar.high < bar.value && bar.value < 1)
+    }
 }
