@@ -201,13 +201,15 @@ public enum SessionJournal {
     public static func replay(
         _ events: [JournalEvent],
         filter: TrackFilter = TrackFilter(),
-        sprintRule: SprintRule = SprintRule()
+        sprintRule: SprintRule = SprintRule(),
+        speedChangeRule: SpeedChangeRule = SpeedChangeRule()
     ) -> SessionRecorder? {
         guard case .header(let meta) = events.first else { return nil }
         var recorder = SessionRecorder(
             id: meta.id, kind: meta.kind, startDate: meta.startDate, plannedPeriods: meta.plannedPeriods,
             plannedPeriodMinutes: meta.plannedPeriodMinutes, capabilities: meta.capabilities, watchModel: meta.watchModel,
-            wrist: meta.wrist, filter: filter, sprintRule: sprintRule
+            wrist: meta.wrist, filter: filter, sprintRule: sprintRule,
+            speedChangeRule: speedChangeRule
         )
         for event in events.dropFirst() {
             switch event {

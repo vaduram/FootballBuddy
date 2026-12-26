@@ -38,6 +38,8 @@ struct LocalizationAuditTests {
               instance: { HeartRateTrustStrings.strings($0) }),
         Table(name: "ReminderPlanStrings", fields: { fields(of: ReminderPlanStrings.strings($0)) },
               instance: { ReminderPlanStrings.strings($0) }),
+        Table(name: "MatchReplayStrings", fields: { fields(of: MatchReplayStrings.strings($0)) },
+              instance: { MatchReplayStrings.strings($0) }),
         Table(name: "MatchDayStrings", fields: { fields(of: MatchDayStrings.strings($0)) },
               instance: { MatchDayStrings.strings($0) }),
         Table(name: "MatchDayTimelineStrings", fields: { fields(of: MatchDayTimelineStrings.strings($0)) },
@@ -57,6 +59,10 @@ struct LocalizationAuditTests {
               instance: { CardHonestStrings.strings($0) }),
         Table(name: "ValuesStrings", fields: { fields(of: ValuesStrings.strings($0)) }, instance: { ValuesStrings.strings($0) }),
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
+        Table(name: "ReadinessBreakdownStrings", fields: { fields(of: ReadinessBreakdownStrings.strings($0)) },
+              instance: { ReadinessBreakdownStrings.strings($0) }),
+        Table(name: "ReminderDayStrings", fields: { fields(of: ReminderDayStrings.strings($0)) },
+              instance: { ReminderDayStrings.strings($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
         Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
@@ -88,11 +94,16 @@ struct LocalizationAuditTests {
         Table(name: "BloodOxygenStrings", fields: { fields(of: BloodOxygenStrings.strings($0)) },
               instance: { BloodOxygenStrings.strings($0) }),
         Table(name: "IFTMaxStrings", fields: { fields(of: IFTMaxStrings.strings($0)) }, instance: { IFTMaxStrings.strings($0) }),
+        Table(name: "LiveScreenStrings", fields: { fields(of: LiveScreenStrings.strings($0)) },
+              instance: { LiveScreenStrings.strings($0) }),
         Table(name: "WatchStartStrings", fields: { fields(of: WatchStartStrings.strings($0)) },
               instance: { WatchStartStrings.strings($0) }),
+        Table(name: "SavedSummaryStrings", fields: { fields(of: SavedSummaryStrings.strings($0)) },
+              instance: { SavedSummaryStrings.strings($0) }),
         Table(name: "SupplementStrings", fields: { fields(of: SupplementStrings.strings($0)) },
               instance: { SupplementStrings.strings($0) }),
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
+        Table(name: "MeStrings", fields: { fields(of: MeStrings.strings($0)) }, instance: { MeStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -982,14 +993,12 @@ extension LocalizationAuditTests {
             "matchDescription": probe(s.matchDescription),
             "lastSession": probe(s.lastSession),
             "lastSessionDescription": probe(s.lastSessionDescription),
-            "freeDay": probe(s.freeDay),
-            "nothingPlanned": probe(s.nothingPlanned),
             "noSessionYet": probe(s.noSessionYet),
-            "then": probe(s.then),
-            "distance": probe(s.distance),
+            "daysUnit": probe(s.daysUnit),
+            "usual": probe(s.usual),
+            "planned": probe(s.planned),
             "topSpeed": probe(s.topSpeed),
             "sprints": probe(s.sprints),
-            "time": probe(s.time),
             "ofUsualDistance": probe(s.ofUsualDistance),
         ]
     }
@@ -1495,6 +1504,8 @@ extension LocalizationAuditTests {
             "trendZonesPersonal": probe(s.trendZonesPersonal),
             "trendZonesStandard": probe(s.trendZonesStandard),
             "trendNote": probe(s.trendNote),
+            "trendRecent": probe(s.trendRecent),
+            "trendBandNote": probe(s.trendBandNote),
         ]
     }
 
@@ -1904,6 +1915,8 @@ extension LocalizationAuditTests {
             "shorterNights": probe(s.shorterNights),
             "intro": probe(s.intro),
             "accuracyNote": probe(s.accuracyNote),
+            "estimateNote": probe(s.estimateNote),
+            "gaugeNote": probe(s.gaugeNote),
             "learning": probe(s.learning),
             "noStages": probe(s.noStages),
             "noStagesSource": probe(s.noStagesSource),
@@ -2437,9 +2450,38 @@ extension LocalizationAuditTests {
 }
 
 extension LocalizationAuditTests {
+    static func fields(of s: LiveScreenStrings) -> [String: [String]] {
+        ["title": probe(s.title), "match": probe(s.match), "training": probe(s.training), "run": probe(s.run),
+         "shown": probe(s.shown), "hidden": probe(s.hidden), "reset": probe(s.reset), "bigNumber": probe(s.bigNumber),
+         "preview": probe(s.preview), "add": probe(s.add), "hide": probe(s.hide), "needsKicks": probe(s.needsKicks),
+         "turnOn": probe(s.turnOn), "info": probe(s.info), "kicksInfo": probe(s.kicksInfo), "timeLeft": probe(s.timeLeft),
+         "distanceLeft": probe(s.distanceLeft), "caloriesLeft": probe(s.caloriesLeft), "perKilometer": probe(s.perKilometer), "zone": probe(s.zone),
+         "periodClock": probe(s.periodClock), "periodClockCaption": probe(s.periodClockCaption), "totalTime": probe(s.totalTime), "totalTimeCaption": probe(s.totalTimeCaption),
+         "distance": probe(s.distance), "distanceCaption": probe(s.distanceCaption), "heartRate": probe(s.heartRate), "heartRateCaption": probe(s.heartRateCaption),
+         "speed": probe(s.speed), "speedCaption": probe(s.speedCaption), "fastestSprint": probe(s.fastestSprint), "fastestSprintCaption": probe(s.fastestSprintCaption),
+         "topSpeed": probe(s.topSpeed), "topSpeedCaption": probe(s.topSpeedCaption), "sprints": probe(s.sprints), "sprintsCaption": probe(s.sprintsCaption),
+         "accelerations": probe(s.accelerations), "accelerationsCaption": probe(s.accelerationsCaption), "kicks": probe(s.kicks), "kicksCaption": probe(s.kicksCaption),
+         "averagePace": probe(s.averagePace), "averagePaceCaption": probe(s.averagePaceCaption), "averageSpeed": probe(s.averageSpeed), "averageSpeedCaption": probe(s.averageSpeedCaption),
+         "pace": probe(s.pace), "paceCaption": probe(s.paceCaption), "calories": probe(s.calories), "caloriesCaption": probe(s.caloriesCaption)]
+    }
+
     static func fields(of s: WatchStartStrings) -> [String: [String]] {
         ["today": probe(s.today), "allWorkouts": probe(s.allWorkouts), "openPhoneOnce": probe(s.openPhoneOnce),
-         "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match)]
+         "restDay": probe(s.restDay), "doneToday": probe(s.doneToday), "startAnyway": probe(s.startAnyway), "match": probe(s.match),
+         "change": probe(s.change)]
+    }
+
+    static func fields(of s: SavedSummaryStrings) -> [String: [String]] {
+        ["sprints": probe(s.sprints), "topSpeed": probe(s.topSpeed), "time": probe(s.time), "heartRate": probe(s.heartRate),
+         "pace": probe(s.pace), "blocks": probe(s.blocks), "effort": probe(s.effort), "fastestYet": probe(s.fastestYet),
+         "longestSprintYet": probe(s.longestSprintYet)]
+    }
+
+    static func fields(of s: MeStrings) -> [String: [String]] {
+        ["badges": probe(s.badges), "friends": probe(s.friends), "cardStays": probe(s.cardStays),
+         "choiceStays": probe(s.choiceStays), "pitchSends": probe(s.pitchSends), "kickFile": probe(s.kickFile),
+         "repStays": probe(s.repStays), "bodyPrivacy": probe(s.bodyPrivacy), "nutritionPrivacy": probe(s.nutritionPrivacy),
+         "painPrivacy": probe(s.painPrivacy), "notMedical": probe(s.notMedical), "ageFormula": probe(s.ageFormula)]
     }
 
     static func fields(of s: KickStrings) -> [String: [String]] {

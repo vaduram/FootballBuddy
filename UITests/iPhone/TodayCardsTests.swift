@@ -25,6 +25,15 @@ final class TodayCardsTests: PhoneTestCase {
         expect(element("Morning"), "back on Today")
     }
 
+    func testReadinessWhyFoldsWhatIsFine() {
+        launchDemo("score")
+        expect(app.navigationBars["Football readiness"])
+        shot("readiness-why")
+        tap(app.buttons["readiness.headline"], "the line beside the ring")
+        revealText("Each sign is compared with your own usual values")
+        shot("readiness-why-open")
+    }
+
     func testHowReadinessAndLoadWork() {
         launchEmpty()
         tapButton("How readiness and load work")
@@ -87,6 +96,12 @@ final class TodayCardsTests: PhoneTestCase {
         launchEmpty()
         tapButton("Load your club's fixtures")
         expect(app.navigationBars["Club & fixtures"])
+    }
+
+    func testWidgetsDrawOnePictureEach() {
+        launchDemo("widgets")
+        expectText("usual")
+        shot("widgets-pictures")
     }
 
     func testPlanCardOpensTheWeekPlan() {

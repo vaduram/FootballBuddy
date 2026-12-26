@@ -32,6 +32,7 @@ targets:
       # The widgets' faces, for the demo screen `widgets` (CI photographs the app, not the home screen).
       - WidgetShared/MatchWidgetView.swift
       - WidgetShared/PlayerWidgetViews.swift
+      - WidgetShared/WeekStripView.swift
       # Each bundle with its own executable carries its own privacy manifest; it also covers the AppCore code linked into it.
       - path: PrivacyManifests/iOSApp/PrivacyInfo.xcprivacy
         buildPhase: resources

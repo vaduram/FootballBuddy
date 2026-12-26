@@ -104,6 +104,9 @@ extension FIFA11Plus {
         return oncePerMinute(kept)
     }
 
+    /// Hours between the reminder and a training it can precede by the full lead.
+    public static var reminderLeadHours: Int { reminderLeadMinutes / 60 }
+
     /// The part 2 level to offer: one up after `sessionsPerLevel` full sessions since the current level was chosen.
     /// Like the weekly dose, a day counts once (the team's warm-up and the player's own on one day are one session).
     public static func suggestedLevel(current: Int, since: Date?, completions: [Date], calendar: Calendar = Trends.weekCalendar()) -> Int? {

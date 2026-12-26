@@ -51,6 +51,8 @@ enum Route: Hashable {
     case sleepSettings
     case about
     case aboutReferee
+    /// What the watch shows while it records (`LiveScreenSettingsView`).
+    case liveScreen
     /// One group of settings under Me (`SettingsGroup`).
     case settings(SettingsGroup)
     case addTraining
@@ -213,6 +215,7 @@ final class AppModel {
     var errorMessage: String?
     /// "Saved" with a tick, shown by `DonePill` for a moment.
     var doneNotice: DoneNotice?
+    @ObservationIgnored var launchAction: QuickAction?
     /// Scale readings from Health and restored backups; empty while body measurements are off.
     var bodyReadings: [BodyReading] = []
     let demo: Bool
@@ -872,15 +875,16 @@ final class AppModel {
 
     func rescheduleWarmUpReminders() {
         guard !demo else { return }
-        let now = Date()
+        Reminders.scheduleWarmUps(settings.warmUpReminder ? plannedWarmUpReminders(now: Date()) : [])
+    }
+
+    /// The warm-up reminders from `now` on, with the switch taken as on.
+    func plannedWarmUpReminders(now: Date) -> [FIFA11Plus.WarmUpReminder] {
         let restToday = painBlocksSuggestions || readiness.ill
-        let reminders = settings.warmUpReminder
-            ? FIFA11Plus.warmUpReminders(now: now, schedule: settings.schedule,
-                                         defaultHour: Self.warmUpReminderHour, completions: warmUps,
-                                         matchDays: phoneDay.scheduledMatchDays, teamDays: settings.teamWarmUpDays,
-                                         plan: settings.trainingPlan, restDays: restToday ? [now] : [])
-            : []
-        Reminders.scheduleWarmUps(reminders)
+        return FIFA11Plus.warmUpReminders(now: now, schedule: settings.schedule,
+                                          defaultHour: Self.warmUpReminderHour, completions: warmUps,
+                                          matchDays: phoneDay.scheduledMatchDays, teamDays: settings.teamWarmUpDays,
+                                          plan: settings.trainingPlan, restDays: restToday ? [now] : [])
     }
 
     func saveMorningHRV(lnRMSSD: Double, heartRate: Double) {
@@ -978,6 +982,18 @@ final class AppModel {
             days[0].suggestions = [planned]
         }
         return days
+    }
+
+    /// The calendar week for the strip and its circles; `plan` is `weekPlan`, which callers already have.
+    func weekProgress(_ plan: [PlannedDay]) -> WeekProgress {
+        phoneDay.weekProgress(week: plan, plan: planSnapshot, adjustment: trainingAdjustment, runs: guidedRuns.runs)
+    }
+
+    var weekGoal: PlanWeekTarget? { phoneDay.weekGoal(plan: planSnapshot, adjustment: trainingAdjustment) }
+
+    /// "1 of 3" for the plan's current week: the same sessions as the circles while the plan runs.
+    func weekCount(_ current: PlanWeekProgress) -> (done: Int, planned: Int) {
+        planSnapshot?.isRunning == true ? weekProgress(weekPlan).total : (done: current.done, planned: current.planned)
     }
 
     func emptyWeekNote(_ days: [PlannedDay]) -> String? {
@@ -2093,7 +2109,7 @@ final class AppModel {
         // SwiftUI shows one sheet at a time: over the check-in, the HRV measurement or another sheet the
         // diary would not appear and would block the next offer. The summary's diary card stays.
         guard !isSheetShown else { return }
-        diaryEntry = DiaryEntryTarget(id: id)
+        diaryEntry = DiaryEntryTarget(id: id, quick: details.diary == nil)
     }
 
     private var isSheetShown: Bool {
@@ -2105,11 +2121,11 @@ final class AppModel {
     /// The details with what the recording and the fixture list know filled in; nothing is saved
     /// until the player confirms.
     func diaryDraft(_ id: UUID) -> SessionDetails? {
-        guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details else { return nil }
-        return MatchDiaryPrefill.prefill(details, activeSeconds: summary.activeSeconds,
+        guard let summary = self.summary(id), let record = try? library.store.record(id) else { return nil }
+        return MatchDiaryPrefill.prefill(record.details, activeSeconds: summary.activeSeconds,
                                          fixture: MatchDiaryPrefill.fixture(for: summary.startDate, in: fixtures),
                                          position: settings.position,
-                                         setup: MatchDefaults.setup(before: summary.startDate, in: summaries))
+                                         setup: MatchDefaults.setup(before: summary.startDate, in: summaries), marks: record.marks)
     }
 
     /// Saves the diary sheet's fields onto the session as it is now, so a pitch found on the map
@@ -3023,7 +3039,7 @@ final class AppModel {
         case "workoutretry": todayPath = [.workout(.easyRun)]
         case "workoutanyway": todayPath = [.workout(.fourByFour)]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
-        case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory", "gymparts", "gympartsset":
+        case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymfinish", "gymsummary", "gymhistory", "gymparts", "gympartsset":
             openGymDemo(screen ?? "")
         case "illnessoffer":
             let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date()))!
@@ -3098,6 +3114,7 @@ final class AppModel {
                             ClubTeam(name: "TJ Sokol Lipová U19", matches: 22)]
         case "healthsave": tab = .me; mePath = [.settings(.data)]; settingsScrollTarget = "data"
         case "matchdaysettings": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "matchday"
+        case "livescreen": tab = .me; mePath = [.settings(.watch), .liveScreen]
         case "watchsettings": tab = .me; mePath = [.settings(.watch)]; settingsScrollTarget = "waterlock"
         case "about": tab = .me; mePath = [.settings(.about), .about]
         case "aboutreferee", "aboutrefereekeeper": tab = .me; mePath = [.settings(.about), .about, .aboutReferee]
@@ -3218,6 +3235,11 @@ final class AppModel {
             }
         case "summarydiary":
             if let match = summaries.first(where: { $0.diary?.nextTime != nil })?.id { sessionsPath = [.summary(match)] }
+        case "aftermatch":
+            if let match = summaries.first(where: { $0.kind == .match })?.id {
+                sessionsPath = [.summary(match)]
+                diaryEntry = DiaryEntryTarget(id: match, quick: true)
+            }
         case "matchdiary", "matchdiaryindoor", "matchdiaryfun":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]

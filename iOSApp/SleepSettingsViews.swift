@@ -12,7 +12,12 @@ extension AppModel {
 
 /// "How many hours of sleep do you need to feel rested?": in the onboarding and in the sleep settings.
 struct SleepNeedRow: View {
+    private let showsNote: Bool
     @Environment(AppModel.self) private var model
+
+    init(showsNote: Bool = true) {
+        self.showsNote = showsNote
+    }
 
     var body: some View {
         let t = L10n.sleepProfile
@@ -33,10 +38,12 @@ struct SleepNeedRow: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            Text(verbatim: t.needQuestionNote)
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if showsNote {
+                Text(verbatim: t.needQuestionNote)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
@@ -49,7 +56,11 @@ struct SleepSettingsView: View {
         let t = L10n.sleepProfile
         List {
             Section {
-                SleepNeedRow()
+                SleepNeedRow(showsNote: false)
+            } header: {
+                SettingsHeader(about: t.sleepSettingsTitle, [t.needQuestionNote])
+            } footer: {
+                Text(verbatim: MeStrings.current.choiceStays)
             }
             Section {
                 Toggle(isOn: Binding(
@@ -58,15 +69,13 @@ struct SleepSettingsView: View {
                 )) {
                     Text(verbatim: t.worksShifts)
                 }
-            } footer: {
-                Text(verbatim: t.worksShiftsNote)
+            } header: {
+                SettingsHeader(about: t.worksShifts, [t.worksShiftsNote])
             }
             Section {
                 MarkNightsList()
             } header: {
-                Text(verbatim: t.markNightTitle)
-            } footer: {
-                Text(verbatim: t.markNightNote)
+                SettingsHeader(t.markNightTitle, [t.markNightNote])
             }
         }
         .scrollContentBackground(.hidden)

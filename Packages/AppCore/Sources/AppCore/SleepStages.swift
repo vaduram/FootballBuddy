@@ -122,6 +122,25 @@ public struct SleepStageBreakdown: Codable, Sendable, Hashable {
     }
 }
 
+/// Where a stage's usual range and last night sit on the stage's own scale, as shares of its length.
+public struct SleepStageGauge: Sendable, Hashable {
+    public var bandStart: Double
+    public var bandEnd: Double
+    public var dot: Double
+
+    /// The scale leaves the width of the range free on both sides (at least `narrowest` minutes), never goes under
+    /// zero and stretches to hold a night far outside the range.
+    init(minutes: Int, usual: ClosedRange<Int>, narrowest: Double) {
+        let low = Double(usual.lowerBound), high = Double(usual.upperBound), value = Double(minutes)
+        let room = max(high - low, narrowest)
+        let start = max(0, min(low - room, value - room / 4))
+        let end = max(high + room, value + room / 4)
+        bandStart = (low - start) / (end - start)
+        bandEnd = (high - start) / (end - start)
+        dot = (value - start) / (end - start)
+    }
+}
+
 /// One stage of last night on the Sleep sheet.
 public struct SleepStageRow: Sendable, Hashable, Identifiable {
     public enum Deviation: String, Sendable, Hashable {
@@ -143,6 +162,11 @@ public struct SleepStageRow: Sendable, Hashable, Identifiable {
     public var deviationText: String?
     /// "75 % of it in the first half of the night", deep and REM.
     public var firstHalf: String?
+
+    /// `nil` without a usual range.
+    public var gauge: SleepStageGauge? {
+        usualMinutes.map { SleepStageGauge(minutes: minutes, usual: $0, narrowest: SleepStages.deviationMinutes(stage)) }
+    }
 }
 
 public struct SleepStageReport: Sendable, Hashable {
@@ -176,6 +200,14 @@ public struct SleepStageReport: Sendable, Hashable {
     /// SLEEP_STAGES 5.2 point 4 and 6.4: the note that stages are an estimate stays under everything that shows stage
     /// minutes, the last night's bar or the patterns from earlier nights (which remain when last night has no stages).
     public var showsAccuracyNote: Bool { lastNight != nil || !patterns.isEmpty }
+
+    /// The one line under the stages: that they are an estimate and, where rows with a usual range are on the
+    /// screen, what the band and the dot mean.
+    public func caption(rowsShown: Bool, language: AppLanguage = .current) -> String {
+        let t = L10n.sleepStages(language)
+        guard rowsShown, rows.contains(where: { $0.usualMinutes != nil }) else { return t.estimateNote }
+        return t.estimateNote + " " + t.gaugeNote
+    }
 }
 
 /// What a stage does, what helps and disrupts it, and how far the watch can be trusted.

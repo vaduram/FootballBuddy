@@ -519,6 +519,7 @@ struct GymSessionView: View {
         .onAppear {
             // Start from the builder's set; a set started earlier and not begun yet follows the builder's changes.
             guard finishedID == nil else { return }
+            if model.demoScreen == "gymfinish" { finishing = model.gymSession }
             if model.demoScreen == "gymrest", let running = model.gymSession, running.current > 0 {
                 let after = running.current - 1
                 rest = GymRest(ends: Date().addingTimeInterval(75), seconds: running.logs[after].prescription.restSeconds, after: after)
@@ -964,9 +965,7 @@ struct GymFinishSheet: View {
                     Stepper(value: $minutes, in: GymSessionState.minutesRange, step: 5) {
                         LabeledContent(s.minutesLabel, value: s.duration("\(minutes)"))
                     }
-                    Stepper(value: $effort, in: 0...10) {
-                        LabeledContent(s.effortLabel, value: "\(effort)")
-                    }
+                    EffortPicker(effort: $effort)
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if estimated { EstimateNote() }

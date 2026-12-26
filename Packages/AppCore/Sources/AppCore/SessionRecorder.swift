@@ -10,9 +10,17 @@ public struct LiveMetrics: Sendable, Equatable {
     public var heartRate: Double?
     /// m/s over the last GPS segment.
     public var speed: Double?
+    /// m/s held over two GPS segments, the analysis's top speed.
+    public var topSpeed: Double?
+    public var accelerations: Int
+    /// Strong kicks; `nil` while the detector is not listening.
+    public var kicks: Int?
+    /// Active energy (kcal), only on the player's own runs.
+    public var calories: Int?
 
     public init(period: Int = 0, periodSeconds: Double = 0, totalSeconds: Double = 0, meters: Double = 0,
-                sprints: Int = 0, heartRate: Double? = nil, speed: Double? = nil) {
+                sprints: Int = 0, heartRate: Double? = nil, speed: Double? = nil, topSpeed: Double? = nil,
+                accelerations: Int = 0, kicks: Int? = nil, calories: Int? = nil) {
         self.period = period
         self.periodSeconds = periodSeconds
         self.totalSeconds = totalSeconds
@@ -20,6 +28,10 @@ public struct LiveMetrics: Sendable, Equatable {
         self.sprints = sprints
         self.heartRate = heartRate
         self.speed = speed
+        self.topSpeed = topSpeed
+        self.accelerations = accelerations
+        self.kicks = kicks
+        self.calories = calories
     }
 }
 
@@ -40,7 +52,7 @@ public struct SessionRecorder: Sendable {
     private var segmenter: TrackSegmenter
     private var openIntervalStart: Double?
     private var meters = 0.0
-    private var sprints: LiveSprintCounter
+    private var movement: LiveMovement
     private var lastSpeed: Double?
 
     public init(
@@ -53,7 +65,8 @@ public struct SessionRecorder: Sendable {
         watchModel: String? = nil,
         wrist: String? = nil,
         filter: TrackFilter = TrackFilter(),
-        sprintRule: SprintRule = SprintRule()
+        sprintRule: SprintRule = SprintRule(),
+        speedChangeRule: SpeedChangeRule = SpeedChangeRule()
     ) {
         record = SessionRecord(
             id: id, kind: kind, startDate: startDate, plannedPeriods: plannedPeriods,
@@ -62,7 +75,7 @@ public struct SessionRecorder: Sendable {
         record.watchModel = watchModel
         record.wrist = wrist
         segmenter = TrackSegmenter(filter: filter)
-        sprints = LiveSprintCounter(rule: sprintRule, filter: filter)
+        movement = LiveMovement(sprintRule: sprintRule, speedChangeRule: speedChangeRule, filter: filter)
     }
 
     public var isRecording: Bool {
@@ -144,7 +157,7 @@ public struct SessionRecorder: Sendable {
     public mutating func add(location: LocationSample) {
         guard isRecording else { return }
         record.locations.append(location)
-        sprints.add(location)
+        movement.add(location)
         guard let segment = segmenter.add(location) else { return }
         meters += segment.meters
         lastSpeed = segment.speed
@@ -223,9 +236,12 @@ public struct SessionRecorder: Sendable {
             periodSeconds: closed + open,
             totalSeconds: record.activeSeconds + open,
             meters: meters,
-            sprints: sprints.count,
+            sprints: movement.sprints,
             heartRate: isRecording ? record.heartRates.last.flatMap { time - $0.time <= Self.heartRateStaleSeconds ? $0.bpm : nil } : nil,
-            speed: isRecording ? lastSpeed : nil
+            speed: isRecording ? lastSpeed : nil,
+            topSpeed: movement.topSpeed,
+            accelerations: movement.accelerations,
+            kicks: record.strongKicks?.count
         )
     }
 
@@ -245,6 +261,6 @@ public struct SessionRecorder: Sendable {
         record.strongKicks?.removeAll { $0 > max(start, time) }
         record.strongKickWindows?.removeAll { $0.start + KickWindows.halfSeconds > max(start, time) }
         openIntervalStart = nil
-        sprints.endInterval()
+        movement.endInterval()
     }
 }

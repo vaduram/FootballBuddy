@@ -14,6 +14,8 @@ public struct RecordStrings: Sendable {
     /// "Before: 30.8 km/h, 3 Nov".
     public let before: @Sendable (_ value: String, _ day: String) -> String
     public let new: String
+    /// What VoiceOver calls the staircase of earlier records.
+    public let grew: String
     public let gymNote: String
     public let sleepNote: String
 
@@ -57,6 +59,7 @@ public struct RecordStrings: Sendable {
         mostDeep: "Most deep sleep", mostREM: "Most REM sleep",
         reps: { "\($0) \(simplePlural($0, "rep", "reps"))" }, nights: { "\($0) \(simplePlural($0, "night", "nights"))" },
         before: { "Before: \($0), \($1)" }, new: "New",
+        grew: "How the record grew",
         gymNote: "Dumbbell weights are per hand. Tap an exercise for its history.",
         sleepNote: "The last 12 months. The watch estimates the stages, and more of one stage is not a goal in itself.")
 
@@ -74,6 +77,7 @@ public struct RecordStrings: Sendable {
         mostDeep: "Nejvíc hlubokého spánku", mostREM: "Nejvíc REM spánku",
         reps: { "\($0) opakování" }, nights: { "\($0) \(czechPlural($0, one: "noc", few: "noci", many: "nocí"))" },
         before: { "Předtím: \($0), \($1)" }, new: "Nový",
+        grew: "Jak rostl rekord",
         gymNote: "Váha jednoruček je na jednu ruku. Klepnutím na cvik otevřeš jeho historii.",
         sleepNote: "Posledních 12 měsíců. Fáze hodinky odhadují a víc jedné fáze není samo o sobě cíl.")
 
@@ -91,6 +95,7 @@ public struct RecordStrings: Sendable {
         mostDeep: "Meister Tiefschlaf", mostREM: "Meister REM-Schlaf",
         reps: { "\($0) Wdh." }, nights: { "\($0) \(simplePlural($0, "Nacht", "Nächte"))" },
         before: { "Davor: \($0), \($1)" }, new: "Neu",
+        grew: "So wuchs der Rekord",
         gymNote: "Kurzhantelgewichte gelten pro Hand. Tippe auf eine Übung, um ihren Verlauf zu sehen.",
         sleepNote: "Die letzten 12 Monate. Die Uhr schätzt die Phasen, und mehr von einer Phase ist kein Ziel an sich.")
 
@@ -109,6 +114,7 @@ public struct RecordStrings: Sendable {
         mostDeep: "Le plus de sommeil profond", mostREM: "Le plus de sommeil paradoxal",
         reps: { "\($0) rép." }, nights: { "\($0) \(frenchPlural($0, "nuit", "nuits"))" },
         before: { "Avant : \($0), \($1)" }, new: "Nouveau",
+        grew: "Comment le record a progressé",
         gymNote: "La charge des haltères est par main. Touche un exercice pour voir son historique.",
         sleepNote: "Les 12 derniers mois. La montre estime les phases, et plus d’une phase n’est pas un but en soi.")
 
@@ -126,6 +132,7 @@ public struct RecordStrings: Sendable {
         mostDeep: "Más sueño profundo", mostREM: "Más sueño REM",
         reps: { "\($0) rep." }, nights: { "\($0) \(simplePlural($0, "noche", "noches"))" },
         before: { "Antes: \($0), \($1)" }, new: "Nuevo",
+        grew: "Cómo creció el récord",
         gymNote: "El peso de las mancuernas es por mano. Toca un ejercicio para ver su historial.",
         sleepNote: "Los últimos 12 meses. El reloj estima las fases, y más de una fase no es un objetivo en sí.")
 
@@ -143,6 +150,7 @@ public struct RecordStrings: Sendable {
         mostDeep: "Najwięcej snu głębokiego", mostREM: "Najwięcej snu REM",
         reps: { "\($0) powt." }, nights: { "\($0) \(slavicPlural($0, one: "noc", few: "noce", many: "nocy"))" },
         before: { "Wcześniej: \($0), \($1)" }, new: "Nowy",
+        grew: "Jak rósł rekord",
         gymNote: "Ciężar hantli jest na jedną rękę. Dotknij ćwiczenia, aby zobaczyć jego historię.",
         sleepNote: "Ostatnie 12 miesięcy. Zegarek szacuje fazy, a więcej jednej fazy nie jest celem samym w sobie.")
 }

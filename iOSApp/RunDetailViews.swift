@@ -317,11 +317,11 @@ struct RunDetailView: View {
         let totals = zones.totals
         let bands = totals.map(\.band)
         return Card {
-            CardHeader(title: "Speed zones", trailing: "distance · time")
-            StackedBar(segments: totals.enumerated().map { ($1.meters, Theme.speedZones[$0 % 5]) })
+            CardHeader(title: "Speed zones")
+            StackedBar(segments: totals.enumerated().map { ($1.meters, Theme.speedRuler[$0 % 5]) })
             VStack(spacing: 4) {
                 ForEach(Array(totals.enumerated()), id: \.offset) { index, zone in
-                    LegendRow(color: Theme.speedZones[index % 5], title: zone.band.title,
+                    LegendRow(color: Theme.speedRuler[index % 5], title: zone.band.title,
                               detail: Fmt.range(bands, index: index) + (index == 0 ? " km/h" : ""),
                               value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds),
                               spoken: [Fmt.spokenRange(bands, index: index, unit: Spoken.kmhUnit), Spoken.km(zone.meters),
@@ -349,22 +349,9 @@ struct RunDetailView: View {
             .frame(height: heartRateChartHeight)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Heart rate over the session"))
-            StackedBar(segments: run.zoneSeconds.enumerated().map { ($1, Theme.heartZones[$0 % 5]) })
-            VStack(spacing: 4) {
-                ForEach(Array(bands.enumerated()), id: \.offset) { index, band in
-                    LegendRow(color: Theme.heartZones[index % 5], title: band.title,
-                              detail: Fmt.range(bands, index: index, digits: 0),
-                              secondary: Format.duration(run.zoneSeconds[safe: index] ?? 0),
-                              spoken: Fmt.spokenRange(bands, index: index, digits: 0, unit: String(localized: "beats per minute"))
-                                  + ", " + Spoken.duration(run.zoneSeconds[safe: index] ?? 0))
-                }
-            }
+            HeartZoneBarsView(bands: bands, seconds: run.zoneSeconds) { EmptyView() }
         }
     }
-}
-
-private extension Array {
-    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }
 
 /// The route as a line on the map, framed to fit; not interactive, the list scrolls over it.

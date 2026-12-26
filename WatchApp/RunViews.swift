@@ -221,9 +221,11 @@ struct RunGoalView: View {
     }
 }
 
-/// The player's own run while it goes: what is left of the step, then time, distance, pace, heart rate and calories.
+/// The player's own run while it goes: what is left of the step or the chosen big number, the chosen small ones, and more
+/// further down.
 struct OwnRunLiveContent: View {
     @Environment(GuidedWorkoutController.self) private var guided
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         let s = MyRunStrings.current
@@ -231,6 +233,10 @@ struct OwnRunLiveContent: View {
         if let plan = guided.plan {
             let block = guided.isFreePhase ? nil : run.current
             let step = block.map { plan.steps[$0.step] }
+            let goal = block.flatMap { left($0) }
+            let pages = guided.runLayout.pages(goalIsBig: goal != nil)
+            let numbers = readings
+            let color = guided.isPaused || block?.kind == .rest ? Theme.pause : Theme.accent
             HStack(alignment: .firstTextBaseline) {
                 // In the title's place, so the numbers below stay where they are.
                 if let banner = guided.runBanner {
@@ -252,12 +258,11 @@ struct OwnRunLiveContent: View {
                 }
             }
             .font(.caption.weight(.semibold))
-            Text(verbatim: big(block))
-                .font(.system(size: 40, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(guided.isPaused || block?.kind == .rest ? Theme.pause : Theme.accent)
+            if let goal {
+                LiveNumber(value: goal.value, caption: goal.caption, size: 40, color: color, name: goal.caption, spoken: goal.value)
+            } else if let field = pages.big {
+                LiveNumber(field, numbers, size: 40, color: color)
+            }
             if let block, let fraction = RunProgress.fraction(block, elapsed: run.elapsed(at: guided.now), meters: run.blockMeters,
                                                               kcal: run.blockKcal) {
                 ProgressView(value: fraction).tint(block.kind == .rest ? Theme.pause : Theme.accent)
@@ -275,7 +280,7 @@ struct OwnRunLiveContent: View {
                     .font(.title3.bold())
                     .foregroundStyle(status.isOnPace || status.seconds > 0 ? Theme.accent : Theme.warningFill)
             }
-            RunNumbersGrid()
+            LiveGrid(fields: pages.grid, reading: numbers)
             if let step, let target = step.paceKmh {
                 let status = GuidedGuide.pace(guided.speedKmh, target: target)
                 Text(verbatim: MyRunFormat.paceRange(target))
@@ -311,7 +316,22 @@ struct OwnRunLiveContent: View {
                     }
                 }
             }
+            ForEach(Array(pages.more.enumerated()), id: \.offset) { _, fields in
+                LiveGrid(fields: fields, reading: numbers)
+                    .padding(.top, 6)
+            }
         }
+    }
+
+    private var readings: LiveReading {
+        let metrics = LiveMetrics(
+            periodSeconds: guided.totalSeconds, totalSeconds: guided.totalSeconds, meters: guided.runMeters,
+            sprints: guided.liveMovement.sprints, heartRate: guided.heartRate, speed: guided.speedKmh.map { $0 / 3.6 },
+            topSpeed: guided.liveMovement.topSpeed, accelerations: guided.liveMovement.accelerations,
+            calories: guided.energyKcal
+        )
+        return LiveReading(kind: .run, metrics: metrics, zone: guided.heartRate.flatMap { guided.heartZones.bandIndex(for: $0) },
+                           lowered: isLuminanceReduced)
     }
 
     private func header(_ plan: GuidedPlan, block: GuidedBlock?, s: MyRunStrings) -> String {
@@ -321,60 +341,19 @@ struct OwnRunLiveContent: View {
         return block.bouts > 1 ? "\(name) \(block.bout)/\(block.bouts)" : name
     }
 
-    /// What is left of the step; for an open one, and after the goal, the run's own clock.
-    private func big(_ block: GuidedBlock?) -> String {
-        guard let block else { return Format.duration(guided.totalSeconds) }
-        if let seconds = guided.run.remaining(at: guided.now) { return Format.duration(seconds) }
+    /// What is left of a step with a goal; `nil` for an open one.
+    private func left(_ block: GuidedBlock) -> (value: String, caption: String)? {
+        let strings = LiveScreenStrings.current
+        if let seconds = guided.run.remaining(at: guided.now) { return (Format.duration(seconds), strings.timeLeft) }
         if let meters = block.meters {
             let left = max(0, Double(meters) - guided.run.blockMeters)
-            return left < 1000 ? "\(Int((left / 10).rounded(.up)) * 10) m" : RunDistanceFormat.text(meters: left)
+            let value = left < 1000 ? "\(Int((left / 10).rounded(.up)) * 10) m" : RunDistanceFormat.text(meters: left)
+            return (value, strings.distanceLeft)
         }
         if let kcal = block.kcal {
-            return MyRunFormat.kcal(max(0, kcal - Int((guided.run.blockKcal ?? 0).rounded(.down))))
+            return (MyRunFormat.kcal(max(0, kcal - Int((guided.run.blockKcal ?? 0).rounded(.down)))), strings.caloriesLeft)
         }
-        return Format.duration(guided.totalSeconds)
-    }
-}
-
-/// Time, distance, pace now and on average, heart rate with its zone, calories.
-private struct RunNumbersGrid: View {
-    @Environment(GuidedWorkoutController.self) private var guided
-
-    var body: some View {
-        let s = MyRunStrings.current
-        let average = RunProgress.averagePaceSeconds(meters: guided.runMeters, seconds: guided.totalSeconds)
-        let now = guided.speedKmh.flatMap { RunFormat.paceSeconds(kmh: $0) }
-        let zone = guided.heartRate.flatMap { guided.heartZones.bandIndex(for: $0) }
-        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
-            GridRow {
-                cell(Format.duration(guided.totalSeconds), s.time, spoken: Spoken.duration(guided.totalSeconds))
-                cell(RunDistanceFormat.text(meters: guided.runMeters), s.distance)
-            }
-            GridRow {
-                cell(now.map { RunFormat.pace(secondsPerKilometer: $0) } ?? "--", "/km " + s.nowShort)
-                cell(guided.heartRate.map { "\(Int($0.rounded()))" } ?? "--", zone.map { "bpm · Z\($0 + 1)" } ?? "bpm",
-                     color: Theme.heart, spoken: guided.heartRate.map { Spoken.bpm($0) })
-            }
-            GridRow {
-                cell(average.map { RunFormat.pace(secondsPerKilometer: $0) } ?? "--", "/km " + s.avgShort)
-                cell(guided.energyKcal.map { "\($0)" } ?? "--", "kcal")
-            }
-        }
-    }
-
-    private func cell(_ value: String, _ caption: String, color: Color = Theme.text, spoken: String? = nil) -> some View {
-        VStack(alignment: .leading, spacing: -2) {
-            Text(verbatim: value)
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityLabel(Text(verbatim: spoken ?? value))
-            Text(verbatim: caption).font(.system(size: 11)).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        return nil
     }
 }
 

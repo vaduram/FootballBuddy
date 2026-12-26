@@ -909,21 +909,24 @@ struct GuidedSummaryView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Image(systemName: lowBattery ? "battery.25" : "checkmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(lowBattery ? Theme.heart : Theme.accent)
-                        .accessibilityHidden(true)
-                    Text(verbatim: lowBattery ? s.batterySaved : s.saved).font(.headline)
+                SavedHeader(title: Text(verbatim: lowBattery ? s.batterySaved : s.saved), lowBattery: lowBattery)
+                let summary = guided.result.map { SavedSummary.workout($0, run: guided.runSummary, own: guided.plan?.own) }
+                // With a GPS track the distance is the big number, and the workout's own numbers move down.
+                let showsDistance = if case .distance? = summary?.big { true } else { false }
+                if let summary {
+                    SavedFigures(summary: summary)
+                }
+                if let message = guided.errorMessage {
+                    Text(verbatim: message).font(.caption2).foregroundStyle(Theme.heart)
                 }
                 if let plan = guided.plan {
                     Text(verbatim: GuidedFormat.title(plan)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 if let run = guided.runSummary {
-                    GuidedRunNumbers(run: run, freeMeters: guided.freeMeters)
+                    GuidedRunNumbers(run: run, freeMeters: guided.freeMeters, inSummary: showsDistance)
                         .id(Self.numbersID)
                 }
-                if let result = guided.result {
+                if showsDistance, let result = guided.result {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(verbatim: L10n.workouts.duration("\(result.minutes)"))
                             .font(.system(.title3, design: .rounded).bold())
@@ -959,9 +962,6 @@ struct GuidedSummaryView: View {
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-                if let message = guided.errorMessage {
-                    Text(verbatim: message).font(.caption2).foregroundStyle(Theme.heart)
-                }
                 Button {
                     guided.close()
                 } label: {
@@ -984,16 +984,22 @@ struct GuidedSummaryView: View {
 private struct GuidedRunNumbers: View {
     let run: GuidedRunRecord
     let freeMeters: Double?
+    /// Distance, time and pace are already at the top of the summary.
+    let inSummary: Bool
 
     var body: some View {
         let s = L10n.guided
         VStack(alignment: .leading, spacing: 8) {
-            if let meters = run.meters {
+            if !inSummary, let meters = run.meters {
                 NumberRow(symbol: "point.topleft.down.to.point.bottomright.curvepath", color: Theme.seriesB,
                           value: RunDistanceFormat.text(meters: meters), big: true)
             }
-            NumberRow(symbol: "timer", color: Theme.accent, value: Format.duration(run.seconds), spoken: Spoken.duration(run.seconds))
-            if let pace = run.averagePaceSeconds, let speed = run.averageSpeedKmh {
+            if !inSummary {
+                NumberRow(symbol: "timer", color: Theme.accent, value: Format.duration(run.seconds), spoken: Spoken.duration(run.seconds))
+            }
+            if inSummary, let speed = run.averageSpeedKmh {
+                NumberRow(symbol: "speedometer", color: Theme.pause, value: "\(Format.number(speed, digits: 1)) km/h")
+            } else if let pace = run.averagePaceSeconds, let speed = run.averageSpeedKmh {
                 NumberRow(symbol: "speedometer", color: Theme.pause, value: "\(RunFormat.pace(secondsPerKilometer: pace)) /km",
                           detail: "\(Format.number(speed, digits: 1)) km/h")
             }

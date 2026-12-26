@@ -84,8 +84,12 @@ extension AppModel {
         }
     }
 
-    /// A control whose intent ran in the widget extension while the app was not running.
+    /// A quick action that launched the app, or a control whose intent ran in the widget extension while the app was not running.
     func openRequestedScreen() {
+        if let action = launchAction {
+            launchAction = nil
+            perform(action)
+        }
         guard let screen = ControlRequestStore.take() else { return }
         showScreen(screen)
     }

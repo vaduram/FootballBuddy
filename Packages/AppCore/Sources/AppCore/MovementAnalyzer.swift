@@ -105,20 +105,23 @@ public enum MovementAnalyzer {
         guard usable.count >= 3 else { return usable }
         var keep = [Bool](repeating: true, count: usable.count)
         for i in 1..<(usable.count - 1) {
-            let a = usable[i - 1].coordinate, b = usable[i].coordinate, c = usable[i + 1].coordinate
-            let t1 = usable[i].time - usable[i - 1].time, t2 = usable[i + 1].time - usable[i].time
-            guard t1 > 0, t2 > 0, t1 <= filter.maxGap, t2 <= filter.maxGap else { continue }
-            let chord = Geo.distanceMeters(a, c) / (t1 + t2)
-            guard Geo.distanceMeters(a, b) / t1 > chord, Geo.distanceMeters(b, c) / t2 > chord else { continue }
-            let share = t1 / (t1 + t2)
-            let onLine = GeoCoordinate(latitude: a.latitude + (c.latitude - a.latitude) * share,
-                                       longitude: a.longitude + (c.longitude - a.longitude) * share)
-            // A constant acceleration g bends the path off the chord by g·t1·t2/2 at the middle fix.
-            if Geo.distanceMeters(b, onLine) > SprintRule.maxSpeedChange * t1 * t2 / 2 {
-                keep[i] = false
-            }
+            keep[i] = !isSpike(usable[i - 1], usable[i], usable[i + 1], filter: filter)
         }
         return usable.indices.filter { keep[$0] }.map { usable[$0] }
+    }
+
+    /// Whether `fix`, between these two usable neighbours, jumps out and back (`withoutSpikes`).
+    static func isSpike(_ before: LocationSample, _ fix: LocationSample, _ after: LocationSample, filter: TrackFilter) -> Bool {
+        let a = before.coordinate, b = fix.coordinate, c = after.coordinate
+        let t1 = fix.time - before.time, t2 = after.time - fix.time
+        guard t1 > 0, t2 > 0, t1 <= filter.maxGap, t2 <= filter.maxGap else { return false }
+        let chord = Geo.distanceMeters(a, c) / (t1 + t2)
+        guard Geo.distanceMeters(a, b) / t1 > chord, Geo.distanceMeters(b, c) / t2 > chord else { return false }
+        let share = t1 / (t1 + t2)
+        let onLine = GeoCoordinate(latitude: a.latitude + (c.latitude - a.latitude) * share,
+                                   longitude: a.longitude + (c.longitude - a.longitude) * share)
+        // A constant acceleration g bends the path off the chord by g·t1·t2/2 at the middle fix.
+        return Geo.distanceMeters(b, onLine) > SprintRule.maxSpeedChange * t1 * t2 / 2
     }
 
     /// The fixes inside each interval as their own track, restarting at every interval as the live

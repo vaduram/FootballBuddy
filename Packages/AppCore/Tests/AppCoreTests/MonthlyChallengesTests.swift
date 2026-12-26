@@ -268,3 +268,16 @@ extension AchievementsTests {
         #expect(regular)
     }
 }
+
+struct ChallengeOrderTests {
+    @Test func theClosestOpenChallengeComesFirstAndDoneOnesLast() {
+        func status(_ kind: ChallengeKind, _ progress: Int, _ target: Int) -> ChallengeStatus {
+            ChallengeStatus(kind: kind, month: 24_311, target: target, plannedTarget: target, progress: progress,
+                            completedOn: progress >= target ? Date(timeIntervalSince1970: 0) : nil, pausedDays: 0)
+        }
+        let report = ChallengeMonthReport(month: 24_311, challenges: [
+            status(.mobility, 4, 4), status(.checkIns, 2, 4), status(.hrvMornings, 19, 23), status(.goodNights, 10, 20),
+        ], daysLeft: 5)
+        #expect(report.closestFirst.map(\.kind) == [.hrvMornings, .checkIns, .goodNights, .mobility])
+    }
+}

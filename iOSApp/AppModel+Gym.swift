@@ -4,7 +4,7 @@ import Foundation
 /// The gym section (docs/research/GYM.md, docs/research/algorithms/GYM_IMPLEMENTED.md): the builder's set, the set
 /// in progress and the diary. The rules, the generator and the load engine live in AppCore.
 extension AppModel {
-    static let gymDemoScreens: Set<String> = ["gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory", "gymparts",
+    static let gymDemoScreens: Set<String> = ["gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymfinish", "gymsummary", "gymhistory", "gymparts",
                                               "gympartsset"]
 
     func saveGymLog(_ log: GymLog) {
@@ -263,14 +263,14 @@ extension AppModel {
             }
             gymSession = running
             todayPath.append(.gymSession)
-        case "gymrest", "gymdone":
+        case "gymrest", "gymdone", "gymfinish":
             // The rest after the first exercise, with a drawn exercise next; or every set logged.
             var plan = gymPlan
             if screen == "gymrest", plan.exercises.count > 1 {
                 plan = GymGenerator.swap(plan, replacing: plan.exercises[1].exercise, with: .reverseLunge, progress: gymProgress)
             }
-            var running = GymSessionState(plan: plan, started: Date().addingTimeInterval(-(screen == "gymdone" ? 48 : 12) * 60))
-            for index in running.logs.indices where index == 0 || screen == "gymdone" {
+            var running = GymSessionState(plan: plan, started: Date().addingTimeInterval(-(screen == "gymrest" ? 12 : 48) * 60))
+            for index in running.logs.indices where index == 0 || screen != "gymrest" {
                 while !running.isDone(index) {
                     let suggestion = running.suggestion(index, log: gymLog)
                     let prescription = running.logs[index].prescription

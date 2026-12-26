@@ -387,6 +387,10 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         return queued > 0 || (try? FileManager.default.contentsOfDirectory(atPath: outbox.path))?.isEmpty == false
     }
 
+    var hasUnconfirmedSessions: Bool {
+        (try? FileManager.default.contentsOfDirectory(atPath: outbox.path))?.isEmpty == false
+    }
+
     var pendingTransfers: Int {
         WCSession.isSupported() ? WCSession.default.outstandingFileTransfers.count : 0
     }

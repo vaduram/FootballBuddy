@@ -67,17 +67,6 @@ extension AppModel {
     }
 }
 
-extension ActivitySlot {
-    var symbol: String {
-        switch self {
-        case .strength: "dumbbell"
-        case .conditioning: "figure.run"
-        case .upperCore: "figure.strengthtraining.traditional"
-        case .mobility: "figure.yoga"
-        }
-    }
-}
-
 extension PlanWeekProgress.State {
     var symbol: String {
         switch self {
@@ -214,12 +203,14 @@ struct PlansView: View {
                     .foregroundStyle(Theme.heart)
             }
             if !snapshot.isFinished {
-                PlanTargetRows(target: snapshot.target)
+                PlanTargetRows(target: model.weekGoal ?? snapshot.target,
+                               goals: snapshot.isRunning ? model.weekProgress(model.weekPlan).goals : nil)
                 if let current = snapshot.weeks.first(where: { $0.state == .current }) {
+                    let count = model.weekCount(current)
                     VStack(alignment: .leading, spacing: 6) {
-                        ProgressView(value: Double(current.done), total: Double(max(current.planned, 1)))
+                        ProgressView(value: Double(count.done), total: Double(max(count.planned, 1)))
                             .tint(Theme.accent)
-                        Text(L10n.plans().doneOf(current.done, current.planned))
+                        Text(L10n.plans().doneOf(count.done, count.planned))
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                             .monospacedDigit()
@@ -303,7 +294,8 @@ struct PlansView: View {
                         } else if week.state == .rest || week.state == .away {
                             week.state.spokenName
                         } else {
-                            Text(L10n.plans().doneOf(week.done, week.planned))
+                            let count = week.state == .current ? model.weekCount(week) : (done: week.done, planned: week.planned)
+                            Text(L10n.plans().doneOf(count.done, count.planned))
                         }
                     }
                     .font(.footnote)
@@ -321,10 +313,13 @@ struct PlansView: View {
 /// The week's extras per slot, with the interval and shorter-session notes.
 struct PlanTargetRows: View {
     let target: PlanWeekTarget
+    /// This week's circles; `nil` for a week that is not running, which gets the plain counts.
+    var goals: [WeekGoal]? = nil
 
     var body: some View {
         let s = L10n.plans()
-        ForEach(ActivitySlot.allCases.filter { target.count($0) > 0 }, id: \.self) { slot in
+        let slots = goals.map { $0.map(\.slot) } ?? ActivitySlot.allCases.filter { target.count($0) > 0 }
+        ForEach(slots, id: \.self) { slot in
             TrailingRow(alignment: .firstTextBaseline) {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
@@ -337,7 +332,11 @@ struct PlanTargetRows: View {
                     Image(systemName: slot.symbol)
                 }
             } trailing: {
-                Text(verbatim: "\(target.count(slot))×").font(.headline).monospacedDigit()
+                if let goal = goals?.first(where: { $0.slot == slot }) {
+                    WeekGoalDots(done: goal.done, planned: goal.planned)
+                } else {
+                    Text(verbatim: "\(target.count(slot))×").font(.headline).monospacedDigit()
+                }
             }
         }
         if target.minutesScale < 0.99 {
@@ -517,9 +516,10 @@ struct PlanTodayCard: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                     if let current = snapshot.weeks.first(where: { $0.state == .current }) {
-                        ProgressView(value: Double(current.done), total: Double(max(current.planned, 1)))
+                        let count = model.weekCount(current)
+                        ProgressView(value: Double(count.done), total: Double(max(count.planned, 1)))
                             .tint(Theme.accent)
-                        Text(L10n.plans().doneOf(current.done, current.planned))
+                        Text(L10n.plans().doneOf(count.done, count.planned))
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                             .monospacedDigit()
