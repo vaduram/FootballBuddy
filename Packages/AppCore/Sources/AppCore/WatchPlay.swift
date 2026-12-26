@@ -2,10 +2,6 @@ import Foundation
 
 /// What the watch does and shows during a match (package B8, decision C22), kept apart from the views so it can be tested.
 public enum WatchPlayPolicy {
-    /// The live sprint count is for training only. During a match it invites a look at the wrist while playing; the count
-    /// comes at half-time and at the end.
-    public static func showsLiveSprints(_ kind: SessionKind) -> Bool { kind != .match }
-
     /// The notice about the referee comes before a match recording, once, whatever the match type: the watch does not know
     /// the type when the match starts (the diary asks afterwards), and the Laws of the Game hold in a friendly too.
     public static func needsRefereeNotice(_ kind: SessionKind, alreadySeen: Bool) -> Bool { kind == .match && !alreadySeen }
