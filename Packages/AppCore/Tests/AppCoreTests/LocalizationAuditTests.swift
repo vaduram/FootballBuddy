@@ -36,6 +36,8 @@ struct LocalizationAuditTests {
               instance: { HeartRateTrustStrings.strings($0) }),
         Table(name: "ReminderPlanStrings", fields: { fields(of: ReminderPlanStrings.strings($0)) },
               instance: { ReminderPlanStrings.strings($0) }),
+        Table(name: "MatchReplayStrings", fields: { fields(of: MatchReplayStrings.strings($0)) },
+              instance: { MatchReplayStrings.strings($0) }),
         Table(name: "MatchDayStrings", fields: { fields(of: MatchDayStrings.strings($0)) },
               instance: { MatchDayStrings.strings($0) }),
         Table(name: "MatchDayTimelineStrings", fields: { fields(of: MatchDayTimelineStrings.strings($0)) },
