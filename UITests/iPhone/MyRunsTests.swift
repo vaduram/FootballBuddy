@@ -4,7 +4,7 @@ import XCTest
 final class MyRunsTests: PhoneTestCase {
     private func openMyRuns() {
         trainingLaunch()
-        tapButton("your own runs", partly: true)
+        tapButton("My runs")
         expect(app.navigationBars["Run"])
     }
 
