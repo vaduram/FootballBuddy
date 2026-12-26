@@ -36,6 +36,7 @@ final class CompareShareTests: PhoneTestCase {
         let distance = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Distance", "This session")).firstMatch
         expect(distance, "the distance row")
+        shot("compare-difference")
         let before = distance.value as? String
         tapButton("Change", partly: true)
         let others = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", " · "))

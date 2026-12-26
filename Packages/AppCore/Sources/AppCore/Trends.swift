@@ -42,6 +42,19 @@ public struct ComparisonRow: Sendable, Hashable, Identifiable {
     public var digits: Int
 
     public var delta: Double { a - b }
+
+    /// The two read the same at the row's precision.
+    public var isSame: Bool { abs(delta) < pow(10, -Double(digits)) / 2 }
+
+    /// The difference for a bar from a centre line, -1...1: against the larger of the two, where a full side stands for
+    /// `fullDifference` and more (an app choice, so that the few percent between two matches can be seen).
+    public var differenceShare: Double {
+        let top = max(abs(a), abs(b))
+        guard !isSame, top > 0 else { return 0 }
+        return max(-1, min(1, delta / top / Self.fullDifference))
+    }
+
+    public static let fullDifference = 0.3
 }
 
 public enum Trends {

@@ -395,26 +395,27 @@ struct CompareView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let current, let other {
                     AdaptiveStack(spacing: 8) {
-                        header(title: "This session", summary: current, color: Theme.seriesA)
+                        header(title: "This session", summary: current)
                         Menu {
                             ForEach(model.summaries.filter { $0.id != id }) { summary in
                                 Button("\(Fmt.day(summary.startDate)) · \(summary.name)") { otherID = summary.id }
                             }
                         } label: {
-                            header(title: "Compared with", summary: other, color: Theme.seriesB, action: "Change")
+                            header(title: "Compared with", summary: other, action: "Change")
                         }
                         .buttonStyle(.press)
                     }
                     Card {
                         ForEach(Trends.compare(current, other)) { row in
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack {
-                                    Spacer()
-                                    Text(delta(row)).font(.footnote.weight(.semibold)).monospacedDigit()
+                            VStack(alignment: .leading, spacing: 4) {
+                                FittingStack(alignment: .firstTextBaseline, spacing: 8, stackedSpacing: 2) {
+                                    Text(verbatim: row.title).font(.footnote).foregroundStyle(Theme.secondary)
+                                    Spacer(minLength: 0)
+                                    Text(verbatim: value(row)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                                    Text(delta(row)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                                        .foregroundStyle(row.differenceShare > 0 ? Theme.accent : Theme.secondary)
                                 }
-                                PairedBars(title: "\(row.title)", a: row.a, b: row.b) {
-                                    Fmt.number($0, digits: row.digits) + (row.unit.isEmpty ? "" : " " + Fmt.unit(row.unit))
-                                }
+                                DifferenceBar(share: row.differenceShare)
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text(verbatim: row.title))
@@ -432,10 +433,9 @@ struct CompareView: View {
         .navigationTitle("Compare")
     }
 
-    private func header(title: LocalizedStringKey, summary: SessionSummary, color: Color, action: LocalizedStringKey? = nil) -> some View {
+    private func header(title: LocalizedStringKey, summary: SessionSummary, action: LocalizedStringKey? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label { Text(title) } icon: { RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 10, height: 10) }
-                .font(.caption).foregroundStyle(Theme.secondary)
+            Text(title).font(.caption).foregroundStyle(Theme.secondary)
             Text(Fmt.day(summary.startDate)).font(.subheadline.bold())
             Group {
                 if let action { Text(action) } else { Text(summary.name) }
@@ -452,15 +452,40 @@ struct CompareView: View {
     private func spokenRow(_ row: ComparisonRow) -> String {
         let say: (Double) -> String = { Spoken.value($0, unit: row.unit, digits: row.digits) }
         let d = row.delta
-        let difference = abs(d) < pow(10, -Double(row.digits)) / 2 ? String(localized: "same")
+        let difference = row.isSame ? String(localized: "same")
             : d > 0 ? String(localized: "difference: plus \(say(abs(d)))") : String(localized: "difference: minus \(say(abs(d)))")
         return "\(String(localized: "This session")) \(say(row.a)), \(String(localized: "Compared with")) \(say(row.b)), \(difference)"
     }
 
+    private func value(_ row: ComparisonRow) -> String {
+        Fmt.number(row.a, digits: row.digits) + (row.unit.isEmpty ? "" : " " + Fmt.unit(row.unit))
+    }
+
     private func delta(_ row: ComparisonRow) -> String {
-        let d = row.delta
-        guard abs(d) >= pow(10, -Double(row.digits)) / 2 else { return String(localized: "same") }
-        let sign = d > 0 ? "▲ +" : "▼ −"
-        return sign + Fmt.number(abs(d), digits: row.digits) + (row.unit.isEmpty ? "" : " " + Fmt.unit(row.unit))
+        guard !row.isSame else { return String(localized: "same") }
+        return (row.delta > 0 ? "+" : "−") + Fmt.number(abs(row.delta), digits: row.digits)
+    }
+}
+
+/// Only the difference, from a centre line: to the right for more, to the left for less.
+private struct DifferenceBar: View {
+    let share: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            let half = proxy.size.width / 2
+            let width = share == 0 ? 0 : max(4, half * abs(share))
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(share > 0 ? Theme.seriesA : Theme.seriesB)
+                    .frame(width: width, height: 10)
+                    .offset(x: share > 0 ? half : half - width, y: 2)
+                Rectangle().fill(Theme.secondary).frame(width: 2, height: 14).offset(x: half - 1)
+            }
+        }
+        .frame(height: 14)
+        // Screen coordinates: more stays on the right in any layout direction.
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
     }
 }
