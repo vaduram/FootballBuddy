@@ -591,6 +591,7 @@ struct SessionRow: View {
 
     private var line: String {
         var parts = [String(localized: "\(Fmt.km(summary.meters)) km"), String(localized: "\(summary.sprints) sprints")]
+        if let opponent, let name = summary.kind.ownName(summary.name, opponent: opponent) { parts.insert(name, at: 0) }
         if let hr = summary.averageHeartRate {
             parts.append(String(localized: "\(Int(hr.rounded())) bpm"))
         }
