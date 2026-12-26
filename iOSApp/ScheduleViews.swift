@@ -147,13 +147,14 @@ struct TrainingScheduleView: View {
 
     var body: some View {
         let schedule = model.settings.schedule
+        let shown = schedule.ordered.filter { !model.isDeleting("training", $0.id) }
         List {
-            if schedule.sessions.isEmpty {
+            if shown.isEmpty {
                 Text("No team trainings yet. Add when your team trains: the week plan, the warm-up reminder and the watch prompt use it.")
                     .foregroundStyle(Theme.secondary)
             } else {
                 Section {
-                    ForEach(schedule.ordered) { session in
+                    ForEach(shown) { session in
                         Button {
                             editing = session
                         } label: {
@@ -175,9 +176,7 @@ struct TrainingScheduleView: View {
                         .buttonStyle(.press)
                     }
                     .onDelete { offsets in
-                        let ordered = schedule.ordered
-                        let removed = Set(offsets.map { ordered[$0].id })
-                        model.updateSchedule(WeeklySchedule(sessions: schedule.sessions.filter { !removed.contains($0.id) }))
+                        if let index = offsets.first { model.deleteWithUndo(training: shown[index].id) }
                     }
                 } footer: {
                     Text("When a training starts, your watch asks whether to start recording.")
@@ -187,6 +186,7 @@ struct TrainingScheduleView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .navigationTitle("Training schedule")
+        .undoBar()
         .toolbar {
             Button {
                 adding = true
@@ -248,7 +248,7 @@ struct TeamSessionEditor: View {
                 if let session {
                     Section {
                         Button("Delete training", role: .destructive) {
-                            model.updateSchedule(WeeklySchedule(sessions: model.settings.schedule.sessions.filter { $0.id != session.id }))
+                            model.deleteWithUndo(training: session.id)
                             dismiss()
                         }
                     }

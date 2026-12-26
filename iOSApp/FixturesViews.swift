@@ -187,8 +187,9 @@ struct FixturesView: View {
 
     var body: some View {
         let now = Date()
-        let upcoming = MatchSchedule.upcoming(model.fixtures, now: now)
-        let played = Array(MatchSchedule.past(model.fixtures, now: now).prefix(20))
+        let fixtures = model.fixtures.filter { !model.isDeleting("fixture", $0.id) }
+        let upcoming = MatchSchedule.upcoming(fixtures, now: now)
+        let played = Array(MatchSchedule.past(fixtures, now: now).prefix(20))
         List {
             if let message = model.fixtureMessage {
                 Section {
@@ -196,7 +197,7 @@ struct FixturesView: View {
                 }
             }
             FixtureTeamSection(onlyUntilChosen: true)
-            if model.fixtures.isEmpty {
+            if fixtures.isEmpty {
                 Section {
                     Text("No fixtures yet. Load your club's calendar in Club & fixtures, or add a match with +.")
                         .foregroundStyle(Theme.secondary)
@@ -217,6 +218,7 @@ struct FixturesView: View {
         .readableWidth()
         .background(Theme.background)
         .navigationTitle("Fixtures")
+        .undoBar()
         .refreshable { await model.refreshFixtures(force: true) }
         .toolbar {
             Button {
@@ -241,7 +243,7 @@ struct FixturesView: View {
             .buttonStyle(.press)
             .swipeActions {
                 Button(role: .destructive) {
-                    model.deleteFixture(fixture.id)
+                    model.deleteWithUndo(fixture: fixture.id)
                 } label: {
                     Label("Delete", systemImage: "trash")
                 }
@@ -356,7 +358,7 @@ struct FixtureEditor: View {
                 if let fixture {
                     Section {
                         Button("Delete match", role: .destructive) {
-                            model.deleteFixture(fixture.id)
+                            model.deleteWithUndo(fixture: fixture.id)
                             dismiss()
                         }
                     }

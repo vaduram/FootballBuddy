@@ -108,6 +108,8 @@ struct LocalizationAuditTests {
         Table(name: "KickStrings", fields: { fields(of: KickStrings.strings($0)) }, instance: { KickStrings.strings($0) }),
         Table(name: "OnboardingStrings", fields: { fields(of: OnboardingStrings.strings($0)) },
               instance: { OnboardingStrings.strings($0) }),
+        Table(name: "UndoStrings", fields: { fields(of: UndoStrings.strings($0)) },
+              instance: { UndoStrings.strings($0) }),
         Table(name: "MeStrings", fields: { fields(of: MeStrings.strings($0)) }, instance: { MeStrings.strings($0) }),
     ]
 
@@ -2646,6 +2648,24 @@ extension LocalizationAuditTests {
             "watchPicture": probe(s.watchPicture),
             "sleepCardHealth": probe(s.sleepCardHealth),
             "choose": probe(s.choose),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: UndoStrings) -> [String: [String]] {
+        [
+            "undo": probe(s.undo),
+            "matchDeleted": probe(s.matchDeleted),
+            "trainingDeleted": probe(s.trainingDeleted),
+            "pitchDeleted": probe(s.pitchDeleted),
+            "runDeleted": probe(s.runDeleted),
+            "testDeleted": probe(s.testDeleted),
+            "planRemoved": probe(s.planRemoved),
+            "photoRemoved": probe(s.photoRemoved),
+            "exerciseRemoved": probe(s.exerciseRemoved),
+            "stepRemoved": probe(s.stepRemoved),
+            "blockRemoved": probe(s.blockRemoved),
         ]
     }
 }

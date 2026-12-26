@@ -110,6 +110,7 @@ final class TeamScheduleTests: PhoneTestCase {
         tapButton("Delete training")
         expectText("No team trainings yet.")
 
+        leaveApp()
         relaunch()
         openSchedule()
         expectText("No team trainings yet.")
@@ -176,6 +177,7 @@ final class FixtureTests: PhoneTestCase {
         tapButton("Delete match")
         expectText("No fixtures yet.")
 
+        leaveApp()
         relaunch()
         openFixtures()
         expectText("No fixtures yet.")
@@ -190,6 +192,20 @@ final class FixtureTests: PhoneTestCase {
         row.swipeLeft(velocity: .slow)
         tapButton("Delete")
         expectText("No fixtures yet.")
+    }
+
+    func testUndoBringsTheMatchBack() {
+        launchEmpty()
+        openFixtures()
+        add("FK Undo")
+        let row = button("FK Undo", partly: true)
+        expect(row)
+        row.swipeLeft(velocity: .slow)
+        tapButton("Delete")
+        expectText("Match deleted")
+        shot("undo-bar")
+        tapButton("Undo")
+        expect(row, "the match again")
     }
 
     func testOpponentIsRequiredAndCancelAddsNothing() {
@@ -249,16 +265,14 @@ final class PitchListTests: PhoneTestCase {
         revealText("Field one")
     }
 
-    func testDeleteCancelThenConfirm() {
+    func testDeleteUndoThenDelete() {
         launchDemo("pitches")
         expect(element("Home ground"))
         menu("Delete")
-        expectText("Delete ")
-        tmDismissDialog()
-        let options = app.buttons.matching(NSPredicate(format: "label == %@", "Pitch options"))
-        expect(options.firstMatch)
+        expectGone(element("Home ground"))
+        tapButton("Undo")
+        expect(element("Home ground"))
         menu("Delete")
-        tapButton("Delete")
         expectGone(element("Home ground"))
         expectText("Pitch at Polní")
     }

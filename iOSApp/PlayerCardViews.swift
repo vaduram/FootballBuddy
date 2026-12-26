@@ -333,7 +333,7 @@ struct PlayerCardEditor: View {
                     if model.playerPhoto != nil {
                         Button("Remove photo", role: .destructive) {
                             noPersonFound = false
-                            model.setPlayerPhoto(nil)
+                            model.removePlayerPhotoWithUndo()
                         }
                     }
                 } header: {
@@ -413,6 +413,7 @@ struct PlayerCardEditor: View {
             .background(Theme.background)
             .navigationTitle("Player card")
             .navigationBarTitleDisplayMode(.inline)
+            .undoBar()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {

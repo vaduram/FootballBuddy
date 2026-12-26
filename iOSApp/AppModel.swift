@@ -249,6 +249,8 @@ final class AppModel {
     var gymRequest = GymSetRequest(part: .legs)
     /// The built set with the player's swaps; `nil` shows the generator's set for `gymRequest`.
     var gymDraft: GymSetPlan?
+    /// What the "Undo" bar can still take back (`AppModel+Undo`).
+    var pendingDelete = PendingDelete<Removal>()
     /// The set in progress on the iPhone; stored on every change (`saveGymSession`), not in backups.
     var gymSession: GymSessionState?
     /// What "Start on watch" achieved for the set in progress (AppModel+Gym.swift); `nil` before it was tried.
@@ -1894,6 +1896,7 @@ final class AppModel {
     /// badges and the card photo, also the copies the running store does not read. Settings, pitches and
     /// fixtures stay; saved backups, Apple Health and the watch are not touched (docs/PRIVACY.md).
     func deleteAll() {
+        finishPendingDelete()
         cancelRestore()
         if !demo { UserDefaults.standard.removeObject(forKey: Self.unreadableRowsKey) }
         deletePainLog()
@@ -2644,6 +2647,7 @@ final class AppModel {
     /// Adds what this phone does not have yet; anything already here wins.
     /// `agreedToPainLog`: the player agreed on the restore screen's pain-log step (S7); the log then comes back with today's date.
     func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice, agreedToPainLog: Bool = false) {
+        finishPendingDelete()
         pendingRestore = nil
         do {
             let reading = try BackupFile.contents(pending.data)

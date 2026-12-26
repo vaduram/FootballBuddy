@@ -720,7 +720,6 @@ struct PitchesView: View {
     @State private var renaming: PitchCalibration?
     @State private var draftName = ""
     @State private var merging: PitchMerge?
-    @State private var deleting: PitchCalibration?
 
     struct PitchMerge {
         var source: PitchCalibration
@@ -730,6 +729,7 @@ struct PitchesView: View {
     var body: some View {
         let usage = model.pitchUsage
         let pitches = PitchMemory.sortedByLastUse(model.settings.pitches, usage: usage)
+            .filter { !model.isDeleting("pitch", $0.id) }
         List {
             if pitches.isEmpty {
                 Text("No saved pitches yet. After a session the app finds the pitch on its own; you can also add one on the map.")
@@ -737,9 +737,9 @@ struct PitchesView: View {
             }
             ForEach(pitches) { pitch in
                 row(pitch, usage: usage[pitch.id], others: pitches.filter { $0.id != pitch.id })
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
-                            deleting = pitch
+                            model.deleteWithUndo(pitch: pitch.id)
                         } label: {
                             Label("Delete", systemImage: "trash")
                         }
@@ -781,16 +781,7 @@ struct PitchesView: View {
         } message: {
             Text("Its sessions move to \(merging?.target.name ?? ""), which keeps its outline and name.")
         }
-        .confirmationDialog(Text("Delete \(deleting?.name ?? "")?"),
-                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                if let deleting { model.deletePitch(deleting.id) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Sessions on this pitch go back to the outline estimated from their track. Football Buddy won't add this pitch from the map again by itself; Find automatically on the map still finds it.")
-        }
+        .undoBar()
     }
 
     private func row(_ pitch: PitchCalibration, usage: PitchUsage?, others: [PitchCalibration]) -> some View {
@@ -822,7 +813,7 @@ struct PitchesView: View {
                         }
                     }
                     Button(role: .destructive) {
-                        deleting = pitch
+                        model.deleteWithUndo(pitch: pitch.id)
                     } label: {
                         Label("Delete", systemImage: "trash")
                     }

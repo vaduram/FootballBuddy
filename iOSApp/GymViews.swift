@@ -103,6 +103,7 @@ struct GymBuilderView: View {
         .background(Theme.background)
         .navigationTitle(g.title)
         .navigationBarTitleDisplayMode(.inline)
+        .undoBar()
         .onAppear { model.sendGymAhead() }
         .onChange(of: plan) { model.sendGymAhead() }
         .sheet(item: Binding(get: { model.gymSwapping }, set: { model.gymSwapping = $0 })) { exercise in

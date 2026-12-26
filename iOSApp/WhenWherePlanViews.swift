@@ -43,13 +43,13 @@ struct WhenWherePlanCard: View {
         let s = ReminderPlanStrings.current
         Card {
             Text(verbatim: s.planTitle).font(.headline)
-            if let plan = model.settings.whenWherePlan {
+            if let plan = model.settings.whenWherePlan, !model.isDeleting("plan", "whenWhere") {
                 Text(verbatim: PlanText.summary(plan, s)).font(.subheadline.weight(.semibold))
                 Text(verbatim: PlanText.fallback(plan, s)).font(.subheadline).foregroundStyle(Theme.secondary)
                 HStack {
                     Button(s.planChange) { editing = true }
                     Spacer()
-                    Button(s.planRemove, role: .destructive) { model.setWhenWherePlan(nil) }
+                    Button(s.planRemove, role: .destructive) { model.removeWhenWherePlanWithUndo() }
                 }
                 .font(.subheadline)
             } else {

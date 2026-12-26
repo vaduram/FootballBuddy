@@ -10,6 +10,12 @@ class PhoneTestCase: AppTestCase {
         start(["-demo", "-uitest-store", "-uitest-reset"] + (onboarded ? ["-uitest-onboarded"] : []), language: language, region: region)
     }
 
+    /// To the home screen, which makes a deletion that could still be undone final.
+    func leaveApp() {
+        XCUIDevice.shared.press(.home)
+        _ = app.wait(for: .runningBackground, timeout: AppTestCase.patience)
+    }
+
     /// Closes the app and opens it on what `launchEmpty` and the test saved.
     func relaunch() {
         app.terminate()

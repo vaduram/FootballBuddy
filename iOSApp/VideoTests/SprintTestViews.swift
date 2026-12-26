@@ -13,7 +13,7 @@ struct SprintTestView: View {
 
     var body: some View {
         let s = L10n.video
-        let tests = model.videoTests.sprints
+        let tests = model.videoTests.sprints.filter { !model.isDeleting("videoTest", $0.id) }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let latest = tests.last, let result = latest.result {
@@ -43,7 +43,7 @@ struct SprintTestView: View {
                         ForEach(tests.reversed()) { test in
                             SprintHistoryRow(test: test)
                                 .contextMenu {
-                                    Button(role: .destructive) { model.deleteVideoTest(test.id) } label: {
+                                    Button(role: .destructive) { model.deleteWithUndo(videoTest: test.id) } label: {
                                         Label { Text(verbatim: s.deleteTest) } icon: { Image(systemName: "trash") }
                                     }
                                 }
@@ -65,6 +65,7 @@ struct SprintTestView: View {
         }
         .background(Theme.background)
         .navigationTitle(s.sprintTitle)
+        .undoBar()
         .fullScreenCover(isPresented: $testing) { SprintCaptureFlow() }
         .fullScreenCover(isPresented: $showsMarkerDemo) { SprintMarkerDemo() }
         .onAppear { showsMarkerDemo = model.showsSprintMarkerDemo }

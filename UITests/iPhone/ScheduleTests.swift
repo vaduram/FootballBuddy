@@ -60,6 +60,7 @@ final class ScheduleTests: PhoneTestCase {
         row.swipeLeft()
         tapButton("Delete")
         expectText("No team trainings yet.")
+        leaveApp()
         relaunch()
         open(.training)
         openSchedule()

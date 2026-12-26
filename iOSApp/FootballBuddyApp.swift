@@ -77,6 +77,8 @@ struct RootView: View {
             }
             // The background reindex goes while the app is in front, the onboarding included (docs/PERFORMANCE.md, T1).
             .onChange(of: scenePhase, initial: true) { _, phase in
+                // Already when the app switcher opens: a swipe away from there may end the app without going to the background.
+                if phase != .active { model.finishPendingDelete() }
                 if phase == .active {
                     model.cameToFront()
                     model.resumeReindex()
