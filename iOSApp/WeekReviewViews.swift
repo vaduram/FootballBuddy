@@ -59,6 +59,7 @@ struct WeekReviewView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }
+                Card { WeekDaysRow(days: review.days) }
                 if !review.highlights.isEmpty {
                     highlights(review)
                 }
