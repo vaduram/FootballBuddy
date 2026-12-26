@@ -6,7 +6,7 @@ import Foundation
 
 public enum Supplement: String, Codable, CaseIterable, Sendable, Identifiable {
     case creatine, caffeine, protein, carbs
-    case vitaminD, electrolytes, beetroot, omega3, vitaminB12, iron
+    case vitaminD, electrolytes, beetroot, omega3, vitaminB12, iron, calcium, zinc
     case magnesium, multivitamin, vitaminC, bcaa, collagen, preWorkout
 
     public var id: Self { self }
@@ -17,6 +17,10 @@ public enum Supplement: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public enum Timing: Sendable, Equatable, CaseIterable {
         case breakfast, dinner
+        /// Fasting, ahead of breakfast.
+        case beforeBreakfast
+        /// Between the meals, when neither is far enough from iron.
+        case apartFromIron
         /// About an hour before kickoff.
         case beforeKickoff
         /// Two to three hours before kickoff.
@@ -31,15 +35,16 @@ public enum Supplement: String, Codable, CaseIterable, Sendable, Identifiable {
     public var verdict: Verdict {
         switch self {
         case .creatine, .caffeine, .protein, .carbs: .worthIt
-        case .vitaminD, .electrolytes, .beetroot, .omega3, .vitaminB12, .iron: .sometimes
+        case .vitaminD, .electrolytes, .beetroot, .omega3, .vitaminB12, .iron, .calcium, .zinc: .sometimes
         case .magnesium, .multivitamin, .vitaminC, .bcaa, .collagen, .preWorkout: .skip
         }
     }
 
     public var timing: Timing {
         switch self {
-        case .creatine, .vitaminB12, .iron, .multivitamin, .vitaminC, .collagen: .breakfast
-        case .vitaminD, .omega3, .magnesium: .dinner
+        case .creatine, .vitaminB12, .multivitamin, .vitaminC, .collagen: .breakfast
+        case .iron: .beforeBreakfast
+        case .vitaminD, .omega3, .magnesium, .calcium, .zinc: .dinner
         case .caffeine: .beforeKickoff
         case .beetroot: .hoursBeforeKickoff
         case .carbs, .electrolytes: .matchBag
@@ -161,11 +166,14 @@ public struct SupplementDay: Sendable, Equatable {
 public struct SupplementDose: Sendable, Equatable, Identifiable {
     public var supplement: Supplement
     public var due: Date
+    /// Not always the supplement's own: what iron would get in the way of moves.
+    public var timing: Supplement.Timing
     public var id: Supplement { supplement }
 
-    public init(supplement: Supplement, due: Date) {
+    public init(supplement: Supplement, due: Date, timing: Supplement.Timing? = nil) {
         self.supplement = supplement
         self.due = due
+        self.timing = timing ?? supplement.timing
     }
 }
 
@@ -202,9 +210,11 @@ public enum SupplementPlanner {
 
         return Supplement.allCases.filter(settings.planned.contains).compactMap { supplement -> SupplementDose? in
             if supplement == .vitaminD && !vitaminDMonths.contains(month) { return nil }
+            if let slot = slot(supplement, on: day, settings: settings, football: football, calendar: calendar) {
+                return calendar.clockTime(slot.minutes, on: day).map { SupplementDose(supplement: supplement, due: $0, timing: slot.timing) }
+            }
             let due: Date? = switch supplement.timing {
-            case .breakfast: calendar.clockTime(settings.morningMinutes, on: day)
-            case .dinner: calendar.clockTime(settings.eveningMinutes, on: day)
+            case .breakfast, .beforeBreakfast, .dinner, .apartFromIron: nil
             case .beforeKickoff: before(caffeineMinutesBefore).flatMap { isTooLate($0, football, calendar) ? nil : $0 }
             case .hoursBeforeKickoff: before(beetrootMinutesBefore)
             case .matchBag: before(bagMinutesBefore)
@@ -216,6 +226,30 @@ public enum SupplementPlanner {
             return due.map { SupplementDose(supplement: supplement, due: $0) }
         }
         .enumerated().sorted { ($0.element.due, $0.offset) < ($1.element.due, $1.offset) }.map(\.element)
+    }
+
+    private static func slot(_ supplement: Supplement, on day: Date, settings: SupplementSettings, football: SupplementDay,
+                             calendar: Calendar) -> SupplementSpacing.Slot? {
+        let start = calendar.startOfDay(for: day)
+        return SupplementSpacing.slot(for: supplement, settings: settings) { minutes in
+            guard let date = calendar.clockTime(minutes, on: day),
+                  let moved = QuietBeforeKickoff.earlier(date, kickoffs: football.kickoffs, now: .distantPast), moved != date else {
+                return minutes
+            }
+            return Int(moved.timeIntervalSince(start) / 60)
+        }
+    }
+
+    /// The day's supplements that could not be kept far enough from iron.
+    public static func tooCloseToIron(on day: Date, settings: SupplementSettings, football: SupplementDay, calendar: Calendar) -> [Supplement] {
+        Supplement.allCases.filter {
+            settings.planned.contains($0) && slot($0, on: day, settings: settings, football: football, calendar: calendar)?.tooClose == true
+        }
+    }
+
+    /// Breakfast is set so early that iron cannot come the full time before it on the same day.
+    public static func ironLacksTimeBeforeBreakfast(_ settings: SupplementSettings) -> Bool {
+        settings.planned.contains(.iron) && settings.morningMinutes < SupplementSpacing.ironMinutesBeforeBreakfast
     }
 
     /// The player wants caffeine before matches, but this day's kickoff is too close to the usual bedtime.

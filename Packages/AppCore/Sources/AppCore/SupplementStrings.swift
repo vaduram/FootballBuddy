@@ -14,6 +14,17 @@ public struct SupplementStrings: Sendable {
     public let name: @Sendable (Supplement) -> String
     public let advice: @Sendable (Supplement) -> String
     public let when: @Sendable (Supplement.Timing) -> String
+    /// How to take it, in a few words; `nil` where we have nothing to support one.
+    public let hint: @Sendable (Supplement) -> String?
+    /// Why the hint, behind the info button.
+    public let reason: @Sendable (Supplement) -> String?
+    /// Stays in sight whenever iron is planned.
+    public let ironDoctor: String
+    public let ironTooEarly: String
+    /// Followed by the names.
+    public let tooCloseToIron: String
+    /// Behind the info button when something is kept apart from iron.
+    public let apartNote: String
     public let remind: String
     public let timesTitle: String
     public let morning: String
@@ -32,7 +43,7 @@ public struct SupplementStrings: Sendable {
     public let sourcesTitle: String
 
     /// The same in every language: names and years.
-    public static let sources = "Maughan 2018 (IOC), Collins 2021 (UEFA), Ashtary-Larky 2026, Ribeiro 2021, Ferreira 2021, Gardiner 2023, EFSA 2015, EFSA 2025, Jäger 2017 (ISSN), DGE 2025, Gu 2026, Szymocha 2026, Garrison 2020 (Cochrane), Schwellnus 2009, Wolfe 2017, von Siebenthal 2023, Jäger 2025 (ISSN), Gonzalez 2026 (ISSN), Bischof 2024, Duiven 2021, NIH ODS, Antidopingový výbor ČR."
+    public static let sources = "Maughan 2018 (IOC), Collins 2021 (UEFA), Ashtary-Larky 2026, Ribeiro 2021, Ferreira 2021, Gardiner 2023, EFSA 2015, EFSA 2025, Jäger 2017 (ISSN), DGE 2025, Gu 2026, Szymocha 2026, Garrison 2020 (Cochrane), Schwellnus 2009, Wolfe 2017, von Siebenthal 2023, Dawson-Hughes 2015, GSSI, MedlinePlus, EFSA 2014, Jäger 2025 (ISSN), Gonzalez 2026 (ISSN), Bischof 2024, Duiven 2021, NIH ODS, Antidopingový výbor ČR."
 
     public static var current: SupplementStrings { strings(.current) }
 
@@ -49,7 +60,11 @@ public struct SupplementStrings: Sendable {
 
     /// "Creatine, vitamin B12": the body of a reminder.
     public func list(_ supplements: [Supplement]) -> String {
-        supplements.map(name).joined(separator: ", ")
+        supplements.map { supplement in
+            guard supplement == .iron, let hint = hint(supplement) else { return name(supplement) }
+            return "\(name(supplement)) (\(hint))"
+        }
+        .joined(separator: ", ")
     }
 
     static let en = SupplementStrings(
@@ -77,6 +92,8 @@ public struct SupplementStrings: Sendable {
             case .omega3: "Omega-3"
             case .vitaminB12: "Vitamin B12"
             case .iron: "Iron"
+            case .calcium: "Calcium"
+            case .zinc: "Zinc"
             case .magnesium: "Magnesium"
             case .multivitamin: "Multivitamin"
             case .vitaminC: "Vitamin C"
@@ -96,7 +113,9 @@ public struct SupplementStrings: Sendable {
             case .beetroot: "2–3 hours before kickoff. In team sports a single dose showed no effect, several days in a row a small one at best. It can colour your urine."
             case .omega3: "May ease sore muscles a little; it does not make you stronger or fitter. Oily fish once or twice a week is the simpler choice."
             case .vitaminB12: "Vegans need it. If you eat meat, fish, eggs and dairy, you most likely do not."
-            case .iron: "Only when a blood test showed that you lack it and your doctor recommended it; then follow the doctor. Not with coffee: it roughly halves how much you absorb."
+            case .iron: "Only when a blood test showed that you lack it and your doctor recommended it; then follow the doctor. Take it on an empty stomach before breakfast, without coffee; if it upsets your stomach, ask your doctor."
+            case .calcium: "Only worth it if you eat little dairy or calcium-fortified food. Food first: an adult needs about 950–1,000 mg a day; stay under 2,500 mg from everything together."
+            case .zinc: "Only when a doctor recommended it. At most 25 mg a day from everything together."
             case .magnesium: "\"Magnesium for cramp\" is not proven: in trials, mostly with older people, it did not help. At most 250 mg a day from supplements."
             case .multivitamin: "Not needed with a varied diet. If you take one, count its vitamin D, iron and vitamin B6 together with your other supplements."
             case .vitaminC: "Fruit and vegetables are enough. High doses of vitamins C and E can dampen what training does for you."
@@ -109,6 +128,8 @@ public struct SupplementStrings: Sendable {
             switch $0 {
             case .breakfast: "with breakfast"
             case .dinner: "with dinner"
+            case .beforeBreakfast: "before breakfast"
+            case .apartFromIron: "apart from iron"
             case .beforeKickoff: "about an hour before kickoff"
             case .hoursBeforeKickoff: "2–3 hours before kickoff"
             case .matchBag: "into the bag for the match"
@@ -116,6 +137,28 @@ public struct SupplementStrings: Sendable {
             case .never: "not planned"
             }
         },
+        hint: {
+            switch $0 {
+            case .iron: "empty stomach, no coffee"
+            case .vitaminD: "with a meal containing fat"
+            case .calcium: "with food"
+            case .beetroot: "no antibacterial mouthwash today"
+            default: nil
+            }
+        },
+        reason: {
+            switch $0 {
+            case .iron: "In a study of iron-deficient women, coffee cut iron absorption by about half."
+            case .vitaminD: "Taken with a meal containing fat, more vitamin D got into the blood than without fat."
+            case .calcium: "Calcium carbonate is absorbed better with a meal."
+            case .beetroot: "Mouth bacteria turn the nitrate in beetroot into its active form; antibacterial mouthwash gets in the way."
+            default: nil
+            }
+        },
+        ironDoctor: "Iron: your doctor's instructions, or an upset stomach, come before this plan.",
+        ironTooEarly: "Breakfast is so early that iron cannot come an hour before it.",
+        tooCloseToIron: "Too close to iron today, take at another time:",
+        apartNote: "Calcium, zinc, magnesium and multivitamins are planned at least 2 hours from iron.",
         remind: "Put it in my day",
         timesTitle: "Times", morning: "Breakfast", evening: "Dinner",
         notifications: "Notifications",
@@ -160,6 +203,8 @@ public struct SupplementStrings: Sendable {
             case .omega3: "Omega-3"
             case .vitaminB12: "Vitamin B12"
             case .iron: "Železo"
+            case .calcium: "Vápník"
+            case .zinc: "Zinek"
             case .magnesium: "Hořčík"
             case .multivitamin: "Multivitamin"
             case .vitaminC: "Vitamin C"
@@ -179,7 +224,9 @@ public struct SupplementStrings: Sendable {
             case .beetroot: "2–3 hodiny před výkopem. V týmových sportech jedna dávka nepomohla, několik dní po sobě nanejvýš málo. Může obarvit moč."
             case .omega3: "Může trochu zmírnit bolavé svaly po zátěži, silnější ani vytrvalejší tě neudělá. Tučná ryba jednou až dvakrát týdně je jednodušší volba."
             case .vitaminB12: "Potřebují ho vegani. Když jíš maso, ryby, vejce a mléčné výrobky, nejspíš ho nepotřebuješ."
-            case .iron: "Jen když krevní test ukázal, že ti chybí, a doporučil ho lékař; pak se řiď lékařem. Ne s kávou: vstřebáš ho zhruba o polovinu méně."
+            case .iron: "Jen když krevní test ukázal, že ti chybí, a doporučil ho lékař; pak se řiď lékařem. Ber ho nalačno před snídaní a bez kávy; když ti po něm není dobře, zeptej se lékaře."
+            case .calcium: "Má smysl, jen když jíš málo mléčných výrobků nebo potravin obohacených vápníkem. Nejdřív jídlo: dospělý potřebuje asi 950–1 000 mg denně; ze všeho dohromady zůstaň pod 2 500 mg."
+            case .zinc: "Jen když ho doporučil lékař. Ze všeho dohromady nejvýš 25 mg denně."
             case .magnesium: "„Hořčík na křeče“ není prokázaný: ve studiích, hlavně se staršími lidmi, nepomohl. Z doplňků nejvýš 250 mg denně."
             case .multivitamin: "Při pestré stravě není potřeba. Když ho bereš, počítej jeho vitamin D, železo a vitamin B6 dohromady s ostatními doplňky."
             case .vitaminC: "Stačí ovoce a zelenina. Vysoké dávky vitaminů C a E můžou tlumit to, co ti dává trénink."
@@ -192,6 +239,8 @@ public struct SupplementStrings: Sendable {
             switch $0 {
             case .breakfast: "ke snídani"
             case .dinner: "k večeři"
+            case .beforeBreakfast: "před snídaní"
+            case .apartFromIron: "mimo železo"
             case .beforeKickoff: "asi hodinu před výkopem"
             case .hoursBeforeKickoff: "2–3 hodiny před výkopem"
             case .matchBag: "do tašky na zápas"
@@ -199,6 +248,28 @@ public struct SupplementStrings: Sendable {
             case .never: "neplánuje se"
             }
         },
+        hint: {
+            switch $0 {
+            case .iron: "nalačno, bez kávy"
+            case .vitaminD: "s jídlem obsahujícím tuk"
+            case .calcium: "s jídlem"
+            case .beetroot: "dnes bez antibakteriální ústní vody"
+            default: nil
+            }
+        },
+        reason: {
+            switch $0 {
+            case .iron: "Ve studii žen s nedostatkem železa snížila káva jeho vstřebávání zhruba na polovinu."
+            case .vitaminD: "S jídlem obsahujícím tuk se do krve dostalo víc vitaminu D než bez tuku."
+            case .calcium: "Uhličitan vápenatý se s jídlem vstřebává lépe."
+            case .beetroot: "Bakterie v ústech mění nitrát z řepy na účinnou formu a antibakteriální ústní voda jim v tom brání."
+            default: nil
+            }
+        },
+        ironDoctor: "Železo: pokyny lékaře nebo potíže se žaludkem mají před tímto plánem přednost.",
+        ironTooEarly: "Snídaně je tak brzy, že železo nejde zařadit hodinu před ni.",
+        tooCloseToIron: "Dnes moc blízko železu, vezmi jindy:",
+        apartNote: "Vápník, zinek, hořčík a multivitamin se plánují aspoň 2 hodiny od železa.",
         remind: "Zařadit do mého dne",
         timesTitle: "Časy", morning: "Snídaně", evening: "Večeře",
         notifications: "Notifikace",
@@ -243,6 +314,8 @@ public struct SupplementStrings: Sendable {
             case .omega3: "Omega-3"
             case .vitaminB12: "Vitamin B12"
             case .iron: "Eisen"
+            case .calcium: "Kalzium"
+            case .zinc: "Zink"
             case .magnesium: "Magnesium"
             case .multivitamin: "Multivitamin"
             case .vitaminC: "Vitamin C"
@@ -262,7 +335,9 @@ public struct SupplementStrings: Sendable {
             case .beetroot: "2–3 Stunden vor dem Anpfiff. Im Mannschaftssport half eine einzelne Dosis nicht, mehrere Tage hintereinander höchstens wenig. Es kann den Urin färben."
             case .omega3: "Kann Muskelkater etwas lindern; stärker oder ausdauernder macht es dich nicht. Fetter Fisch ein- bis zweimal pro Woche ist die einfachere Wahl."
             case .vitaminB12: "Wer vegan isst, braucht es. Wenn du Fleisch, Fisch, Eier und Milchprodukte isst, brauchst du es höchstwahrscheinlich nicht."
-            case .iron: "Nur wenn ein Bluttest einen Mangel gezeigt hat und es dir ärztlich empfohlen wurde; dann gilt der ärztliche Rat. Nicht mit Kaffee: Du nimmst nur etwa halb so viel auf."
+            case .iron: "Nur wenn ein Bluttest einen Mangel gezeigt hat und es dir ärztlich empfohlen wurde; dann gilt der ärztliche Rat. Nimm es nüchtern vor dem Frühstück und ohne Kaffee; verträgt dein Magen es nicht, frag ärztlich nach."
+            case .calcium: "Nur sinnvoll, wenn du wenig Milchprodukte oder mit Kalzium angereicherte Lebensmittel isst. Zuerst das Essen: Erwachsene brauchen etwa 950–1.000 mg am Tag; bleib aus allem zusammen unter 2.500 mg."
+            case .zinc: "Nur wenn es dir ärztlich empfohlen wurde. Höchstens 25 mg am Tag aus allem zusammen."
             case .magnesium: "„Magnesium gegen Krämpfe“ ist nicht belegt: In Studien, meist mit älteren Menschen, half es nicht. Höchstens 250 mg am Tag aus Ergänzungsmitteln."
             case .multivitamin: "Bei abwechslungsreichem Essen nicht nötig. Wenn du eins nimmst, zähle Vitamin D, Eisen und Vitamin B6 mit deinen anderen Mitteln zusammen."
             case .vitaminC: "Obst und Gemüse reichen. Hohe Dosen der Vitamine C und E können dämpfen, was dir das Training bringt."
@@ -275,6 +350,8 @@ public struct SupplementStrings: Sendable {
             switch $0 {
             case .breakfast: "zum Frühstück"
             case .dinner: "zum Abendessen"
+            case .beforeBreakfast: "vor dem Frühstück"
+            case .apartFromIron: "mit Abstand zum Eisen"
             case .beforeKickoff: "etwa eine Stunde vor dem Anpfiff"
             case .hoursBeforeKickoff: "2–3 Stunden vor dem Anpfiff"
             case .matchBag: "in die Tasche fürs Spiel"
@@ -282,6 +359,28 @@ public struct SupplementStrings: Sendable {
             case .never: "nicht geplant"
             }
         },
+        hint: {
+            switch $0 {
+            case .iron: "nüchtern, ohne Kaffee"
+            case .vitaminD: "zu einer fetthaltigen Mahlzeit"
+            case .calcium: "zum Essen"
+            case .beetroot: "heute kein antibakterielles Mundwasser"
+            default: nil
+            }
+        },
+        reason: {
+            switch $0 {
+            case .iron: "In einer Studie mit Frauen mit Eisenmangel halbierte Kaffee etwa die Eisenaufnahme."
+            case .vitaminD: "Zu einer fetthaltigen Mahlzeit gelangte mehr Vitamin D ins Blut als ohne Fett."
+            case .calcium: "Kalziumkarbonat wird zum Essen besser aufgenommen."
+            case .beetroot: "Bakterien im Mund wandeln das Nitrat der Roten Bete in die wirksame Form um; antibakterielles Mundwasser stört dabei."
+            default: nil
+            }
+        },
+        ironDoctor: "Eisen: Ärztlicher Rat oder Magenbeschwerden gehen diesem Plan vor.",
+        ironTooEarly: "Das Frühstück ist so früh, dass Eisen nicht eine Stunde davor liegen kann.",
+        tooCloseToIron: "Heute zu nah am Eisen, nimm es zu anderer Zeit:",
+        apartNote: "Kalzium, Zink, Magnesium und Multivitamin werden mindestens 2 Stunden vom Eisen entfernt eingeplant.",
         remind: "In meinen Tag aufnehmen",
         timesTitle: "Zeiten", morning: "Frühstück", evening: "Abendessen",
         notifications: "Mitteilungen",
@@ -326,6 +425,8 @@ public struct SupplementStrings: Sendable {
             case .omega3: "Oméga-3"
             case .vitaminB12: "Vitamine B12"
             case .iron: "Fer"
+            case .calcium: "Calcium"
+            case .zinc: "Zinc"
             case .magnesium: "Magnésium"
             case .multivitamin: "Multivitamines"
             case .vitaminC: "Vitamine C"
@@ -345,7 +446,9 @@ public struct SupplementStrings: Sendable {
             case .beetroot: "2–3 heures avant le coup d'envoi. Dans les sports d'équipe, une seule dose n'a rien changé, plusieurs jours de suite un peu au mieux. Il peut colorer l'urine."
             case .omega3: "Peuvent atténuer un peu les courbatures ; ils ne te rendent ni plus fort ni plus endurant. Du poisson gras une ou deux fois par semaine est le choix le plus simple."
             case .vitaminB12: "Nécessaire si tu manges végan. Si tu manges de la viande, du poisson, des œufs et des produits laitiers, tu n'en as très probablement pas besoin."
-            case .iron: "Seulement si une prise de sang a montré un manque et qu'un médecin l'a recommandé ; suis alors son avis. Pas avec du café : tu en absorbes environ deux fois moins."
+            case .iron: "Seulement si une prise de sang a montré un manque et qu'un médecin l'a recommandé ; suis alors son avis. Prends-le à jeun avant le petit-déjeuner, sans café ; si ton estomac le supporte mal, demande à ton médecin."
+            case .calcium: "Utile seulement si tu manges peu de produits laitiers ou d'aliments enrichis en calcium. L'alimentation d'abord : un adulte a besoin d'environ 950–1 000 mg par jour ; reste sous 2 500 mg en tout."
+            case .zinc: "Seulement si un médecin l'a recommandé. Au plus 25 mg par jour en tout."
             case .magnesium: "« Du magnésium contre les crampes » n'est pas prouvé : dans les essais, surtout chez des personnes âgées, il n'a pas aidé. Au plus 250 mg par jour en compléments."
             case .multivitamin: "Inutile avec une alimentation variée. Si tu en prends, compte sa vitamine D, son fer et sa vitamine B6 avec tes autres compléments."
             case .vitaminC: "Les fruits et légumes suffisent. De fortes doses de vitamines C et E peuvent freiner ce que l'entraînement t'apporte."
@@ -358,6 +461,8 @@ public struct SupplementStrings: Sendable {
             switch $0 {
             case .breakfast: "au petit-déjeuner"
             case .dinner: "au dîner"
+            case .beforeBreakfast: "avant le petit-déjeuner"
+            case .apartFromIron: "à distance du fer"
             case .beforeKickoff: "environ une heure avant le coup d'envoi"
             case .hoursBeforeKickoff: "2–3 heures avant le coup d'envoi"
             case .matchBag: "dans le sac pour le match"
@@ -365,6 +470,28 @@ public struct SupplementStrings: Sendable {
             case .never: "non prévu"
             }
         },
+        hint: {
+            switch $0 {
+            case .iron: "à jeun, sans café"
+            case .vitaminD: "avec un repas gras"
+            case .calcium: "au cours d'un repas"
+            case .beetroot: "sans bain de bouche antibactérien"
+            default: nil
+            }
+        },
+        reason: {
+            switch $0 {
+            case .iron: "Dans une étude chez des femmes carencées en fer, le café a réduit l'absorption d'environ moitié."
+            case .vitaminD: "Avec un repas contenant des graisses, plus de vitamine D est passée dans le sang que sans graisses."
+            case .calcium: "Le carbonate de calcium est mieux absorbé avec un repas."
+            case .beetroot: "Les bactéries de la bouche transforment le nitrate de la betterave en sa forme active ; un bain de bouche antibactérien les en empêche."
+            default: nil
+            }
+        },
+        ironDoctor: "Fer : l'avis de ton médecin ou des maux d'estomac passent avant ce plan.",
+        ironTooEarly: "Le petit-déjeuner est si tôt que le fer ne peut pas le précéder d'une heure.",
+        tooCloseToIron: "Trop près du fer aujourd'hui, prends à un autre moment :",
+        apartNote: "Calcium, zinc, magnésium et multivitamines sont prévus à au moins 2 heures du fer.",
         remind: "Mettre dans ma journée",
         timesTitle: "Heures", morning: "Petit-déjeuner", evening: "Dîner",
         notifications: "Notifications",
@@ -409,6 +536,8 @@ public struct SupplementStrings: Sendable {
             case .omega3: "Omega-3"
             case .vitaminB12: "Vitamina B12"
             case .iron: "Hierro"
+            case .calcium: "Calcio"
+            case .zinc: "Zinc"
             case .magnesium: "Magnesio"
             case .multivitamin: "Multivitamínico"
             case .vitaminC: "Vitamina C"
@@ -428,7 +557,9 @@ public struct SupplementStrings: Sendable {
             case .beetroot: "2–3 horas antes del inicio. En deportes de equipo una sola dosis no ayudó, y varios días seguidos poco como mucho. Puede teñir la orina."
             case .omega3: "Puede aliviar un poco las agujetas; no te da más fuerza ni más resistencia. El pescado azul una o dos veces por semana es la opción más sencilla."
             case .vitaminB12: "Hace falta si comes vegano. Si comes carne, pescado, huevos y lácteos, lo más probable es que no la necesites."
-            case .iron: "Solo si un análisis de sangre mostró que te falta y te lo recomendó un médico; entonces sigue su indicación. No con café: absorbes más o menos la mitad."
+            case .iron: "Solo si un análisis de sangre mostró que te falta y te lo recomendó un médico; entonces sigue su indicación. Tómalo en ayunas antes del desayuno y sin café; si te sienta mal al estómago, consulta a tu médico."
+            case .calcium: "Solo merece la pena si comes pocos lácteos o alimentos enriquecidos con calcio. Primero la comida: un adulto necesita unos 950–1000 mg al día; no pases de 2500 mg entre todo."
+            case .zinc: "Solo si te lo recomendó un médico. Como mucho 25 mg al día entre todo."
             case .magnesium: "«Magnesio para los calambres» no está demostrado: en los estudios, sobre todo con personas mayores, no ayudó. Como mucho 250 mg al día en suplementos."
             case .multivitamin: "No hace falta con una dieta variada. Si tomas uno, suma su vitamina D, hierro y vitamina B6 a los de tus otros suplementos."
             case .vitaminC: "Basta con fruta y verdura. Las dosis altas de vitaminas C y E pueden frenar lo que te da el entrenamiento."
@@ -441,6 +572,8 @@ public struct SupplementStrings: Sendable {
             switch $0 {
             case .breakfast: "con el desayuno"
             case .dinner: "con la cena"
+            case .beforeBreakfast: "antes del desayuno"
+            case .apartFromIron: "separado del hierro"
             case .beforeKickoff: "alrededor de una hora antes del inicio"
             case .hoursBeforeKickoff: "2–3 horas antes del inicio"
             case .matchBag: "en la bolsa para el partido"
@@ -448,6 +581,28 @@ public struct SupplementStrings: Sendable {
             case .never: "sin planificar"
             }
         },
+        hint: {
+            switch $0 {
+            case .iron: "en ayunas, sin café"
+            case .vitaminD: "con una comida con grasa"
+            case .calcium: "con comida"
+            case .beetroot: "hoy sin enjuague bucal antibacteriano"
+            default: nil
+            }
+        },
+        reason: {
+            switch $0 {
+            case .iron: "En un estudio con mujeres con falta de hierro, el café redujo su absorción a cerca de la mitad."
+            case .vitaminD: "Con una comida con grasa llegó más vitamina D a la sangre que sin grasa."
+            case .calcium: "El carbonato de calcio se absorbe mejor con la comida."
+            case .beetroot: "Las bacterias de la boca convierten el nitrato de la remolacha en su forma activa; el enjuague antibacteriano lo impide."
+            default: nil
+            }
+        },
+        ironDoctor: "Hierro: lo que diga tu médico, o el malestar de estómago, va antes que este plan.",
+        ironTooEarly: "El desayuno es tan temprano que el hierro no puede ir una hora antes.",
+        tooCloseToIron: "Hoy queda muy cerca del hierro, tómalo en otro momento:",
+        apartNote: "El calcio, el zinc, el magnesio y el multivitamínico se planifican al menos a 2 horas del hierro.",
         remind: "Poner en mi día",
         timesTitle: "Horas", morning: "Desayuno", evening: "Cena",
         notifications: "Notificaciones",
@@ -492,6 +647,8 @@ public struct SupplementStrings: Sendable {
             case .omega3: "Omega-3"
             case .vitaminB12: "Witamina B12"
             case .iron: "Żelazo"
+            case .calcium: "Wapń"
+            case .zinc: "Cynk"
             case .magnesium: "Magnez"
             case .multivitamin: "Multiwitamina"
             case .vitaminC: "Witamina C"
@@ -511,7 +668,9 @@ public struct SupplementStrings: Sendable {
             case .beetroot: "2–3 godziny przed pierwszym gwizdkiem. W sportach zespołowych jedna dawka nie pomogła, kilka dni z rzędu co najwyżej trochę. Może zabarwić mocz."
             case .omega3: "Może trochę złagodzić zakwasy; nie doda siły ani wytrzymałości. Tłusta ryba raz lub dwa razy w tygodniu to prostszy wybór."
             case .vitaminB12: "Potrzebują jej weganie. Jeśli jesz mięso, ryby, jajka i nabiał, najpewniej jej nie potrzebujesz."
-            case .iron: "Tylko gdy badanie krwi wykazało niedobór i zalecił je lekarz; wtedy słuchaj lekarza. Nie z kawą: wchłoniesz mniej więcej o połowę mniej."
+            case .iron: "Tylko gdy badanie krwi wykazało niedobór i zalecił je lekarz; wtedy słuchaj lekarza. Bierz je na czczo przed śniadaniem i bez kawy; gdy źle działa na żołądek, zapytaj lekarza."
+            case .calcium: "Ma sens tylko, gdy jesz mało nabiału lub żywności wzbogaconej w wapń. Najpierw jedzenie: dorosły potrzebuje około 950–1000 mg dziennie; ze wszystkiego razem nie przekraczaj 2500 mg."
+            case .zinc: "Tylko gdy zalecił go lekarz. Najwyżej 25 mg dziennie ze wszystkiego razem."
             case .magnesium: "„Magnez na skurcze” nie jest potwierdzony: w badaniach, głównie ze starszymi osobami, nie pomógł. Z suplementów najwyżej 250 mg dziennie."
             case .multivitamin: "Przy urozmaiconej diecie niepotrzebna. Jeśli ją bierzesz, licz jej witaminę D, żelazo i witaminę B6 razem z innymi suplementami."
             case .vitaminC: "Wystarczą owoce i warzywa. Duże dawki witamin C i E mogą tłumić to, co daje ci trening."
@@ -524,6 +683,8 @@ public struct SupplementStrings: Sendable {
             switch $0 {
             case .breakfast: "do śniadania"
             case .dinner: "do kolacji"
+            case .beforeBreakfast: "przed śniadaniem"
+            case .apartFromIron: "z dala od żelaza"
             case .beforeKickoff: "około godziny przed pierwszym gwizdkiem"
             case .hoursBeforeKickoff: "2–3 godziny przed pierwszym gwizdkiem"
             case .matchBag: "do torby na mecz"
@@ -531,6 +692,28 @@ public struct SupplementStrings: Sendable {
             case .never: "bez planu"
             }
         },
+        hint: {
+            switch $0 {
+            case .iron: "na czczo, bez kawy"
+            case .vitaminD: "z posiłkiem zawierającym tłuszcz"
+            case .calcium: "z jedzeniem"
+            case .beetroot: "dziś bez antybakteryjnego płynu"
+            default: nil
+            }
+        },
+        reason: {
+            switch $0 {
+            case .iron: "W badaniu kobiet z niedoborem żelaza kawa zmniejszyła jego wchłanianie mniej więcej o połowę."
+            case .vitaminD: "Z posiłkiem zawierającym tłuszcz do krwi trafiło więcej witaminy D niż bez tłuszczu."
+            case .calcium: "Węglan wapnia lepiej się wchłania z posiłkiem."
+            case .beetroot: "Bakterie w ustach zmieniają azotan z buraka w aktywną postać, a antybakteryjny płyn do płukania ust im w tym przeszkadza."
+            default: nil
+            }
+        },
+        ironDoctor: "Żelazo: zalecenia lekarza lub kłopoty z żołądkiem są ważniejsze niż ten plan.",
+        ironTooEarly: "Śniadanie jest tak wcześnie, że żelaza nie da się zaplanować godzinę przed nim.",
+        tooCloseToIron: "Dziś za blisko żelaza, weź o innej porze:",
+        apartNote: "Wapń, cynk, magnez i multiwitamina są planowane co najmniej 2 godziny od żelaza.",
         remind: "Dodaj do mojego dnia",
         timesTitle: "Godziny", morning: "Śniadanie", evening: "Kolacja",
         notifications: "Powiadomienia",
