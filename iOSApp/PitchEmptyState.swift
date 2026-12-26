@@ -8,7 +8,7 @@ struct PitchEmptyState: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            PitchOutline()
+            EmptyPitchLines()
                 .stroke(Theme.accent.opacity(0.55), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
                 .aspectRatio(2.75, contentMode: .fit)
                 .accessibilityHidden(true)
@@ -33,7 +33,7 @@ struct PitchEmptyState: View {
     }
 }
 
-private struct PitchOutline: Shape {
+private struct EmptyPitchLines: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path(roundedRect: rect, cornerRadius: 6)
         path.move(to: CGPoint(x: rect.midX, y: rect.minY))
