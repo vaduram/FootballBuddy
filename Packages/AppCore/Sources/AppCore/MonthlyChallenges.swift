@@ -97,6 +97,16 @@ public struct ChallengeMonthReport: Sendable, Equatable {
     public var year: Int { month / 12 }
     public var monthOfYear: Int { month % 12 + 1 }
     public var completed: Int { challenges.filter(\.isDone).count }
+    /// The open ones first, the closest to done on top (by share done, then by how little is left); the done ones last.
+    /// Ties keep the month's order.
+    public var closestFirst: [ChallengeStatus] {
+        challenges.enumerated().sorted { a, b in
+            if a.element.isDone != b.element.isDone { return b.element.isDone }
+            if a.element.fraction != b.element.fraction { return a.element.fraction > b.element.fraction }
+            let left = (a.element.target - a.element.progress, b.element.target - b.element.progress)
+            return left.0 != left.1 ? left.0 < left.1 : a.offset < b.offset
+        }.map(\.element)
+    }
 }
 
 enum MonthlyChallenges {
