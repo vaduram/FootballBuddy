@@ -330,10 +330,13 @@ struct SettingsGroupView: View {
                 NotificationsOffRow()
                     .id("reminders")
             }
-            Toggle("Morning check-in", isOn: Binding(
+            ReminderDayAxis()
+            Toggle(isOn: Binding(
                 get: { model.settings.checkInReminderHour != nil },
                 set: { on in setReminder(on ? model.learnedCheckInHour ?? 8 : nil) }
-            ))
+            )) {
+                ReminderRowLabel(item: .checkIn)
+            }
             if let hour = model.settings.checkInReminderHour {
                 Stepper(value: Binding(get: { hour }, set: { value in
                     model.updateClub { $0.checkInHourChosen = true }
@@ -342,58 +345,46 @@ struct SettingsGroupView: View {
                     LabeledContent("Time", value: ScheduleFormat.time(minutes: hour * 60, language: .current))
                 }
                 .accessibilityIdentifier("settings.checkInTime")
-                if !model.settings.checkInHourChosen, let wake = model.usualWakeMinutes {
-                    Text("Follows when you usually wake up (\(ScheduleFormat.time(minutes: wake, language: .current))). Change the time to set it yourself.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
             }
-            Toggle("FIFA 11+ on training days", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { model.settings.warmUpReminder },
                 set: { value in
                     model.update { $0.warmUpReminder = value }
                     model.rescheduleWarmUpReminders()
                 }
-            ))
+            )) {
+                ReminderRowLabel(item: .warmUp,
+                                 detail: ReminderDayStrings.strings(.current).beforeTraining(FIFA11Plus.reminderLeadHours))
+            }
             if model.settings.warmUpReminder {
                 NavigationLink(value: Route.schedule) {
                     LabeledContent("Team training", value: model.settings.schedule.sessions.isEmpty
                                    ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule))
                 }
             }
-            Toggle("Bedtime", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { model.settings.bedtimeReminder },
                 set: { value in
                     model.updateWithoutReindex { $0.bedtimeReminder = value }
                     model.rescheduleBedtimeReminders()
                 }
-            ))
+            )) {
+                ReminderRowLabel(item: .bedtime,
+                                 detail: ReminderDayStrings.strings(.current).beforeBed(SleepPlanner.reminderLeadMinutes))
+            }
             WeeklyReviewReminderRows()
-            Toggle(MissedDayStrings.current.settingTitle, isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { model.settings.missedDayReminder },
                 set: { value in
                     model.updateWithoutReindex { $0.missedDayReminder = value }
                     model.rescheduleMissedDayReminders()
                 }
-            ))
+            )) {
+                ReminderRowLabel(item: .missedDay, detail: ReminderDayStrings.strings(.current).ifMissed)
+            }
             ReminderCountsRows()
         } header: {
             Text("Reminders")
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                if model.settings.warmUpReminder {
-                    Text("Two hours before each team training (the evening before for one that starts at \(ScheduleFormat.time(minutes: FIFA11Plus.eveningBeforeLatestStart, language: .current)) or earlier), until you have done the warm-up twice that week.")
-                }
-                if model.settings.bedtimeReminder {
-                    Text("30 minutes before the suggested bedtime, worked out from your sleep need and tomorrow's kickoff.")
-                }
-                if model.settings.weeklyReviewReminder {
-                    Text(verbatim: L10n.weekReview.reminderFooter)
-                }
-                if model.settings.missedDayReminder {
-                    Text(verbatim: MissedDayStrings.current.settingFooter)
-                }
-            }
         }
     }
 
