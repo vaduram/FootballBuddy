@@ -290,8 +290,9 @@ struct SessionShareCard: View {
                     .kerning(0.8)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(data.kind == .match ? Theme.accentFill : Color(hex: 0x232A25), in: RoundedRectangle(cornerRadius: 5))
-                    .foregroundStyle(data.kind == .match ? Theme.onAccent : Theme.onPitch)
+                    // The card stays dark in both appearances.
+                    .background(Color(hex: data.kind.activityColor.darkHex), in: RoundedRectangle(cornerRadius: 5))
+                    .foregroundStyle(Theme.onAccent)
                     .accessibilityLabel(Text(verbatim: data.kind.title))
             }
 

@@ -32,15 +32,7 @@ struct Sparkline: View {
 }
 
 extension ActivityKind {
-    /// Gym blue, running orange, mobility violet.
-    var tint: Color {
-        switch self {
-        case .gymStrength, .gymUpperCore: Theme.seriesB
-        case .easyRun, .intervals: Theme.heart
-        case .mobility: Theme.sleepDeep
-        case .swimming, .cycling: Theme.secondary
-        }
-    }
+    var tint: Color { Theme.activity(activityColor) }
 }
 
 /// The last eight weeks of load in the Sessions chart's colours (training green, matches blue) against the usual week
@@ -66,7 +58,7 @@ struct EightWeekLoad: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
             }
         }
-        .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
+        .chartForegroundStyleScale([training: Theme.activity(.training), match: Theme.activity(.match)])
         .chartLegend(position: .top, alignment: .leading)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
