@@ -22,4 +22,15 @@ final class ChartShapesTests: PhoneTestCase {
         revealText("bpm")
         shot("chart-heart-zones-limits")
     }
+
+    func testSpeedRulerMarksTheTopSpeed() {
+        launchDemo("speedzones")
+        expectText("Zones in km/h")
+        expect(element("Your top speed", partly: true), "the mark of the top speed")
+        shot("chart-speed-ruler")
+        tap(button("About Speed zones"))
+        shot("chart-speed-ruler-info")
+        tap(app.buttons["Done"])
+        expectGone(app.buttons["Done"], "the explanation")
+    }
 }

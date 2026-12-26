@@ -549,25 +549,19 @@ struct SpeedZonesView: View {
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(explanation, id: \.self) { Text($0) }
-                }
             }
 
             Section {
-                ForEach(Array(zones.bands.enumerated()), id: \.offset) { index, band in
-                    HStack {
-                        RoundedRectangle(cornerRadius: 3).fill(Theme.speedZones[index % 5]).frame(width: 12, height: 12)
-                        Text(band.title)
-                        Spacer()
-                        Text(Fmt.range(zones.bands, index: index)).monospacedDigit()
-                    }
-                }
+                SpeedRulerView(bands: zones.bands, topSpeedKmh: model.personalSpeeds.mssKmh)
+                    .padding(.vertical, 4)
             } header: {
-                Text("Zones in km/h")
-            } footer: {
-                Text(strings.standardComparisonText(for: model.settings.referenceValues))
+                HStack {
+                    Text("Zones in km/h")
+                    Spacer()
+                    InfoTextButton(title: String(localized: "Speed zones"),
+                                   lines: explanation + [strings.standardComparisonText(for: model.settings.referenceValues)])
+                        .textCase(nil)
+                }
             }
 
             Section {
