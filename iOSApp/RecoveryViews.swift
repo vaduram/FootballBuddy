@@ -158,6 +158,10 @@ struct RecoveryChartCard: View {
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity, minHeight: 72)
             } else {
+                // What follows from the chart, before the chart.
+                Text(series.caption)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                 // Tapping the chart opens the days; dragging over it stays with the scroll view.
                 NavigationLink(value: Route.recoveryDetail(series.id)) {
                     RecoveryChart(series: series, days: period.days)
@@ -170,9 +174,6 @@ struct RecoveryChartCard: View {
                 .accessibilityValue(series.caption)
                 .accessibilityHint("Opens the values day by day")
                 RecoveryLegend(series: series)
-                Text(series.caption)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
                 NavigationLink(value: Route.recoveryDetail(series.id)) {
                     HStack {
                         Text("Day by day")
@@ -263,7 +264,7 @@ struct RecoveryChart: View {
                         yStart: .value("Usual low", usual.lowerBound),
                         yEnd: .value("Usual high", usual.upperBound)
                     )
-                    .foregroundStyle(Theme.text.opacity(0.10))
+                    .foregroundStyle(Theme.usualBand)
                     .accessibilityHidden(true)
                 }
             }
@@ -449,7 +450,7 @@ struct RecoveryLegend: View {
                 Capsule().fill(Theme.accent).frame(width: 14, height: 3)
             }
             legendItem(Text("Usual range")) {
-                RoundedRectangle(cornerRadius: 2).fill(Theme.text.opacity(0.18)).frame(width: 12, height: 10)
+                RoundedRectangle(cornerRadius: 2).fill(Theme.recoveryBand).frame(width: 12, height: 10)
             }
             if series.deviations > 0 {
                 legendItem(Text("Off")) {
@@ -505,14 +506,14 @@ struct RecoveryDetailView: View {
                         if series.points.isEmpty {
                             Text(series.caption).font(.subheadline).foregroundStyle(Theme.secondary)
                         } else {
+                            Text(series.caption)
+                                .font(.subheadline.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: true)
                             RecoveryDayReadout(series: series, point: selection.flatMap(series.point(nearest:)))
                             RecoveryChart(series: series, days: period.days,
                                           valueLabels: 5, selection: $selection)
                                 .frame(height: 240)
                             RecoveryLegend(series: series)
-                            Text(series.caption)
-                                .font(.footnote)
-                                .foregroundStyle(Theme.secondary)
                         }
                     }
                     if !series.points.isEmpty {
