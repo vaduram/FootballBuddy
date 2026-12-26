@@ -329,21 +329,27 @@ struct SetupView: View {
     private var start: some View {
         let match = FixtureAutofill.currentMatch(controller.upcomingMatches, now: Date())
         return ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                Button {
-                    controller.screen = .start
-                } label: {
-                    Label("Match", systemImage: "chevron.left")
-                        .font(.headline)
-                        .foregroundStyle(Theme.accent)
+            VStack(alignment: .leading, spacing: 4) {
+                // One row for both: the length has to fit above Start.
+                HStack {
+                    Button {
+                        controller.screen = .start
+                    } label: {
+                        Label("Match", systemImage: "chevron.left")
+                            .font(.headline)
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .buttonStyle(.plain)
+                    Spacer(minLength: 4)
+                    if let match {
+                        Text("Kick-off \(match.kickoff.formatted(date: .omitted, time: .shortened))")
+                            .font(.caption2).foregroundStyle(Theme.secondary)
+                    }
                 }
-                .buttonStyle(.plain)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 if let title = match?.title() {
                     Text(verbatim: title).font(.headline).lineLimit(2)
-                }
-                if let match {
-                    Text("Kick-off \(match.kickoff.formatted(date: .omitted, time: .shortened))")
-                        .font(.caption2).foregroundStyle(Theme.secondary)
                 }
                 Button {
                     changingLength = true
