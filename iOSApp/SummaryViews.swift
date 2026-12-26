@@ -26,6 +26,15 @@ struct WeeklyDistanceCard: View {
             case .run: run
             }
         }
+        // The legend names only what is drawn, so a filtered list has no colours for hidden rows.
+        let drawn = WeeklyDistanceChartData.Kind.allCases.filter { kind in data.segments.contains { $0.kind == kind } }
+        func color(_ kind: WeeklyDistanceChartData.Kind) -> Color {
+            switch kind {
+            case .training: Theme.activity(.training)
+            case .match: Theme.activity(.match)
+            case .run: Theme.activity(.run)
+            }
+        }
         return Card {
             CardHeader(title: "Distance per week")
             ChartReadout(title: selected.map(Self.weekName), value: selected.map { "\(Fmt.number($0.total, digits: 1)) km" }) {
@@ -57,8 +66,7 @@ struct WeeklyDistanceCard: View {
                         .accessibilityLabel(Text("average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
                 }
             }
-            .chartForegroundStyleScale([training: Theme.activity(.training), match: Theme.activity(.match),
-                                        run: Theme.activity(.run)])
+            .chartForegroundStyleScale(domain: drawn.map(name), range: drawn.map(color))
             .chartLegend(position: .top, alignment: .leading)
             .chartYAxis(.hidden)
             .chartYScale(domain: 0...data.top)

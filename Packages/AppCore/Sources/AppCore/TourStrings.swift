@@ -80,14 +80,14 @@ public struct TourStrings: Sendable {
             "The match schedule and weekly review are at the bottom; + adds things by hand.",
         ]),
         training: TourPage(title: "What to do next", points: [
-            "Your week is at the top, with the Start training button under it.",
+            "Your week is at the top, with tiles of what to train under it.",
             "Under Tests: the fitness test and the camera tests for jump and sprint.",
-            "Further down: all trainings, team training and the training plan.",
+            "Further down: your own runs, team training and the training plan.",
         ]),
         form: TourPage(title: "How it changes over time", points: [
-            "Trends over weeks: load, top speed, match distance.",
-            "Recovery: your signs against your own usual range.",
-            "Personal records and achievements.",
+            "Football: load, top speed, records and your season.",
+            "Body: sleep, heart rate and weight against your usual.",
+            "Switch between the two at the top.",
         ]),
         me: TourPage(title: "Profile and settings", points: [
             "Your player card: tap it to add a photo and name.",
@@ -131,14 +131,14 @@ public struct TourStrings: Sendable {
             "Dole je rozpis zápasů a týdenní ohlédnutí; přes + přidáš věci ručně.",
         ]),
         training: TourPage(title: "Co dělat dál", points: [
-            "Nahoře je tvůj týden a pod ním tlačítko Začít trénink.",
+            "Nahoře je tvůj týden a pod ním dlaždice, co můžeš trénovat.",
             "V části Testy je kondiční test a kamerové testy skoku a sprintu.",
-            "Níž jsou všechny tréninky, týmový trénink a tréninkový plán.",
+            "Níž jsou vlastní běhy, týmový trénink a tréninkový plán.",
         ]),
         form: TourPage(title: "Jak se to vyvíjí", points: [
-            "Trendy za týdny: zátěž, nejvyšší rychlost, vzdálenost v zápasech.",
-            "Regenerace: tvoje ukazatele proti tvému obvyklému pásmu.",
-            "Osobní rekordy a odznaky.",
+            "Fotbal: zátěž, nejvyšší rychlost, rekordy a sezona.",
+            "Tělo: spánek, tep a váha proti tomu, co je u tebe obvyklé.",
+            "Mezi nimi přepínáš nahoře.",
         ]),
         me: TourPage(title: "Profil a nastavení", points: [
             "Tvoje hráčská karta: ťukni na ni a přidej fotku a jméno.",
@@ -182,14 +182,14 @@ public struct TourStrings: Sendable {
             "Unten: Spielplan und Wochenrückblick; mit + fügst du selbst etwas hinzu.",
         ]),
         training: TourPage(title: "Was als Nächstes ansteht", points: [
-            "Oben deine Woche, darunter die Taste Training starten.",
+            "Oben deine Woche, darunter Kacheln, was du trainieren kannst.",
             "Unter Tests: der Fitnesstest und die Kameratests für Sprung und Sprint.",
-            "Weiter unten: alle Trainings, Mannschaftstraining und Trainingsplan.",
+            "Weiter unten: eigene Läufe, Mannschaftstraining und Trainingsplan.",
         ]),
         form: TourPage(title: "Wie es sich entwickelt", points: [
-            "Trends über Wochen: Belastung, Höchsttempo, Laufstrecke im Spiel.",
-            "Erholung: deine Werte gegen deinen eigenen üblichen Bereich.",
-            "Persönliche Bestwerte und Erfolge.",
+            "Fußball: Belastung, Höchsttempo, Bestwerte und Saison.",
+            "Körper: Schlaf, Puls und Gewicht gegen dein Übliches.",
+            "Oben wechselst du zwischen beiden.",
         ]),
         me: TourPage(title: "Profil und Einstellungen", points: [
             "Deine Spielerkarte: tippe darauf für Foto und Name.",
@@ -233,14 +233,14 @@ public struct TourStrings: Sendable {
             "En bas : calendrier des matchs et bilan de la semaine ; + ajoute à la main.",
         ]),
         training: TourPage(title: "Que faire ensuite", points: [
-            "Ta semaine en haut, puis le bouton Commencer un entraînement.",
+            "Ta semaine en haut, puis des tuiles : quoi travailler.",
             "Dans Tests : le test physique et les tests caméra de saut et de sprint.",
-            "Plus bas : tous les entraînements, ceux de l’équipe et le plan d’entraînement.",
+            "Plus bas : tes courses, les entraînements d’équipe et le plan d’entraînement.",
         ]),
         form: TourPage(title: "Comment ça évolue", points: [
-            "Tendances sur des semaines : charge, vitesse max, distance en match.",
-            "Récupération : tes indicateurs face à ta plage habituelle.",
-            "Tes records personnels et tes succès.",
+            "Football : charge, vitesse max, records et saison.",
+            "Corps : sommeil, pouls et poids face à tes habitudes.",
+            "Passe de l’un à l’autre en haut.",
         ]),
         me: TourPage(title: "Profil et réglages", points: [
             "Ta carte de joueur : touche-la pour ajouter photo et nom.",
@@ -284,14 +284,14 @@ public struct TourStrings: Sendable {
             "Abajo: calendario de partidos y resumen semanal; con + añades a mano.",
         ]),
         training: TourPage(title: "Qué hacer ahora", points: [
-            "Arriba tu semana y debajo el botón Empezar a entrenar.",
+            "Arriba tu semana y debajo, fichas con lo que puedes entrenar.",
             "En Pruebas: el test físico y las pruebas con cámara de salto y sprint.",
-            "Más abajo: todos los entrenamientos, los del equipo y el plan de entrenamiento.",
+            "Más abajo: tus carreras, los entrenamientos del equipo y el plan de entrenamiento.",
         ]),
         form: TourPage(title: "Cómo va cambiando", points: [
-            "Tendencias de semanas: carga, velocidad máxima, distancia en partidos.",
-            "Recuperación: tus indicadores frente a tu rango habitual.",
-            "Récords personales y logros.",
+            "Fútbol: carga, velocidad máxima, récords y temporada.",
+            "Cuerpo: sueño, pulso y peso frente a lo habitual en ti.",
+            "Cambia entre los dos arriba.",
         ]),
         me: TourPage(title: "Perfil y ajustes", points: [
             "Tu carta de jugador: tócala para añadir foto y nombre.",
@@ -335,14 +335,14 @@ public struct TourStrings: Sendable {
             "Na dole terminarz meczów i przegląd tygodnia; przez + dodasz coś ręcznie.",
         ]),
         training: TourPage(title: "Co robić dalej", points: [
-            "U góry twój tydzień, pod nim przycisk Rozpocznij trening.",
+            "U góry twój tydzień, pod nim kafelki z tym, co można trenować.",
             "W sekcji Testy: test wydolności oraz testy skoku i sprintu z kamerą.",
-            "Niżej: wszystkie treningi, trening drużyny i plan treningowy.",
+            "Niżej: własne biegi, trening drużyny i plan treningowy.",
         ]),
         form: TourPage(title: "Jak to się zmienia", points: [
-            "Trendy z tygodni: obciążenie, prędkość maksymalna, dystans w meczach.",
-            "Regeneracja: twoje wskaźniki na tle twojego zwykłego zakresu.",
-            "Rekordy osobiste i odznaki.",
+            "Piłka: obciążenie, prędkość maksymalna, rekordy i sezon.",
+            "Ciało: sen, tętno i waga na tle twojej normy.",
+            "Przełączasz między nimi u góry.",
         ]),
         me: TourPage(title: "Profil i ustawienia", points: [
             "Twoja karta zawodnika: stuknij ją, aby dodać zdjęcie i imię.",

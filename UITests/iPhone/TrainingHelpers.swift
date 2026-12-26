@@ -100,10 +100,8 @@ extension PhoneTestCase {
         expect(app.navigationBars["Add a training"])
     }
 
-    /// Training → Start training → one of the tiles.
+    /// Training → one of the tiles.
     func trainingStart(_ tile: String) {
-        tapButton("Start training", partly: true)
-        expect(app.navigationBars["Start training"])
         tapButton(tile)
     }
 }

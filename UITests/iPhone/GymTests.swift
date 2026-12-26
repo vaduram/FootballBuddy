@@ -3,7 +3,7 @@ import XCTest
 /// The gym: builder, a session set by set, finish, summary and history.
 final class GymTests: PhoneTestCase {
     private func openBuilder() {
-        trainingStart("Strength (gym or home)")
+        trainingStart("Gym")
         expectText("Body part")
     }
 

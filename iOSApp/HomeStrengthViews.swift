@@ -445,19 +445,6 @@ struct HomeStrengthTodayCard: View {
     }
 }
 
-/// The way in from the Training tab: the setup the first time, today's routine after that.
-struct HomeStrengthLink: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let s = HomeStrengthStrings.current
-        let settings = model.settings.homeStrength
-        TrendsLink(route: settings.isOn ? .homeStrength : .homeStrengthSetup, symbol: "figure.strengthtraining.functional",
-                   title: LocalizedStringKey(settings.isOn ? s.title : s.buildMine),
-                   subtitle: settings.isOn ? HomeStrength.areaList(settings.areas) : s.sameForEveryone)
-    }
-}
-
 /// The same way in as a list row, above the body-area cards of "All trainings".
 struct HomeStrengthListSection: View {
     @Environment(AppModel.self) private var model

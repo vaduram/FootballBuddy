@@ -74,6 +74,7 @@ final class RecoveryTests: PhoneTestCase {
     func testEmptyWatchNumbers() {
         launchEmpty()
         open(.form)
+        app.segmentedControls.buttons["Body"].tap()
         tap(button("Estimates from the watch", partly: true))
         expectText("Nothing in Apple Health yet.")
     }

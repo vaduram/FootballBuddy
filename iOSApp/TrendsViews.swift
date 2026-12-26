@@ -2,7 +2,8 @@ import AppCore
 import Charts
 import SwiftUI
 
-/// The Form tab: the season, load, recovery, records and badges. Tests moved to Training and the weekly review to Sessions.
+/// The Form tab, in two halves: football (season, load, records) and body (sleep, heart rate, weight). Tests are on
+/// Training and the weekly review on Sessions.
 struct TrendsView: View {
     @Environment(AppModel.self) private var model
     @State private var weeks = 12
@@ -12,26 +13,14 @@ struct TrendsView: View {
         NavigationStack(path: $model.formPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    AdaptiveColumns {
-                        SeasonCompactCard()
-                        TrainingStatusCard(status: model.trainingStatus, weeks: model.weekly(weeks: 8) { $0.load }, usual: model.loadTrend.usual)
-                        recordsLink
-                        recoveryLink
-                        TrendsLink(route: .watchNumbers, symbol: "applewatch", title: LocalizedStringKey(WatchNumberStrings.current.title),
-                                   subtitle: WatchNumberStrings.current.subtitle)
-                        if model.settings.body.enabled {
-                            TrendsLink(route: .body, symbol: "scalemass", title: "Body", subtitle: model.bodyTrendsSubtitle)
-                        }
-                        TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements", subtitle: achievementsSubtitle)
-                        if model.settings.habitQuestions || model.habitMornings > 0 {
-                            TrendsLink(route: .habits, symbol: "list.bullet.clipboard", title: "Habits in your data",
-                                       subtitle: String(localized: "Mornings with answers in 90 days: \(model.habitMornings)"))
-                        }
-                        loadCard
-                    } trailing: {
-                        fitnessCard
-                        topSpeedCard
-                        matchDistanceCard
+                    Picker("Form", selection: $model.formHalf) {
+                        Text(verbatim: FormStrings.current.football).tag(FormHalf.football)
+                        Text(verbatim: FormStrings.current.body).tag(FormHalf.body)
+                    }
+                    .pickerStyle(.segmented)
+                    switch model.formHalf {
+                    case .football: football
+                    case .body: bodyHalf
                     }
                 }
                 .padding(.horizontal, 20)
@@ -43,8 +32,36 @@ struct TrendsView: View {
             .modifier(DemoScrollTo(id: model.demoScreen == "trendsweek" ? "weeklyLoad" : nil))
             .navigationTitle("Form")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
+            .sensoryFeedback(.selection, trigger: model.formHalf)
         }
         .zoomStack()
+    }
+
+    private var football: some View {
+        AdaptiveColumns {
+            FootballFormBoard()
+            loadCard
+            recordsLink
+            SeasonCompactCard()
+        } trailing: {
+            topSpeedCard
+            matchDistanceCard
+            TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements", subtitle: achievementsSubtitle)
+        }
+    }
+
+    private var bodyHalf: some View {
+        AdaptiveColumns {
+            BodyFormBoard()
+            fitnessCard
+        } trailing: {
+            TrendsLink(route: .watchNumbers, symbol: "applewatch", title: LocalizedStringKey(WatchNumberStrings.current.title),
+                       subtitle: nil)
+            if model.settings.habitQuestions || model.habitMornings > 0 {
+                TrendsLink(route: .habits, symbol: "list.bullet.clipboard", title: "Habits in your data",
+                           subtitle: String(localized: "Mornings with answers in 90 days: \(model.habitMornings)"))
+            }
+        }
     }
 
     @ViewBuilder private var recordsLink: some View {
@@ -55,14 +72,6 @@ struct TrendsView: View {
         }
     }
 
-    @ViewBuilder private var recoveryLink: some View {
-        if let sleep = model.recoverySeries("sleep"), let heart = model.recoverySeries("restingHR"), !sleep.points.isEmpty, !heart.points.isEmpty {
-            RecoveryTrendsLink(sleep: sleep, heart: heart, subtitle: recoverySubtitle)
-        } else {
-            TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
-        }
-    }
-
     /// "Earned: 32 · 1 of 3 done" (this month's challenges).
     private var achievementsSubtitle: String? {
         guard let report = model.achievementReport else { return nil }
@@ -70,13 +79,6 @@ struct TrendsView: View {
         let month = report.challenges
         let earned = s.earnedTotal(report.earned)
         return month.challenges.isEmpty ? earned : "\(earned) · \(s.monthResult(month.completed, month.challenges.count))"
-    }
-
-    private var recoverySubtitle: String {
-        let off = model.recoveryTrends.reduce(0) { $0 + $1.deviations }
-        return off == 0
-            ? String(localized: "Check-in, sleep, resting heart rate, HRV · 4 weeks")
-            : String(localized: "\(off) signs off your usual in 4 weeks")
     }
 
     /// The picker's tag for "Season": the weeks since the season began (`Trends.seasonWeeks`).
