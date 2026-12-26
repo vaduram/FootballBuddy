@@ -12,12 +12,22 @@ final class CompareShareTests: PhoneTestCase {
         expect(app.navigationBars["Pitch"])
     }
 
+    func testSprintTilesShowTheUsualRange() {
+        launchDemo("sprints")
+        expect(app.navigationBars["Sprints"])
+        expectText("Your usual range")
+        shot("sprint-tiles")
+    }
+
     func testSprintsListAndOnThePitch() {
         launchDemo("summary")
         tap(button("Sprints", partly: true))
         expect(app.navigationBars["Sprints"])
-        expectText("runs over")
-        expect(saMatching(app.descendants(matching: .any), "label BEGINSWITH %@", "Minute "), "a sprint")
+        let sprint = saMatching(app.descendants(matching: .any), "label BEGINSWITH %@", "Minute ")
+        expectText("Tap a sprint for its length")
+        tap(sprint, "a sprint")
+        expect(app.staticTexts["sprints.selected"], "the sprint's numbers")
+        shot("sprint-axis")
         tap(app.navigationBars.buttons["On pitch"])
         expect(app.navigationBars["Pitch"])
     }
@@ -29,6 +39,7 @@ final class CompareShareTests: PhoneTestCase {
         let distance = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@ AND value BEGINSWITH %@", "Distance", "This session")).firstMatch
         expect(distance, "the distance row")
+        shot("compare-difference")
         let before = distance.value as? String
         tapButton("Change", partly: true)
         let others = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", " · "))

@@ -10,6 +10,8 @@ public struct SessionViewStrings: Sendable {
     /// The empty sessions list: its sentence and its button.
     public let firstMatch: String
     public let howToRecord: String
+    /// Under the sprint axis before a bar is tapped.
+    public let tapSprint: String
 
     public static var current: SessionViewStrings { strings(.current) }
 
@@ -47,7 +49,8 @@ public struct SessionViewStrings: Sendable {
         monthGym: { n in "\(n) gym" },
         monthOther: { n in "\(n) other" },
         firstMatch: "Your first match will show up here",
-        howToRecord: "How to record it on the watch"
+        howToRecord: "How to record it on the watch",
+        tapSprint: "Tap a sprint for its length"
     )
 
     static let cs = SessionViewStrings(
@@ -57,7 +60,8 @@ public struct SessionViewStrings: Sendable {
         monthGym: { n in "\(n)× posilovna" },
         monthOther: { n in "\(n) \(czechPlural(n, one: "jiná", few: "jiné", many: "jiných"))" },
         firstMatch: "Tady bude tvůj první zápas",
-        howToRecord: "Jak ho nahrát na hodinkách"
+        howToRecord: "Jak ho nahrát na hodinkách",
+        tapSprint: "Klepni na sprint a uvidíš délku"
     )
 
     static let de = SessionViewStrings(
@@ -67,17 +71,19 @@ public struct SessionViewStrings: Sendable {
         monthGym: { n in "\(n)× Kraftraum" },
         monthOther: { n in "\(n) \(n == 1 ? "weitere Einheit" : "weitere Einheiten")" },
         firstMatch: "Hier erscheint dein erstes Spiel",
-        howToRecord: "So nimmst du es mit der Uhr auf"
+        howToRecord: "So nimmst du es mit der Uhr auf",
+        tapSprint: "Tippe einen Sprint an, um die Länge zu sehen"
     )
 
     static let fr = SessionViewStrings(
-        monthMatches: { n in "\(n) \(n == 1 ? "match" : "matchs")" },
-        monthTrainings: { n in "\(n) \(n == 1 ? "entraînement" : "entraînements")" },
-        monthRuns: { n in "\(n) \(n == 1 ? "course" : "courses")" },
+        monthMatches: { n in "\(n) \(n < 2 ? "match" : "matchs")" },
+        monthTrainings: { n in "\(n) \(n < 2 ? "entraînement" : "entraînements")" },
+        monthRuns: { n in "\(n) \(n < 2 ? "course" : "courses")" },
         monthGym: { n in "\(n)× muscu" },
-        monthOther: { n in "\(n) \(n == 1 ? "autre" : "autres")" },
+        monthOther: { n in "\(n) \(n < 2 ? "autre" : "autres")" },
         firstMatch: "Ton premier match apparaîtra ici",
-        howToRecord: "Comment l’enregistrer sur la montre"
+        howToRecord: "Comment l’enregistrer sur la montre",
+        tapSprint: "Touche un sprint pour voir sa longueur"
     )
 
     static let es = SessionViewStrings(
@@ -87,7 +93,8 @@ public struct SessionViewStrings: Sendable {
         monthGym: { n in "\(n)× gimnasio" },
         monthOther: { n in "\(n) \(n == 1 ? "otra" : "otras")" },
         firstMatch: "Aquí aparecerá tu primer partido",
-        howToRecord: "Cómo grabarlo en el reloj"
+        howToRecord: "Cómo grabarlo en el reloj",
+        tapSprint: "Toca un sprint para ver su longitud"
     )
 
     static let pl = SessionViewStrings(
@@ -97,6 +104,7 @@ public struct SessionViewStrings: Sendable {
         monthGym: { n in "\(n)× siłownia" },
         monthOther: { n in "\(n) \(slavicPlural(n, one: "inna", few: "inne", many: "innych"))" },
         firstMatch: "Tu pojawi się twój pierwszy mecz",
-        howToRecord: "Jak nagrać go na zegarku"
+        howToRecord: "Jak nagrać go na zegarku",
+        tapSprint: "Stuknij sprint, aby zobaczyć długość"
     )
 }

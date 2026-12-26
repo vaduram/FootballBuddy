@@ -120,6 +120,8 @@ struct StatTile: View {
     let value: String
     var unit: LocalizedStringKey?
     var showsChevron = false
+    /// A smaller number, for three tiles side by side.
+    var compact = false
     /// The value with its unit as VoiceOver says it, e.g. `Spoken.kmh(_:)`.
     var spoken: String?
     /// The player's usual range and this value in the same unit, drawn under the number.
@@ -129,9 +131,9 @@ struct StatTile: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.footnote).foregroundStyle(Theme.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).scaledFont(size: 32, weight: .bold).monospacedDigit()
+                Text(value).scaledFont(size: compact ? 24 : 32, weight: .bold).monospacedDigit()
                 if let unit {
-                    Text(unit).font(.callout.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    Text(unit).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                 }
                 if showsChevron {
                     Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.accent)
@@ -142,9 +144,10 @@ struct StatTile: View {
             .minimumScaleFactor(0.5)
             if let usual { MetricUsualBand(value: usual.value, usual: usual.range) }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, compact ? 10 : 16)
         .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Tiles in one row are all as tall as the tallest, the one with a band.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Corner.row, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))

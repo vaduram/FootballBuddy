@@ -12,26 +12,24 @@ struct SprintsView: View {
             let movement = session.analysis.report.movement
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("\(sprints.count) runs over \(Fmt.number(session.analysis.thresholds.sprintKmh, digits: 1)) km/h for at least \(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
                     let longest = sprints.map(\.meters).max() ?? 0, total = sprints.reduce(0) { $0 + $1.meters }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 8) {
-                        StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h",
-                                 spoken: Spoken.kmh(movement.sustainedTopSpeed))
-                        StatTile(label: "Longest", value: "\(Int(longest.rounded()))", unit: "m", spoken: Spoken.meters(longest))
-                        StatTile(label: "Total", value: "\(Int(total.rounded()))", unit: "m", spoken: Spoken.meters(total))
+                    let topUsual = usual(session.record, digits: 1) { $0.robustTopSpeed * 3.6 }
+                    let longestUsual = usual(session.record, digits: 0) { $0.longestSprintMeters }
+                    let totalUsual = usual(session.record, digits: 0) { $0.sprintMeters }
+                    let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+                    tiles {
+                        StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h", compact: true,
+                                 spoken: Spoken.kmh(movement.sustainedTopSpeed), usual: topUsual)
+                        StatTile(label: "Longest", value: "\(Int(longest.rounded()))", unit: "m", compact: true,
+                                 spoken: Spoken.meters(longest), usual: longestUsual)
+                        StatTile(label: "Total", value: "\(Int(total.rounded()))", unit: "m", compact: true,
+                                 spoken: Spoken.meters(total), usual: totalUsual)
                     }
-                    let periods = Set(sprints.map { $0.period ?? 0 }).sorted()
-                    ForEach(periods, id: \.self) { period in
-                        let inPeriod = sprints.filter { ($0.period ?? 0) == period }
-                        Card {
-                            SectionLabel(text: "\(periodTitle(period, of: session.analysis.periods.count, kind: session.record.kind)) · \(inPeriod.count)")
-                            ForEach(Array(inPeriod.enumerated()), id: \.offset) { _, sprint in
-                                SprintRow(sprint: sprint, longest: sprints.map(\.meters).max() ?? 1)
-                            }
-                        }
-                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    if topUsual != nil || longestUsual != nil || totalUsual != nil { UsualBandLegend() }
+                    SprintAxisCard(sprints: sprints, record: session.record,
+                                   rule: String(localized: "\(sprints.count) runs over \(Fmt.number(session.analysis.thresholds.sprintKmh, digits: 1)) km/h for at least \(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s"))
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -44,62 +42,115 @@ struct SprintsView: View {
         }
     }
 
-    /// A session played straight through is one card named after its kind.
-    private func periodTitle(_ period: Int, of count: Int, kind: SessionKind) -> String {
-        guard count > 1 else { return kind == .match ? String(localized: "Match") : String(localized: "Session") }
-        return PeriodName.title(period, of: count, isMatch: kind == .match)
+    /// This match's value against the player's usual one, as on the summary: none for a training, with "I play for fun"
+    /// and while there are too few matches.
+    private func usual(_ record: SessionRecord, digits: Int,
+                       _ value: (SessionSummary) -> Double?) -> (value: Double, range: UsualRange, digits: Int)? {
+        guard record.kind == .match, !model.settings.playForFun, let summary = model.summary(id), summary.meters > 0,
+              let now = value(summary), let range = UsualRange.matches(before: summary, in: model.summaries, value) else { return nil }
+        return (now, range, digits)
     }
 }
 
-private struct SprintRow: View {
-    let sprint: SprintDetail
-    let longest: Double
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var minuteWidth: CGFloat = 36
-    @ScaledMetric(relativeTo: .subheadline) private var metersWidth: CGFloat = 48
-    @ScaledMetric(relativeTo: .subheadline) private var speedWidth: CGFloat = 84
+/// The sprints where they happened in the session, height for speed; a tap shows one sprint's numbers.
+private struct SprintAxisCard: View {
+    let sprints: [SprintDetail]
+    let record: SessionRecord
+    /// What counts as a sprint, behind the info button.
+    let rule: String
+    @State private var selected: Int?
+    @ScaledMetric(relativeTo: .caption) private var labelHeight: CGFloat = 18
+    private let barsHeight: CGFloat = 96
 
     var body: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        minute
-                        Spacer()
-                        Text("\(Int(sprint.meters.rounded())) m")
-                        Text("\(Fmt.kmh(sprint.topSpeed)) km/h")
-                    }
-                    bar
-                }
-            } else {
-                HStack(spacing: 8) {
-                    minute.frame(width: minuteWidth, alignment: .leading)
-                    bar
-                    Text("\(Int(sprint.meters.rounded())) m").frame(width: metersWidth, alignment: .trailing)
-                    Text("\(Fmt.kmh(sprint.topSpeed)) km/h").frame(width: speedWidth, alignment: .trailing)
-                }
+        let timeline = SprintTimeline(sprints: sprints, intervals: record.intervals, activeSeconds: record.activeSeconds)
+        Card {
+            HStack {
+                Text("\(sprints.count) sprints").font(.headline)
+                Spacer()
+                InfoTextButton(title: String(localized: "Sprints"), lines: [rule])
+            }
+            chart(timeline)
+            if timeline.periods.count > 1 {
+                periodNames(timeline)
+            }
+            if !sprints.isEmpty {
+                line(timeline)
             }
         }
-        .font(.subheadline)
-        .monospacedDigit()
-        .frame(minHeight: 30)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Minute \(sprint.minute)"))
-        .accessibilityValue(Text(verbatim: "\(Spoken.meters(sprint.meters)), \(Spoken.kmh(sprint.topSpeed))"))
     }
 
-    private var minute: some View {
-        Text("\(sprint.minute)′").foregroundStyle(Theme.secondary)
-    }
-
-    private var bar: some View {
+    private func chart(_ timeline: SprintTimeline) -> some View {
         GeometryReader { proxy in
-            RoundedRectangle(cornerRadius: 3)
-                .fill(Theme.speedZones[3])
-                .frame(width: max(4, proxy.size.width * sprint.meters / max(longest, 1)))
-                .frame(maxHeight: .infinity)
+            let width = proxy.size.width
+            let bottom = labelHeight + barsHeight
+            ZStack(alignment: .topLeading) {
+                ForEach(timeline.periods, id: \.index) { period in
+                    Rectangle().fill(Theme.secondary)
+                        .frame(width: width * (period.end - period.start), height: 1)
+                        .offset(x: width * period.start, y: bottom)
+                        .accessibilityHidden(true)
+                }
+                ForEach(timeline.marks) { mark in
+                    let height = max(8, barsHeight * mark.height)
+                    let left = min(width - 7, width * mark.position)
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(mark.id == timeline.fastest ? Color(hex: 0xD9A514) : Theme.speedZones[3])
+                        .frame(width: 7, height: height)
+                        .overlay {
+                            if mark.id == selected {
+                                RoundedRectangle(cornerRadius: 3).stroke(Theme.text, lineWidth: 2)
+                            }
+                        }
+                        .accessibilityElement()
+                        .accessibilityLabel(Text("Minute \(mark.sprint.minute)"))
+                        .accessibilityValue(Text(verbatim: "\(Spoken.meters(mark.sprint.meters)), \(Spoken.kmh(mark.sprint.topSpeed))"))
+                        .accessibilityAddTraits(mark.id == selected ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityAction { selected = mark.id }
+                        .offset(x: left, y: bottom - height)
+                    if mark.id == timeline.fastest {
+                        Text(verbatim: Fmt.kmh(mark.sprint.topSpeed))
+                            .font(.caption.weight(.semibold)).monospacedDigit().fixedSize()
+                            .position(x: min(max(left + 3.5, 20), width - 20), y: bottom - height - labelHeight / 2)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .frame(width: width, height: proxy.size.height, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .local) { point in
+                selected = timeline.nearest(to: point.x / max(width, 1))
+            }
         }
-        .frame(height: 8)
+        .frame(height: labelHeight + barsHeight + 1)
+        // Time runs from the left in any layout direction.
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func periodNames(_ timeline: SprintTimeline) -> some View {
+        GeometryReader { proxy in
+            ForEach(timeline.periods, id: \.index) { period in
+                Text(verbatim: PeriodName.title(period.index, of: timeline.periods.count, isMatch: record.kind == .match))
+                    .font(.caption).foregroundStyle(Theme.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(width: proxy.size.width * (period.end - period.start), alignment: .leading)
+                    .offset(x: proxy.size.width * period.start)
+            }
+        }
+        .frame(height: labelHeight)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    @ViewBuilder
+    private func line(_ timeline: SprintTimeline) -> some View {
+        if let mark = timeline.marks.first(where: { $0.id == selected }) {
+            Text(verbatim: "\(mark.sprint.minute)′ · \(Int(mark.sprint.meters.rounded())) m · \(Fmt.kmh(mark.sprint.topSpeed)) km/h")
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                .accessibilityIdentifier("sprints.selected")
+        } else {
+            Text(verbatim: SessionViewStrings.current.tapSprint)
+                .font(.footnote).foregroundStyle(Theme.secondary)
+        }
     }
 }
 
@@ -377,26 +428,27 @@ struct CompareView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let current, let other {
                     AdaptiveStack(spacing: 8) {
-                        header(title: "This session", summary: current, color: Theme.seriesA)
+                        header(title: "This session", summary: current)
                         Menu {
                             ForEach(model.summaries.filter { $0.id != id }) { summary in
                                 Button("\(Fmt.day(summary.startDate)) · \(summary.name)") { otherID = summary.id }
                             }
                         } label: {
-                            header(title: "Compared with", summary: other, color: Theme.seriesB, action: "Change")
+                            header(title: "Compared with", summary: other, action: "Change")
                         }
                         .buttonStyle(.press)
                     }
                     Card {
                         ForEach(Trends.compare(current, other)) { row in
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack {
-                                    Spacer()
-                                    Text(delta(row)).font(.footnote.weight(.semibold)).monospacedDigit()
+                            VStack(alignment: .leading, spacing: 4) {
+                                FittingStack(alignment: .firstTextBaseline, spacing: 8, stackedSpacing: 2) {
+                                    Text(verbatim: row.title).font(.footnote).foregroundStyle(Theme.secondary)
+                                    Spacer(minLength: 0)
+                                    Text(verbatim: value(row)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                                    Text(delta(row)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                                        .foregroundStyle(row.differenceShare > 0 ? Theme.accent : Theme.secondary)
                                 }
-                                PairedBars(title: "\(row.title)", a: row.a, b: row.b) {
-                                    Fmt.number($0, digits: row.digits) + (row.unit.isEmpty ? "" : " " + Fmt.unit(row.unit))
-                                }
+                                DifferenceBar(share: row.differenceShare)
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text(verbatim: row.title))
@@ -414,10 +466,9 @@ struct CompareView: View {
         .navigationTitle("Compare")
     }
 
-    private func header(title: LocalizedStringKey, summary: SessionSummary, color: Color, action: LocalizedStringKey? = nil) -> some View {
+    private func header(title: LocalizedStringKey, summary: SessionSummary, action: LocalizedStringKey? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label { Text(title) } icon: { RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 10, height: 10) }
-                .font(.caption).foregroundStyle(Theme.secondary)
+            Text(title).font(.caption).foregroundStyle(Theme.secondary)
             Text(Fmt.day(summary.startDate)).font(.subheadline.bold())
             Group {
                 if let action { Text(action) } else { Text(summary.name) }
@@ -434,15 +485,40 @@ struct CompareView: View {
     private func spokenRow(_ row: ComparisonRow) -> String {
         let say: (Double) -> String = { Spoken.value($0, unit: row.unit, digits: row.digits) }
         let d = row.delta
-        let difference = abs(d) < pow(10, -Double(row.digits)) / 2 ? String(localized: "same")
+        let difference = row.isSame ? String(localized: "same")
             : d > 0 ? String(localized: "difference: plus \(say(abs(d)))") : String(localized: "difference: minus \(say(abs(d)))")
         return "\(String(localized: "This session")) \(say(row.a)), \(String(localized: "Compared with")) \(say(row.b)), \(difference)"
     }
 
+    private func value(_ row: ComparisonRow) -> String {
+        Fmt.number(row.a, digits: row.digits) + (row.unit.isEmpty ? "" : " " + Fmt.unit(row.unit))
+    }
+
     private func delta(_ row: ComparisonRow) -> String {
-        let d = row.delta
-        guard abs(d) >= pow(10, -Double(row.digits)) / 2 else { return String(localized: "same") }
-        let sign = d > 0 ? "▲ +" : "▼ −"
-        return sign + Fmt.number(abs(d), digits: row.digits) + (row.unit.isEmpty ? "" : " " + Fmt.unit(row.unit))
+        guard !row.isSame else { return String(localized: "same") }
+        return (row.delta > 0 ? "+" : "−") + Fmt.number(abs(row.delta), digits: row.digits)
+    }
+}
+
+/// Only the difference, from a centre line: to the right for more, to the left for less.
+private struct DifferenceBar: View {
+    let share: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            let half = proxy.size.width / 2
+            let width = share == 0 ? 0 : max(4, half * abs(share))
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(share > 0 ? Theme.seriesA : Theme.seriesB)
+                    .frame(width: width, height: 10)
+                    .offset(x: share > 0 ? half : half - width, y: 2)
+                Rectangle().fill(Theme.secondary).frame(width: 2, height: 14).offset(x: half - 1)
+            }
+        }
+        .frame(height: 14)
+        // Screen coordinates: more stays on the right in any layout direction.
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
     }
 }
