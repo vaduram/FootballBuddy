@@ -209,6 +209,17 @@ struct NutritionSettingsSection: View {
                      by: RecoveryNutrition.massStepKg))
     }
 
+    private func explanations(_ nutrition: NutritionSettings, minor: Bool) -> [String] {
+        let s = L10n.nutrition
+        guard nutrition.enabled else { return [s.settingsFooter] }
+        guard !minor else { return [s.settingsFooter, s.minorSettingsNote] }
+        var lines = [s.settingsFooter, s.massFooter]
+        if nutrition.approximateMassKg != nil, let date = nutrition.approximateMassSetAt {
+            lines.append(s.massSetOn(date.formatted(date: .abbreviated, time: .omitted)))
+        }
+        return lines + [s.vegetarianFooter]
+    }
+
     var body: some View {
         let s = L10n.nutrition
         let nutrition = model.settings.nutrition
@@ -248,22 +259,9 @@ struct NutritionSettingsSection: View {
                 }
             }
         } header: {
-            Text(verbatim: s.settingsTitle)
+            SettingsHeader(s.settingsTitle, explanations(nutrition, minor: minor))
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: s.settingsFooter)
-                if nutrition.enabled {
-                    if minor {
-                        Text(verbatim: s.minorSettingsNote)
-                    } else {
-                        Text(verbatim: s.massFooter)
-                        if nutrition.approximateMassKg != nil, let date = nutrition.approximateMassSetAt {
-                            Text(verbatim: s.massSetOn(date.formatted(date: .abbreviated, time: .omitted)))
-                        }
-                        Text(verbatim: s.vegetarianFooter)
-                    }
-                }
-            }
+            Text(verbatim: MeStrings.current.nutritionPrivacy)
         }
     }
 }

@@ -54,9 +54,9 @@ struct TrainingWeekSection: View {
             }
             PlanLinkRow()
         } header: {
-            Text("Training week")
-        } footer: {
-            Text("Gym, swimming and more, planned around your team's trainings and matches. Only what you pick.")
+            SettingsHeader(String(localized: "Training week"), [
+                String(localized: "Gym, swimming and more, planned around your team's trainings and matches. Only what you pick."),
+            ])
         }
     }
 }

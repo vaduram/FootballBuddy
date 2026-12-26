@@ -162,9 +162,9 @@ struct BackupSection: View {
                 LabeledContent("Last backup", value: date.formatted(date: .abbreviated, time: .shortened))
             }
         } header: {
-            Text("Backup")
-        } footer: {
-            Text("Save the file to iCloud Drive, Files or another device. Restore it on a new iPhone or after you switch to another Apple ID: sessions, settings, check-ins, HRV and fixtures come back. Sleep and resting heart rate stay in Apple Health.")
+            SettingsHeader(String(localized: "Backup"), [
+                String(localized: "Save the file to iCloud Drive, Files or another device. Restore it on a new iPhone or after you switch to another Apple ID: sessions, settings, check-ins, HRV and fixtures come back. Sleep and resting heart rate stay in Apple Health."),
+            ])
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [BackupFile.contentType, .data]) { result in
             if let url = try? result.get(), let data = BackupFile.read(url) {

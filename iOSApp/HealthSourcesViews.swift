@@ -17,8 +17,7 @@ struct HealthSourcesView: View {
                         model.update { $0.sleepSource = value }
                         model.applyHealthSources()
                     }
-                ),
-                automaticFooter: "Automatic takes the most complete night from any device, so nights you slept with a ring still count. Apple Watch wins when two devices agree within 10 minutes. Devices are never added together."
+                )
             )
             sourceSection(
                 title: "Resting heart rate",
@@ -30,27 +29,31 @@ struct HealthSourcesView: View {
                         model.update { $0.restingHeartRateSource = value }
                         model.applyHealthSources()
                     }
-                ),
-                automaticFooter: "Automatic prefers Apple Watch, then the device that recorded the most days. One device per day."
+                )
             )
-            Section {
-                EmptyView()
-            } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("A ring or another watch shows up here once its app writes to Apple Health (in that app's settings, allow Apple Health). Heart rate variability from other devices is not used: readiness compares only the morning strap measurement.")
-                    Text("HRV, breathing, wrist temperature and blood oxygen are read from Apple Health only to show them to you: the night's values on the Sleep sheet, blood oxygen also on Recovery and on a match day. They do not change readiness.")
-                }
-            }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .navigationTitle("Health data sources")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                InfoTextButton(title: String(localized: "Health data sources"), lines: explanations)
+            }
+        }
+    }
+
+    private var explanations: [String] {
+        [
+            String(localized: "Sleep") + ": " + String(localized: "Automatic takes the most complete night from any device, so nights you slept with a ring still count. Apple Watch wins when two devices agree within 10 minutes. Devices are never added together."),
+            String(localized: "Resting heart rate") + ": " + String(localized: "Automatic prefers Apple Watch, then the device that recorded the most days. One device per day."),
+            String(localized: "A ring or another watch shows up here once its app writes to Apple Health (in that app's settings, allow Apple Health). Heart rate variability from other devices is not used: readiness compares only the morning strap measurement."),
+            String(localized: "HRV, breathing, wrist temperature and blood oxygen are read from Apple Health only to show them to you: the night's values on the Sleep sheet, blood oxygen also on Recovery and on a match day. They do not change readiness."),
+        ]
     }
 
     private func sourceSection(title: LocalizedStringKey, usage: [HealthSourceUsage],
-                               countText: @escaping (Int) -> Text, choice: Binding<HealthSourceChoice>,
-                               automaticFooter: LocalizedStringKey) -> some View {
+                               countText: @escaping (Int) -> Text, choice: Binding<HealthSourceChoice>) -> some View {
         Section {
             if usage.isEmpty {
                 Text("No data in Apple Health in the last 30 days.")
@@ -79,8 +82,6 @@ struct HealthSourcesView: View {
             }
         } header: {
             Text(title)
-        } footer: {
-            Text(automaticFooter)
         }
     }
 }
