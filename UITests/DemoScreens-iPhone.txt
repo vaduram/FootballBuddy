@@ -155,6 +155,7 @@ todayload
 todaymatch
 gymrest
 gymdone
+gymfinish
 gymparts
 gympartsset
 breakgoals

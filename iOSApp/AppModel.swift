@@ -3023,7 +3023,7 @@ final class AppModel {
         case "workoutretry": todayPath = [.workout(.easyRun)]
         case "workoutanyway": todayPath = [.workout(.fourByFour)]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
-        case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymsummary", "gymhistory", "gymparts", "gympartsset":
+        case "gym", "gymswap", "gymsession", "gymrest", "gymdone", "gymfinish", "gymsummary", "gymhistory", "gymparts", "gympartsset":
             openGymDemo(screen ?? "")
         case "illnessoffer":
             let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date()))!
