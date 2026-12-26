@@ -47,7 +47,7 @@ struct WeeklyLoadChart: View {
                     .accessibilityValue(Text("Match \(Int(week.match.rounded()))"))
             }
         }
-        .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
+        .chartForegroundStyleScale([training: Theme.activity(.training), match: Theme.activity(.match)])
         .chartLegend(position: .top, alignment: .leading)
         .chartXSelection(value: $selection)
         .environment(\.calendar, weekCalendar)

@@ -1,3 +1,4 @@
+import AppCore
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -60,6 +61,14 @@ enum Theme {
     static let recoveryBand = adaptive(dark: 0x6B4027, light: 0xDDA97C)
     static let accentOnTint = adaptive(dark: 0xD4F55A, light: 0x3B6309)
     static let heartOnTint = adaptive(dark: 0xFF8A4C, light: 0x9E3409)
+
+    static func activity(_ activity: ActivityColor) -> Color {
+        adaptive(dark: activity.darkHex, light: activity.lightHex)
+    }
+    /// An activity without a colour of its own (swimming, cycling) is grey.
+    static func activity(_ activity: ActivityColor?) -> Color { activity.map { Self.activity($0) } ?? secondary }
+    /// Text and icons on an activity's fill.
+    static let onActivity = adaptive(dark: 0x0B0E0C, light: 0xFFFFFF)
 
     private static func ramp(dark: [UInt32], light: [UInt32]) -> [Color] {
         zip(dark, light).map { adaptive(dark: $0, light: $1) }

@@ -57,7 +57,8 @@ struct WeeklyDistanceCard: View {
                         .accessibilityLabel(Text("average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
                 }
             }
-            .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB, run: Theme.heart])
+            .chartForegroundStyleScale([training: Theme.activity(.training), match: Theme.activity(.match),
+                                        run: Theme.activity(.run)])
             .chartLegend(position: .top, alignment: .leading)
             .chartYAxis(.hidden)
             .chartYScale(domain: 0...data.top)

@@ -33,10 +33,14 @@ struct LoadDayBars: View {
 
     private func column(_ day: DayLoad, top: Double) -> some View {
         GeometryReader { geo in
-            let height = geo.size.height
+            // Room above the tallest bar for the match's ball.
+            let height = geo.size.height - 12
             let isToday = Calendar.current.isDateInToday(day.day)
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
+                if day.match > 0 {
+                    Image(systemName: "soccerball").font(.system(size: 9)).foregroundStyle(Theme.activity(.match))
+                }
                 VStack(spacing: 0) {
                     if day.total <= 0 {
                         if isToday {
@@ -46,10 +50,10 @@ struct LoadDayBars: View {
                         }
                     } else {
                         if day.match > 0 {
-                            Rectangle().fill(Theme.heart).frame(height: max(3, height * day.match / top))
+                            Rectangle().fill(Theme.activity(.match)).frame(height: max(3, height * day.match / top))
                         }
                         if day.training > 0 {
-                            Rectangle().fill(Theme.seriesA).frame(height: max(3, height * day.training / top))
+                            Rectangle().fill(Theme.activity(.training)).frame(height: max(3, height * day.training / top))
                         }
                     }
                 }

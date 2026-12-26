@@ -577,7 +577,7 @@ struct SessionRow: View {
 
     var body: some View {
         SessionRowCard(date: summary.startDate, name: summary.name, isMatch: summary.kind == .match, score: score, line: line,
-                       spokenLine: spokenLine, isSelected: isSelected, edge: summary.kind == .match ? Theme.seriesB : Theme.seriesA,
+                       spokenLine: spokenLine, isSelected: isSelected, edge: Theme.activity(summary.kind.activityColor),
                        opponent: opponent, heat: summary.kind == .match ? summary.heat?.heatmap : nil)
     }
 
