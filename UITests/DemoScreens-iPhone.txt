@@ -16,6 +16,7 @@ sprints
 details
 compare
 matchdiary
+aftermatch
 share
 trends
 trendsweek

@@ -4,12 +4,8 @@ import SwiftUI
 /// The effort 0–10 as rising bars: a tap or one sideways swipe picks the number, with its word above.
 struct EffortPicker: View {
     @Binding var effort: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Whether the drag under way goes sideways; one that starts up or down belongs to the sheet and changes nothing.
-    @State private var sideways: Bool?
 
     private static let range = 0...10
-    private static let height: CGFloat = 56
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -21,27 +17,7 @@ struct EffortPicker: View {
             } label: {
                 Text(verbatim: L10n.workouts.effortLabel)
             }
-            GeometryReader { geometry in
-                HStack(alignment: .bottom, spacing: 4) {
-                    ForEach(Self.range, id: \.self) { step in
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(step <= effort ? Theme.accentFill : Theme.divider)
-                            .frame(height: 12 + (Self.height - 12) * CGFloat(step) / CGFloat(Self.range.upperBound))
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .bottom)
-                .contentShape(Rectangle())
-                .gesture(SpatialTapGesture().onEnded { pick($0.location.x, width: geometry.size.width) })
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 8)
-                        .onChanged { drag in
-                            if sideways == nil { sideways = abs(drag.translation.width) > abs(drag.translation.height) }
-                            if sideways == true { pick(drag.location.x, width: geometry.size.width) }
-                        }
-                        .onEnded { _ in sideways = nil }
-                )
-            }
-            .frame(height: Self.height)
+            RisingBars(value: effort, range: Self.range) { effort = $0 }
             HStack {
                 Text("Very easy")
                 Spacer()
@@ -51,8 +27,6 @@ struct EffortPicker: View {
             .foregroundStyle(Theme.secondary)
         }
         .padding(.vertical, 4)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: effort)
-        .sensoryFeedback(.selection, trigger: effort)
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("effort.scale")
         .accessibilityLabel(Text(verbatim: L10n.workouts.effortLabel))
@@ -70,10 +44,48 @@ struct EffortPicker: View {
     private var value: String {
         effort == 0 ? "0" : "\(effort) · \(DetailsView.effortLabel(effort))"
     }
+}
 
-    private func pick(_ x: CGFloat, width: CGFloat) {
+/// A scale as rising bars: a tap or one sideways swipe picks the number. All grey while nothing is picked.
+struct RisingBars: View {
+    let value: Int?
+    let range: ClosedRange<Int>
+    let pick: (Int) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether the drag under way goes sideways; one that starts up or down belongs to the sheet and changes nothing.
+    @State private var sideways: Bool?
+
+    private static let height: CGFloat = 56
+
+    var body: some View {
+        GeometryReader { geometry in
+            HStack(alignment: .bottom, spacing: 4) {
+                ForEach(range, id: \.self) { step in
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(value.map { step <= $0 } == true ? Theme.accentFill : Theme.divider)
+                        .frame(height: 12 + (Self.height - 12) * CGFloat(step) / CGFloat(range.upperBound))
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .contentShape(Rectangle())
+            .gesture(SpatialTapGesture().onEnded { pick(at: $0.location.x, width: geometry.size.width) })
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 8)
+                    .onChanged { drag in
+                        if sideways == nil { sideways = abs(drag.translation.width) > abs(drag.translation.height) }
+                        if sideways == true { pick(at: drag.location.x, width: geometry.size.width) }
+                    }
+                    .onEnded { _ in sideways = nil }
+            )
+        }
+        .frame(height: Self.height)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: value)
+        .sensoryFeedback(.selection, trigger: value)
+    }
+
+    private func pick(at x: CGFloat, width: CGFloat) {
         guard width > 0 else { return }
-        let step = Int((x / width * CGFloat(Self.range.count)).rounded(.down))
-        effort = min(max(step, Self.range.lowerBound), Self.range.upperBound)
+        let step = range.lowerBound + Int((x / width * CGFloat(range.count)).rounded(.down))
+        pick(min(max(step, range.lowerBound), range.upperBound))
     }
 }

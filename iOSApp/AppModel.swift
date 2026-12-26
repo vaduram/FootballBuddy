@@ -2093,7 +2093,7 @@ final class AppModel {
         // SwiftUI shows one sheet at a time: over the check-in, the HRV measurement or another sheet the
         // diary would not appear and would block the next offer. The summary's diary card stays.
         guard !isSheetShown else { return }
-        diaryEntry = DiaryEntryTarget(id: id)
+        diaryEntry = DiaryEntryTarget(id: id, quick: details.diary == nil)
     }
 
     private var isSheetShown: Bool {
@@ -2105,11 +2105,11 @@ final class AppModel {
     /// The details with what the recording and the fixture list know filled in; nothing is saved
     /// until the player confirms.
     func diaryDraft(_ id: UUID) -> SessionDetails? {
-        guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details else { return nil }
-        return MatchDiaryPrefill.prefill(details, activeSeconds: summary.activeSeconds,
+        guard let summary = self.summary(id), let record = try? library.store.record(id) else { return nil }
+        return MatchDiaryPrefill.prefill(record.details, activeSeconds: summary.activeSeconds,
                                          fixture: MatchDiaryPrefill.fixture(for: summary.startDate, in: fixtures),
                                          position: settings.position,
-                                         setup: MatchDefaults.setup(before: summary.startDate, in: summaries))
+                                         setup: MatchDefaults.setup(before: summary.startDate, in: summaries), marks: record.marks)
     }
 
     /// Saves the diary sheet's fields onto the session as it is now, so a pitch found on the map
@@ -3218,6 +3218,11 @@ final class AppModel {
             }
         case "summarydiary":
             if let match = summaries.first(where: { $0.diary?.nextTime != nil })?.id { sessionsPath = [.summary(match)] }
+        case "aftermatch":
+            if let match = summaries.first(where: { $0.kind == .match })?.id {
+                sessionsPath = [.summary(match)]
+                diaryEntry = DiaryEntryTarget(id: match, quick: true)
+            }
         case "matchdiary", "matchdiaryindoor", "matchdiaryfun":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]

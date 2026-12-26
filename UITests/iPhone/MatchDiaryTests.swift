@@ -2,9 +2,70 @@ import XCTest
 
 /// The match diary: result, setup, minutes, position, counters, rating, enjoyment, note and the two questions.
 final class MatchDiaryTests: PhoneTestCase {
+    /// The whole diary; a match without one opens on the three short steps.
     private func openDiary() {
+        openCard()
+        let more = app.navigationBars.buttons["More"]
+        if more.exists {
+            more.tap()
+            expect(app.navigationBars.buttons["Save"])
+        }
+    }
+
+    private func openCard() {
         tap(button("Match diary", partly: true), "the diary card")
         expect(app.navigationBars["Match diary"])
+    }
+
+    /// Taps `value` on one of the 1 to 10 scales.
+    private func pick(_ identifier: String, _ value: Int) {
+        let scale = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        reveal(scale, identifier)
+        scale.coordinate(withNormalizedOffset: CGVector(dx: (Double(value) - 0.5) / 10, dy: 0.8)).tap()
+        let shows = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "\(value) "), object: scale)
+        XCTAssertEqual(XCTWaiter().wait(for: [shows], timeout: 10), .completed, "\(identifier) is not \(value)")
+    }
+
+    func testThreeStepsAfterAMatch() {
+        launchEmpty()
+        saAddSession("Match")
+        tap(saRows("Match, Match").firstMatch)
+        openCard()
+        tapButton("Add score")
+        tapButton("Your team's goals +1")
+        tapButton("Your team's goals +1")
+        tapButton("Opponent's goals +1")
+        shot("after-match-result")
+        tapButton("Continue")
+        tapButton("Goals +1")
+        tapButton("Assists +1")
+        shot("after-match-deeds")
+        tapButton("Continue")
+        // A match added by hand already has its effort, so only the rating is asked.
+        let scale = app.descendants(matching: .any).matching(identifier: "aftermatch.rating").firstMatch
+        XCTAssertEqual(expect(scale).value as? String, "Not set", "the rating starts empty")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "aftermatch.effort").firstMatch.exists)
+        pick("aftermatch.rating", 8)
+        shot("after-match-feeling")
+        tapButton("Save")
+        expectGone(app.navigationBars["Match diary"])
+        reveal(element("2 scored, 1 conceded", partly: true))
+
+        reopenAfterRestart()
+        XCTAssertTrue(reveal(app.buttons["Rating 8 of 10"]).isSelected)
+    }
+
+    func testMoreKeepsWhatTheStepsHold() {
+        launchEmpty()
+        saAddSession("Match")
+        tap(saRows("Match, Match").firstMatch)
+        openCard()
+        tapButton("Add score")
+        tapButton("Opponent's goals +1")
+        tap(app.navigationBars.buttons["More"])
+        tap(app.navigationBars.buttons["Save"])
+        expectGone(app.navigationBars["Match diary"])
+        expectText("0 scored, 1 conceded")
     }
 
     private func addMatchAndOpenDiary() {
