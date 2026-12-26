@@ -383,11 +383,7 @@ struct PlayerCardEditor: View {
                         .accessibilityElement(children: .combine)
                     }
                 } header: {
-                    SettingsHeader(String(localized: "How the numbers work"),
-                                   CardAttribute.allCases.map {
-                                       strings.name($0) + ". " + strings.explanation($0, values: model.settings.referenceValues)
-                                   } + (card.comparing && card.position != .goalkeeper && card.rating.comparison == .compared
-                                        ? [strings.scaleNote, strings.overallNote, honest.whyBands] : []))
+                    SettingsHeader(String(localized: "How the numbers work"), numberNotes(card))
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         if !card.comparing {
@@ -428,6 +424,18 @@ struct PlayerCardEditor: View {
                 model.setPlayerPhoto(photo)
             }
         }
+    }
+
+    private func numberNotes(_ card: PlayerCardData) -> [String] {
+        let strings = PlayerCardStrings.current
+        var lines: [String] = []
+        for attribute in CardAttribute.allCases {
+            lines.append(strings.name(attribute) + ". " + strings.explanation(attribute, values: model.settings.referenceValues))
+        }
+        if card.comparing && card.position != .goalkeeper && card.rating.comparison == .compared {
+            lines += [strings.scaleNote, strings.overallNote, CardHonestStrings.current.whyBands]
+        }
+        return lines
     }
 
     private func saveName() {

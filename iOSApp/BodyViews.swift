@@ -262,7 +262,7 @@ struct BodyAccuracyCard: View {
     var body: some View {
         let s = L10n.body
         Card {
-            InfoTitle(s.accuracyTitle, ["\(s.tipsTitle): " + s.tips.joined(separator: " "), s.accuracyNote])
+            InfoTitle(s.accuracyTitle, [s.accuracyNote, s.tipsTitle + ":"] + s.tips)
         }
     }
 }
