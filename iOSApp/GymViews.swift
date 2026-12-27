@@ -20,19 +20,21 @@ extension GymPart {
     }
 }
 
-/// The body with the exercise's part coloured, in lists.
+/// The exercise's drawing in lists; without one the body with its part coloured.
 struct GymExerciseFigure: View {
     let exercise: Exercise
 
     var body: some View {
         Group {
-            if let part = GymCatalog.info(exercise)?.primaryPart {
+            if let id = ExerciseAnimationID(exercise: exercise) {
+                ExerciseThumbnail(animation: id.animation).padding(2)
+            } else if let part = GymCatalog.info(exercise)?.primaryPart {
                 GymPartPicture(part: part)
             } else {
                 Image(systemName: "dumbbell").font(.title3).foregroundStyle(Theme.accent)
             }
         }
-        .frame(width: 44, height: 44)
+        .frame(width: 56, height: 56)
         .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
         .accessibilityHidden(true)
     }

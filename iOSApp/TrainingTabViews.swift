@@ -27,6 +27,8 @@ struct TrainingTabView: View {
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
         .zoomStack()
+        // The body takes a moment to load; from here it is ready before an exercise opens.
+        .task { await FigureStore.shared.load() }
     }
 
     private var trainTiles: [TrainingTileItem] {
