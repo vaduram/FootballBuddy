@@ -515,12 +515,13 @@ public struct ExerciseAnimation: Sendable, Identifiable {
     /// For reduced motion: each movement phase as its start pose, its end pose as a ghost and an
     /// arrow along the joint to follow.
     public func stills() -> [ExerciseStill] {
-        phases.compactMap { phase in
+        zip(phases, phaseStarts).compactMap { phase, start in
             guard phase.isMovement, let first = phase.path.first, let last = phase.path.last else { return nil }
             let from = keyframes[first], to = keyframes[last]
             let focus = phase.focus ?? Self.mostMoved(phase.path.map { keyframes[$0] })
             let trail = phase.path.map { keyframes[$0][focus] }
-            return ExerciseStill(phase: phase, from: from, to: to, equipment: placedEquipment(for: from), focus: focus, trail: trail)
+            return ExerciseStill(phase: phase, from: from, to: to, equipment: placedEquipment(for: from), focus: focus, trail: trail,
+                                 start: start, end: start + phase.seconds * 0.999)
         }
     }
 
@@ -554,6 +555,9 @@ public struct ExerciseStill: Sendable {
     public var focus: BodyJoint
     /// The focus joint at each keyframe of the phase, start to end.
     public var trail: [FigurePoint]
+    /// When the phase starts and ends on the loop's clock.
+    public var start: Double
+    public var end: Double
 }
 
 // MARK: Interpolation

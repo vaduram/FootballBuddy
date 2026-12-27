@@ -221,7 +221,7 @@ extension ExerciseAnimationStrings {
         stillNote: "Reduce Motion is on, so the movement is shown as still pictures: the faint figure is where each step ends and the arrow shows the way.",
         howTo: "How to do it",
         sourcesTitle: "Key positions after",
-        drawingNote: "A drawing, not a video. Body proportions after Winter (2009).",
+        drawingNote: "A drawing, not a video. Body proportions after Winter (2009). The body's shape starts from the MakeHuman model.",
         done: "Done",
         seconds: { "\($0) s" },
         phaseLower: "Down",

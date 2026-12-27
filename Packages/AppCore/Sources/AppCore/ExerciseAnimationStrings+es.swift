@@ -15,7 +15,7 @@ extension ExerciseAnimationStrings {
         stillNote: "Reducir movimiento está activado, así que el movimiento se muestra en imágenes fijas: la figura tenue indica dónde acaba cada paso y la flecha, la dirección.",
         howTo: "Cómo hacerlo",
         sourcesTitle: "Posiciones clave según",
-        drawingNote: "Un dibujo, no un vídeo. Proporciones corporales según Winter (2009).",
+        drawingNote: "Un dibujo, no un vídeo. Proporciones corporales según Winter (2009). La forma del cuerpo parte del modelo de MakeHuman.",
         done: "Hecho",
         seconds: { "\($0) s" },
         phaseLower: "Bajar",

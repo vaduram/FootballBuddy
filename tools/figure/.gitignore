@@ -1,0 +1,8 @@
+mh/
+*.bin
+body.json
+fig.json
+quv.json
+figure.meta.json
+figure.tex
+poses*.json

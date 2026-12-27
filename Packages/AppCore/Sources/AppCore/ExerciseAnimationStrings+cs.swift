@@ -15,7 +15,7 @@ extension ExerciseAnimationStrings {
         stillNote: "Máš zapnuté „Omezit pohyb“, proto je pohyb rozložený do obrázků: světlá postava ukazuje, kde krok končí, a šipka jeho směr.",
         howTo: "Jak na to",
         sourcesTitle: "Klíčové polohy podle",
-        drawingNote: "Kresba, ne video. Tělesné proporce podle Wintera (2009).",
+        drawingNote: "Kresba, ne video. Tělesné proporce podle Wintera (2009). Tvar těla vychází z modelu MakeHuman.",
         done: "Hotovo",
         seconds: { "\($0) s" },
         phaseLower: "Dolů",

@@ -110,6 +110,8 @@ struct LocalizationAuditTests {
               instance: { OnboardingStrings.strings($0) }),
         Table(name: "UndoStrings", fields: { fields(of: UndoStrings.strings($0)) },
               instance: { UndoStrings.strings($0) }),
+        Table(name: "FigureMuscleStrings", fields: { fields(of: FigureMuscleStrings.strings($0)) },
+              instance: { FigureMuscleStrings.strings($0) }),
         Table(name: "MeStrings", fields: { fields(of: MeStrings.strings($0)) }, instance: { MeStrings.strings($0) }),
     ]
 
@@ -2653,6 +2655,10 @@ extension LocalizationAuditTests {
 }
 
 extension LocalizationAuditTests {
+    static func fields(of s: FigureMuscleStrings) -> [String: [String]] {
+        ["working": [s.working], "helping": [s.helping], "names": s.names]
+    }
+
     static func fields(of s: UndoStrings) -> [String: [String]] {
         [
             "undo": probe(s.undo),
