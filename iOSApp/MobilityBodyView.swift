@@ -85,8 +85,11 @@ private struct BodyMap: View {
     let choose: (MobilityArea) -> Void
     @State private var store = FigureStore.shared
 
+    /// The whole body with little room around: the two pictures are narrow.
+    private static let box: [Float] = [0, 0.516, 0, 9.3, 4.7]
+
     private var scene: FigureScene {
-        BodyPart(muscles: areas.contains(chosen) ? chosen.body.muscles : [], azimuth: azimuth).scene
+        BodyPart(muscles: chosen.body.muscles, azimuth: azimuth, box: Self.box).scene
     }
 
     var body: some View {
@@ -141,7 +144,7 @@ private extension MobilityArea {
         case .neck: return rect(CGPoint(x: neck.x, y: neck.y - 8), 44, 34)
         // One shoulder: the dot between the two would sit on the neck.
         case .shoulders: return rect(shoulder.x > other.x ? shoulder : other, 50, 50)
-        case .hips: return rect(CGPoint(x: max(place(.leftHip).x, place(.rightHip).x) + 12, y: hip.y - 12), 48, 44)
+        case .hips: return rect(CGPoint(x: max(place(.leftHip).x, place(.rightHip).x) + 2, y: hip.y + 2), 48, 44)
         case .groin: return rect(CGPoint(x: hip.x, y: hip.y + 20), 40, 40)
         case .quads: return rect(CGPoint(x: min(place(.leftKnee).x, place(.rightKnee).x), y: middle(hip, knee, 0.55).y), 50, 56)
         case .thoracic: return rect(middle(neck, pelvis, 0.25), 90, 56)
