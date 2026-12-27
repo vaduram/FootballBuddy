@@ -67,7 +67,7 @@ enum Route: Hashable {
     case gymExercise(Exercise)
     case mobilityAreas
     case mobilitySets
-    case mobilitySet(MobilitySetID)
+    case mobilitySet(MobilitySetID, MobilityLength? = nil)
     case mobilityExercise(MobilityExerciseID)
     case exerciseTechnique
     case exerciseAnimation(ExerciseAnimationID)

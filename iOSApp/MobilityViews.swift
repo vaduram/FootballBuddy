@@ -55,11 +55,22 @@ private struct MobilityEntryRow: View {
 
 struct MobilityAreasView: View {
     @Environment(AppModel.self) private var model
+    /// Without the body there is nothing to tap: the areas are a list.
+    @State private var store = FigureStore.shared
 
     var body: some View {
         let m = L10n.mobility
-        MobilitySetList(ids: MobilitySetID.areaSets, planner: model.workoutPlanner, title: m.byArea, note: m.areasFooter)
-            .navigationTitle(m.byArea)
+        Group {
+            if store.failed {
+                MobilitySetList(ids: MobilitySetID.areaSets, planner: model.workoutPlanner, title: m.byArea, note: m.areasFooter)
+            } else {
+                MobilityBodyView(planner: model.workoutPlanner)
+                    .toolbar {
+                        ToolbarItem(placement: .primaryAction) { InfoTextButton(title: m.byArea, lines: [m.areasFooter]) }
+                    }
+            }
+        }
+        .navigationTitle(m.byArea)
     }
 }
 
@@ -155,6 +166,7 @@ struct MobilityBlockLines: View {
 struct MobilitySetView: View {
     @Environment(AppModel.self) private var model
     let id: MobilitySetID
+    var startLength: MobilityLength?
     @State private var length: MobilityLength?
     @State private var logging = false
     @State private var logged = false
@@ -164,7 +176,7 @@ struct MobilitySetView: View {
     var body: some View {
         let m = L10n.mobility, s = L10n.workouts
         let options = model.workoutPlanner.mobilityOptions(id)
-        let selected = length ?? options.first(where: \.availability.isAllowed)?.set.key.length ?? id.lengths[0]
+        let selected = length ?? startLength ?? options.first(where: \.availability.isAllowed)?.set.key.length ?? id.lengths[0]
         let option = options.first { $0.set.key.length == selected } ?? options[0]
         let set = option.set
         let onWatch = model.mobilitySentToWatchToday(id)

@@ -258,7 +258,7 @@ struct RouteView: View {
         case .gymExercise(let exercise): GymExerciseHistoryView(exercise: exercise)
         case .mobilityAreas: MobilityAreasView()
         case .mobilitySets: MobilityWholeSetsView()
-        case .mobilitySet(let id): MobilitySetView(id: id)
+        case .mobilitySet(let id, let length): MobilitySetView(id: id, startLength: length)
         case .mobilityExercise(let id): MobilityExerciseView(id: id)
         case .exerciseTechnique: ExerciseTechniqueListView()
         case .exerciseAnimation(let id): ExerciseAnimationDetailView(id: id)
