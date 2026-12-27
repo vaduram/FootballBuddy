@@ -32,9 +32,10 @@ public struct FigureMuscleStrings: Sendable {
         names[FigureMuscleGroup.allCases.firstIndex(of: group)!]
     }
 
-    /// "Glutes, front of thighs"
-    public func list(_ muscles: [String]) -> String {
-        let text = FigureMuscleGroup.groups(of: muscles).map(name).joined(separator: ", ")
+    /// "Glutes, front of thighs"; a name already said by another list is left out.
+    public func list(_ muscles: [String], without named: [String] = []) -> String {
+        let known = FigureMuscleGroup.groups(of: named)
+        let text = FigureMuscleGroup.groups(of: muscles).filter { !known.contains($0) }.map(name).joined(separator: ", ")
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 

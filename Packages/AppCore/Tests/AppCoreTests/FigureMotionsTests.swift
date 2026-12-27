@@ -83,6 +83,7 @@ struct FigureMotionsTests {
             #expect(FigureMuscleStrings.strings(language).names.count == FigureMuscleGroup.allCases.count)
         }
         #expect(FigureMuscleStrings.strings(.cs).list(["glutes", "traps", "rhomboids"]) == "Hýždě, horní záda")
+        #expect(FigureMuscleStrings.strings(.cs).list(["traps", "brachialis"], without: ["lats", "biceps"]) == "Horní záda")
     }
 
     @Test func aBrokenFileIsRefused() throws {

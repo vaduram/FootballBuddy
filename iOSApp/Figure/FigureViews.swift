@@ -144,7 +144,8 @@ struct WorkingMuscles: View {
             let s = FigureMuscleStrings.current
             VStack(alignment: .leading, spacing: 3) {
                 row(s.list(motion.main), s.working, FigureRenderer.workingHex)
-                if !motion.second.isEmpty { row(s.list(motion.second), s.helping, FigureRenderer.helpingHex) }
+                let helping = s.list(motion.second, without: motion.main)
+                if !helping.isEmpty { row(helping, s.helping, FigureRenderer.helpingHex) }
             }
         }
     }
