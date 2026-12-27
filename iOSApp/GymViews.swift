@@ -20,20 +20,21 @@ extension GymPart {
     }
 }
 
-/// Where the exercise animation goes (`GymExerciseInfo.animationID`); until the drawn figures arrive it shows the
-/// part's symbol.
+/// The body with the exercise's part coloured, in lists.
 struct GymExerciseFigure: View {
     let exercise: Exercise
 
     var body: some View {
-        let info = GymCatalog.info(exercise)
-        Image(systemName: info?.primaryPart.symbol ?? "dumbbell")
-            .font(.title3)
-            .foregroundStyle(Theme.accent)
-            .frame(width: 36, height: 36)
-            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
-            .accessibilityHidden(true)
-            .id(info?.animationID)
+        Group {
+            if let part = GymCatalog.info(exercise)?.primaryPart {
+                GymPartPicture(part: part)
+            } else {
+                Image(systemName: "dumbbell").font(.title3).foregroundStyle(Theme.accent)
+            }
+        }
+        .frame(width: 44, height: 44)
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
+        .accessibilityHidden(true)
     }
 }
 
@@ -267,7 +268,7 @@ struct GymPartChip: View {
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// One chip per row at accessibility text sizes, the symbol beside the name so the name keeps its full width.
+    /// One chip per row at accessibility text sizes, the picture beside the name so the name keeps its full width.
     var body: some View {
         Button(action: action) {
             Group {
@@ -277,6 +278,7 @@ struct GymPartChip: View {
                     VStack(spacing: 4) { label }
                 }
             }
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 58)
             .foregroundStyle(selected ? Theme.onAccent : Theme.text)
             .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
@@ -287,7 +289,7 @@ struct GymPartChip: View {
 
     @ViewBuilder
     private var label: some View {
-        Image(systemName: part.symbol).font(.title3).accessibilityHidden(true)
+        GymPartPicture(part: part).frame(width: 64, height: 60)
         Text(verbatim: part.title()).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
     }
 }
