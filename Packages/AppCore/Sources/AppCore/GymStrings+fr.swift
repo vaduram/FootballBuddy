@@ -165,6 +165,7 @@ extension GymStrings {
         continueSet: "Continuer",
         restOver: "Pause terminée",
         techniqueQuestion: "Tu veux voir la bonne technique ?",
+        lastTime: { "La dernière fois : \($0)" },
         discard: "Abandonner la séance",
         discardQuestion: "Abandonner cette séance ? Les séries que tu as notées ne seront pas enregistrées.",
         discardConfirm: "Abandonner",

@@ -112,6 +112,23 @@ extension AppModel {
         sendGymLive()
     }
 
+    func rateGymSet(_ rating: SetRating, at index: Int) {
+        guard var running = gymSession else { return }
+        running.rateLastSet(rating, at: index)
+        saveGymSession(running)
+        sendGymLive()
+    }
+
+    /// Another exercise in the running set; the builder's set follows when it is the same one.
+    func swapGymSessionExercise(at index: Int, with new: Exercise) {
+        guard var running = gymSession else { return }
+        let sameAsBuilder = running.plan == gymPlan
+        running.swap(at: index, to: new, progress: gymProgress)
+        if sameAsBuilder { gymDraft = running.plan }
+        saveGymSession(running)
+        sendGymLive()
+    }
+
     /// The rest after the set just logged: its end also reaches a locked phone, with the set that comes.
     func remindGymRest(ends: Date) {
         guard savesEntries, let running = gymSession, !running.allDone else { return }

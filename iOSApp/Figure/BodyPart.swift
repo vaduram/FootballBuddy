@@ -34,6 +34,34 @@ extension GymPart {
     }
 }
 
+extension MobilityArea {
+    var body: BodyPart {
+        switch self {
+        case .hips: BodyPart(muscles: ["glutes", "abductors", "hipFlexors"], azimuth: 1.15, box: [0, 0.4, 0, 3.6, 3])
+        case .groin: BodyPart(muscles: ["adductors"], azimuth: 0.2, box: [0, -1.8, 0, 3.8, 3])
+        case .hamstrings: BodyPart(muscles: ["hamstrings"], azimuth: .pi + 0.25, box: [0, -2.6, 0, 3.8, 3])
+        case .calvesAnkles: BodyPart(muscles: ["calves"], azimuth: .pi + 0.3, box: [0, -5.6, 0, 3.6, 3])
+        case .quads: BodyPart(muscles: ["quads"], azimuth: 0.35, box: [0, -2.6, 0, 3.8, 3])
+        case .lowerBack: BodyPart(muscles: ["lowerBack"], azimuth: .pi + 0.2, box: [0, 2.4, 0, 3.4, 3])
+        case .thoracic: BodyPart(muscles: ["traps", "rhomboids"], azimuth: .pi + 0.2, box: [0, 4.6, 0, 3.4, 3])
+        case .shoulders: BodyPart(muscles: ["delts", "rotatorCuff"], azimuth: 0.75, box: [0, 5.2, 0, 3.4, 3])
+        case .neck: BodyPart(muscles: ["neckFront"], azimuth: 0.6, box: [0, 6.4, 0, 2.6, 2.4])
+        }
+    }
+}
+
+/// The stretched area, in the lists and pages of mobility.
+struct MobilityAreaPicture: View {
+    let area: MobilityArea
+
+    var body: some View {
+        BodyPicture(scene: area.body.scene) {
+            Image(systemName: "figure.flexibility").font(.title3).foregroundStyle(Theme.accent)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// The picture of a part; its symbol where the body cannot be drawn.
 struct GymPartPicture: View {
     let part: GymPart

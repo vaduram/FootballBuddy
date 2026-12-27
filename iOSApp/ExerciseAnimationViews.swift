@@ -267,6 +267,8 @@ struct ExerciseAnimationPlayer: View {
     var forceStill = false
     var height: CGFloat = 260
     var showsControls = true
+    /// Seconds between pictures; every one the screen can show when missing.
+    var interval: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var mirrored = false
@@ -287,7 +289,7 @@ struct ExerciseAnimationPlayer: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
             } else {
-                TimelineView(.animation(minimumInterval: nil, paused: !playing)) { context in
+                TimelineView(.animation(minimumInterval: interval, paused: !playing)) { context in
                     let frame = shown.frame(at: time(at: context.date))
                     VStack(alignment: .leading, spacing: 10) {
                         LiveBody(scene: FigureScene(shown, at: frame.time), turns: showsControls) {

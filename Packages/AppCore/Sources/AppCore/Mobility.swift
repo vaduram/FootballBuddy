@@ -207,6 +207,15 @@ public enum MobilityExerciseID: String, Codable, Sendable, CaseIterable, Identif
     }
 
     public func title(in language: AppLanguage = .current) -> String { L10n.mobility(language).exercise(self).name }
+
+    /// The exercises that are drawn moving; the rest show the part of the body they stretch.
+    public var animation: ExerciseAnimationID? {
+        switch self {
+        case .kneelingHipFlexor: .hipFlexorStretch
+        case .gluteBridge: .gluteBridge
+        default: nil
+        }
+    }
 }
 
 public struct MobilityExercise: Sendable, Hashable, Identifiable {
@@ -219,8 +228,6 @@ public struct MobilityExercise: Sendable, Hashable, Identifiable {
     public var sides: MobilitySides
     public var equipment: [MobilityEquipment]
     public var cautions: [MobilityCaution]
-    /// The drawn animation's id once the exercise animation engine has one; text only until then.
-    public var animationID: String?
 
     /// Pain-log areas that leave this exercise out of a set: its areas' regions, and the knee for a deep knee bend.
     public var painRegions: Set<BodyRegion> {
@@ -242,7 +249,7 @@ public enum MobilityCatalog {
         func e(_ areas: [MobilityArea], _ kind: MobilityKind, _ work: MobilityWork, _ sides: MobilitySides = .single,
                _ equipment: [MobilityEquipment] = [], _ cautions: [MobilityCaution] = []) -> MobilityExercise {
             MobilityExercise(id: id, areas: areas, kind: kind, work: work, sides: sides, equipment: equipment,
-                             cautions: cautions, animationID: nil)
+                             cautions: cautions)
         }
         func reps(_ count: Int, _ tempo: Double) -> MobilityWork { .reps(count, tempo: tempo) }
         let pnf = MobilityWork.pnf(contract: 6, relax: 3, stretch: 20)

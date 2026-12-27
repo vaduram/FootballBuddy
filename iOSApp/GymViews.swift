@@ -388,10 +388,13 @@ struct GymSwapSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let exercise: Exercise
+    /// The exercise's place in the running set; `nil` in the builder.
+    var running: Int?
 
     var body: some View {
         let g = L10n.gym
-        let options = GymGenerator.swaps(for: exercise, in: model.gymPlan, disliked: model.gymLog.dislikedSet,
+        let options = GymGenerator.swaps(for: exercise, in: running == nil ? model.gymPlan : model.gymSession?.plan ?? model.gymPlan,
+                                         disliked: model.gymLog.dislikedSet,
                                          timesDone: model.gymLog.timesDone)
         NavigationStack {
             List {
@@ -400,7 +403,7 @@ struct GymSwapSheet: View {
                 }
                 optionSection(g.samePattern, options.samePattern)
                 optionSection(g.samePart, options.samePart)
-                if !options.disliked.isEmpty {
+                if running == nil, !options.disliked.isEmpty {
                     Section {
                         ForEach(options.disliked) { option in
                             HStack {
@@ -415,12 +418,14 @@ struct GymSwapSheet: View {
                         Text(verbatim: g.dislikedTitle)
                     }
                 }
-                Section {
-                    Button(role: .destructive) {
-                        model.dislikeGymExercise(exercise)
-                        dismiss()
-                    } label: {
-                        Label(g.notAgain, systemImage: "hand.thumbsdown")
+                if running == nil {
+                    Section {
+                        Button(role: .destructive) {
+                            model.dislikeGymExercise(exercise)
+                            dismiss()
+                        } label: {
+                            Label(g.notAgain, systemImage: "hand.thumbsdown")
+                        }
                     }
                 }
             }
@@ -442,7 +447,11 @@ struct GymSwapSheet: View {
             Section {
                 ForEach(list) { option in
                     Button {
-                        model.swapGymExercise(exercise, with: option)
+                        if let running {
+                            model.swapGymSessionExercise(at: running, with: option)
+                        } else {
+                            model.swapGymExercise(exercise, with: option)
+                        }
                         dismiss()
                     } label: {
                         GymSwapRow(exercise: option)
@@ -504,6 +513,7 @@ struct GymSessionView: View {
     @State private var finishing: GymSessionState?
     @State private var discarding = false
     @State private var finishedID: UUID?
+    @State private var swapping: Exercise?
 
     var body: some View {
         let g = L10n.gym
@@ -538,6 +548,9 @@ struct GymSessionView: View {
                 finishedID = model.finishGymSession(minutes: minutes, effort: effort)
             }
         }
+        .sheet(item: $swapping) { exercise in
+            GymSwapSheet(exercise: exercise, running: model.gymSession?.logs.firstIndex { $0.exercise == exercise } ?? 0)
+        }
         .confirmationDialog(Text(verbatim: g.discardQuestion), isPresented: $discarding, titleVisibility: .visible) {
             Button(role: .destructive) {
                 model.discardGymSession()
@@ -570,8 +583,7 @@ struct GymSessionView: View {
                 } else if let rest {
                     restCard(running, rest: rest)
                 } else {
-                    header(running, index: index)
-                    entry(running, index: index, suggestion: suggestion, current: current)
+                    exerciseCard(running, index: index, suggestion: suggestion, current: current)
                     if !item.sets.isEmpty {
                         loggedSets(item, index: index)
                     }
@@ -583,35 +595,97 @@ struct GymSessionView: View {
         }
     }
 
-    private func header(_ running: GymSessionState, index: Int) -> some View {
+    /// The exercise on screen: its drawing, the set's dose, last time and one button.
+    private func exerciseCard(_ running: GymSessionState, index: Int, suggestion: GymSuggestion?, current: GymSetDraft) -> some View {
+        let g = L10n.gym
         let item = running.logs[index]
         return Card {
             exerciseTitle(running, index: index)
-            Text(verbatim: GymFormat.how(item.prescription)).font(.footnote).foregroundStyle(Theme.secondary)
-            GymTechniqueRow(exercise: item.exercise)
-                .id(item.exercise)
+            if let id = ExerciseAnimationID(exercise: item.exercise) {
+                ExerciseDrawing(id: id, moving: true).id(item.exercise)
+            }
+            HStack(spacing: 10) {
+                SetDots(done: item.sets.count, planned: item.prescription.sets)
+                Text(verbatim: running.isDone(index) ? g.exerciseDone : g.setOf(item.sets.count + 1, item.prescription.sets))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+            }
+            if item.prescription.usesLoad, let load = current.load, let info = GymCatalog.info(item.exercise) {
+                weight(load, steps: GymLoadEngine.steps(info), current: current)
+                if GymLoadEngine.isBigJump(load, best: running.bestLoad(index, log: model.gymLog)) {
+                    Label(g.bigJump, systemImage: "exclamationmark.triangle")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.warningFill)
+                }
+            }
+            amount(item.prescription, current: current)
+            if let line = history(running, index: index, suggestion: suggestion) {
+                Text(verbatim: line).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            Button {
+                log(item, index: index, suggestion: suggestion, current: current)
+            } label: {
+                Text(verbatim: L10n.workouts.done).font(.headline).frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.action(.primary))
         }
     }
 
-    /// The exercise's place in the session, its name and the set that comes.
+    /// Before the first set what was done last time, then why the weight changes.
+    private func history(_ running: GymSessionState, index: Int, suggestion: GymSuggestion?) -> String? {
+        let item = running.logs[index], reason = suggestion.flatMap { GymFormat.reason($0) }
+        guard item.sets.isEmpty else { return reason }
+        return GymFormat.lastTime(item.exercise, log: model.gymLog, before: running.started) ?? reason
+    }
+
+    /// The exercise's place in the session and its name; how to do it behind the ⓘ, another one behind the arrows.
     private func exerciseTitle(_ running: GymSessionState, index: Int) -> some View {
         let g = L10n.gym
         let item = running.logs[index]
-        return HStack(alignment: .top, spacing: 12) {
-            GymExerciseFigure(exercise: item.exercise)
+        return HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: g.exerciseOf(index + 1, running.logs.count))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.secondary)
                 Text(verbatim: item.exercise.title()).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                Text(verbatim: running.isDone(index) ? g.exerciseDone : g.setOf(item.sets.count + 1, item.prescription.sets))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
+            }
+            Spacer(minLength: 8)
+            InfoTextButton(title: item.exercise.title(), lines: [GymFormat.how(item.prescription)])
+            if item.sets.isEmpty {
+                SwapCornerButton(label: g.swap) { swapping = item.exercise }
             }
         }
     }
 
-    /// After a set: the countdown, then the next set or exercise with its technique, so the rest is time to look.
+    private func log(_ item: GymExerciseLog, index: Int, suggestion: GymSuggestion?, current: GymSetDraft) {
+        let p = item.prescription
+        let timed = p.reps == nil && current.seconds != nil
+        let target = p.reps == nil ? (suggestion?.seconds ?? p.seconds) : (suggestion?.reps ?? p.reps)
+        model.logGymSet(GymSetLog(load: p.usesLoad ? current.load : nil, reps: timed ? nil : current.reps,
+                                  seconds: timed ? current.seconds : nil, suggested: suggestion?.load, target: target), at: index)
+        lastLogged = index
+        // No rest after the session's last set: the end comes instead.
+        rest = model.gymSession?.allDone == true ? nil
+            : GymRest(ends: Date().addingTimeInterval(TimeInterval(p.restSeconds)), seconds: p.restSeconds, after: index)
+        if let rest { model.remindGymRest(ends: rest.ends) }
+    }
+
+    /// How the set just done felt: it decides the next weight. Left out, the count of reps does.
+    @ViewBuilder
+    private func ratingCard(_ running: GymSessionState, index: Int) -> some View {
+        if running.logs.indices.contains(index), let last = running.logs[index].sets.last {
+            Card {
+                Text(verbatim: L10n.gym.howWasIt).font(.headline).accessibilityAddTraits(.isHeader)
+                AdaptiveStack(spacing: 8) {
+                    ForEach(SetRating.allCases) { rating in
+                        ratingButton(rating, chosen: last.rating, index: index)
+                    }
+                }
+            }
+        }
+    }
+
+    /// After a set: the countdown, how the set felt, then the next set or exercise with its drawing, so the rest is time to look.
     private func restCard(_ running: GymSessionState, rest: GymRest) -> some View {
         let g = L10n.gym
         let next = running.logs[running.current]
@@ -622,12 +696,19 @@ struct GymSessionView: View {
                     .onAppear { GymRestReminder.ringOnScreen = true }
                     .onDisappear { GymRestReminder.ringOnScreen = false }
             }
+            ratingCard(running, index: rest.after)
             Card {
                 Text(verbatim: g.nextUp).font(.headline).accessibilityAddTraits(.isHeader)
                 exerciseTitle(running, index: running.current)
-                Text(verbatim: GymFormat.how(next.prescription)).font(.footnote).foregroundStyle(Theme.secondary)
-                GymTechniqueRow(exercise: next.exercise, startsOpen: model.demoScreen == "gymrest")
-                    .id(next.exercise)
+                if next.sets.isEmpty, let id = ExerciseAnimationID(exercise: next.exercise) {
+                    ExerciseDrawing(id: id, moving: true).id(next.exercise)
+                }
+                HStack(spacing: 10) {
+                    SetDots(done: next.sets.count, planned: next.prescription.sets)
+                    Text(verbatim: g.setOf(next.sets.count + 1, next.prescription.sets))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
             }
             Button {
                 self.rest = nil
@@ -646,19 +727,22 @@ struct GymSessionView: View {
     private func doneCard(_ running: GymSessionState) -> some View {
         let g = L10n.gym
         let last = lastLogged ?? running.logs.lastIndex(where: { !$0.sets.isEmpty }) ?? 0
-        return Card {
-            HStack(spacing: 12) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 40))
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: g.exerciseDone).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                    Text(verbatim: L10n.plans().doneOf(running.setsDone, running.logs.reduce(0) { $0 + $1.prescription.sets }))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondary)
+        return VStack(alignment: .leading, spacing: 14) {
+            Card {
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 40))
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: g.exerciseDone).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        Text(verbatim: L10n.plans().doneOf(running.setsDone, running.logs.reduce(0) { $0 + $1.prescription.sets }))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondary)
+                    }
                 }
             }
+            ratingCard(running, index: last)
             undoButton(last)
         }
     }
@@ -672,54 +756,26 @@ struct GymSessionView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func entry(_ running: GymSessionState, index: Int, suggestion: GymSuggestion?, current: GymSetDraft) -> some View {
-        let g = L10n.gym
-        let item = running.logs[index]
-        return Card {
-            if item.prescription.usesLoad, let load = current.load, let info = GymCatalog.info(item.exercise) {
-                weight(load, steps: GymLoadEngine.steps(info), current: current)
-                if let suggestion, let line = GymFormat.reason(suggestion), current.load == suggestion.load {
-                    Text(verbatim: line).font(.footnote).foregroundStyle(Theme.secondary)
-                }
-                if GymLoadEngine.isBigJump(load, best: running.bestLoad(index, log: model.gymLog)) {
-                    Label(g.bigJump, systemImage: "exclamationmark.triangle")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.warningFill)
-                }
-            }
-            amount(item.prescription, current: current)
-            Text(verbatim: g.howWasIt).font(.headline).accessibilityAddTraits(.isHeader)
-            AdaptiveStack(spacing: 8) {
-                ForEach(SetRating.allCases) { rating in
-                    ratingButton(rating, item: item, index: index, suggestion: suggestion, current: current)
-                }
-            }
-        }
-    }
-
     private func weight(_ load: Double, steps: GymLoadSteps, current: GymSetDraft) -> some View {
         let g = L10n.gym
         let spoken = Spoken.kg(load)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: g.suggested).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
-            HStack {
-                // G19: two named buttons, so Voice Control can say "Tap Lighter" and VoiceOver hears the new weight.
-                stepButton("minus", label: g.lighter, value: spoken, enabled: load - steps.increment >= steps.minimum) {
-                    update(current) { $0.load = max(steps.minimum, load - steps.increment) }
-                }
-                Spacer()
-                Text(verbatim: g.kg(GymStrings.weight(load)))
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .contentTransition(.numericText())
-                    .accessibilityLabel(Text(verbatim: g.workingWeight))
-                    .accessibilityValue(Text(verbatim: spoken))
-                Spacer()
-                stepButton("plus", label: g.heavier, value: spoken, enabled: true) {
-                    update(current) { $0.load = load + steps.increment }
-                }
+        return HStack {
+            // G19: two named buttons, so Voice Control can say "Tap Lighter" and VoiceOver hears the new weight.
+            stepButton("minus", label: g.lighter, value: spoken, enabled: load - steps.increment >= steps.minimum) {
+                update(current) { $0.load = max(steps.minimum, load - steps.increment) }
+            }
+            Spacer()
+            Text(verbatim: g.kg(GymStrings.weight(load)))
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+                .accessibilityLabel(Text(verbatim: g.workingWeight))
+                .accessibilityValue(Text(verbatim: spoken))
+            Spacer()
+            stepButton("plus", label: g.heavier, value: spoken, enabled: true) {
+                update(current) { $0.load = load + steps.increment }
             }
         }
     }
@@ -748,26 +804,21 @@ struct GymSessionView: View {
             }
         } else {
             Stepper(value: value, in: range, step: step) {
-                LabeledContent(title, value: "\(value.wrappedValue)")
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "\(value.wrappedValue)")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text(verbatim: title).font(.subheadline).foregroundStyle(Theme.secondary)
+                }
             }
         }
     }
 
-    private func ratingButton(_ rating: SetRating, item: GymExerciseLog, index: Int, suggestion: GymSuggestion?,
-                              current: GymSetDraft) -> some View {
-        let p = item.prescription
-        let timed = p.reps == nil && current.seconds != nil
-        let target = p.reps == nil ? (suggestion?.seconds ?? p.seconds) : (suggestion?.reps ?? p.reps)
+    private func ratingButton(_ rating: SetRating, chosen: SetRating?, index: Int) -> some View {
         let tint = rating == .right ? Theme.accentOnTint : rating == .hard ? Theme.heartOnTint : Theme.secondary
         return Button {
-            let logged = GymSetLog(load: p.usesLoad ? current.load : nil, reps: timed ? nil : current.reps,
-                                   seconds: timed ? current.seconds : nil, rating: rating, suggested: suggestion?.load, target: target)
-            model.logGymSet(logged, at: index)
-            lastLogged = index
-            // No rest after the session's last set: the end comes instead.
-            rest = model.gymSession?.allDone == true ? nil
-                : GymRest(ends: Date().addingTimeInterval(TimeInterval(p.restSeconds)), seconds: p.restSeconds, after: index)
-            if let rest { model.remindGymRest(ends: rest.ends) }
+            model.rateGymSet(rating, at: index)
         } label: {
             VStack(spacing: 2) {
                 Text(verbatim: rating.title()).font(.headline)
@@ -780,6 +831,8 @@ struct GymSessionView: View {
             .frame(maxWidth: .infinity, minHeight: 56)
         }
         .buttonStyle(.action(.tinted(tint)))
+        .opacity(chosen == nil || chosen == rating ? 1 : 0.45)
+        .accessibilityAddTraits(chosen == rating ? .isSelected : [])
     }
 
     private func loggedSets(_ item: GymExerciseLog, index: Int) -> some View {
@@ -903,52 +956,6 @@ struct GymSessionProgress: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: L10n.gym.exerciseOf(running.current + 1, running.logs.count)))
         .accessibilityValue(Text(verbatim: L10n.plans().doneOf(running.setsDone, running.logs.reduce(0) { $0 + $1.prescription.sets })))
-    }
-}
-
-/// "Want to see the right technique?": the drawing opens in place, for the exercises that have one.
-struct GymTechniqueRow: View {
-    @Environment(AppModel.self) private var model
-    let exercise: Exercise
-    var startsOpen = false
-    @State private var open: Bool?
-
-    var body: some View {
-        if let id = ExerciseAnimationID(exercise: exercise) {
-            let isOpen = open ?? startsOpen
-            let animation = id.animation
-            let s = L10n.exerciseAnimation
-            VStack(alignment: .leading, spacing: 10) {
-                Button {
-                    withAnimation(.snappy) { open = !isOpen }
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "figure.strengthtraining.traditional").accessibilityHidden(true)
-                        Text(verbatim: L10n.gym.techniqueQuestion).frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.down")
-                            .rotationEffect(.degrees(isOpen ? 180 : 0))
-                            .accessibilityHidden(true)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.press)
-                .accessibilityAddTraits(isOpen ? .isSelected : [])
-                if isOpen {
-                    ExerciseAnimationPlayer(animation: animation, startTime: model.demo ? animation.keyPoseTime * 0.8 : 0,
-                                            startsPaused: model.demo, height: 200)
-                    ForEach(Array(animation.steps.enumerated()), id: \.offset) { _, step in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: s.phase(step.kind)).font(.subheadline.weight(.semibold))
-                            Text(verbatim: s.cue(step.cue)).font(.subheadline).foregroundStyle(Theme.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-        }
     }
 }
 

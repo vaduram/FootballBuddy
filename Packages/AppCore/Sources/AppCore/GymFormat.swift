@@ -81,6 +81,13 @@ public enum GymFormat {
         return (amount.joined(separator: " ") + " · " + g.rating(set.effectiveRating))
     }
 
+    /// "Last time: 72.5 kg × 4 · Right": the heaviest set of the session before `date`, the longest or fullest one without a weight.
+    public static func lastTime(_ exercise: Exercise, log: GymLog, before date: Date, language: AppLanguage = .current) -> String? {
+        let sets = log.past(exercise, before: date).last?.sets ?? []
+        func size(_ set: GymSetLog) -> (Double, Int) { (set.load ?? 0, set.reps ?? set.seconds ?? 0) }
+        return sets.max { size($0) < size($1) }.map { L10n.gym(language).lastTime(self.set($0, language: language)) }
+    }
+
     /// "Estimated max 82–90 kg: …" for the best set of an exercise, or `nil` without a usable one.
     public static func estimate(_ point: GymExercisePoint, language: AppLanguage = .current) -> String? {
         guard let range = point.estimateRange else { return nil }

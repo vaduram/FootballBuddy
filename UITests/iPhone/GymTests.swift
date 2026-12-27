@@ -13,8 +13,9 @@ final class GymTests: PhoneTestCase {
         expectText("Set 1 of")
     }
 
-    /// Logs one set and leaves the rest screen.
+    /// Logs one set, says how it felt and leaves the rest screen.
     private func logSet() {
+        tapButton("Done")
         tapButton("A couple left", partly: true)
         tapButton("Continue")
     }
@@ -111,9 +112,11 @@ final class GymTests: PhoneTestCase {
         tapButton("Lighter")
         trainingExpectValue(weight, NSPredicate(format: "value == %@", start), "Lighter changes it back")
         trainingStep(0)
+        shot("gym-exercise-card")
 
-        tapButton("A couple left", partly: true)
+        tapButton("Done")
         expect(button("Continue"), "rest")
+        shot("gym-rest")
         expectText("Next")
         tapButton("Undo the last set")
         expectText("Set 1 of")
@@ -124,6 +127,7 @@ final class GymTests: PhoneTestCase {
         tapButton("Undo the last set")
         expectGone(element("· Right", partly: true))
         // Finish from the rest screen: no stepper under the finish sheet.
+        tapButton("Done")
         tapButton("A couple left", partly: true)
         expect(button("Continue"), "rest")
 
@@ -148,6 +152,21 @@ final class GymTests: PhoneTestCase {
         trainingOpenLibrary()
         tapButton("Gym history", partly: true)
         expectText("1 session")
+    }
+
+    func testSwapInsideASession() {
+        trainingLaunch()
+        startSession()
+        tapButton("Swap")
+        expectText("Instead of")
+        let option = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Difficulty")).firstMatch
+        expect(option)
+        tap(option, "another exercise")
+        expectGone(element("Instead of", partly: true))
+        expectText("Set 1 of")
+        logSet()
+        // An exercise with a logged set stays.
+        expectGone(button("Swap"))
     }
 
     func testDiscardASession() {

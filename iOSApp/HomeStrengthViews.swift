@@ -78,7 +78,6 @@ private struct HomeLogTarget: Identifiable {
 struct HomeStrengthView: View {
     @Environment(AppModel.self) private var model
     @State private var swapping: HomeLine?
-    @State private var technique: ExerciseAnimationID?
     @State private var logging: HomeLogTarget?
     @State private var openingOnWatch = false
     @State private var launch: GuidedLaunchOutcome?
@@ -110,7 +109,6 @@ struct HomeStrengthView: View {
         .background(Theme.background)
         .navigationTitle(Text(verbatim: s.title))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $technique) { ExerciseAnimationSheet(id: $0) }
         .sheet(item: $swapping) { HomeSwapSheet(line: $0) }
         .sheet(item: $logging) { target in
             let workout = WorkoutID.homeRoutine.workout
@@ -206,46 +204,30 @@ struct HomeStrengthView: View {
             .font(.headline)
     }
 
+    /// Name, drawing, dose and one sentence how; the tempo and the form are behind the ⓘ.
     private func exercise(_ line: HomeLine, _ s: HomeStrengthStrings) -> some View {
         Card {
-            TrailingRow(alignment: .firstTextBaseline, spacing: 8, minSpacer: 8, stackedSpacing: 3) {
-                Text(verbatim: line.name).font(.subheadline.weight(.semibold))
-            } trailing: {
-                Text(verbatim: line.dose)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
-                    .monospacedDigit()
-                    .multilineTextAlignment(.trailing)
+            HStack(alignment: .top, spacing: 0) {
+                Text(verbatim: line.name)
+                    .font(.title3.bold())
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                InfoTextButton(title: line.name, lines: line.tempo + [line.form])
+                if !line.swaps.isEmpty {
+                    SwapCornerButton(label: s.swap) { swapping = line }
+                }
             }
-            ForEach(line.tempo, id: \.self) { Text(verbatim: $0).font(.footnote) }
+            if let animation = ExerciseAnimationID(exercise: line.exercise) {
+                ExerciseDrawing(id: animation)
+            }
+            Text(verbatim: line.dose)
+                .font(.system(.title2, design: .rounded).bold())
+                .foregroundStyle(Theme.accent)
+                .monospacedDigit()
             if let note = line.loadNote {
                 Label { Text(verbatim: note) } icon: { Image(systemName: "scalemass") }.font(.footnote)
             }
             Text(verbatim: line.instruction).font(.footnote).fixedSize(horizontal: false, vertical: true)
-            Text(verbatim: line.form).font(.footnote).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
-            if let animation = ExerciseAnimationID(exercise: line.exercise) {
-                Button {
-                    technique = animation
-                } label: {
-                    Label { Text(verbatim: L10n.exerciseAnimation.howTo) } icon: { Image(systemName: "figure.walk.motion") }
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(minHeight: 32)
-                }
-                .buttonStyle(.press)
-            }
-            if line.swaps.isEmpty {
-                Text(verbatim: s.noSwap).font(.caption).foregroundStyle(Theme.secondary)
-            } else {
-                Button {
-                    swapping = line
-                } label: {
-                    Label { Text(verbatim: s.swap) } icon: { Image(systemName: "arrow.left.arrow.right") }
-                        .font(.footnote.weight(.semibold))
-                        .frame(minHeight: 32)
-                }
-                .buttonStyle(.action(.secondary))
-            }
         }
     }
 
