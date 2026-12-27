@@ -1,0 +1,6 @@
+// Corrections of four source animations (to be made in AppCore as well): poses.raw.json -> poses.json
+import fs from 'node:fs';const A=JSON.parse(fs.readFileSync('poses.raw.json'));
+{const a=A.invertedRow,m=p=>p.length?[-p[0],p[1]]:p;for(const f of a.frames)for(const k in f)f[k]=m(f[k]);for(const f of a.frames)for(const n of['left','right']){const a=f[n+'Ankle'],k=f[n+'Knee'],d=[a[0]-k[0],a[1]-k[1]],q=Math.hypot(...d),u=[d[0]/q,d[1]/q],v=[-u[1],u[0]],P=(x,y)=>[a[0]+u[0]*x+v[0]*y,a[1]+u[1]*x+v[1]*y];f[n+'Toe']=P(.039,.112);f[n+'Heel']=P(.039,-.03)}for(const l of a.equipment)for(const e of l){e.c=m(e.c);e.a=m(e.a)}}
+{const a=A.hipThrust;for(const f of a.frames){const d=1.1*Math.max(0,.36-f.pelvis[1]);for(const k of['pelvis','leftHip','rightHip'])f[k]=[f[k][0]+d*.15,f[k][1]-d]}for(const l of a.equipment)for(const e of l)if(e.kind=='bench'){e.c=[-.52,.125];e.s=[.3,.25]}}
+{const a=A.seatedCableRow;for(const f of a.frames)for(const n of['left','right']){for(const j of['Ankle','Heel','Toe'])f[n+j]=[f[n+j][0]+.045,f[n+j][1]-.1];f[n+'Knee']=[.22,.3]}for(const l of a.equipment)for(const e of l)if(e.kind=='box'&&e.c[0]>.3){e.c=[e.c[0]+.045,e.c[1]-.08]}}
+fs.writeFileSync('poses.json',JSON.stringify(A));

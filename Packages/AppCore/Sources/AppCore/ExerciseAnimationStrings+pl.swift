@@ -15,7 +15,7 @@ extension ExerciseAnimationStrings {
         stillNote: "Włączona jest opcja Ogranicz ruch, więc ruch pokazujemy na nieruchomych obrazach: blada sylwetka pokazuje, gdzie kończy się każdy krok, a strzałka kierunek.",
         howTo: "Jak to zrobić",
         sourcesTitle: "Kluczowe pozycje według",
-        drawingNote: "Rysunek, nie film. Proporcje ciała według Wintera (2009).",
+        drawingNote: "Rysunek, nie film. Proporcje ciała według Wintera (2009). Kształt ciała oparty na modelu MakeHuman.",
         done: "Gotowe",
         seconds: { "\($0) s" },
         phaseLower: "W dół",

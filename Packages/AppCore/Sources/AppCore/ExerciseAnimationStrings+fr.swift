@@ -15,7 +15,7 @@ extension ExerciseAnimationStrings {
         stillNote: "Réduire les animations est activé : le mouvement est montré en images fixes. La silhouette pâle montre où chaque étape se termine, la flèche indique la direction.",
         howTo: "Comment faire",
         sourcesTitle: "Positions clés d'après",
-        drawingNote: "Un dessin, pas une vidéo. Proportions du corps d'après Winter (2009).",
+        drawingNote: "Un dessin, pas une vidéo. Proportions du corps d'après Winter (2009). La forme du corps part du modèle de MakeHuman.",
         done: "OK",
         seconds: { "\($0) s" },
         phaseLower: "Descente",

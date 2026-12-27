@@ -15,7 +15,7 @@ extension ExerciseAnimationStrings {
         stillNote: "„Bewegung reduzieren“ ist an, deshalb zeigen Standbilder die Bewegung: Die blasse Figur zeigt, wo jeder Schritt endet, der Pfeil die Richtung.",
         howTo: "So geht’s",
         sourcesTitle: "Schlüsselpositionen nach",
-        drawingNote: "Eine Zeichnung, kein Video. Körperproportionen nach Winter (2009).",
+        drawingNote: "Eine Zeichnung, kein Video. Körperproportionen nach Winter (2009). Die Körperform beruht auf dem Modell von MakeHuman.",
         done: "Fertig",
         seconds: { "\($0) s" },
         phaseLower: "Runter",
