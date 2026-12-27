@@ -177,7 +177,7 @@ private struct GymReadyView: View {
     }
 }
 
-/// The weight in the catalogue's steps; the crown moves it.
+/// The weight; the crown moves it by half a kilogram, VoiceOver by the tool's usual step.
 private struct GymWeightCrown: View {
     @Environment(GymWatchController.self) private var gym
     let steps: GymLoadSteps
@@ -201,20 +201,30 @@ private struct GymWeightCrown: View {
         .accessibilityValue(Text(verbatim: g.kg(GymStrings.weight(load))))
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: crown = load + steps.increment
-            case .decrement: crown = max(steps.minimum, load - steps.increment)
+            case .increment: set(GymLoadEngine.heavier(load, steps))
+            case .decrement: set(GymLoadEngine.lighter(load, steps))
             @unknown default: break
             }
         }
         .focusable()
         .focused($focused)
-        .digitalCrownRotation($crown, from: steps.minimum, through: 500, by: steps.increment, sensitivity: .medium,
+        .digitalCrownRotation($crown, from: GymLoadEngine.crownStep, through: 500, by: GymLoadEngine.crownStep, sensitivity: .medium,
                               isContinuous: false, isHapticFeedbackEnabled: true)
-        .onChange(of: crown) { gym.load = max(steps.minimum, (crown / steps.increment).rounded() * steps.increment) }
+        .onChange(of: crown) {
+            // A weight set from outside the crown, such as 12.3 kg typed on the phone, stays as it is.
+            guard abs(crown - (gym.load ?? 0)) > 0.01 else { return }
+            let step = GymLoadEngine.crownStep
+            gym.load = max(step, (crown / step).rounded() * step)
+        }
         .onAppear {
             crown = load
             focused = true
         }
+    }
+
+    private func set(_ load: Double) {
+        gym.load = load
+        crown = load
     }
 }
 

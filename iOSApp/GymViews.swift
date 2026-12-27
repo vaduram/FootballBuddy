@@ -516,6 +516,8 @@ struct GymSessionView: View {
     @State private var discarding = false
     @State private var finishedID: UUID?
     @State private var swapping: Exercise?
+    @State private var typingWeight = false
+    @State private var typedWeight = ""
 
     var body: some View {
         let g = L10n.gym
@@ -763,21 +765,40 @@ struct GymSessionView: View {
         let spoken = Spoken.kg(load)
         return HStack {
             // G19: two named buttons, so Voice Control can say "Tap Lighter" and VoiceOver hears the new weight.
-            stepButton("minus", label: g.lighter, value: spoken, enabled: load - steps.increment >= steps.minimum) {
-                update(current) { $0.load = max(steps.minimum, load - steps.increment) }
+            stepButton("minus", label: g.lighter, value: spoken, enabled: load > steps.minimum) {
+                update(current) { $0.load = GymLoadEngine.lighter(load, steps) }
             }
             Spacer()
-            Text(verbatim: g.kg(GymStrings.weight(load)))
-                .font(.system(size: 44, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .contentTransition(.numericText())
-                .accessibilityLabel(Text(verbatim: g.workingWeight))
-                .accessibilityValue(Text(verbatim: spoken))
+            // The buttons move by the tool's usual step; a tap on the number takes any weight to a tenth.
+            Button {
+                typedWeight = ""
+                typingWeight = true
+            } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: g.kg(GymStrings.weight(load)))
+                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .contentTransition(.numericText())
+                    Image(systemName: "pencil").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: g.workingWeight))
+            .accessibilityValue(Text(verbatim: spoken))
             Spacer()
             stepButton("plus", label: g.heavier, value: spoken, enabled: true) {
-                update(current) { $0.load = load + steps.increment }
+                update(current) { $0.load = GymLoadEngine.heavier(load, steps) }
+            }
+        }
+        .alert(Text(verbatim: g.workingWeight), isPresented: $typingWeight) {
+            TextField(text: $typedWeight, prompt: Text(verbatim: GymStrings.weight(load))) { Text(verbatim: g.workingWeight) }
+                .keyboardType(.decimalPad)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                if let typed = GymStrings.typedWeight(typedWeight) { update(current) { $0.load = typed } }
             }
         }
     }

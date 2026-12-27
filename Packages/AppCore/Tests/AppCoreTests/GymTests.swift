@@ -413,6 +413,38 @@ struct GymTests {
         #expect(kept)
     }
 
+    @Test func aTypedWeightTakesTenthsWithACommaOrADot() {
+        let read = ["12.5", "12,5", " 7,3 ", "12.34", "20"].map(GymStrings.typedWeight)
+        #expect(read == [12.5, 12.5, 7.3, 12.3, 20])
+        for wrong in ["", ",", "0", "-5", "1.2.3", "501", "1e2", "abc"] { #expect(GymStrings.typedWeight(wrong) == nil, "\(wrong)") }
+    }
+
+    /// 12.5 kg dumbbells: the next weights are counted from them, not from whole steps of two kilograms.
+    @Test func aWeightBetweenTheStepsIsKeptAndBuiltOn() throws {
+        let press = info(.dumbbellBenchPress), steps = GymLoadEngine.steps(press)
+        #expect(GymLoadEngine.heavier(12.5, steps) == 14.5 && GymLoadEngine.lighter(12.5, steps) == 10.5)
+        #expect(GymLoadEngine.lighter(2.5, steps) == 2 && GymLoadEngine.lighter(1.5, steps) == 1.5)
+        var next: [SetRating: Double] = [:]
+        for rating in SetRating.allCases {
+            let set = GymSetLog(load: 12.5, reps: 4, rating: rating, suggested: 12, target: 4)
+            next[rating] = GymLoadEngine.nextSet(after: set, prescription: .primary, info: press, calibration: false).load
+        }
+        let right = next[.right] == 12.5, easy = next[.easy] == 14.5
+        #expect(right && easy)
+        #expect(try #require(next[.hard]) <= 12.5)
+        let past = GymLoadEngine.Past(date: day(-4), sets: [GymSetLog(load: 12.5, reps: 4, rating: .right, suggested: 12, target: 4)])
+        let later = GymLoadEngine.nextSession(press, prescription: .primary, history: [past], today: day(0), calendar: calendar)
+        #expect(try #require(later.load) >= 12.5)
+    }
+
+    /// A 15 kg bar: the suggestion does not jump back to the usual 20 kg.
+    @Test func aBarLighterThanUsualStaysTheStart() {
+        let set = GymSetLog(load: 15, reps: 4, rating: .right, suggested: 20, target: 4)
+        let next = GymLoadEngine.nextSet(after: set, prescription: .primary, info: info(.backSquat), calibration: false)
+        let kept = next.load == 15
+        #expect(kept)
+    }
+
     /// No rep is a missed set whatever the button said: 15 % lighter, one step at least, and no estimate from it.
     @Test func aMissedSetIsHardAndFifteenPercentLighter() {
         let squat = info(.backSquat)

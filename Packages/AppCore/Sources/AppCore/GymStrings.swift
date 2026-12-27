@@ -160,6 +160,14 @@ extension GymStrings {
         return rounded == rounded.rounded() ? "\(Int(rounded))" : Format.number(rounded, digits: 1, language: language)
     }
 
+    /// A typed weight, "12.5" or "12,5", to a tenth of a kilogram; `nil` for anything the player cannot mean.
+    public static func typedWeight(_ text: String) -> Double? {
+        let plain = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
+        guard !plain.isEmpty, plain.allSatisfy({ "0123456789.".contains($0) }), let value = Double(plain) else { return nil }
+        let rounded = (value * 10).rounded() / 10
+        return GymLoadEngine.typedRange.contains(rounded) ? rounded : nil
+    }
+
     /// "+2.5" or "−5".
     public static func signedWeight(_ kg: Double, language: AppLanguage = .current) -> String {
         (kg > 0 ? "+" : kg < 0 ? "−" : "±") + weight(abs(kg), language: language)
