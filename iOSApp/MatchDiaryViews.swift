@@ -17,6 +17,8 @@ struct MatchDiarySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: SessionDetails?
+    /// What the sheet opened with: once something differs, a swipe down does not throw it away.
+    @State private var opened: SessionDetails?
     /// The score the fixture list filled in when the sheet opened; the note under the score shows only while it stands.
     @State private var fixtureScore: [Int]?
     /// The reflection questions are folded away until the player opens them (the demo screens open them).
@@ -58,7 +60,9 @@ struct MatchDiarySheet: View {
                     .bold()
                 }
             }
+            .interactiveDismissDisabled(opened != nil && draft != opened)
             .onAppear {
+                if opened == nil { opened = model.diaryDraft(id) }
                 if draft == nil {
                     draft = model.diaryDraft(id)
                     if let saved = model.session(id)?.record.details, saved.goalsFor == nil, saved.goalsAgainst == nil,

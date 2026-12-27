@@ -9,6 +9,8 @@ struct AfterMatchSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft: SessionDetails?
+    /// What the sheet opened with: once something differs, a swipe down does not throw it away.
+    @State private var opened: SessionDetails?
     @State private var step = Step.result
     @State private var showsAll = false
     /// A rating the watch already asked for is not asked again.
@@ -51,9 +53,11 @@ struct AfterMatchSheet: View {
                     }
                 }
             }
+            .interactiveDismissDisabled(draft != opened)
             .onAppear {
                 guard draft == nil else { return }
                 draft = model.diaryDraft(id)
+                opened = draft
                 asksEffort = draft?.effort == nil
             }
         }
