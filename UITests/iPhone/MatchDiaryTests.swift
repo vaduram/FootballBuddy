@@ -55,6 +55,23 @@ final class MatchDiaryTests: PhoneTestCase {
         XCTAssertTrue(reveal(app.buttons["Rating 8 of 10"]).isSelected)
     }
 
+    /// A swipe down closes the untouched card, but not one with something entered.
+    func testSwipeDownKeepsWhatWasEntered() {
+        launchEmpty()
+        saAddSession("Match")
+        tap(saRows("Match, Match").firstMatch)
+        openCard()
+        app.navigationBars["Match diary"].swipeDown(velocity: .fast)
+        expectGone(app.navigationBars["Match diary"])
+        openCard()
+        tapButton("Add score")
+        tapButton("Your team's goals +1")
+        app.navigationBars["Match diary"].swipeDown(velocity: .fast)
+        expect(app.navigationBars["Match diary"], "the card with a score")
+        app.navigationBars.buttons["Later"].tap()
+        expectGone(app.navigationBars["Match diary"])
+    }
+
     func testMoreKeepsWhatTheStepsHold() {
         launchEmpty()
         saAddSession("Match")
