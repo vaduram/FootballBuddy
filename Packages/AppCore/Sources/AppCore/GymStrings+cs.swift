@@ -169,6 +169,9 @@ extension GymStrings {
         discardConfirm: "Zahodit",
 
         summaryTitle: "Trénink hotový",
+        setsWord: { czechPlural($0, one: "série", few: "série", many: "sérií") },
+        effortWord: "námaha",
+        coloursNote: "Zelená tak akorát, oranžová těžká, světlá lehká.",
         estimate: { "Odhad maxima \($0)–\($1) kg: odhad z tvých sérií, ne změřené maximum." },
         nextTime: { "Příště: \($0) kg" },
         nextTimeReps: { "Příště: \($0) opakování" },

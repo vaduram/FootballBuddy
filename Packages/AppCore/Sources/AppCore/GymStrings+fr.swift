@@ -171,6 +171,9 @@ extension GymStrings {
         discardConfirm: "Abandonner",
 
         summaryTitle: "Séance terminée",
+        setsWord: { french($0, "série", "séries") },
+        effortWord: "effort",
+        coloursNote: "Vert : juste bien, orange : dur, pâle : facile.",
         estimate: { "Maximum estimé \($0)–\($1) kg : une estimation d’après tes séries, pas un maximum testé." },
         nextTime: { "La prochaine fois : \($0) kg" },
         nextTimeReps: { "La prochaine fois : \($0) \(french($0, "répétition", "répétitions"))" },

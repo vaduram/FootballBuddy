@@ -169,6 +169,9 @@ extension GymStrings {
         discardConfirm: "Verwerfen",
 
         summaryTitle: "Einheit geschafft",
+        setsWord: { simplePlural($0, "Satz", "Sätze") },
+        effortWord: "Anstrengung",
+        coloursNote: "Grün war passend, Orange schwer, Blass leicht.",
         estimate: { "Geschätztes Maximum \($0)–\($1) kg: eine Schätzung aus deinen Sätzen, kein getestetes Maximum." },
         nextTime: { "Nächstes Mal: \($0) kg" },
         nextTimeReps: { "Nächstes Mal: \($0) \(simplePlural($0, "Wiederholung", "Wiederholungen"))" },

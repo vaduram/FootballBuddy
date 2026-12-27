@@ -169,6 +169,9 @@ extension GymStrings {
         discardConfirm: "Odrzuć",
 
         summaryTitle: "Trening zrobiony",
+        setsWord: { slavicPlural($0, one: "seria", few: "serie", many: "serii") },
+        effortWord: "wysiłek",
+        coloursNote: "Zielony: w sam raz, pomarańczowy: ciężko, blady: lekko.",
         estimate: { "Szacowane maksimum \($0)–\($1) kg: szacunek z twoich serii, nie zmierzone maksimum." },
         nextTime: { "Następnym razem: \($0) kg" },
         nextTimeReps: { "Następnym razem: \($0) \(slavicPlural($0, one: "powtórzenie", few: "powtórzenia", many: "powtórzeń"))" },

@@ -23,6 +23,18 @@ struct GymFormatTests {
         #expect(GymFormat.set(GymSetLog(load: 60, reps: 0, target: 8), language: .en) == "60 kg × 0 · Hard")
     }
 
+    @Test func theColumnsOfASession() {
+        let weighted = GymFormat.columns([GymSetLog(load: 50, reps: 4, rating: .right), GymSetLog(load: 52.5, reps: 3, rating: .hard),
+                                          GymSetLog(load: 20, reps: 4, rating: .easy)], language: .en)
+        #expect(weighted.map(\.top) == ["50", "52.5", "20"] && weighted.map(\.bottom) == ["4×", "3×", "4×"])
+        #expect(weighted.map(\.rating) == [.right, .hard, .easy])
+        #expect(weighted[1].share == 1 && weighted[0].share > 0.9 && weighted[0].share < 1 && weighted[2].share == 0.15)
+        let timed = GymFormat.columns([GymSetLog(seconds: 30), GymSetLog(seconds: 20)], language: .en)
+        #expect(timed.map(\.top) == ["30 s", "20 s"] && timed.allSatisfy(\.bottom.isEmpty))
+        #expect(timed[0].share == 1 && timed[1].share < 0.5)
+        #expect(GymFormat.columns([]).isEmpty)
+    }
+
     @Test func nextTimeQuotesTheLoadThenSecondsThenReps() {
         #expect(GymFormat.nextTime(suggestion(load: 72.5), language: .en) == "Next time: 72.5 kg")
         #expect(GymFormat.nextTime(suggestion(load: 80), language: .en) == "Next time: 80 kg")
