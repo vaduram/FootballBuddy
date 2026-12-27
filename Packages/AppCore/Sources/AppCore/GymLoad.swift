@@ -17,7 +17,7 @@ public enum SetRating: String, Codable, Sendable, CaseIterable, Identifiable {
 
 /// The weight steps of a piece of equipment (GYM.md §3.6, defaults the player's gym may differ from).
 public struct GymLoadSteps: Sendable, Hashable {
-    /// The smallest change the equipment allows; suggestions are rounded down to it.
+    /// The usual change between two weights of the tool; suggestions move by it, counted from the player's last weight.
     public var increment: Double
     /// The step up between sessions once the top of the rep range is reached.
     public var step: Double
@@ -147,12 +147,31 @@ public enum GymLoadEngine {
         estimatedMax / (1 + (Double(reps) + rir) / 30)
     }
 
-    public static func roundDown(_ value: Double, to increment: Double) -> Double {
-        (value / increment + 1e-6).rounded(.down) * increment
+    /// The weights the player can type, to a tenth of a kilogram.
+    public static let typedRange = 0.1...500.0
+    /// One click of the watch crown.
+    public static let crownStep = 0.5
+
+    /// The steps are counted from `anchor`, the player's own weight: after 12.5 kg come 10.5 and 14.5, not 12 and 14.
+    public static func roundDown(_ value: Double, to increment: Double, from anchor: Double) -> Double {
+        moved(anchor, by: ((value - anchor) / increment + 1e-6).rounded(.down) * increment)
     }
 
-    public static func roundUp(_ value: Double, to increment: Double) -> Double {
-        (value / increment - 1e-6).rounded(.up) * increment
+    public static func roundUp(_ value: Double, to increment: Double, from anchor: Double) -> Double {
+        moved(anchor, by: ((value - anchor) / increment - 1e-6).rounded(.up) * increment)
+    }
+
+    private static func moved(_ anchor: Double, by change: Double) -> Double {
+        change == 0 ? anchor : ((anchor + change) * 10).rounded() / 10
+    }
+
+    /// One step lighter or heavier. A weight typed below the tool's usual minimum (a lighter bar) stays the lightest.
+    public static func lighter(_ load: Double, _ steps: GymLoadSteps) -> Double {
+        max(min(steps.minimum, load), moved(load, by: -steps.increment))
+    }
+
+    public static func heavier(_ load: Double, _ steps: GymLoadSteps) -> Double {
+        moved(load, by: steps.increment)
     }
 
     /// GYM.md §3.6 table. `daysSinceFirst` is how long the player has done this exercise.
@@ -192,29 +211,30 @@ public enum GymLoadEngine {
         case .estimate:
             if let load = last.load, last.isMissed {
                 // No rep says nothing about the maximum: the largest drop a set allows, at least one step.
-                let next = max(steps.minimum, min(load - steps.increment, roundDown(load * (1 - setDropCap), to: steps.increment)))
+                let next = max(min(steps.minimum, load),
+                               min(load - steps.increment, roundDown(load * (1 - setDropCap), to: steps.increment, from: load)))
                 return GymSuggestion(load: next, reps: prescription.reps, reason: .afterSet(.hard), change: next - load)
             }
             guard let load = last.load, let estimate = estimatedMax(last), let reps = prescription.reps else {
                 return GymSuggestion(load: last.load, reps: prescription.reps, reason: .noLoad)
             }
             let rir = calibration ? calibrationRIR : prescription.rir ?? rightRIR
-            var next = roundDown(Self.load(estimatedMax: estimate, reps: reps, rir: rir), to: steps.increment)
+            var next = roundDown(Self.load(estimatedMax: estimate, reps: reps, rir: rir), to: steps.increment, from: load)
             let rating = last.effectiveRating
             if !calibration {
-                next = min(next, roundDown(load * (1 + setRaiseCap), to: steps.increment))
-                next = max(next, roundUp(load * (1 - setDropCap), to: steps.increment))
+                next = min(next, roundDown(load * (1 + setRaiseCap), to: steps.increment, from: load))
+                next = max(next, roundUp(load * (1 - setDropCap), to: steps.increment, from: load))
             } else if rating == .hard {
-                next = min(next, roundDown(load * (1 - calibrationHardDrop), to: steps.increment))
+                next = min(next, roundDown(load * (1 - calibrationHardDrop), to: steps.increment, from: load))
             }
-            if rating == .easy && next <= load { next = load + steps.increment }
+            if rating == .easy && next <= load { next = heavier(load, steps) }
             if rating == .right && next < load && (last.reps ?? 0) >= reps { next = load }
-            next = max(next, steps.minimum)
+            next = max(next, min(steps.minimum, load))
             return GymSuggestion(load: next, reps: reps, reason: .afterSet(rating), change: next - load)
         case .byFeel:
             guard let load = last.load else { return GymSuggestion(load: nil, reps: prescription.reps, reason: .noLoad) }
             let rating = last.effectiveRating
-            let next = rating == .easy ? load + steps.increment : rating == .hard ? max(steps.minimum, load - steps.increment) : load
+            let next = rating == .easy ? heavier(load, steps) : rating == .hard ? lighter(load, steps) : load
             return GymSuggestion(load: next, reps: prescription.reps, seconds: nil, reason: .afterSet(rating), change: next - load)
         case .seconds:
             return GymSuggestion(seconds: last.target ?? prescription.seconds, reason: .noLoad)
@@ -288,10 +308,10 @@ public enum GymLoadEngine {
                 let load = final?.load ?? working
                 let rating = final?.effectiveRating ?? .right
                 if restart {
-                    let base = max(steps.minimum, roundDown(load * restartFactor, to: steps.increment))
+                    let base = max(min(steps.minimum, load), roundDown(load * restartFactor, to: steps.increment, from: load))
                     return GymSuggestion(load: base, reps: prescription.reps, reason: .restart, change: base - load)
                 }
-                let next = rating == .easy ? load + steps.increment : rating == .hard ? max(steps.minimum, load - steps.increment) : load
+                let next = rating == .easy ? heavier(load, steps) : rating == .hard ? lighter(load, steps) : load
                 return GymSuggestion(load: next, reps: prescription.reps, reason: .afterSet(rating), change: next - load)
             }
             guard let reps = prescription.reps else {
@@ -299,8 +319,10 @@ public enum GymLoadEngine {
             }
             // Without a set of reps + RIR <= 12 there is no estimate: last time's weight is the start.
             let estimate = last.estimatedMax.map { restart ? $0 * restartFactor : $0 }
-            var next = estimate.map { roundDown(Self.load(estimatedMax: $0, reps: reps, rir: prescription.rir ?? rightRIR), to: steps.increment) }
-                ?? (restart ? roundDown(working * restartFactor, to: steps.increment) : working)
+            var next = estimate.map {
+                roundDown(Self.load(estimatedMax: $0, reps: reps, rir: prescription.rir ?? rightRIR), to: steps.increment, from: working)
+            }
+                ?? (restart ? roundDown(working * restartFactor, to: steps.increment, from: working) : working)
             var reason = GymLoadReason.fromEstimate
             let range = prescription.repRange ?? reps...reps
             let topOfRange = last.deciding.allSatisfy { ($0.reps ?? 0) >= range.upperBound && $0.effectiveRating != .hard }
@@ -309,19 +331,19 @@ public enum GymLoadEngine {
                 reason = .topOfRange
             }
             let cap = info.mechanics == .compound ? compoundSessionCap : isolationSessionCap
-            next = min(next, max(working + steps.increment, roundDown(working * (1 + cap), to: steps.increment)))
+            next = min(next, max(working + steps.increment, roundDown(working * (1 + cap), to: steps.increment, from: working)))
             let hardTwice = weighted.suffix(2).count == 2 && weighted.suffix(2).allSatisfy(\.feltHard)
             let below = (last.deciding.compactMap(\.reps).max() ?? 0) < range.lowerBound
             if (hardTwice || below) && !restart {
-                next = min(next, roundDown(working * (1 - easedDrop), to: steps.increment))
+                next = min(next, roundDown(working * (1 - easedDrop), to: steps.increment, from: working))
                 reason = .eased
             }
             if restart {
                 reason = .restart
             } else {
-                next = max(next, roundUp(working * (1 - sessionFloor), to: steps.increment))
+                next = max(next, roundUp(working * (1 - sessionFloor), to: steps.increment, from: working))
             }
-            next = max(next, steps.minimum)
+            next = max(next, min(steps.minimum, working))
             return GymSuggestion(load: next, reps: reps, reason: reason, change: next - working, estimate: estimate)
         case .reps:
             let target = prescription.reps ?? 8

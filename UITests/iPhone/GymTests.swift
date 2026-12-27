@@ -104,13 +104,20 @@ final class GymTests: PhoneTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
         expectGone(element("Log at least one set first."))
 
-        let weight = app.staticTexts["Working weight"]
+        let weight = app.buttons["Working weight"]
         expect(weight, "working weight")
         let start = weight.value as? String ?? ""
         tapButton("Heavier")
         trainingExpectValue(weight, NSPredicate(format: "value != %@", start), "Heavier changes the weight")
         tapButton("Lighter")
         trainingExpectValue(weight, NSPredicate(format: "value == %@", start), "Lighter changes it back")
+        tap(weight, "the weight")
+        let field = app.alerts.textFields.firstMatch
+        expect(field, "the weight field")
+        field.typeText("27.3")
+        shot("gym-type-weight")
+        app.alerts.buttons["Save"].tap()
+        trainingExpectValue(weight, NSPredicate(format: "value CONTAINS %@", "27.3"), "a typed weight to a tenth")
         trainingStep(0)
         shot("gym-exercise-card")
 
@@ -121,8 +128,13 @@ final class GymTests: PhoneTestCase {
         tapButton("Undo the last set")
         expectText("Set 1 of")
 
+        tap(weight, "the weight")
+        expect(field, "the weight field")
+        field.typeText("27.3")
+        app.alerts.buttons["Save"].tap()
         logSet()
         expectText("Set 2 of")
+        reveal(element("27.3 kg", partly: true), "the typed weight in the logged set")
         reveal(element("· Right", partly: true), "the logged set")
         tapButton("Undo the last set")
         expectGone(element("· Right", partly: true))
