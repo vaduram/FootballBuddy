@@ -1,8 +1,8 @@
 import AppCore
 import SwiftUI
 
-// Our own exercise drawings (AppCore ExerciseAnimation): a stick figure played with TimelineView and
-// Canvas. Reduce Motion gets still pictures with arrows instead; VoiceOver reads what the movement is.
+// Our own exercise drawings (AppCore ExerciseAnimation), played with TimelineView on the body with muscles (Figure/); the
+// stick figure on Canvas stands in until the body is loaded and where there is no Metal. Reduce Motion gets still pictures with arrows instead; VoiceOver reads what the movement is.
 
 /// Maps body-height units onto the canvas, scaled once for the whole loop so the figure never jumps.
 private struct FigureFrame {
@@ -220,8 +220,10 @@ struct ExerciseThumbnail: View {
     let animation: ExerciseAnimation
 
     var body: some View {
-        let pose = animation.keyframes[animation.keyPose]
-        ExerciseFigureCanvas(animation: animation, pose: pose, equipment: animation.placedEquipment(for: pose))
+        BodyPicture(scene: FigureScene(animation, at: animation.keyPoseTime)) {
+            let pose = animation.keyframes[animation.keyPose]
+            ExerciseFigureCanvas(animation: animation, pose: pose, equipment: animation.placedEquipment(for: pose))
+        }
     }
 }
 
@@ -288,7 +290,9 @@ struct ExerciseAnimationPlayer: View {
                 TimelineView(.animation(minimumInterval: nil, paused: !playing)) { context in
                     let frame = shown.frame(at: time(at: context.date))
                     VStack(alignment: .leading, spacing: 10) {
-                        ExerciseFigureCanvas(animation: shown, pose: frame.pose, equipment: frame.equipment)
+                        LiveBody(scene: FigureScene(shown, at: frame.time), turns: showsControls) {
+                            ExerciseFigureCanvas(animation: shown, pose: frame.pose, equipment: frame.equipment)
+                        }
                             .frame(height: height)
                             .frame(maxWidth: .infinity)
                             .accessibilityElement()
@@ -306,7 +310,10 @@ struct ExerciseAnimationPlayer: View {
                     }
                 }
             }
-            if showsControls { controls }
+            if showsControls {
+                WorkingMuscles(id: animation.id)
+                controls
+            }
         }
         .onAppear {
             guard !started else { return }
@@ -405,8 +412,10 @@ struct ExerciseStillFrames: View {
                   alignment: .leading, spacing: 12) {
             ForEach(Array(stills.enumerated()), id: \.offset) { index, still in
                 VStack(alignment: .leading, spacing: 4) {
-                    ExerciseFigureCanvas(animation: animation, pose: still.from, equipment: still.equipment, ghost: still.to,
-                                         trail: still.trail)
+                    BodyPicture(scene: FigureScene(animation, at: still.start, ghost: still.end), focus: still.focus) {
+                        ExerciseFigureCanvas(animation: animation, pose: still.from, equipment: still.equipment, ghost: still.to,
+                                             trail: still.trail)
+                    }
                         .frame(height: 130)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
                     Text(verbatim: "\(index + 1). " + s.phase(still.phase.kind))
