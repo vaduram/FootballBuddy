@@ -127,6 +127,11 @@ public struct GymStrings: Sendable {
 
     // Summary and history
     public let summaryTitle: String
+    /// Under a large number: "12" "sets", "6" "effort".
+    public let setsWord: @Sendable (Int) -> String
+    public let effortWord: String
+    /// What the colours of the columns mean.
+    public let coloursNote: String
     /// Low and high end of the estimate.
     public let estimate: @Sendable (String, String) -> String
     public let nextTime: @Sendable (String) -> String

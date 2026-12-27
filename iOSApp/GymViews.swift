@@ -1012,16 +1012,10 @@ struct GymSummaryView: View {
     }
 }
 
-/// A finished session: every exercise with its sets, the estimate and what comes next time.
+/// A finished session: what of the body worked, every exercise's sets as columns and what comes next time.
 struct GymSummaryContent: View {
     @Environment(AppModel.self) private var model
     let id: UUID
-
-    private func effortLine(_ session: GymSessionLog) -> String {
-        guard let effort = session.effort else { return "" }
-        let value = session.effortEstimated == true ? String(localized: "about \(effort)") : "\(effort)"
-        return " · " + L10n.workouts.effortLabel + " " + value
-    }
 
     var body: some View {
         let g = L10n.gym
@@ -1031,11 +1025,10 @@ struct GymSummaryContent: View {
                 if let session {
                     Card {
                         Text(verbatim: session.request.partsTitle() + " · " + session.request.variant.title()).font(.title3.bold())
-                        Text(verbatim: "\(Format.day(session.date)) \(session.date.formatted(date: .omitted, time: .shortened))"
-                             + (session.minutes.map { " · " + L10n.workouts.duration("\($0)") } ?? "")
-                             + effortLine(session))
+                        Text(verbatim: "\(Format.day(session.date)) \(session.date.formatted(date: .omitted, time: .shortened))")
                             .font(.subheadline)
                             .foregroundStyle(Theme.secondary)
+                        GymSessionBody(session: session)
                         if session.effortEstimated == true,
                            let entry = model.activityLog.first(where: { $0.gym?.session == session.id && $0.awaitsRating }) {
                             Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
@@ -1049,21 +1042,23 @@ struct GymSummaryContent: View {
                                                          prescription: item.prescription)
                         let next = model.gymLog.suggestion(planned, today: Date().addingTimeInterval(60))
                         Card {
-                            HStack(spacing: 12) {
-                                GymExerciseFigure(exercise: item.exercise)
-                                Text(verbatim: item.exercise.title()).font(.headline).accessibilityAddTraits(.isHeader)
-                            }
-                            ForEach(Array(item.sets.enumerated()), id: \.offset) { number, set in
-                                Text(verbatim: "\(number + 1). " + GymFormat.set(set)).font(.subheadline).monospacedDigit()
-                            }
-                            if let point, let estimate = GymFormat.estimate(point) {
-                                Text(verbatim: estimate).font(.footnote).foregroundStyle(Theme.secondary)
-                            }
+                            Text(verbatim: item.exercise.title()).font(.headline).accessibilityAddTraits(.isHeader)
+                            GymSetColumns(sets: item.sets, estimate: point.flatMap { GymFormat.estimate($0) })
                             if let next, let line = GymFormat.nextTime(next) {
-                                Text(verbatim: line).font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                                NavigationLink(value: Route.gymExercise(item.exercise)) {
+                                    HStack(spacing: 6) {
+                                        Text(verbatim: line)
+                                        Image(systemName: "chevron.right").font(.caption2).accessibilityHidden(true)
+                                    }
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
+                                    .frame(minHeight: 32)
+                                }
+                                .buttonStyle(.press)
                             }
                         }
                     }
+                    Text(verbatim: g.coloursNote).font(.footnote).foregroundStyle(Theme.secondary)
                     NavigationLink(value: Route.gymHistory) {
                         Label(g.historyTitle, systemImage: "chart.line.uptrend.xyaxis").font(.subheadline.weight(.semibold))
                     }

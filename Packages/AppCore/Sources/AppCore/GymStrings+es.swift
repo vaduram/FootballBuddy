@@ -169,6 +169,9 @@ extension GymStrings {
         discardConfirm: "Descartar",
 
         summaryTitle: "Sesión terminada",
+        setsWord: { simplePlural($0, "serie", "series") },
+        effortWord: "esfuerzo",
+        coloursNote: "Verde: justo; naranja: duro; claro: fácil.",
         estimate: { "Máximo estimado \($0)–\($1) kg: una estimación a partir de tus series, no un máximo medido." },
         nextTime: { "La próxima vez: \($0) kg" },
         nextTimeReps: { "La próxima vez: \($0) \(simplePlural($0, "repetición", "repeticiones"))" },

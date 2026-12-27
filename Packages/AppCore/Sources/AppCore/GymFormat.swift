@@ -88,6 +88,20 @@ public enum GymFormat {
         return sets.max { size($0) < size($1) }.map { L10n.gym(language).lastTime(self.set($0, language: language)) }
     }
 
+    /// The sets as columns: the weight on top and the reps under it, only the reps or seconds without a weight. The heights
+    /// start at half of the largest value, so a step of 2.5 kg shows.
+    public static func columns(_ sets: [GymSetLog], language: AppLanguage = .current) -> [GymSetColumn] {
+        let weighted = sets.contains { ($0.load ?? 0) > 0 }
+        func size(_ set: GymSetLog) -> Double { weighted ? set.load ?? 0 : Double(set.reps ?? set.seconds ?? 0) }
+        let top = sets.map(size).max() ?? 0
+        return sets.map { set in
+            let amount = set.reps.map { "\($0)×" } ?? set.seconds.map { "\($0) s" } ?? ""
+            return GymSetColumn(share: top > 0 ? max(0.15, size(set) / top * 2 - 1) : 0.15,
+                                top: weighted ? GymStrings.weight(set.load ?? 0, language: language) : amount, bottom: weighted ? amount : "",
+                                rating: set.effectiveRating)
+        }
+    }
+
     /// "Estimated max 82–90 kg: …" for the best set of an exercise, or `nil` without a usable one.
     public static func estimate(_ point: GymExercisePoint, language: AppLanguage = .current) -> String? {
         guard let range = point.estimateRange else { return nil }
@@ -116,4 +130,13 @@ public enum GymFormat {
         let g = L10n.gym(language)
         return (g.setClass(setClass.kind), g.window(setClass.window.before, setClass.window.after))
     }
+}
+
+/// One set in the summary's picture.
+public struct GymSetColumn: Sendable, Hashable {
+    /// Of the full height, 0.15 to 1.
+    public var share: Double
+    public var top: String
+    public var bottom: String
+    public var rating: SetRating
 }

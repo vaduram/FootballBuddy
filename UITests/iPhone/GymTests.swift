@@ -144,6 +144,7 @@ final class GymTests: PhoneTestCase {
         expect(app.navigationBars["Session done"])
         expectText("Effort (0–10) 10")
         reveal(element("· Right", partly: true), "the set in the summary")
+        shot("gym-summary")
         tapButton("Gym history")
         expectText("1 session")
 
