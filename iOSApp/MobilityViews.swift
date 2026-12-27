@@ -283,7 +283,11 @@ private struct MobilityExercisesCard: View {
             }
             ForEach(Array(set.items.enumerated()), id: \.offset) { _, item in
                 NavigationLink(value: Route.mobilityExercise(item.exercise)) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 12) {
+                        picture(item.exercise)
+                            .frame(width: 52, height: 52)
+                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: item.exercise.title())
                                 .font(.subheadline.weight(.semibold))
@@ -305,10 +309,20 @@ private struct MobilityExercisesCard: View {
             Text(verbatim: MobilityFormat.breakdown(set)).font(.caption).foregroundStyle(Theme.secondary)
         }
     }
+
+    @ViewBuilder private func picture(_ id: MobilityExerciseID) -> some View {
+        if let animation = id.animation {
+            ExerciseThumbnail(animation: animation.animation)
+        } else if let area = id.exercise.areas.first {
+            MobilityAreaPicture(area: area)
+        } else {
+            Image(systemName: "wind").font(.title3).foregroundStyle(Theme.accent)
+        }
+    }
 }
 
-/// One exercise: name, areas and kind, what it needs, how, the common mistake and what to take care of. Text only;
-/// `MobilityExercise.animationID` is where a drawn animation will plug in.
+/// One exercise: its drawing or the stretched part of the body, name, areas and kind, what it needs, how, the common
+/// mistake and what to take care of.
 struct MobilityExerciseView: View {
     let id: MobilityExerciseID
 
@@ -319,6 +333,11 @@ struct MobilityExerciseView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card {
+                    if let animation = id.animation {
+                        ExerciseDrawing(id: animation, moving: true)
+                    } else if let area = exercise.areas.first {
+                        MobilityAreaPicture(area: area).frame(height: 190).frame(maxWidth: .infinity)
+                    }
                     Text(verbatim: text.name).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text(verbatim: MobilityFormat.areasAndKind(exercise)).font(.subheadline).foregroundStyle(Theme.secondary)
                     if !exercise.equipment.isEmpty {

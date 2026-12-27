@@ -163,6 +163,7 @@ extension GymStrings {
         continueSet: "Weiter",
         restOver: "Pause vorbei",
         techniqueQuestion: "Willst du die richtige Technik sehen?",
+        lastTime: { "Letztes Mal: \($0)" },
         discard: "Einheit verwerfen",
         discardQuestion: "Diese Einheit verwerfen? Die eingetragenen Sätze werden nicht gespeichert.",
         discardConfirm: "Verwerfen",

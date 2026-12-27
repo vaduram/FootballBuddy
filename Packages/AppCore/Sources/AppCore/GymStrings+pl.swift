@@ -163,6 +163,7 @@ extension GymStrings {
         continueSet: "Dalej",
         restOver: "Koniec przerwy",
         techniqueQuestion: "Chcesz zobaczyć prawidłową technikę?",
+        lastTime: { "Ostatnio: \($0)" },
         discard: "Odrzuć trening",
         discardQuestion: "Odrzucić ten trening? Zapisane serie nie zostaną zachowane.",
         discardConfirm: "Odrzuć",

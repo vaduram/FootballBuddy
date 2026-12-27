@@ -163,6 +163,7 @@ extension GymStrings {
         continueSet: "Pokračovat",
         restOver: "Pauza skončila",
         techniqueQuestion: "Chceš se podívat na správnou techniku?",
+        lastTime: { "Minule: \($0)" },
         discard: "Zahodit trénink",
         discardQuestion: "Zahodit tento trénink? Zapsané série se neuloží.",
         discardConfirm: "Zahodit",

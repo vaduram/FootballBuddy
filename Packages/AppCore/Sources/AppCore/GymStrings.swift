@@ -118,6 +118,8 @@ public struct GymStrings: Sendable {
     /// The notification at the end of a rest.
     public let restOver: String
     public let techniqueQuestion: String
+    /// The same exercise in the last session, "16 kg × 6 · Right".
+    public let lastTime: @Sendable (String) -> String
     /// Throwing the session away: the button, the question and the confirming button.
     public let discard: String
     public let discardQuestion: String

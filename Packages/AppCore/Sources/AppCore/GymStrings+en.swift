@@ -163,6 +163,7 @@ extension GymStrings {
         continueSet: "Continue",
         restOver: "Rest is over",
         techniqueQuestion: "Want to see the right technique?",
+        lastTime: { "Last time: \($0)" },
         discard: "Discard the session",
         discardQuestion: "Discard this session? The sets you logged are not saved.",
         discardConfirm: "Discard",

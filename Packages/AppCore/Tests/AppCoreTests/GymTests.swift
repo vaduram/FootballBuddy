@@ -618,6 +618,52 @@ struct GymTests {
         #expect(state.current == 1)
     }
 
+    /// The rating comes while resting: it changes the last set and the next weight.
+    @Test func ratingTheLastSetWhileResting() throws {
+        var state = GymSessionState(plan: plan(.legs), started: day(0, hour: 18))
+        state.log(GymSetLog(load: 60, reps: 4, suggested: 60, target: 4), at: 0)
+        let before = try #require(state.suggestion(0, log: GymLog(), calendar: calendar)?.load)
+        let revision = state.revision
+        state.rateLastSet(.easy, at: 0)
+        #expect(state.logs[0].sets.last?.effectiveRating == .easy)
+        #expect(state.revision == (revision ?? 0) + 1)
+        let after = try #require(state.suggestion(0, log: GymLog(), calendar: calendar)?.load)
+        #expect(after > before)
+        // Nothing to rate: nothing changes.
+        let untouched = state
+        state.rateLastSet(.hard, at: 1)
+        #expect(state == untouched)
+    }
+
+    @Test func swappingAnExerciseInsideASession() throws {
+        var state = GymSessionState(plan: plan(.legs), started: day(0, hour: 18))
+        state.log(GymSetLog(load: 60, reps: 4, suggested: 60, target: 4), at: 0)
+        let options = GymGenerator.swaps(for: state.logs[1].exercise, in: state.plan)
+        let new = try #require((options.samePattern + options.samePart).first)
+        let others = state.logs.map(\.exercise)
+        state.swap(at: 1, to: new)
+        #expect(state.logs[1].exercise == new && state.plan.exercises[1].exercise == new)
+        #expect(state.logs[1].prescription == state.plan.exercises[1].prescription)
+        #expect(state.logs.map(\.exercise) == [others[0], new] + others.dropFirst(2))
+        // An exercise with a logged set stays.
+        let kept = state
+        state.swap(at: 0, to: others[1])
+        #expect(state == kept)
+    }
+
+    @Test func lastTimeIsTheHeaviestSetOfTheSessionBefore() {
+        var log = GymLog()
+        for (offset, load) in [(-6, 65.0), (-3, 70.0)] {
+            log.add(GymSessionLog(date: day(offset), request: GymSetRequest(part: .legs),
+                                  exercises: [GymExerciseLog(exercise: .backSquat, prescription: .primary,
+                                                             sets: [GymSetLog(load: load - 5, reps: 5, rating: .easy),
+                                                                    GymSetLog(load: load, reps: 4, rating: .right)])]))
+        }
+        #expect(GymFormat.lastTime(.backSquat, log: log, before: day(0), language: .en) == "Last time: 70 kg × 4 · Right")
+        #expect(GymFormat.lastTime(.backSquat, log: log, before: day(-4), language: .en) == "Last time: 65 kg × 4 · Right")
+        #expect(GymFormat.lastTime(.legPress, log: log, before: day(0), language: .en) == nil)
+    }
+
     /// The app stores the session in progress; Finish tapped the next morning still dates it at the last set.
     @Test func aSessionInProgressIsStoredAndEndsAtItsLastSet() throws {
         let start = day(0, hour: 18)

@@ -231,6 +231,23 @@ public struct GymSessionState: Codable, Sendable, Hashable, Identifiable {
         }
     }
 
+    /// How the last set of an exercise felt, given while resting.
+    public mutating func rateLastSet(_ rating: SetRating, at index: Int) {
+        guard logs.indices.contains(index), !logs[index].sets.isEmpty else { return }
+        logs[index].sets[logs[index].sets.count - 1].rating = rating
+        revision = (revision ?? 0) + 1
+    }
+
+    /// Another exercise in the place of one without a logged set; the rest of the session stays as it is.
+    public mutating func swap(at index: Int, to new: Exercise, progress: [WorkoutID: WorkoutProgress] = [:]) {
+        guard logs.indices.contains(index), plan.exercises.indices.contains(index), logs[index].sets.isEmpty else { return }
+        let swapped = GymGenerator.swap(plan, replacing: logs[index].exercise, with: new, progress: progress).exercises[index]
+        guard swapped.exercise == new else { return }
+        plan.exercises[index] = swapped
+        logs[index] = GymExerciseLog(exercise: new, prescription: swapped.prescription)
+        revision = (revision ?? 0) + 1
+    }
+
     public mutating func removeLastSet(at index: Int) {
         guard logs.indices.contains(index), !logs[index].sets.isEmpty else { return }
         logs[index].sets.removeLast()

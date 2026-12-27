@@ -58,8 +58,8 @@ struct MobilityTests {
         #expect(!MobilityExerciseID.allCases.contains { ["headstand", "shoulderStand", "plough", "wheel", "lotus"].contains($0.rawValue) })
     }
 
-    @Test func everyExerciseIsTextOnlyWithAnAnimationHook() {
-        #expect(MobilityCatalog.all.allSatisfy { $0.animationID == nil })
+    @Test func twoStretchesAreDrawnMoving() {
+        #expect(MobilityExerciseID.allCases.filter { $0.animation != nil } == [.kneelingHipFlexor, .gluteBridge])
     }
 
     /// Box breathing and the body scan are in the catalogue only (§2.11); the roller exercises are in the roller set (C14).
