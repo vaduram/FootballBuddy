@@ -4,8 +4,23 @@ import XCTest
 final class MobilityTests: PhoneTestCase {
     private func openHips() {
         trainingStart("Mobility")
-        tapButton("Hip flexors, glutes and hip rotation.", partly: true)
+        tapButton("Hips")
+        tapButton("Start")
         expect(app.navigationBars["Hips"])
+    }
+
+    func testChoosingOnTheBody() {
+        trainingLaunch()
+        trainingStart("Mobility")
+        tapButton("Back of the thighs")
+        trainingExpectSelected(button("Back of the thighs"))
+        expectText("The back of the thighs, from moving to holding.")
+        let long = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Long")).firstMatch
+        tap(long)
+        shot("mobility-body")
+        tapButton("Start")
+        expect(app.navigationBars["Back of the thighs"])
+        trainingExpectSelected(app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Long")).firstMatch)
     }
 
     func testLengthsAndExercisePage() {
