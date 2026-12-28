@@ -41,7 +41,7 @@ final class PlusTests: PhoneTestCase {
         tapButton("12 weeks")
         expect(yearly)
         launchDemo("plus-myruns")
-        let new = button("New run")
+        let new = button("Build a run")
         reveal(new)
         tap(new)
         expect(yearly)
