@@ -21,9 +21,11 @@ struct RunMenuView: View {
                 RunGoalTile(symbol: "point.topleft.down.to.point.bottomright.curvepath", title: s.distance,
                             detail: MyRunFormat.distance(v.meters)) { guided.pickGoal(.distance) }
                 RunGoalTile(symbol: "flame", title: s.calories, detail: MyRunFormat.kcal(v.kcal)) { guided.pickGoal(.energy) }
-                RunGoalTile(symbol: "speedometer", title: s.pacer,
-                            detail: MyRunFormat.name(.pacer(meters: v.pacerMeters, seconds: v.pacerMinutes * 60))) {
-                    guided.pickGoal(.pacer)
+                if guided.ownRunsOpen {
+                    RunGoalTile(symbol: "speedometer", title: s.pacer,
+                                detail: MyRunFormat.name(.pacer(meters: v.pacerMeters, seconds: v.pacerMinutes * 60))) {
+                        guided.pickGoal(.pacer)
+                    }
                 }
                 Text(verbatim: s.myRuns)
                     .font(.caption.weight(.semibold))
@@ -377,7 +379,7 @@ struct OwnRunSummaryExtras: View {
                 Label { Text(verbatim: s.savedToMyRuns) } icon: { Image(systemName: "checkmark") }
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.accent)
-            } else {
+            } else if guided.ownRunsOpen {
                 Button {
                     guided.saveRun()
                 } label: {

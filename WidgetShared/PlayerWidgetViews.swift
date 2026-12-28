@@ -17,6 +17,20 @@ struct WidgetHeading: View {
     }
 }
 
+/// In place of the week and the last session for a player without Plus.
+private struct PlusWidgetView: View {
+    let title: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label { Text(verbatim: title) } icon: { Image(systemName: "lock.fill") }.font(.headline)
+            Text(verbatim: PlusStrings.current.partOfPlus).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// This week filling up: the strip of days and a circle for every planned extra.
 struct WeekWidgetView: View {
     let data: PlayerWidgetData?
@@ -29,6 +43,8 @@ struct WeekWidgetView: View {
     var body: some View {
         let week = self.week
         switch family {
+        case _ where data?.locked == true:
+            PlusWidgetView(title: strings.myWeek)
         case .accessoryRectangular:
             // The lock screen has room for the days only.
             if data == nil {
@@ -87,6 +103,7 @@ struct LastSessionWidgetView: View {
 
     var body: some View {
         switch family {
+        case _ where data?.locked == true: PlusWidgetView(title: strings.lastSession)
         case .accessoryRectangular: rectangular
         default: home
         }

@@ -425,6 +425,9 @@ final class GuidedWorkoutController {
     }
 
     /// The run just done is in My runs already.
+    /// Target time and saving runs belong to Plus; the phone knows whether the player has it.
+    var ownRunsOpen: Bool { demo || PhoneSync.storedSettings?.allows(.ownRuns) != false }
+
     var runIsSaved: Bool { plan?.own.map { myRuns.run($0.id) != nil } ?? false }
 
     func saveRun() {
