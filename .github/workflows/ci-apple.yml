@@ -27,7 +27,7 @@ on:
         default: default
         options: [default, large, accessibility, accessibility_max]
       tests:
-        description: "yes: iPhone persistence tests (iOSAppTests, about 4 min); ui-iphone or ui-watch: only the UI tests of one app (docs/UI_TESTS.md); archive: also the unsigned release archive (docs/TESTFLIGHT.md)"
+        description: "yes: iPhone persistence tests (iOSAppTests, about 4 min); ui-iphone or ui-watch: only the UI tests of one app (docs/UI_TESTS.md); archive: only the unsigned release archive (docs/TESTFLIGHT.md)"
         type: choice
         default: "no"
         options: ["no", "yes", ui-iphone, ui-watch, archive]
@@ -54,7 +54,7 @@ permissions:
 
 concurrency:
   # The UI test runs of a branch go side by side, one per app and choice of tests.
-  group: ci-apple-${{ github.ref }}-${{ startsWith(inputs.tests, 'ui-') && format('{0}-{1}', inputs.tests, inputs.ui_only) || 'app' }}
+  group: ci-apple-${{ github.ref }}-${{ (startsWith(inputs.tests, 'ui-') || inputs.tests == 'archive') && format('{0}-{1}', inputs.tests, inputs.ui_only) || 'app' }}
   cancel-in-progress: true
 
 env:
@@ -80,7 +80,7 @@ jobs:
     if: ${{ !github.event.repository.private || inputs.paid_run }}
     runs-on: ${{ inputs.device == 'duo' && 'xcode-27' || 'macos-26' }}
     # The full set (all) took 45 min on a slow runner; the iPhone set alone (ios, ~72 screens) reached 45.6 min.
-    timeout-minutes: ${{ (inputs.device == 'duo' || inputs.screens == 'all' || inputs.screens == 'ios' || startsWith(inputs.tests, 'ui-')) && (startsWith(inputs.tests, 'ui-') && 170 || 90) || 45 }}
+    timeout-minutes: ${{ (inputs.device == 'duo' || inputs.screens == 'all' || inputs.screens == 'ios' || inputs.tests == 'archive' || startsWith(inputs.tests, 'ui-')) && (startsWith(inputs.tests, 'ui-') && 170 || 90) || 45 }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -105,7 +105,7 @@ jobs:
       # The app ships for iPhone only; the ipad run builds it for iPad too, so an iPad simulator
       # shows the regular-width layout that iPhone Duo uses when it is open.
       - name: Build iOS with embedded watch app (simulator)
-        if: ${{ !startsWith(inputs.tests, 'ui-') }}
+        if: ${{ !startsWith(inputs.tests, 'ui-') && inputs.tests != 'archive' }}
         run: |
           FAMILY=""
           if [ "$DEVICE" = "ipad" ]; then FAMILY="TARGETED_DEVICE_FAMILY=1,2"; fi
@@ -114,7 +114,7 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO $FAMILY build
 
       - name: Build watchOS (simulator)
-        if: ${{ !startsWith(inputs.tests, 'ui-') }}
+        if: ${{ !startsWith(inputs.tests, 'ui-') && inputs.tests != 'archive' }}
         run: |
           xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme WatchApp \
             -destination 'generic/platform=watchOS Simulator' \
@@ -123,7 +123,7 @@ jobs:
       # App Store Connect reads the version from the built bundles: a repeated build number is refused, and the
       # extensions and the watch app must carry the iPhone app's version (docs/TESTFLIGHT.md).
       - name: Check bundle versions
-        if: ${{ !startsWith(inputs.tests, 'ui-') }}
+        if: ${{ !startsWith(inputs.tests, 'ui-') && inputs.tests != 'archive' }}
         run: |
           want_version=$(awk -F'"' '/^    MARKETING_VERSION:/ {print $2; exit}' project.yml)
           want_build=$(awk -F'"' '/^    CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml)
@@ -181,7 +181,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Screenshots (${{ env.SCREENS }}, ${{ env.LANGUAGE }}, ${{ env.DEVICE }}, text ${{ env.TEXT_SIZE }})
-        if: ${{ env.SCREENS != 'none' && !startsWith(inputs.tests, 'ui-') }}
+        if: ${{ env.SCREENS != 'none' && !startsWith(inputs.tests, 'ui-') && inputs.tests != 'archive' }}
         run: |
           mkdir -p shots
           case "$LANGUAGE" in
