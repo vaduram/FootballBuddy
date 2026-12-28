@@ -181,6 +181,6 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 
 ## Co dělat při chybě
 
-- Aplikace loguje jen na iPhonu přes `os.Logger`, subsystém `com.martin.footballbuddy`, kategorie sync, backup, persistence, pitch, weather a reindex. Hodinky a widgety nelogují. Při chybě na hodinkách se tedy dívej do logu iPhonu a do Zdraví (docs/PRIVACY.md kap. 4).
+- Aplikace loguje jen na iPhonu přes `os.Logger`, subsystém `app.footballbuddy.player`, kategorie sync, backup, persistence, pitch, weather a reindex. Hodinky a widgety nelogují. Při chybě na hodinkách se tedy dívej do logu iPhonu a do Zdraví (docs/PRIVACY.md kap. 4).
 - Log se čte v Xcode (konzole při běhu z Xcode) nebo v aplikaci Console na Macu s připojeným iPhonem.
 - Pošli Claudovi snímek obrazovky a přesný čas, kdy se to stalo. Podle času se dá chyba najít v logu.

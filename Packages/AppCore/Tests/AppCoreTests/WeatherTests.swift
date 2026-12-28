@@ -253,9 +253,9 @@ struct WeatherDetailsTests {
         #expect(!decoded.automaticWeather)
     }
 
-    @Test func demoSessionsCarryWeatherFromOpenMeteo() {
+    @Test func demoSessionsCarryAppleWeather() {
         let library = DemoData.library(now: now)
-        #expect(library.allSatisfy { $0.details.weather?.source == .openMeteo })
+        #expect(library.allSatisfy { $0.details.weather?.source == .appleWeather })
         let tests = DemoData.fitnessTests(now: now)
         #expect(tests.contains { $0.details.weather != nil && $0.details.temperatureC == nil })
         #expect(tests.contains { $0.details.weather == nil && $0.details.temperatureC != nil })

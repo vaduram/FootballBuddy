@@ -1,7 +1,7 @@
 import AppCore
 import SwiftUI
 
-/// "Weather and pitch lookup" (S1): what leaves the iPhone, to whom, and the player's choice. Nothing goes to Open-Meteo,
+/// "Weather and pitch lookup" (S1): what leaves the iPhone, to whom, and the player's choice. Nothing goes to Apple Weather,
 /// OpenStreetMap or Apple's geocoder before an answer. The two equal buttons stay below the scrolling text at every size.
 struct LookupConsentContent: View {
     let answer: (Bool) -> Void
@@ -13,8 +13,8 @@ struct LookupConsentContent: View {
                     Text("Weather and pitch lookup").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                     Text("After a session with GPS, Football Buddy can fill in the weather and find the pitch. To do that, it sends part of the session's location to these services:")
                         .foregroundStyle(Theme.secondary)
-                    LookupServiceRow(symbol: "cloud.sun.fill", title: "Weather: Open-Meteo",
-                                     detail: "The session's position rounded to about 1 km, and its time. Open-Meteo keeps its server logs for up to 90 days.")
+                    LookupServiceRow(symbol: "cloud.sun.fill", title: "Weather: Apple Weather",
+                                     detail: "The session's position rounded to about 1 km, and its time.")
                     LookupServiceRow(symbol: "map.fill", title: "Pitch: OpenStreetMap",
                                      detail: "The exact area within about 300 m of the session, sent to OpenStreetMap's Overpass server.")
                     LookupServiceRow(symbol: "mappin.and.ellipse", title: "Pitch name: Apple",

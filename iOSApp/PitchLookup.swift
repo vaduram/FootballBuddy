@@ -10,7 +10,7 @@ actor PitchLookup {
     static let shared = PitchLookup()
 
     private static let userAgent = "FootballBuddy/1.0 (iOS app; football pitch outline lookup)"
-    private static let log = os.Logger(subsystem: "com.martin.footballbuddy", category: "pitch")
+    private static let log = os.Logger(subsystem: "app.footballbuddy.player", category: "pitch")
 
     private var cache: PitchLookupCache
     private var busy = false

@@ -73,9 +73,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var deletedPitches: [DeletedPitch] = []
     /// Look the pitch up on OpenStreetMap after a session (sends only the area around the track).
     public var automaticPitchLookup = true
-    /// Look the weather up on Open-Meteo after a session (sends only the rounded place and the hour).
+    /// Look the weather up at Apple Weather after a session (sends only the rounded place and the hour).
     public var automaticWeather = true
-    /// When the player answered "Weather and pitch lookup" (S1); `nil` = not yet, and then nothing goes to Open-Meteo,
+    /// When the player answered "Weather and pitch lookup" (S1); `nil` = not yet, and then nothing goes to Apple Weather,
     /// Overpass or Apple's geocoder whatever the two switches above say (LookupConsent.swift).
     public var lookupConsentAnswered: Date?
     /// The next match the player told the app about; drives the day advice.

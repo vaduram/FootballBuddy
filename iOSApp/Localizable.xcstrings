@@ -15735,70 +15735,70 @@
         }
       }
     },
-    "Weather: Open-Meteo": {
+    "Weather: Apple Weather": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Počasí: Open-Meteo"
+            "value": "Počasí: Apple Weather"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wetter: Open-Meteo"
+            "value": "Wetter: Apple Weather"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Météo : Open-Meteo"
+            "value": "Météo : Apple Weather"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiempo: Open-Meteo"
+            "value": "Tiempo: Apple Weather"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pogoda: Open-Meteo"
+            "value": "Pogoda: Apple Weather"
           }
         }
       }
     },
-    "The session's position rounded to about 1 km, and its time. Open-Meteo keeps its server logs for up to 90 days.": {
+    "The session's position rounded to about 1 km, and its time.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poloha tréninku zaokrouhlená asi na 1 km a jeho čas. Open-Meteo uchovává záznamy serveru nejvýš 90 dní."
+            "value": "Poloha tréninku zaokrouhlená asi na 1 km a jeho čas."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Position der Einheit, auf etwa 1 km gerundet, und ihre Uhrzeit. Open-Meteo bewahrt seine Server-Logs bis zu 90 Tage auf."
+            "value": "Die Position der Einheit, auf etwa 1 km gerundet, und ihre Uhrzeit."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La position de la séance arrondie à environ 1 km, et son heure. Open-Meteo conserve ses journaux de serveur jusqu’à 90 jours."
+            "value": "La position de la séance arrondie à environ 1 km, et son heure."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La posición de la sesión redondeada a 1 km aproximadamente, y su hora. Open-Meteo guarda los registros de su servidor hasta 90 días."
+            "value": "La posición de la sesión redondeada a 1 km aproximadamente, y su hora."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pozycja treningu zaokrąglona do około 1 km i jego czas. Open-Meteo przechowuje logi serwera do 90 dni."
+            "value": "Pozycja treningu zaokrąglona do około 1 km i jego czas."
           }
         }
       }
@@ -16007,36 +16007,36 @@
         }
       }
     },
-    "Sends the session's position, rounded to about 1 km, and its time to Open-Meteo, which keeps its logs for up to 90 days.": {
+    "Sends the session's position, rounded to about 1 km, and its time to Apple Weather.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posílá Open-Meteo polohu tréninku zaokrouhlenou asi na 1 km a jeho čas; Open-Meteo uchovává záznamy nejvýš 90 dní."
+            "value": "Posílá službě Apple Weather polohu tréninku zaokrouhlenou asi na 1 km a jeho čas."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sendet die Position der Einheit, auf etwa 1 km gerundet, und ihre Uhrzeit an Open-Meteo, das seine Logs bis zu 90 Tage aufbewahrt."
+            "value": "Sendet die Position der Einheit, auf etwa 1 km gerundet, und ihre Uhrzeit an Apple Weather."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envoie à Open-Meteo la position de la séance arrondie à environ 1 km et son heure ; Open-Meteo conserve ses journaux jusqu’à 90 jours."
+            "value": "Envoie à Apple Weather la position de la séance arrondie à environ 1 km et son heure."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envía a Open-Meteo la posición de la sesión redondeada a 1 km aproximadamente y su hora; Open-Meteo guarda sus registros hasta 90 días."
+            "value": "Envía a Apple Weather la posición de la sesión redondeada a 1 km aproximadamente y su hora."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wysyła do Open-Meteo pozycję treningu zaokrągloną do około 1 km i jego czas; Open-Meteo przechowuje logi do 90 dni."
+            "value": "Wysyła do Apple Weather pozycję treningu zaokrągloną do około 1 km i jego czas."
           }
         }
       }

@@ -1,11 +1,11 @@
 import Foundation
 
 extension DemoData {
-    /// What Open-Meteo could have said for the session's hour; demo mode never asks it.
+    /// What the weather service could have said for the session's hour; demo mode never asks it.
     static func weather(for record: SessionRecord, temperatureC: Double, humidity: Double) -> WeatherSample? {
         guard let lookup = WeatherAutofill.lookup(for: record) else { return nil }
         return WeatherSample(temperatureC: temperatureC, relativeHumidityPercent: humidity, apparentTemperatureC: temperatureC - 2,
-                             source: .openMeteo, time: lookup.hour, fetchedAt: lookup.hour.addingTimeInterval(2 * 3600))
+                             source: .appleWeather, time: lookup.hour, fetchedAt: lookup.hour.addingTimeInterval(2 * 3600))
     }
 
     /// The submax runs of the last four weeks got their weather automatically; older tests keep the typed value.

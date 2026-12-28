@@ -272,7 +272,7 @@ struct OnboardingView: View {
         }
     }
 
-    /// S1: answered before anything goes to Open-Meteo, OpenStreetMap or Apple's geocoder.
+    /// S1: answered before anything goes to Apple Weather, OpenStreetMap or Apple's geocoder.
     private var lookups: some View {
         LookupConsentContent { allow in
             model.answerLookups(allow: allow)

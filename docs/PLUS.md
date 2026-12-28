@@ -33,13 +33,19 @@ Nikdy se nezamyká: nahrávání, varování, deník bolesti, suplementy, vlastn
 - Obrazovky se ptají `model.allows(.season)`. Hodinky dostávají seznam zamčených částí v `WatchSettings.plusLocked`, widgety `PlayerWidgetData.locked`.
 - Ukázkové obrazovky: `-demo -screen plus` je nabídka, `-screen plus-season` je obrazovka `season` bez Plus.
 
+## Jak Plus vyzkoušet, než se prodává
+
+Build z `scripts/testflight.sh` má v záložce Já řádek Football Buddy Plus s přepínačem „Test build: app without Plus“. Zapnutý zamkne části Plus a otevře obchod, i když máš Plus napořád. Vypnutý vrátí všechno. Ostatní testeři nic nepoznají, dokud ho sami nezapnou. Build s `--app-store` přepínač nemá.
+
+Nákup v TestFlightu běží v testovacím prostředí Applu a předplatné se obnovuje každý den, nejvýš 6× za týden ([Apple](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight/)). Aby obchod ukázal ceny, musí v App Store Connect existovat obě předplatná (bod 2 níže).
+
 ## Než se to zapne
 
 1. Apple Developer Program a smlouva o placených aplikacích v App Store Connect.
-2. Předplatné v App Store Connect: `com.martin.footballbuddy.plus.year` a `com.martin.footballbuddy.plus.month` v jedné skupině, u obou první měsíc zdarma. Ceny si appka bere odtud, v kódu nejsou.
-3. Nákup, zrušení a obnovení vyzkoušet přes TestFlight. Zatím neběželo proti skutečnému App Storu.
-4. Počasí: bezplatné Open-Meteo je jen pro nekomerční použití. Placený tarif, nebo WeatherKit.
-5. Hřiště: veřejný Overpass nahradit vlastním nebo placeným serverem.
-6. Zásady soukromí na veřejné adrese a odkaz na podmínky v popisu v App Storu.
+2. Předplatné v App Store Connect: `app.footballbuddy.player.plus.year` a `app.footballbuddy.player.plus.month` v jedné skupině, u obou první měsíc zdarma. Ceny si appka bere odtud, v kódu nejsou. Texty jsou v `docs/store/APP_STORE.md`.
+3. Nákup, zrušení a obnovení vyzkoušet přes TestFlight (níže). Zatím neběželo proti skutečnému App Storu.
+4. Hřiště: veřejný Overpass není pro komerční aplikace. Nahradit vlastním nebo placeným serverem (`OverpassPitchQuery.endpoint`), nebo hledání vypnout a nechat ruční hřiště.
+5. Zásady soukromí: `docs/store/PRIVACY_POLICY.md` je veřejná jen dokud je veřejné repo. Před přepnutím na soukromé ji dát jinam a změnit odkaz v `PlusViews.swift`.
+6. Odkaz na podmínky v popisu v App Storu (je v `docs/store/APP_STORE.md`).
 7. Status obchodníka v EU: Apple zveřejní adresu, telefon a e-mail.
 8. Daně a DPH s účetním.

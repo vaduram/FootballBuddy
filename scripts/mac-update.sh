@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# usage: bash scripts/mac-update.sh
+# usage: bash scripts/mac-update.sh        TEAM=<team ID> in front of it switches to another team
 # Pulls the current branch and regenerates FootballBuddy.xcodeproj without losing the signing picked in Xcode:
 # the team and a renamed complication bundle id are read from the old project and kept in ~/.footballbuddy-signing.
 # XcodeGen comes from PATH, else ~/xcodegen-dist; if neither exists, the version CI uses is downloaded there.
@@ -8,7 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 saved="$HOME/.footballbuddy-signing"
 pbxproj=FootballBuddy.xcodeproj/project.pbxproj
-default_complication=com.martin.footballbuddy.watchkitapp.complication
+default_complication=app.footballbuddy.player.watchkitapp.complication
 
 team=""
 complication=""
@@ -23,6 +23,12 @@ if [ -f "$pbxproj" ]; then
 		| sed -E 's/.* = "?([^";]+)"?;/\1/' | grep -vxF "$default_complication" | head -n 1 || true)
 	if [ -n "$found" ]; then complication=$found; fi
 fi
+team=${TEAM:-$team}
+# A name picked for an earlier identifier of the app: iOS refuses a widget whose id does not start with the app's.
+case "$complication" in
+	"${default_complication%.complication}".*) ;;
+	*) complication="" ;;
+esac
 printf 'team=%s\ncomplication=%s\n' "$team" "$complication" > "$saved"
 
 git pull --ff-only

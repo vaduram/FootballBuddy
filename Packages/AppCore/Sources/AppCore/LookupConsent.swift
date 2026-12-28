@@ -16,7 +16,7 @@ extension AppSettings {
     /// The player has not answered "Weather and pitch lookup" yet.
     public var needsLookupAnswer: Bool { lookupConsentAnswered == nil }
 
-    /// Open-Meteo gets a session's position rounded to 0.01° and its hour.
+    /// Apple Weather gets a session's position rounded to 0.01° and its hour.
     public var weatherGate: LookupGate { Self.gate(automaticWeather, answered: lookupConsentAnswered != nil) }
 
     /// Overpass gets the box around a session, Apple's geocoder the centre of a new pitch.

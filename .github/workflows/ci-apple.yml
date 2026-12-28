@@ -27,10 +27,10 @@ on:
         default: default
         options: [default, large, accessibility, accessibility_max]
       tests:
-        description: "yes: iPhone persistence tests (iOSAppTests, about 4 min); ui-iphone or ui-watch: only the UI tests of one app (docs/UI_TESTS.md)"
+        description: "yes: iPhone persistence tests (iOSAppTests, about 4 min); ui-iphone or ui-watch: only the UI tests of one app (docs/UI_TESTS.md); archive: also the unsigned release archive (docs/TESTFLIGHT.md)"
         type: choice
         default: "no"
-        options: ["no", "yes", ui-iphone, ui-watch]
+        options: ["no", "yes", ui-iphone, ui-watch, archive]
       ui_only:
         description: "UI tests: only these classes or tests, separated by spaces (e.g. CheckInTests SessionsTests/testDelete)"
         type: string
@@ -65,7 +65,7 @@ env:
   DEVELOPER_DIR: ${{ inputs.device == 'duo' && '/Applications/Xcode_27.1.app/Contents/Developer' || '/Applications/Xcode_26.6.app/Contents/Developer' }}
   DEVICE: ${{ inputs.device || 'iphone' }}
   PHONE_SIM: ${{ inputs.device == 'duo' && 'iPhone Duo' || (inputs.device == 'ipad' && 'iPad' || 'iPhone') }}
-  IOS_BUNDLE_ID: com.martin.footballbuddy
+  IOS_BUNDLE_ID: app.footballbuddy.player
   SCREENS: ${{ inputs.screens || 'core' }}
   LANGUAGE: ${{ inputs.language || 'en' }}
   APPEARANCE: ${{ inputs.appearance || 'dark' }}
@@ -147,6 +147,10 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b >/dev/null
           xcodebuild -project FootballBuddy.xcodeproj -scheme iOSAppTests \
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
+
+      - name: Release archive as for TestFlight (unsigned)
+        if: env.TESTS == 'archive'
+        run: bash scripts/testflight.sh --check
 
       - name: UI tests (${{ env.TESTS }})
         if: ${{ startsWith(inputs.tests, 'ui-') }}

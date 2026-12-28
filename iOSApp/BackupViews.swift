@@ -12,7 +12,7 @@ struct PendingRestore: Identifiable {
 
 /// The `.footballbuddy` file on the iPhone: the AppCore archive inside LZFSE (Shared/TransferCompression).
 enum BackupFile {
-    static let contentType = UTType(exportedAs: "com.martin.footballbuddy.backup", conformingTo: .data)
+    static let contentType = UTType(exportedAs: "app.footballbuddy.player.backup", conformingTo: .data)
 
     static func data(_ contents: BackupContents) throws -> Data {
         try TransferCompression.compress(BackupArchive.encode(contents))
@@ -87,9 +87,9 @@ enum BackupFile {
 /// With SwiftData + CloudKit syncing devices on one Apple ID, this file is the fallback for a
 /// fresh install and the bridge the player can copy to another account.
 enum CloudBackup {
-    static let containerIdentifier = "iCloud.com.martin.footballbuddy"
+    static let containerIdentifier = "iCloud.app.footballbuddy.player"
     static let fileName = "Latest.\(BackupArchive.fileExtension)"
-    private static let log = Logger(subsystem: "com.martin.footballbuddy", category: "backup")
+    private static let log = Logger(subsystem: "app.footballbuddy.player", category: "backup")
 
     /// Apple asks not to look the container up on the main thread.
     static func fileURL() async -> URL? {

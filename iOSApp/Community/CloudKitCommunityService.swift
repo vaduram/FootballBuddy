@@ -8,7 +8,7 @@ import Foundation
 /// `FollowAnswer` (the asked player's); each player writes only records their account created.
 final class CloudKitCommunityService: CommunityService {
     static let isEnabled = false
-    static let containerID = "iCloud.com.martin.footballbuddy"
+    static let containerID = "iCloud.app.footballbuddy.player"
     /// Apple's general guideline per operation (`CKError.Code.limitExceeded`).
     static let batchLimit = 400
     /// Values in one `IN` query. Apple documents no limit; app default that keeps requests small.

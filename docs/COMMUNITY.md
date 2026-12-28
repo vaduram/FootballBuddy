@@ -223,7 +223,7 @@ nenašel. Ověřit v CloudKit Console při prvním dotazu.
 
 ## Než se CloudKit zapne (kontrolní seznam)
 
-1. Apple Developer Program, App ID s iCloud (CloudKit), kontejner `iCloud.com.martin.footballbuddy` (stejný jako v `docs/ICLOUD.md`), entitlementy v `project.yml`.
+1. Apple Developer Program, App ID s iCloud (CloudKit), kontejner `iCloud.app.footballbuddy.player` (stejný jako v `docs/ICLOUD.md`), entitlementy v `project.yml`.
 2. V CloudKit Console vytvořit typy záznamů a indexy podle tabulky:
    - `Player` a `WeekStats`: World read, Authenticated create, Creator write.
    - `FollowRequest` a `FollowAnswer`: Authenticated read/create, Creator write, World bez čtení.

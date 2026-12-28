@@ -276,7 +276,7 @@ struct SettingsGroupView: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Fill in weather automatically")
-                    Text("Sends the session's position, rounded to about 1 km, and its time to Open-Meteo, which keeps its logs for up to 90 days.")
+                    Text("Sends the session's position, rounded to about 1 km, and its time to Apple Weather.")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }

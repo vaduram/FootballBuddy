@@ -1,7 +1,7 @@
 name: FootballBuddy
 
 options:
-  bundleIdPrefix: com.martin
+  bundleIdPrefix: app.footballbuddy
   deploymentTarget:
     iOS: "17.0"
     watchOS: "10.0"
@@ -11,10 +11,12 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
-    # Raised before every upload by scripts/bump-build.sh (App Store Connect refuses a build number it has seen).
+    # Uploads get their own number from the date and time (scripts/testflight.sh).
     CURRENT_PROJECT_VERSION: "1"
-    # The Apple Developer team ID, filled in once the paid account exists (docs/TESTFLIGHT.md). CI builds unsigned.
+    # The Apple Developer team ID; scripts/testflight.sh and mac-update.sh fill it in on the Mac. CI builds unsigned.
     DEVELOPMENT_TEAM: ""
+    # YES only in builds for internal testers (scripts/testflight.sh): Me then offers the app without Plus.
+    FOOTBALLBUDDY_TESTER: "NO"
 
 packages:
   AppCore:
@@ -49,12 +51,13 @@ targets:
         # XcodeGen writes "1.0" and "1" unless the plist asks for the build settings. All four bundles ask; ci-apple.yml checks them.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FootballBuddyTester: $(FOOTBALLBUDDY_TESTER)
         # Only the system's HTTPS (URLSession, CloudKit): exempt from export documentation (docs/TESTFLIGHT.md).
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         # The background refresh that picks up what the watch sent while the iPhone was out of reach (BackgroundWork.swift).
         UIBackgroundModes: [fetch]
-        BGTaskSchedulerPermittedIdentifiers: [com.martin.footballbuddy.refresh]
+        BGTaskSchedulerPermittedIdentifiers: [app.footballbuddy.player.refresh]
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -68,7 +71,7 @@ targets:
         NSPhotoLibraryAddUsageDescription: Football Buddy saves a test video to Photos only when you ask for it.
         # --- Backup file (.footballbuddy): Files, Mail and AirDrop open it in the app ---
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: com.martin.footballbuddy.backup
+          - UTTypeIdentifier: app.footballbuddy.player.backup
             UTTypeDescription: Football Buddy backup
             UTTypeConformsTo: [public.data]
             UTTypeTagSpecification:
@@ -76,23 +79,25 @@ targets:
         CFBundleDocumentTypes:
           - CFBundleTypeName: Football Buddy backup
             LSHandlerRank: Owner
-            LSItemContentTypes: [com.martin.footballbuddy.backup]
+            LSItemContentTypes: [app.footballbuddy.player.backup]
         LSSupportsOpeningDocumentsInPlace: false
         # --- end backup file ---
         # footballbuddy://today and footballbuddy://checkin from widget taps
         CFBundleURLTypes:
-          - CFBundleURLName: com.martin.footballbuddy
+          - CFBundleURLName: app.footballbuddy.player
             CFBundleURLSchemes: [footballbuddy]
     entitlements:
       path: iOSApp/iOSApp.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        # needs the paid account and WeatherKit switched on for the App ID (docs/TESTFLIGHT.md)
+        com.apple.developer.weatherkit: true
         # shares the readiness snapshot with the widget extension
-        com.apple.security.application-groups: [group.com.martin.footballbuddy]
+        com.apple.security.application-groups: [group.app.footballbuddy.player]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy
+        PRODUCT_BUNDLE_IDENTIFIER: app.footballbuddy.player
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -123,7 +128,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
         WKApplication: true
-        WKCompanionAppBundleIdentifier: com.martin.footballbuddy
+        WKCompanionAppBundleIdentifier: app.footballbuddy.player
         # The phone stays in the locker room; the watch records alone and syncs later.
         WKRunsIndependentlyOfCompanionApp: true
         WKBackgroundModes: [workout-processing]
@@ -138,10 +143,10 @@ targets:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         # hands the phone's readiness snapshot to the watch widgets
-        com.apple.security.application-groups: [group.com.martin.footballbuddy]
+        com.apple.security.application-groups: [group.app.footballbuddy.player]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: app.footballbuddy.player.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
     scheme: {}
@@ -163,7 +168,7 @@ targets:
     entitlements:
       path: WatchComplication/WatchComplication.entitlements
       properties:
-        com.apple.security.application-groups: [group.com.martin.footballbuddy]
+        com.apple.security.application-groups: [group.app.footballbuddy.player]
     info:
       path: WatchComplication/Info.plist
       properties:
@@ -174,7 +179,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp.complication
+        PRODUCT_BUNDLE_IDENTIFIER: app.footballbuddy.player.watchkitapp.complication
         SWIFT_VERSION: "5.0"
 
   # readiness widgets for the home and lock screen; on iOS 18 also two controls
@@ -202,10 +207,10 @@ targets:
     entitlements:
       path: iOSWidgets/iOSWidgets.entitlements
       properties:
-        com.apple.security.application-groups: [group.com.martin.footballbuddy]
+        com.apple.security.application-groups: [group.app.footballbuddy.player]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: app.footballbuddy.player.widgets
         TARGETED_DEVICE_FAMILY: "1"
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_VERSION: "5.0"
@@ -222,7 +227,7 @@ targets:
       - package: AppCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.tests
+        PRODUCT_BUNDLE_IDENTIFIER: app.footballbuddy.player.tests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
     scheme:
@@ -241,7 +246,7 @@ targets:
       - target: iOSApp
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: app.footballbuddy.player.uitests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
     scheme:
@@ -259,7 +264,7 @@ targets:
       - target: WatchApp
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: app.footballbuddy.player.watchkitapp.uitests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
     scheme:

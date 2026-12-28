@@ -6,7 +6,7 @@ import WidgetKit
 /// Without the App Group entitlement the container is `nil`: nothing is shared and the widgets
 /// show their "open the app" state.
 enum ReadinessSnapshotStore {
-    static let appGroup = "group.com.martin.footballbuddy"
+    static let appGroup = "group.app.footballbuddy.player"
 
     fileprivate static var defaults: UserDefaults? {
         guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil else { return nil }

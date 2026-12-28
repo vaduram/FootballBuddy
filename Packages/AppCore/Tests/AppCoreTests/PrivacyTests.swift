@@ -45,7 +45,7 @@ struct TemporaryExportsTests {
     @Test func leavesTheInboxFolderAlone() throws {
         let tmp = try folder()
         defer { try? FileManager.default.removeItem(at: tmp) }
-        let inbox = tmp.appendingPathComponent("com.martin.footballbuddy-Inbox", isDirectory: true)
+        let inbox = tmp.appendingPathComponent("app.footballbuddy.player-Inbox", isDirectory: true)
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
         let opened = "Football Buddy 2026-11-30.\(BackupArchive.fileExtension)"
         try write(opened, in: inbox)

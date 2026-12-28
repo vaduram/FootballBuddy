@@ -52,7 +52,7 @@ final class BackgroundHold: Sendable {
 /// The second way in, for a watch that finished while the iPhone was out of reach: iOS runs the app now and then, at a time it
 /// chooses and only with Background App Refresh on.
 enum BackgroundRefresh {
-    static let identifier = "com.martin.footballbuddy.refresh"
+    static let identifier = "app.footballbuddy.player.refresh"
 
     static func schedule() {
         let request = BGAppRefreshTaskRequest(identifier: identifier)

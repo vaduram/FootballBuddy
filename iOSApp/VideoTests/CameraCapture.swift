@@ -26,7 +26,7 @@ final class HighSpeedCamera: NSObject, AVCaptureFileOutputRecordingDelegate {
     @ObservationIgnored let session = AVCaptureSession()
     @ObservationIgnored private let output = AVCaptureMovieFileOutput()
     @ObservationIgnored private var device: AVCaptureDevice?
-    @ObservationIgnored private let queue = DispatchQueue(label: "com.martin.footballbuddy.camera")
+    @ObservationIgnored private let queue = DispatchQueue(label: "app.footballbuddy.player.camera")
     @ObservationIgnored private var rotation: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored private var rotationObservation: NSKeyValueObservation?
     @ObservationIgnored private var finished: ((URL?) -> Void)?

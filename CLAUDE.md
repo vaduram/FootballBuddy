@@ -4,7 +4,7 @@
 
 **Football Buddy** je osobní tracker tréninků a zápasů pro fotbalisty. Zapne se na Apple Watch, hodinky nahrávají samy (telefon zůstává v šatně) a po návratu se data synchronizují do iPhonu, kde se vyhodnotí. Je pro Martina a výhledově pro další fotbalisty, takže musí běžet na co nejvíce modelech hodinek.
 
-- **Bundle ID:** `com.martin.footballbuddy`, hodinky `com.martin.footballbuddy.watchkitapp`
+- **Bundle ID:** `app.footballbuddy.player`, hodinky `app.footballbuddy.player.watchkitapp`
 - **Podporovaná zařízení:** iOS 17+, watchOS 10+ (Apple Watch Series 4 a novější, SE, Ultra). Series 3 končí na watchOS 8, a aktuální Xcode ji už neumí, proto ji nepodporujeme.
 - **Funkce podle hardwaru:** každé hodinky dostanou maximum, které zvládnou. Hodinkové aplikace zjistí schopnosti za běhu (`HardwareProbe`) a `DeviceCapabilities` v AppCore z nich odvodí dostupné funkce.
 - **watchOS:** start, pauza, poločas a konec; živě tep, čas a vzdálenost; záznam přes `HKWorkoutSession` (typ soccer, venku) s GPS trasou. Na Series 8+ a Ultra navíc experimentální záznam pohybu pro detekci kopů: kód bere jen akcelerometr (`accelerometerUpdates` z `CMBatchedSensorManager`, 800 Hz), device motion ani gyroskop se zatím neukládají. Rešerše (prosinec 2026, téma 17) pro zápěstí doporučuje 100–200 Hz device motion s gyroskopem; v kódu to zatím není.
@@ -37,7 +37,8 @@ Shared/                         # SwiftUI kód pro obě aplikace (barvy z design
 docs/research/                  # rešerše sportovní vědy pro budoucí funkce (únava, připravenost, spánek)
 scripts/sim-screenshot.sh       # spuštění v simulátoru + screenshot
 scripts/ci.sh                   # spuštění CI, čekání, logy a screenshoty bez gh
-scripts/bump-build.sh           # číslo buildu před nahráním do TestFlightu (docs/TESTFLIGHT.md)
+scripts/testflight.sh           # na Macu: podepsat a nahrát do TestFlightu (docs/TESTFLIGHT.md)
+scripts/set-bundle-id.sh        # jiný identifikátor aplikace, jen před prvním nahráním
 tools/ValidationReport/          # samostatný nástroj pro Windows: čte zálohu a píše CSV a report ověřovacího dne (docs/VALIDATION_DAY.md); mimo aplikaci a CI
 .github/workflows/ci-core.yml   # Linux: swift test na AppCore (levné)
 .github/workflows/ci-apple.yml  # macOS: build + simulátor + screenshoty (drahé)
@@ -104,7 +105,7 @@ Pravidla:
 ## Instalace na zařízení
 
 - Watch aplikaci bez Macu na hodinky nedostaneš. S Macem a bezplatným Apple ID to jde (HealthKit je podle Applu dostupný i pro bezplatný účet), build ale platí 7 dní.
-- Distribuce dalším fotbalistům (TestFlight, App Store) vyžaduje placený Apple Developer Program. Nenavrhuj to, dokud o to Martin nepožádá.
+- Distribuce dalším fotbalistům (TestFlight, App Store) vyžaduje placený Apple Developer Program. Postup je v `docs/TESTFLIGHT.md`. Od zapnutí WeatherKitu appku bezplatným účtem nejspíš nepodepíšeš (neověřeno).
 
 ## Přechod na Mac (později)
 

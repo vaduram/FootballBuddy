@@ -88,7 +88,7 @@ enum Persistence {
         try? manager.removeItem(at: directory.appendingPathComponent(".\(storeName)_SUPPORT", isDirectory: true))
     }
 
-    static let log = os.Logger(subsystem: "com.martin.footballbuddy", category: "persistence")
+    static let log = os.Logger(subsystem: "app.footballbuddy.player", category: "persistence")
 
     /// Delete all data clears the store the app runs on; the copies it does not read would keep the deleted sessions
     /// and check-ins on the phone (the pre-SwiftData storage) or bring them back at the next launch (a fallback
@@ -193,7 +193,7 @@ enum LegacyMigration {
 /// backup restore does (its entries win), then empties this storage.
 enum FallbackStorage {
     static let pendingKey = "persistence.fallback.pending"
-    static let suiteName = "com.martin.footballbuddy.fallback"
+    static let suiteName = "app.footballbuddy.player.fallback"
 
     static var sessionsDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

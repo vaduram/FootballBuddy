@@ -73,8 +73,8 @@ Kdyby se entitlement přidal už teď, build na vlastní iPhone s bezplatným ú
 
 ### Jak zapnout (po zakoupení Apple Developer Programu)
 
-1. developer.apple.com → Identifiers → App ID `com.martin.footballbuddy` → zapnout iCloud a vytvořit
-   kontejner `iCloud.com.martin.footballbuddy`.
+1. developer.apple.com → Identifiers → App ID `app.footballbuddy.player` → zapnout iCloud a vytvořit
+   kontejner `iCloud.app.footballbuddy.player`.
 2. Do `project.yml`, cíl `iOSApp`:
 
 ```yaml
@@ -85,13 +85,13 @@ Kdyby se entitlement přidal už teď, build na vlastní iPhone s bezplatným ú
         com.apple.developer.healthkit.access: []
         # iCloud: zálohy v iCloud Drive (CloudDocuments) a SwiftData sync (CloudKit)
         com.apple.developer.icloud-services: [CloudDocuments, CloudKit]
-        com.apple.developer.icloud-container-identifiers: [iCloud.com.martin.footballbuddy]
-        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.martin.footballbuddy]
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.footballbuddy.player]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.app.footballbuddy.player]
     info:
       properties:
         # volitelné: složka „Football Buddy“ viditelná v aplikaci Soubory
         NSUbiquitousContainers:
-          iCloud.com.martin.footballbuddy:
+          iCloud.app.footballbuddy.player:
             NSUbiquitousContainerIsDocumentScopePublic: true
             NSUbiquitousContainerName: Football Buddy
             NSUbiquitousContainerSupportedFolderLevels: None
@@ -141,7 +141,7 @@ ještě čekají na zápis do Apple Zdraví v tomto telefonu (`pendingHealthEffo
    (tichý push, kterým CloudKit hlásí změny) a entitlement `aps-environment: development`
    (pro vydání `production`).
 2. `iOSApp/Persistence/Persistence.swift`:
-   `static let cloudKitDatabase: ModelConfiguration.CloudKitDatabase = .private("iCloud.com.martin.footballbuddy")`
+   `static let cloudKitDatabase: ModelConfiguration.CloudKitDatabase = .private("iCloud.app.footballbuddy.player")`
    (nebo `.automatic`, který vezme první kontejner z entitlementů).
 3. Na dvou zařízeních se stejným Apple ID ověřit, že se tréninky, dotazník, HRV, rozpis, rozcvičky
    a nastavení objeví na obou (po V1 jen ty, které nejsou zdravotní data: dotazník a HRV ne, tréninky bez tepu ano); v CloudKit Dashboard zkontrolovat záznamy `CD_SessionEntity` atd.
@@ -162,7 +162,7 @@ spuštění vrátily.
 Když se SwiftData nepodaří otevřít **po** migraci (nepovedená migrace schématu, plný disk), staré úložiště
 už je jen kopie z okamžiku migrace a co by do něj spuštění zapsalo, do SwiftData by se nikdy nedostalo –
 včetně tréninku z hodinek, který telefon potvrdil a hodinky smazaly. Takové spuštění proto píše do
-`FallbackStorage` (`Application Support/SessionsFallback` + UserDefaults `com.martin.footballbuddy.fallback`,
+`FallbackStorage` (`Application Support/SessionsFallback` + UserDefaults `app.footballbuddy.player.fallback`,
 příznak `persistence.fallback.pending`). Další spuštění, které SwiftData otevře, je přidá jako obnovu zálohy
 (co už ve SwiftData je, vyhrává; nastavení zůstanou ze SwiftData), sloučeným tréninkům smaže verzi analýzy,
 aby je aplikace přepočítala se vší historií, a záložní úložiště vyprázdní. Hráč v takovém spuštění uvidí

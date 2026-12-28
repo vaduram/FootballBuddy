@@ -64,7 +64,7 @@ Příkazy se spouštějí v Terminálu na Macu, pokud není napsáno jinak. Test
      -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
    mkdir -p shots
    bash scripts/sim-screenshot.sh build/Build/Products/Debug-iphonesimulator/iOSApp.app \
-     com.martin.footballbuddy iPhone shots/ios today
+     app.footballbuddy.player iPhone shots/ios today
    ```
 
 ## 4. Ovládání z Windows

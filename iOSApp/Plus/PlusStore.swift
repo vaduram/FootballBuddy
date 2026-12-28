@@ -9,8 +9,8 @@ import StoreKit
 final class PlusStore {
     /// Created in App Store Connect under these names (docs/PLUS.md), both with a free first month.
     enum Period: String, CaseIterable {
-        case year = "com.martin.footballbuddy.plus.year"
-        case month = "com.martin.footballbuddy.plus.month"
+        case year = "app.footballbuddy.player.plus.year"
+        case month = "app.footballbuddy.player.plus.month"
     }
 
     struct Offer: Identifiable {

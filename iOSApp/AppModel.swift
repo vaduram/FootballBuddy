@@ -105,7 +105,12 @@ final class AppModel {
     var runEditor: RunEditorTarget?
     let plus: PlusStore
     /// `PlusAccess.isSelling`, or a demo screen that shows how it will look.
-    let sellsPlus: Bool
+    private let plusOnSale: Bool
+    /// A build for internal testers (scripts/testflight.sh) or run from Xcode: it can be used as if Plus was sold already.
+    let isTesterBuild: Bool
+    private(set) var testsWithoutPlus: Bool
+    var sellsPlus: Bool { plusOnSale || testsWithoutPlus }
+    private static let testsWithoutPlusKey = "testsWithoutPlus"
     private(set) var summaries: [SessionSummary] = []
     private(set) var wellness: [WellnessEntry] = []
     private(set) var sleepNights: [SleepNight] = []
@@ -330,7 +335,9 @@ final class AppModel {
         // `plus` is the shop; `plus-season` is the `season` demo screen as a player without Plus sees it.
         let screen = asked.map { $0.hasPrefix("plus-") ? String($0.dropFirst(5)) : $0 }
         let isDemo = arguments.contains("-demo")
-        sellsPlus = PlusAccess.isSelling || (isDemo && asked?.hasPrefix("plus") == true)
+        plusOnSale = PlusAccess.isSelling || (isDemo && asked?.hasPrefix("plus") == true)
+        isTesterBuild = isDemo ? asked == "plustester" : Self.isBuiltForTesters
+        testsWithoutPlus = !isDemo && Self.isBuiltForTesters && UserDefaults.standard.bool(forKey: Self.testsWithoutPlusKey)
         plus = PlusStore(demo: isDemo)
         onboardingStartStep = !demo ? 0 : screen == "watchstep" ? 5 : screen == "lookupstep" ? 4 : screen == "clubstep" ? 3
             : screen == "birthstep" ? 2 : screen == "access" ? 1 : 0
@@ -573,7 +580,7 @@ final class AppModel {
             // Nothing is being shared or filmed at launch, so the copies an earlier run left in tmp can go.
             Self.removeTemporaryExports()
             var loaded = stores.state.loadSettings() ?? uiTest?.firstSettings ?? AppSettings()
-            if loaded.markPlusEarly(selling: sellsPlus) { stores.state.saveSettings(loaded) }
+            if loaded.markPlusEarly(selling: plusOnSale) { stores.state.saveSettings(loaded) }
             settings = loaded
             wellness = stores.state.loadWellness()
             morningHRV = stores.state.loadMorningHRV()
@@ -1713,7 +1720,7 @@ final class AppModel {
         return (updated, effortFromImport)
     }
 
-    private static let log = os.Logger(subsystem: "com.martin.footballbuddy", category: "sync")
+    private static let log = os.Logger(subsystem: "app.footballbuddy.player", category: "sync")
 
     func summary(_ id: UUID) -> SessionSummary? {
         summaries.first { $0.id == id }
@@ -2414,11 +2421,26 @@ final class AppModel {
         state.saveSettings(next)
     }
 
+    private static var isBuiltForTesters: Bool {
+        #if DEBUG
+        return true
+        #else
+        return Bundle.main.object(forInfoDictionaryKey: "FootballBuddyTester") as? String == "YES"
+        #endif
+    }
+
+    func setTestsWithoutPlus(_ on: Bool) {
+        testsWithoutPlus = on
+        UserDefaults.standard.set(on, forKey: Self.testsWithoutPlusKey)
+        if on { plus.start() }
+        plusChanged()
+    }
+
     // MARK: Background reindex (docs/PERFORMANCE.md, T1 and T2)
 
     private static let pendingReindexKey = "pendingReindex"
     private static let reindexLineDelay: Duration = .milliseconds(500)
-    private static let reindexLog = os.Logger(subsystem: "com.martin.footballbuddy", category: "reindex")
+    private static let reindexLog = os.Logger(subsystem: "app.footballbuddy.player", category: "reindex")
 
     /// The scene became active: a stopped run continues, summaries an update left outdated get recomputed. Not in the
     /// demo, whose sessions are saved fresh at launch (as `init` never reindexed there before).
@@ -3023,7 +3045,7 @@ final class AppModel {
         case "levels": tab = .me; mePath = [.levels]
         case "friends": tab = .me; mePath = [.community, .friends]
         case "playercard", "cardgk", "cardfun", "valuescard": tab = .me; showCardEditor = true
-        case "plus": tab = .me; mePath = [.plus]
+        case "plus", "plustester": tab = .me; mePath = [.plus]
         case "me": tab = .me
         case "tour", "tournumbers", "tourstart": tab = .today; showTour = true
         case "training", "trainingbreak": tab = .training

@@ -32,6 +32,8 @@ public struct WeatherStrings: Sendable {
     /// The names stay untranslated: the attribution links them.
     public let openMeteo: String
     public let appleWeather: String
+    /// Apple's mark for its weather data: the logo character and the word (https://developer.apple.com/weatherkit/).
+    public static let appleWeatherMark = "\u{F8FF} Weather"
     /// Picker entry that goes back to the looked-up value: "Auto · 10 °C".
     public let automatic: @Sendable (String) -> String
     public let pending: String
@@ -85,7 +87,7 @@ extension WeatherStrings {
         enteredByYou: "entered by you",
         temperatureByYou: "temperature entered by you",
         openMeteo: "Open-Meteo (weather data CC BY 4.0)",
-        appleWeather: "Apple Weather",
+        appleWeather: appleWeatherMark,
         automatic: { "Auto · \($0)" },
         pending: "Filled in from the weather once the iPhone is online.",
         failed: "Couldn't get the weather."
@@ -101,7 +103,7 @@ extension WeatherStrings {
         enteredByYou: "zadáno ručně",
         temperatureByYou: "teplota zadaná ručně",
         openMeteo: "Open-Meteo (data o počasí CC BY 4.0)",
-        appleWeather: "Apple Weather",
+        appleWeather: appleWeatherMark,
         automatic: { "Automaticky · \($0)" },
         pending: "Doplní se z počasí, až bude iPhone online.",
         failed: "Počasí se nepodařilo zjistit."
@@ -117,7 +119,7 @@ extension WeatherStrings {
         enteredByYou: "selbst eingetragen",
         temperatureByYou: "Temperatur selbst eingetragen",
         openMeteo: "Open-Meteo (Wetterdaten CC BY 4.0)",
-        appleWeather: "Apple Weather",
+        appleWeather: appleWeatherMark,
         automatic: { "Automatisch · \($0)" },
         pending: "Wird aus dem Wetter ergänzt, sobald das iPhone online ist.",
         failed: "Das Wetter konnte nicht abgerufen werden."
@@ -133,7 +135,7 @@ extension WeatherStrings {
         enteredByYou: "saisie par toi",
         temperatureByYou: "température saisie par toi",
         openMeteo: "Open-Meteo (données météo CC BY 4.0)",
-        appleWeather: "Apple Weather",
+        appleWeather: appleWeatherMark,
         automatic: { "Auto · \($0)" },
         pending: "Complétée d’après la météo dès que l’iPhone est en ligne.",
         failed: "Impossible de récupérer la météo."
@@ -149,7 +151,7 @@ extension WeatherStrings {
         enteredByYou: "introducida por ti",
         temperatureByYou: "temperatura introducida por ti",
         openMeteo: "Open-Meteo (datos meteorológicos CC BY 4.0)",
-        appleWeather: "Apple Weather",
+        appleWeather: appleWeatherMark,
         automatic: { "Automática · \($0)" },
         pending: "Se completa con el tiempo cuando el iPhone tenga conexión.",
         failed: "No se ha podido obtener el tiempo."
@@ -165,7 +167,7 @@ extension WeatherStrings {
         enteredByYou: "wpisana przez ciebie",
         temperatureByYou: "temperatura wpisana przez ciebie",
         openMeteo: "Open-Meteo (dane pogodowe CC BY 4.0)",
-        appleWeather: "Apple Weather",
+        appleWeather: appleWeatherMark,
         automatic: { "Automatycznie · \($0)" },
         pending: "Uzupełni się z pogody, gdy iPhone będzie online.",
         failed: "Nie udało się pobrać pogody."

@@ -72,7 +72,7 @@ struct WeatherConditionsView: View {
     private func linked(_ line: String, source: WeatherSource?) -> AttributedString {
         var text = AttributedString(line)
         guard let source else { return text }
-        let name = source == .openMeteo ? "Open-Meteo" : "Apple Weather"
+        let name = source == .openMeteo ? "Open-Meteo" : WeatherStrings.appleWeatherMark
         if let range = text.range(of: name) {
             text[range].link = source.attributionURL
         }

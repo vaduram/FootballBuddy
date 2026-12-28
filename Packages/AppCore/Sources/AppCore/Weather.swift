@@ -124,15 +124,15 @@ public enum WeatherFetchError: Error, Equatable, Sendable {
     case unreadable
 }
 
-/// A weather service the app can ask; `OpenMeteoProvider` today, WeatherKit once the app has the
-/// paid developer account (the iOS app picks one in `WeatherProviders`).
+/// A weather service the app can ask; the iOS app picks one in `WeatherProviders` (WeatherKit). Sessions from before keep
+/// their Open-Meteo values and its attribution.
 public protocol WeatherProvider: Sendable {
     var source: WeatherSource { get }
     /// `nil` when the service has no value for that hour yet.
     func sample(for lookup: WeatherLookup, now: Date) async throws -> WeatherSample?
 }
 
-/// Open-Meteo, free without a key for non-commercial use under 10 000 calls a day
+/// Open-Meteo, not asked any more: free without a key for non-commercial use under 10 000 calls a day
 /// (https://open-meteo.com/en/terms). Recent hours come from the forecast API, which keeps the
 /// last days (`past_days`, https://open-meteo.com/en/docs); older ones from the historical
 /// weather API (https://open-meteo.com/en/docs/historical-weather-api), whose ERA5 data trails
