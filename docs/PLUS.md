@@ -13,7 +13,7 @@ Kdo měl appku před přepnutím (má za sebou úvodní nastavení), má Plus na
 | Část | Bez Plus |
 | --- | --- |
 | Tréninkové plány | Rozjetý plán doběhne. Návrat po zranění nebo nemoci je zdarma. |
-| Sezona a dlouhé trendy | Zátěž za 4 týdny, rekordy, odznaky, karta hráče, cíl sezony. |
+| Sezóna a dlouhé trendy | Zátěž za 4 týdny, rekordy, odznaky, karta hráče, cíl sezóny. |
 | Připravenost podrobně | Číslo, věty, varování a první příčina. |
 | Přehrání zápasu | Heatmapa a seznam sprintů. |
 | Pokrok v posilovně | Cviky, zapisování, minulé tréninky. Váha se sama nezvýší, ale po pauze nebo nezvládnuté sérii se sníží. |

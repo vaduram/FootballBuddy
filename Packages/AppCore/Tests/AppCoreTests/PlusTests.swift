@@ -78,8 +78,10 @@ struct PlusTests {
         let all: [RecoveryCardText.Row.Kind] = [.refuel, .now, .later, .last, .carbs, .meal, .breakfast, .protein, .examples, .fluid, .salt,
                                                 .alcohol, .sleep]
         let card = RecoveryCardText(title: "t", rows: all.map(row), footer: "f").withoutAmounts
-        #expect(card.rows.map(\.kind) == [.meal, .protein, .fluid, .salt, .alcohol, .sleep])
-        #expect(card.plates.isEmpty && card.summaryLines == ["meal", "fluid"])
+        #expect(card.rows.map(\.kind) == [.protein, .fluid, .salt, .alcohol, .sleep])
+        let general = RecoveryCardText(title: "t", rows: [row(.carbs), row(.meal), row(.fluid)], footer: "f").withoutAmounts
+        #expect(general.rows.map(\.kind) == [.meal, .fluid])
+        #expect(card.plates.isEmpty && card.summaryLines == ["fluid"])
     }
 
     @Test func everyMobilitySetHasAShortLength() {

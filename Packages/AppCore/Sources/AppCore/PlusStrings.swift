@@ -89,7 +89,7 @@ public struct PlusStrings: Sendable {
         title: {
             switch $0 {
             case .trainingPlan: "Tréninkové plány"
-            case .season: "Sezona a dlouhé trendy"
+            case .season: "Sezóna a dlouhé trendy"
             case .readinessDetail: "Připravenost podrobně"
             case .replay: "Přehrání zápasu"
             case .gymProgress: "Pokrok v posilovně"
@@ -103,8 +103,8 @@ public struct PlusStrings: Sendable {
         },
         line: {
             switch $0 {
-            case .trainingPlan: "Několik týdnů dopředu, i na přestávku mezi sezonami"
-            case .season: "Čísla sezony, týdenní ohlédnutí a trendy nad 4 týdny"
+            case .trainingPlan: "Několik týdnů dopředu, i na přestávku mezi sezónami"
+            case .season: "Čísla sezóny, týdenní ohlédnutí a trendy nad 4 týdny"
             case .readinessDetail: "Všechno, co za číslem stojí, a jak se mění"
             case .replay: "Tvůj pohyb a sprinty na hřišti"
             case .gymProgress: "Další váha a graf u každého cviku"

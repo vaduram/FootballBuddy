@@ -174,6 +174,8 @@ public struct RecoveryCardText: Sendable, Hashable {
     /// Without Plus: what to drink and the general advice, no meals or grams worked out from the session.
     public var withoutAmounts: RecoveryCardText {
         var copy = self
+        // Beside a refuel plan the other meals' row speaks about its portions.
+        if row(.refuel) != nil { copy.rows.removeAll { $0.kind == .meal } }
         copy.rows.removeAll { [.refuel, .now, .later, .last, .breakfast, .carbs, .examples].contains($0.kind) }
         return copy
     }

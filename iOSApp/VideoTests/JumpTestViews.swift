@@ -526,7 +526,7 @@ struct CameraTestsCard: View {
             Text(verbatim: s.cameraTests).font(.headline)
             NavigationLink(value: Route.jumpTest) {
                 CameraTestRow(symbol: "figure.jumprope", title: s.jumpTitle,
-                              spark: model.videoTests.jumps.sorted { $0.date < $1.date }.compactMap(\.bestHeightCm).suffix(8).map { $0 }, tint: Theme.accent,
+                              spark: !model.allows(.testTrends) ? [] : model.videoTests.jumps.sorted { $0.date < $1.date }.compactMap(\.bestHeightCm).suffix(8).map { $0 }, tint: Theme.accent,
                               detail: jump.flatMap { test in test.bestHeightCm.map { Fmt.day(test.date) + " · " + Fmt.number($0, digits: 1) + " cm" } }
                                   ?? s.jumpSubtitle)
             }
@@ -534,7 +534,7 @@ struct CameraTestsCard: View {
             Divider()
             NavigationLink(value: Route.sprintTest) {
                 CameraTestRow(symbol: "figure.run", title: s.sprintTitle,
-                              spark: model.videoTests.sprints.sorted { $0.date < $1.date }.compactMap { $0.result?.time30 }.suffix(8).map { -$0 }, // up = faster
+                              spark: !model.allows(.testTrends) ? [] : model.videoTests.sprints.sorted { $0.date < $1.date }.compactMap { $0.result?.time30 }.suffix(8).map { -$0 }, // up = faster
                               tint: Theme.seriesB,
                               detail: sprint.flatMap { test in
                                   test.result.map { result in
