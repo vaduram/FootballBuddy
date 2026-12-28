@@ -10,6 +10,7 @@ struct SprintTestView: View {
     @Environment(AppModel.self) private var model
     @State private var testing = false
     @State private var showsMarkerDemo = false
+    @State private var plus: PlusFeature?
 
     var body: some View {
         let s = L10n.video
@@ -23,14 +24,17 @@ struct SprintTestView: View {
                                             start: model.videoTests.startLeanTest)
                     }
                     SprintProfileCard(test: latest, result: result)
-                    SprintTrendCard(tests: tests)
+                    if model.allows(.testTrends) { SprintTrendCard(tests: tests) } else { PlusLockedCard(feature: .testTrends) }
                 } else {
                     Card {
                         Label { Text(verbatim: s.sprintEmpty) } icon: { Image(systemName: "figure.run") }
                             .foregroundStyle(Theme.secondary)
                     }
                 }
-                StartTestButton(title: s.startSprint) { testing = true }
+                StartTestButton(title: s.startSprint) {
+                    if model.allows(.testTrends) || !tests.contains(where: { $0.result != nil }) { testing = true } else { plus = .testTrends }
+                }
+                .plusSheet($plus)
                 Card {
                     InfoTitle(s.howToFilm, [s.wearingWatchDetail])
                     SprintSetupDiagram(setup: .wholeRun, spacing: 5, distance: nil)

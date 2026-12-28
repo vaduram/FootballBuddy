@@ -17,9 +17,10 @@ extension AppModel {
             guard !Task.isCancelled, let self, self.receiver.isWatchAppInstalled else { return }
             let planner = self.workoutPlanner, anchors = self.workoutAnchors, week = self.weekPlan, done = self.todayDone
             let recorded = Set(self.summaries.filter { Calendar.current.isDateInToday($0.startDate) }.map(\.kind))
-            let gym = self.catalogueGymSet
+            let gym = self.catalogueGymSet, longMobility = self.allows(.longMobility)
             let catalogue = await Task.detached {
-                WatchCatalogue.build(planner: planner, anchors: anchors, week: week, done: done, recorded: recorded, gym: gym)
+                WatchCatalogue.build(planner: planner, anchors: anchors, week: week, done: done, recorded: recorded, gym: gym,
+                                     longMobility: longMobility)
             }.value
             guard !Task.isCancelled, catalogue != WatchCatalogue.decode(try? Data(contentsOf: Self.sentCatalogueURL)),
                   let data = try? catalogue.encoded(), self.receiver.send(catalogue: data) else { return }
@@ -38,7 +39,7 @@ extension AppModel {
         let plan = gymPlan
         guard !plan.isEmpty, let id = UUID(uuidString: "00000000-0000-0000-0000-000000000000") else { return nil }
         let day = Calendar.current.startOfDay(for: Date())
-        return GymWatchPlan(GymSessionState(plan: plan, started: day, id: id), log: gymLog, sent: day)
+        return GymWatchPlan(GymSessionState(plan: plan, started: day, id: id), log: gymLog, sent: day, plain: !allows(.gymProgress))
     }
 }
 

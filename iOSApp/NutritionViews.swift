@@ -11,8 +11,11 @@ struct AfterTrainingCard: View {
     var whyID: UUID?
     /// Without a body mass there are only plate shares: a link to where it is set.
     var asksForMass = false
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        let open = model.allows(.meals)
+        let text = open ? self.text : self.text.withoutAmounts
         Card {
             VStack(alignment: .leading, spacing: 2) {
                 Label {
@@ -41,7 +44,8 @@ struct AfterTrainingCard: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            if asksForMass { AddMassLink() }
+            if !open { PlusLockedRow(feature: .meals) }
+            if asksForMass && open { AddMassLink() }
             if let note = text.note {
                 Label {
                     Text(verbatim: note)
@@ -118,7 +122,8 @@ struct TodayAfterTrainingCard: View {
     var body: some View {
         if let id = model.todayRecoveryID, let advice = model.recoveryAdvice(for: id) {
             let s = L10n.nutrition
-            let text = s.card(advice)
+            let open = model.allows(.meals)
+            let text = open ? s.card(advice) : s.card(advice).withoutAmounts
             Card {
                 HStack(alignment: .firstTextBaseline) {
                     Label {
@@ -153,7 +158,8 @@ struct TodayAfterTrainingCard: View {
                 } else {
                     MealPlates(rows: Array(text.plates.prefix(3)))
                 }
-                if advice.asksForMass { AddMassLink() }
+                if !open { PlusLockedRow(feature: .meals) }
+                if advice.asksForMass && open { AddMassLink() }
                 NavigationLink(value: Route.afterTraining(id)) {
                     Text(verbatim: s.showAll)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

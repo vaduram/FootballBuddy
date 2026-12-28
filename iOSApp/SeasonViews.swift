@@ -31,8 +31,10 @@ struct SeasonView: View {
                     SeasonGoalCard(season: season)
 
                     let honest = CardHonestStrings.current
-                    Text(honest.developmentTitle).font(.headline)
-                    runningTrends
+                    if model.allows(.season) {
+                        Text(honest.developmentTitle).font(.headline)
+                        runningTrends
+                    }
 
                     if card.rating.comparison == .compared {
                         Text(honest.comparisonTitle).font(.headline)
@@ -50,43 +52,10 @@ struct SeasonView: View {
                         note(text)
                     }
 
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
-                                             count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
-                              spacing: 10) {
-                        StatTile(label: "Matches", value: "\(summary.matches)")
-                        StatTile(label: "Minutes played", value: "\(Int(summary.matchMinutes.rounded()))", unit: "min",
-                                 spoken: Spoken.minutes(summary.matchMinutes))
-                        if keeper {
-                            ForEach(counters, id: \.counter) { DiaryCounterTile(total: $0) }
-                        }
-                        StatTile(label: "Goals", value: "\(summary.goals)")
-                        StatTile(label: "Assists", value: "\(summary.assists)")
-                        if !keeper {
-                            ForEach(counters, id: \.counter) { DiaryCounterTile(total: $0) }
-                        }
-                        StatTile(label: "Your average rating", value: summary.ratingAverage.map { Fmt.number($0, digits: 1) } ?? "--")
-                        StatTile(label: "Top speed", value: Fmt.kmh(summary.topSpeed), unit: "km/h", spoken: Spoken.kmh(summary.topSpeed))
-                        StatTile(label: "Distance", value: Fmt.number(summary.kilometres, digits: 1), unit: "km",
-                                 spoken: Spoken.measurement(summary.kilometres, UnitLength.kilometers, digits: 1))
-                        StatTile(label: "Sessions", value: "\(summary.sessions)")
-                    }
-                    .id("seasonCounters")
-
-                    AdaptiveColumns(spacing: 16) {
-                        per90Card(summary)
-                        if summary.wins + summary.draws + summary.losses > 0 {
-                            resultsCard(summary)
-                        }
-                    } trailing: {
-                        bestMatches(summary)
-                        let seasonMatches = model.summaries.filter { season.contains($0.startDate) }
-                        ForEach(LiteratureBenchmarks.seasonNotes(position: model.settings.position, matches: seasonMatches,
-                                                                 values: model.settings.referenceValues), id: \.self) { note in
-                            BenchmarkNoteCard(note: note)
-                        }
-                        if !model.settings.playForFun, let mirror = RatingByResult.mirror(seasonMatches) {
-                            RatingByResultCard(mirror: mirror)
-                        }
+                    if model.allows(.season) {
+                        numbers(summary, counters: counters, keeper: keeper, season: season)
+                    } else {
+                        PlusLockedCard(feature: .season)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -107,6 +76,48 @@ struct SeasonView: View {
         .loadsPlayerPhoto($pickedItem, processing: $processing) { photo in
             noPersonFound = !photo.isCutout
             model.setPlayerPhoto(photo)
+        }
+    }
+
+    @ViewBuilder
+    private func numbers(_ summary: SeasonSummary, counters: [DiaryCounterTotal], keeper: Bool, season: Season) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
+                                 count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
+                  spacing: 10) {
+            StatTile(label: "Matches", value: "\(summary.matches)")
+            StatTile(label: "Minutes played", value: "\(Int(summary.matchMinutes.rounded()))", unit: "min",
+                     spoken: Spoken.minutes(summary.matchMinutes))
+            if keeper {
+                ForEach(counters, id: \.counter) { DiaryCounterTile(total: $0) }
+            }
+            StatTile(label: "Goals", value: "\(summary.goals)")
+            StatTile(label: "Assists", value: "\(summary.assists)")
+            if !keeper {
+                ForEach(counters, id: \.counter) { DiaryCounterTile(total: $0) }
+            }
+            StatTile(label: "Your average rating", value: summary.ratingAverage.map { Fmt.number($0, digits: 1) } ?? "--")
+            StatTile(label: "Top speed", value: Fmt.kmh(summary.topSpeed), unit: "km/h", spoken: Spoken.kmh(summary.topSpeed))
+            StatTile(label: "Distance", value: Fmt.number(summary.kilometres, digits: 1), unit: "km",
+                     spoken: Spoken.measurement(summary.kilometres, UnitLength.kilometers, digits: 1))
+            StatTile(label: "Sessions", value: "\(summary.sessions)")
+        }
+        .id("seasonCounters")
+
+        AdaptiveColumns(spacing: 16) {
+            per90Card(summary)
+            if summary.wins + summary.draws + summary.losses > 0 {
+                resultsCard(summary)
+            }
+        } trailing: {
+            bestMatches(summary)
+            let seasonMatches = model.summaries.filter { season.contains($0.startDate) }
+            ForEach(LiteratureBenchmarks.seasonNotes(position: model.settings.position, matches: seasonMatches,
+                                                     values: model.settings.referenceValues), id: \.self) { note in
+                BenchmarkNoteCard(note: note)
+            }
+            if !model.settings.playForFun, let mirror = RatingByResult.mirror(seasonMatches) {
+                RatingByResultCard(mirror: mirror)
+            }
         }
     }
 

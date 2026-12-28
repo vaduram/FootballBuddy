@@ -27,7 +27,7 @@ extension AppModel {
     /// `ask` when the player turned the reminder on: then iOS may show its permission prompt.
     func rescheduleWeeklyReview(ask: Bool = false) {
         guard !demo else { return }
-        let dates = settings.weeklyReviewReminder
+        let dates = settings.weeklyReviewReminder && allows(.season)
             ? WeeklyReviewReminder.dates(now: Date(), chosen: settings.weeklyReviewMinutes, schedule: settings.schedule,
                                          fixtures: fixtures, plan: settings.trainingPlan)
             : []
@@ -476,7 +476,7 @@ struct WeekReviewCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if WeeklyReview.showsOnToday(Date()) {
+        if WeeklyReview.showsOnToday(Date()), model.allows(.season) {
             NavigationLink(value: Route.weekReview) {
                 Card {
                     HStack {

@@ -57,7 +57,11 @@ struct RecoveryView: View {
                     .padding(.top, 8)
                     .id("recoveryTrend")
                 RecoveryPeriodPicker(period: $period)
-                ReadinessScoreTrendCard(days: period.days)
+                if model.allows(.readinessDetail) {
+                    ReadinessScoreTrendCard(days: period.days)
+                } else {
+                    PlusLockedCard(feature: .readinessDetail)
+                }
                 let trends = period == .week ? model.recoveryWeek : model.recoveryTrends
                 let half = (trends.count + 1) / 2
                 AdaptiveColumns {

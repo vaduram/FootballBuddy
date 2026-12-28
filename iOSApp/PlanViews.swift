@@ -103,10 +103,14 @@ extension PlanWeekProgress.State {
 
 /// Choose a plan, see this week's goal and the weeks so far.
 struct PlansView: View {
+    /// The way back after an injury or illness is about safety and free for everybody.
+    private func isOpen(_ kind: TrainingPlanKind) -> Bool { kind == .comeback || model.allows(.trainingPlan) }
+
     @Environment(AppModel.self) private var model
     @State private var choosing: TrainingPlanKind?
     @State private var confirmStop = false
     @State private var planningBreak = false
+    @State private var plus: PlusFeature?
 
     var body: some View {
         let snapshot = model.planSnapshot
@@ -114,7 +118,8 @@ struct PlansView: View {
         ScrollViewReader { proxy in
         List {
             if let suggestion {
-                PlanSuggestionSection(suggestion: suggestion, planBreak: { planningBreak = true })
+                PlanSuggestionSection(suggestion: suggestion, planBreak: { planningBreak = true },
+                                      locked: isOpen(suggestion.plan.kind) ? nil : { plus = .trainingPlan })
             }
             if let snapshot {
                 currentSection(snapshot)
@@ -132,7 +137,7 @@ struct PlansView: View {
             Section {
                 ForEach(TrainingPlanKind.allCases) { kind in
                     Button {
-                        if kind == .seasonBreak { planningBreak = true } else { choosing = kind }
+                        if !isOpen(kind) { plus = .trainingPlan } else if kind == .seasonBreak { planningBreak = true } else { choosing = kind }
                     } label: {
                         PlanKindRow(kind: kind, active: snapshot.map { $0.plan.kind == kind && !$0.isFinished } ?? false)
                     }
@@ -159,6 +164,7 @@ struct PlansView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .navigationTitle("Training plan")
+        .plusSheet($plus)
         .sheet(item: $choosing) { kind in
             PlanStartSheet(kind: kind, suggested: suggestion?.plan.kind == kind ? suggestion?.plan : nil)
         }
@@ -391,6 +397,8 @@ struct PlanSuggestionSection: View {
     let suggestion: PlanSuggestion
     /// A suggested break opens the questionnaire instead of starting the plain template.
     var planBreak: (() -> Void)? = nil
+    /// The plan belongs to Plus and the player has none: the buttons lead there.
+    var locked: (() -> Void)? = nil
 
     var body: some View {
         Section {
@@ -404,10 +412,10 @@ struct PlanSuggestionSection: View {
                 }
                 HStack(spacing: 10) {
                     if suggestion.plan.kind == .seasonBreak, let planBreak {
-                        Button(BreakStrings.current.planIt, action: planBreak)
+                        Button(BreakStrings.current.planIt, action: locked ?? planBreak)
                             .buttonStyle(.action(.primary))
                     } else {
-                        Button("Start plan") { model.startPlan(suggestion.plan) }
+                        Button("Start plan") { if let locked { locked() } else { model.startPlan(suggestion.plan) } }
                             .buttonStyle(.action(.primary))
                     }
                     Button("Not now") { model.dismissPlanSuggestion(suggestion) }

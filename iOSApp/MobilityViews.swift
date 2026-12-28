@@ -176,7 +176,9 @@ struct MobilitySetView: View {
     var body: some View {
         let m = L10n.mobility, s = L10n.workouts
         let options = model.workoutPlanner.mobilityOptions(id)
-        let selected = length ?? startLength ?? options.first(where: \.availability.isAllowed)?.set.key.length ?? id.lengths[0]
+        let open = model.allows(.longMobility)
+        let advised = startLength ?? options.first(where: \.availability.isAllowed)?.set.key.length ?? id.lengths[0]
+        let selected = length ?? (open ? advised : .short)
         let option = options.first { $0.set.key.length == selected } ?? options[0]
         let set = option.set
         let onWatch = model.mobilitySentToWatchToday(id)
@@ -190,77 +192,81 @@ struct MobilitySetView: View {
                     Text(verbatim: id.title())
                 }
                 .pickerStyle(.segmented)
-                Card {
-                    HStack {
-                        Text(verbatim: m.setPurpose(id)).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                        if set.isDynamicOnly {
-                            Spacer()
-                            InfoTextButton(title: id.title(), lines: [m.dynamicOnly])
+                if !open && selected != .short {
+                    PlusLockedCard(feature: .longMobility)
+                } else {
+                    Card {
+                        HStack {
+                            Text(verbatim: m.setPurpose(id)).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                            if set.isDynamicOnly {
+                                Spacer()
+                                InfoTextButton(title: id.title(), lines: [m.dynamicOnly])
+                            }
                         }
-                    }
-                    Text(verbatim: s.duration("\(set.plannedMinutes)"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                        .monospacedDigit()
-                    if !set.equipment.isEmpty {
-                        Text(verbatim: s.youNeed.labelled(set.equipment.map { m.equipment($0) }.joined(separator: ", ")))
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
-                    }
-                }
-                Card {
-                    Text(verbatim: s.todaySection).font(.headline).accessibilityAddTraits(.isHeader)
-                    if let block = option.availability.block {
-                        MobilityBlockLines(block: block, nextDay: option.nextDay)
-                    } else {
-                        Label(s.fitsToday, systemImage: "checkmark.circle.fill")
+                        Text(verbatim: s.duration("\(set.plannedMinutes)"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Theme.accent)
-                    }
-                    ForEach(option.availability.notes, id: \.self) { note in
-                        Text(verbatim: MobilityFormat.note(note)).font(.footnote)
-                    }
-                    if let omitted = MobilityFormat.omitted(set) {
-                        Text(verbatim: omitted).font(.footnote).foregroundStyle(Theme.secondary)
-                    }
-                }
-                MobilityExercisesCard(set: set)
-                Card {
-                    InfoTitle(s.whyItWorks, [m.setWhy(id), s.source(id.sources)])
-                }
-                Card {
-                    Label(s.safety, systemImage: "exclamationmark.shield").font(.headline).accessibilityAddTraits(.isHeader)
-                    Text(verbatim: m.cautionStop).font(.footnote)
-                    ForEach(set.cautions, id: \.self) { caution in
-                        Text(verbatim: m.caution(caution)).font(.footnote)
-                    }
-                    Text(verbatim: m.cautionProfessional).font(.footnote).foregroundStyle(Theme.secondary)
-                }
-                if option.availability.isAllowed && !logged {
-                    StartOnWatchButton(sentToday: onWatch, opening: openingOnWatch, outcome: launch) {
-                        openingOnWatch = true
-                        Task {
-                            launch = await model.sendMobilityToWatch(set.key)
-                            openingOnWatch = false
+                            .monospacedDigit()
+                        if !set.equipment.isEmpty {
+                            Text(verbatim: s.youNeed.labelled(set.equipment.map { m.equipment($0) }.joined(separator: ", ")))
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
                         }
                     }
-                }
-                if logged {
-                    Label(s.logged, systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                } else if option.availability.isAllowed {
-                    if onWatch {
-                        Text(verbatim: L10n.guided.doneAfterWatch).font(.footnote).foregroundStyle(Theme.secondary)
+                    Card {
+                        Text(verbatim: s.todaySection).font(.headline).accessibilityAddTraits(.isHeader)
+                        if let block = option.availability.block {
+                            MobilityBlockLines(block: block, nextDay: option.nextDay)
+                        } else {
+                            Label(s.fitsToday, systemImage: "checkmark.circle.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                        }
+                        ForEach(option.availability.notes, id: \.self) { note in
+                            Text(verbatim: MobilityFormat.note(note)).font(.footnote)
+                        }
+                        if let omitted = MobilityFormat.omitted(set) {
+                            Text(verbatim: omitted).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
                     }
-                    Button {
-                        logging = true
-                    } label: {
-                        Text(verbatim: s.done)
-                            .font(onWatch ? .subheadline.weight(.semibold) : .headline)
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                    MobilityExercisesCard(set: set)
+                    Card {
+                        InfoTitle(s.whyItWorks, [m.setWhy(id), s.source(id.sources)])
                     }
-                    .buttonStyle(.action(.secondary))
+                    Card {
+                        Label(s.safety, systemImage: "exclamationmark.shield").font(.headline).accessibilityAddTraits(.isHeader)
+                        Text(verbatim: m.cautionStop).font(.footnote)
+                        ForEach(set.cautions, id: \.self) { caution in
+                            Text(verbatim: m.caution(caution)).font(.footnote)
+                        }
+                        Text(verbatim: m.cautionProfessional).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    if option.availability.isAllowed && !logged {
+                        StartOnWatchButton(sentToday: onWatch, opening: openingOnWatch, outcome: launch) {
+                            openingOnWatch = true
+                            Task {
+                                launch = await model.sendMobilityToWatch(set.key)
+                                openingOnWatch = false
+                            }
+                        }
+                    }
+                    if logged {
+                        Label(s.logged, systemImage: "checkmark.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                    } else if option.availability.isAllowed {
+                        if onWatch {
+                            Text(verbatim: L10n.guided.doneAfterWatch).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                        Button {
+                            logging = true
+                        } label: {
+                            Text(verbatim: s.done)
+                                .font(onWatch ? .subheadline.weight(.semibold) : .headline)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.action(.secondary))
+                    }
                 }
             }
             .padding(.horizontal, 20)

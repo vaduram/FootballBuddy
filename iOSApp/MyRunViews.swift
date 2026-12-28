@@ -5,6 +5,7 @@ import SwiftUI
 struct MyRunsView: View {
     @Environment(AppModel.self) private var model
     @State private var quick: QuickRunKind?
+    @State private var plus: PlusFeature?
     @State private var renaming: MyRun?
     @State private var newName = ""
     @State private var outcomes: [UUID: GuidedLaunchOutcome] = [:]
@@ -19,7 +20,7 @@ struct MyRunsView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
                     ForEach(QuickRunKind.allCases) { kind in
                         Button {
-                            quick = kind
+                            if kind == .pacer { own { quick = kind } } else { quick = kind }
                         } label: {
                             Label { Text(verbatim: kind.title(s)) } icon: { Image(systemName: kind.symbol) }
                                 .font(.subheadline.weight(.semibold))
@@ -39,7 +40,7 @@ struct MyRunsView: View {
                     runCard(run, s: s)
                 }
                 Button {
-                    model.runEditor = RunEditorTarget(run: RunBuilderView.newRun, isNew: true)
+                    own { model.runEditor = RunEditorTarget(run: RunBuilderView.newRun, isNew: true) }
                 } label: {
                     Label { Text(verbatim: s.newRun) } icon: { Image(systemName: "plus") }
                         .font(.headline)
@@ -56,6 +57,7 @@ struct MyRunsView: View {
         }
         .background(Theme.background)
         .navigationTitle(Text(verbatim: s.run))
+        .plusSheet($plus)
         .sheet(item: $quick) { QuickRunSheet(kind: $0) }
         .sheet(item: Bindable(model).runEditor) { RunBuilderView(target: $0) }
         .alert(Text(verbatim: s.rename), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
@@ -65,6 +67,11 @@ struct MyRunsView: View {
             Button(s.cancel, role: .cancel) {}
         }
         .undoBar()
+    }
+
+    /// Making and changing own runs belongs to Plus; the ones already saved can always be run, renamed and deleted.
+    private func own(_ action: () -> Void) {
+        if model.allows(.ownRuns) { action() } else { plus = .ownRuns }
     }
 
     private func sectionLabel(_ text: String) -> some View {
@@ -85,7 +92,7 @@ struct MyRunsView: View {
                 Spacer(minLength: 8)
                 Menu {
                     Button {
-                        model.runEditor = RunEditorTarget(run: run, isNew: false)
+                        own { model.runEditor = RunEditorTarget(run: run, isNew: false) }
                     } label: {
                         Label(s.editRun, systemImage: "slider.horizontal.3")
                     }
@@ -96,7 +103,7 @@ struct MyRunsView: View {
                         Label(s.rename, systemImage: "pencil")
                     }
                     Button {
-                        model.duplicateRun(run)
+                        own { model.duplicateRun(run) }
                     } label: {
                         Label(s.duplicate, systemImage: "plus.square.on.square")
                     }
@@ -229,7 +236,7 @@ private struct QuickRunSheet: View {
                     }
                     if model.settings.myRuns.run(runID) != nil {
                         Label(s.savedToMyRuns, systemImage: "checkmark").foregroundStyle(Theme.accent)
-                    } else {
+                    } else if model.allows(.ownRuns) {
                         Button {
                             remember()
                             model.saveRun(run)
@@ -683,7 +690,7 @@ struct OwnRunCard: View {
                 Label(s.savedToMyRuns, systemImage: "checkmark")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.accent)
-            } else {
+            } else if model.allows(.ownRuns) {
                 Button {
                     model.saveRun(run)
                 } label: {

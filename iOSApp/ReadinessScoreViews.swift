@@ -40,18 +40,21 @@ struct ReadinessWhySection: View {
     var body: some View {
         let breakdown = ReadinessBreakdown(score: report.score, components: readiness.components)
         headline(breakdown)
-        if open.contains("headline") {
+        if self.open.contains("headline") {
             sentences
         }
-        ForEach(breakdown.took) { contribution in
+        let open = model.allows(.readinessDetail)
+        ForEach(open ? breakdown.took : Array(breakdown.took.prefix(1))) { contribution in
             tookRow(contribution, scale: scale(breakdown))
-            if open.contains(contribution.id) {
+            if self.open.contains(contribution.id) {
                 sign(contribution.id)
             }
         }
-        if !breakdown.usual.isEmpty || !breakdown.notJudged.isEmpty {
+        if !open {
+            PlusLockedRow(feature: .readinessDetail)
+        } else if !breakdown.usual.isEmpty || !breakdown.notJudged.isEmpty {
             rest(breakdown)
-            if open.contains("rest") {
+            if self.open.contains("rest") {
                 ForEach(breakdown.usual + breakdown.notJudged, id: \.self) { sign($0) }
             }
         }

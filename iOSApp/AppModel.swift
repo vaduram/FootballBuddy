@@ -74,6 +74,7 @@ enum Route: Hashable {
     case jumpTest
     case sprintTest
     case weekReview
+    case plus
     case safetyCards
     case safetyCard(SafetyCardID)
 }
@@ -102,6 +103,9 @@ final class AppModel {
     }
     /// The run builder's sheet on the Run screen.
     var runEditor: RunEditorTarget?
+    let plus: PlusStore
+    /// `PlusAccess.isSelling`, or a demo screen that shows how it will look.
+    let sellsPlus: Bool
     private(set) var summaries: [SessionSummary] = []
     private(set) var wellness: [WellnessEntry] = []
     private(set) var sleepNights: [SleepNight] = []
@@ -322,7 +326,12 @@ final class AppModel {
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
         community = CommunityModel(demo: arguments.contains("-demo"))
-        let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
+        let asked = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
+        // `plus` is the shop; `plus-season` is the `season` demo screen as a player without Plus sees it.
+        let screen = asked.map { $0.hasPrefix("plus-") ? String($0.dropFirst(5)) : $0 }
+        let isDemo = arguments.contains("-demo")
+        sellsPlus = PlusAccess.isSelling || (isDemo && asked?.hasPrefix("plus") == true)
+        plus = PlusStore(demo: isDemo)
         onboardingStartStep = !demo ? 0 : screen == "watchstep" ? 5 : screen == "lookupstep" ? 4 : screen == "clubstep" ? 3
             : screen == "birthstep" ? 2 : screen == "access" ? 1 : 0
         demoScreen = demo ? screen : nil
@@ -342,6 +351,7 @@ final class AppModel {
             settings.onboardingDone = !["welcome", "clubstep", "access", "birthstep", "lookupstep", "watchstep"].contains(screen)
             settings.sleepProfile.needAsked = screen != "sleepask"
             settings.birthYear = 1992
+            settings.plusEarly = false
             settings.position = ["cardgk", "matchdaykeeper", "aboutrefereekeeper"].contains(screen ?? "") ? .goalkeeper : .midfielder
             settings.foot = .right
             // The `...estimated` screens show a session whose pitch is only guessed from the track; the `...small` ones a 40 x 25 m pitch.
@@ -562,7 +572,9 @@ final class AppModel {
         } else {
             // Nothing is being shared or filmed at launch, so the copies an earlier run left in tmp can go.
             Self.removeTemporaryExports()
-            settings = stores.state.loadSettings() ?? uiTest?.firstSettings ?? AppSettings()
+            var loaded = stores.state.loadSettings() ?? uiTest?.firstSettings ?? AppSettings()
+            if loaded.markPlusEarly(selling: sellsPlus) { stores.state.saveSettings(loaded) }
+            settings = loaded
             wellness = stores.state.loadWellness()
             morningHRV = stores.state.loadMorningHRV()
             morningHeartRate = stores.state.loadMorningHeartRate()
@@ -639,6 +651,8 @@ final class AppModel {
                 self?.syncWatchCatalogue()
             }
         }
+        plus.onChange = { [weak self] in self?.plusChanged() }
+        if sellsPlus { plus.start() }
         receiver.isInert = demo
         receiver.myRuns = settings.myRuns.encoded()
         receiver.watchSettings = currentWatchSettings(settings)
@@ -1275,6 +1289,8 @@ final class AppModel {
             sessions: loaded ?? summaries, restingHeartRates: restingHeartRate, maxHeartRate: currentMaxHeartRate,
             weighting: settings.loadWeighting, now: Date(), calendar: .current))
         watch.healthAsked = HealthAccess.asked
+        let locked = plusAccess.locked
+        watch.plusLocked = locked.isEmpty ? nil : locked
         return watch
     }
 
@@ -3007,6 +3023,7 @@ final class AppModel {
         case "levels": tab = .me; mePath = [.levels]
         case "friends": tab = .me; mePath = [.community, .friends]
         case "playercard", "cardgk", "cardfun", "valuescard": tab = .me; showCardEditor = true
+        case "plus": tab = .me; mePath = [.plus]
         case "me": tab = .me
         case "tour", "tournumbers", "tourstart": tab = .today; showTour = true
         case "training", "trainingbreak": tab = .training

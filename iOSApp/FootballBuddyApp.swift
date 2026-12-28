@@ -227,7 +227,8 @@ struct RouteView: View {
         case .achievements: AchievementsView()
         case .challengeHistory: ChallengeHistoryView()
         case .myRuns: MyRunsView()
-        case .liveScreen: LiveScreenSettingsView()
+        case .liveScreen: PlusGate(feature: .watchScreen) { LiveScreenSettingsView() }
+        case .plus: PlusView()
         case .community: CommunityHubView()
         case .league: LeagueView()
         case .levels: LevelsView()
@@ -255,7 +256,7 @@ struct RouteView: View {
         case .gymSession: GymSessionView()
         case .gymSummary(let id): GymSummaryView(id: id)
         case .gymHistory: GymHistoryView()
-        case .gymExercise(let exercise): GymExerciseHistoryView(exercise: exercise)
+        case .gymExercise(let exercise): PlusGate(feature: .gymProgress) { GymExerciseHistoryView(exercise: exercise) }
         case .mobilityAreas: MobilityAreasView()
         case .mobilitySets: MobilityWholeSetsView()
         case .mobilitySet(let id, let length): MobilitySetView(id: id, startLength: length)
@@ -264,7 +265,7 @@ struct RouteView: View {
         case .exerciseAnimation(let id): ExerciseAnimationDetailView(id: id)
         case .jumpTest: JumpTestView()
         case .sprintTest: SprintTestView()
-        case .weekReview: WeekReviewView()
+        case .weekReview: PlusGate(feature: .season) { WeekReviewView() }
         case .safetyCards: SafetyLibraryView()
         case .safetyCard(let id): SafetyCardView(id: id)
         }

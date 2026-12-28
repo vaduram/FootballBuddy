@@ -23,7 +23,11 @@ struct FitnessTestsView: View {
                 } else {
                     if let baseline = FitnessBaseline.make(dated, calendar: .current) { FitnessBaselineCard(baseline: baseline) }
                     capacityCard(dated: dated, strings: s)
-                    trendCard(dated: dated, comparison: comparison, strings: s)
+                    if model.allows(.testTrends) {
+                        trendCard(dated: dated, comparison: comparison, strings: s)
+                    } else {
+                        PlusLockedCard(feature: .testTrends)
+                    }
                     CameraTestsCard()
                     if let latest = tests.first, let outcome = latest.fitnessTest {
                         FitnessResultCard(summary: latest, outcome: outcome, title: s.latest)
@@ -74,13 +78,13 @@ struct FitnessTestsView: View {
                     Spacer()
                     Text(Fmt.day(latest.date)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                if let change {
+                if model.allows(.testTrends), let change {
                     Text(verbatim: s.viftChange(change, language: .current))
                     InfoLine(s.viftVerdict(change), title: s.capacityTitle, [s.viftChangeNote])
-                } else {
+                } else if change == nil {
                     InfoLine(s.viftNeedsMore, title: s.capacityTitle, [s.viftFirstTest])
                 }
-                if ift.count >= 2 {
+                if ift.count >= 2, model.allows(.testTrends) {
                     Chart {
                         ForEach(Array(ift.enumerated()), id: \.offset) { _, test in
                             LineMark(x: .value("Date", test.date), y: .value("km/h", test.outcome.viftKmh ?? 0))

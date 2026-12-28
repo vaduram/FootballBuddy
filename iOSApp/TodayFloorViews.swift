@@ -39,7 +39,7 @@ extension AppModel {
             return TodayRowSummary(symbol: "plus.circle.fill", title: L10n.workouts.addTraining,
                                    detail: WorkoutFormat.headline(workoutPlanner, calendar: .current), route: .addTraining)
         case .weekReview:
-            guard WeeklyReview.showsOnToday(Date()) else { return nil }
+            guard WeeklyReview.showsOnToday(Date()), allows(.season) else { return nil }
             return TodayRowSummary(symbol: "calendar.badge.checkmark", title: L10n.weekReview.title, route: .weekReview)
         case .load:
             return TodayRowSummary(symbol: "chart.bar.fill", title: String(localized: "Load, last 7 days"),

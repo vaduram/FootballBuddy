@@ -317,10 +317,12 @@ struct PlayerCardEditor: View {
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                 }
-                Section {
-                    RunningTrendsContent()
-                } header: {
-                    Text(honest.developmentTitle)
+                if model.allows(.season) {
+                    Section {
+                        RunningTrendsContent()
+                    } header: {
+                        Text(honest.developmentTitle)
+                    }
                 }
                 Section {
                     PhotosPicker(selection: $pickedItem, matching: .images) {

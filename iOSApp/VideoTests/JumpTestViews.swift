@@ -6,6 +6,7 @@ import SwiftUI
 struct JumpTestView: View {
     @Environment(AppModel.self) private var model
     @State private var testing = false
+    @State private var plus: PlusFeature?
 
     var body: some View {
         let s = L10n.video
@@ -14,14 +15,18 @@ struct JumpTestView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let latest = tests.last, let best = latest.best {
                     JumpResultCard(test: latest, best: best)
-                    JumpTrendCard(tests: tests)
+                    if model.allows(.testTrends) { JumpTrendCard(tests: tests) } else { PlusLockedCard(feature: .testTrends) }
                 } else {
                     Card {
                         Label { Text(verbatim: s.jumpEmpty) } icon: { Image(systemName: "figure.jumprope") }
                             .foregroundStyle(Theme.secondary)
                     }
                 }
-                StartTestButton(title: s.startJump) { testing = true }
+                StartTestButton(title: s.startJump) {
+                    // The first measured test is free.
+                    if model.allows(.testTrends) || !tests.contains(where: { $0.best != nil }) { testing = true } else { plus = .testTrends }
+                }
+                .plusSheet($plus)
                 Card {
                     Text(verbatim: s.howToFilm).font(.headline)
                     JumpSetupDiagram()

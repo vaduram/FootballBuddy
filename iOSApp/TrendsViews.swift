@@ -7,6 +7,7 @@ import SwiftUI
 struct TrendsView: View {
     @Environment(AppModel.self) private var model
     @State private var weeks = 12
+    @State private var plus: PlusFeature?
 
     var body: some View {
         @Bindable var model = model
@@ -85,10 +86,12 @@ struct TrendsView: View {
     private static let season = 0
 
     private var loadCard: some View {
+        let free = PlusAccess.freeTrendWeeks, open = model.allows(.season)
+        let weeks = open ? self.weeks : free
         let data = model.weekly(weeks: weeks == Self.season ? Trends.seasonWeeks(now: Date()) : weeks) { $0.load }
         return Card {
             CardHeader(title: "Weekly load").id("weeklyLoad")
-            Picker("Time range", selection: $weeks) {
+            Picker("Time range", selection: Binding(get: { weeks }, set: { if open || $0 == free { self.weeks = $0 } else { plus = .season } })) {
                 Text("4 weeks").tag(4)
                 Text("12 weeks").tag(12)
                 Text("Season").tag(Self.season)
@@ -102,6 +105,7 @@ struct TrendsView: View {
                 Spacer(minLength: 0)
             }
         }
+        .plusSheet($plus)
     }
 
     /// Heart rate at the player's reference speed from steady runs (warm-up jogs, running drills).

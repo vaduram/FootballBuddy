@@ -16,7 +16,9 @@ extension AppModel {
 
     var playerWidgetData: PlayerWidgetData {
         let plan = weekPlan
-        return PlayerWidgetData(week: plan, summaries: summaries, progress: weekProgress(plan))
+        var data = PlayerWidgetData(week: plan, summaries: summaries, progress: weekProgress(plan))
+        if !allows(.widgets) { data.locked = true }
+        return data
     }
 
     func publishWidgetSnapshot() {

@@ -220,7 +220,9 @@ struct PitchView: View {
                         }
                         .pickerStyle(.segmented)
 
-                        if part == .replay, let replay {
+                        if part != .heatmap && !model.allows(.replay) {
+                            PlusLockedCard(feature: .replay).padding(.horizontal, 10)
+                        } else if part == .replay, let replay {
                             MatchReplayView(replay: replay, heatmap: session.analysis.heatmap, drawing: session.analysis.pitchDrawing)
                         } else {
                             PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,

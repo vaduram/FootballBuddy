@@ -157,7 +157,7 @@ extension AppModel {
             return nil
         }
         if gymWatchLinked {
-            _ = receiver.send(GymWatchMessage(kind: .finished, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date()),
+            _ = receiver.send(GymWatchMessage(kind: .finished, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date(), plain: !allows(.gymProgress)),
                                               minutes: minutes, effort: effort, ended: session.date))
         }
         gymWatchLinked = false
@@ -204,7 +204,7 @@ extension AppModel {
             gymWatchOutcome = nil
             return
         }
-        guard receiver.send(GymWatchMessage(kind: .live, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date()))) else {
+        guard receiver.send(GymWatchMessage(kind: .live, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date(), plain: !allows(.gymProgress)))) else {
             gymWatchOutcome = nil
             return
         }
@@ -218,7 +218,14 @@ extension AppModel {
     /// The session on screen, after a set was logged or taken back, to the watch.
     private func sendGymLive() {
         guard gymWatchLinked, !demo, let running = gymSession else { return }
-        _ = receiver.send(GymWatchMessage(kind: .live, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date())))
+        _ = receiver.send(GymWatchMessage(kind: .live, id: running.id, plan: GymWatchPlan(running, log: gymLog, sent: Date(), plain: !allows(.gymProgress))))
+    }
+
+    func forgetGymAhead() { gymAheadSent = nil }
+
+    /// The next weight on screen; without Plus it never goes up by itself.
+    func shownSuggestion(_ suggestion: GymSuggestion?) -> GymSuggestion? {
+        allows(.gymProgress) ? suggestion : suggestion?.withoutRaise
     }
 
     /// Today's set for the watch, sent ahead so the player can start it there without the phone. Only when it changed.
@@ -227,7 +234,7 @@ extension AppModel {
         let plan = gymPlan
         guard !plan.isEmpty, gymAheadSent?.plan != plan else { return }
         let state = GymSessionState(plan: plan, started: Date())
-        guard receiver.send(GymWatchMessage(kind: .ahead, id: state.id, plan: GymWatchPlan(state, log: gymLog, sent: Date()))) else { return }
+        guard receiver.send(GymWatchMessage(kind: .ahead, id: state.id, plan: GymWatchPlan(state, log: gymLog, sent: Date(), plain: !allows(.gymProgress)))) else { return }
         gymAheadSent = state
     }
 

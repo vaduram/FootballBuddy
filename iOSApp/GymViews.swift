@@ -196,7 +196,7 @@ struct GymBuilderView: View {
                 Text(verbatim: g.nothingFits).font(.subheadline).foregroundStyle(Theme.secondary)
             }
             ForEach(plan.exercises) { item in
-                GymPlannedRow(item: item, suggestion: model.gymLog.suggestion(item, today: today)) {
+                GymPlannedRow(item: item, suggestion: model.shownSuggestion(model.gymLog.suggestion(item, today: today))) {
                     model.gymSwapping = item.exercise
                 }
                 .swipeActions {
@@ -568,7 +568,7 @@ struct GymSessionView: View {
     private func content(_ running: GymSessionState) -> some View {
         let index = running.current
         let item = running.logs[index]
-        let suggestion = running.suggestion(index, log: model.gymLog)
+        let suggestion = model.shownSuggestion(running.suggestion(index, log: model.gymLog))
         let key = "\(index)-\(item.sets.count)"
         let current = draft?.key == key ? draft ?? GymSetDraft(key: key)
             : GymSetDraft(key: key, load: suggestion?.load, reps: suggestion?.reps ?? item.prescription.reps,
@@ -1067,7 +1067,7 @@ struct GymSummaryContent: View {
                         Card {
                             Text(verbatim: item.exercise.title()).font(.headline).accessibilityAddTraits(.isHeader)
                             GymSetColumns(sets: item.sets, estimate: point.flatMap { GymFormat.estimate($0) })
-                            if let next, let line = GymFormat.nextTime(next) {
+                            if model.allows(.gymProgress), let next, let line = GymFormat.nextTime(next) {
                                 NavigationLink(value: Route.gymExercise(item.exercise)) {
                                     HStack(spacing: 6) {
                                         Text(verbatim: line)
