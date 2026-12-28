@@ -1,0 +1,91 @@
+// The community's public database (docs/COMMUNITY.md). Import in CloudKit Console into Development, then deploy to
+// Production: TestFlight and App Store builds only talk to Production, and Production never lets a type or field go.
+DEFINE SCHEMA
+
+    CREATE ROLE Moderator;
+
+    RECORD TYPE Player (
+        schema           INT64,
+        handle           STRING,
+        handleKey        STRING QUERYABLE SORTABLE,
+        shortID          STRING QUERYABLE,
+        groupKey         STRING QUERYABLE,
+        country          STRING,
+        competition      STRING,
+        club             STRING,
+        position         STRING,
+        inCompetition    INT64 QUERYABLE,
+        acceptsFollowers INT64 QUERYABLE,
+        friendKey        BYTES,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world",
+        GRANT READ, WRITE TO Moderator
+    );
+
+    RECORD TYPE WeekStats (
+        schema             INT64,
+        playerID           STRING QUERYABLE,
+        groupKey           STRING QUERYABLE,
+        weekStart          TIMESTAMP QUERYABLE SORTABLE,
+        minutes            DOUBLE,
+        distance           DOUBLE,
+        highSpeed          DOUBLE,
+        sprints            INT64,
+        topSpeed           DOUBLE,
+        accelerations      INT64,
+        sessions           INT64,
+        matches            INT64,
+        matchMinutes       DOUBLE,
+        matchDistance      DOUBLE,
+        matchHighSpeed     DOUBLE,
+        matchSprints       INT64,
+        matchAccelerations INT64,
+        matchTopSpeed      DOUBLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world",
+        GRANT READ, WRITE TO Moderator
+    );
+
+    // box is encrypted; keys holds its key once for each approved friend (iOSApp/Community/FriendSeal.swift)
+    RECORD TYPE FriendWeeks (
+        schema   INT64,
+        playerID STRING,
+        box      BYTES,
+        keys     LIST<BYTES>,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE, READ TO "_icloud",
+        GRANT READ, WRITE TO Moderator
+    );
+
+    RECORD TYPE FollowRequest (
+        schema INT64,
+        "from" STRING QUERYABLE,
+        "to"   STRING QUERYABLE,
+        date   TIMESTAMP,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE, READ TO "_icloud"
+    );
+
+    RECORD TYPE FollowAnswer (
+        schema   INT64,
+        request  STRING,
+        "by"     STRING QUERYABLE,
+        accepted INT64,
+        date     TIMESTAMP,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE, READ TO "_icloud"
+    );
+
+    // Players can send these but not read them
+    RECORD TYPE Report (
+        "___createTime" TIMESTAMP QUERYABLE SORTABLE,
+        schema INT64,
+        "by"   STRING,
+        about  STRING QUERYABLE,
+        reason STRING QUERYABLE,
+        date   TIMESTAMP,
+        GRANT CREATE TO "_icloud",
+        GRANT READ, WRITE TO Moderator
+    );

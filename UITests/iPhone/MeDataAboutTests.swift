@@ -114,6 +114,24 @@ final class CommunityTests: PhoneTestCase {
         expect(app.navigationBars["Friends"])
     }
 
+    func testReportBlockAndUnblockAPlayer() {
+        launchDemo("community")
+        tapButton("Compare in your competition")
+        tapButton("#PetrK", partly: true)
+        tapButton("More")
+        tapButton("Report")
+        tapButton("Offensive name")
+        expectText("Thanks, the report was sent.")
+        tapButton("More")
+        tapButton("Block")
+        expectGone(app.navigationBars["#PetrK"])
+        back()
+        tapButton("Friends")
+        reveal(button("Unblock"))
+        tapButton("Unblock")
+        expectGone(button("Unblock"))
+    }
+
     func testStopSharingAndSetUpAgain() {
         launchDemo("community")
         tapButton("Change what you share")

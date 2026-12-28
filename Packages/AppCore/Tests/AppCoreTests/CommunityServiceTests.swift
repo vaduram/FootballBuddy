@@ -29,6 +29,12 @@ struct CommunityServiceTests {
                                                        accelerations: 20, topSpeed: topSpeed))
     }
 
+    /// The player's weeks as the comparison shows them.
+    private func sharedWeeks(_ client: Client, since: Date) async throws -> [SharedWeekStats] {
+        let key = try #require(client.profile.groupKey)
+        return try await client.service.competition(key, since: since).weeks.filter { $0.playerID == client.id }.sorted { $0.weekStart < $1.weekStart }
+    }
+
     @Test func theAnswerIsTheAskedPlayersOwnRecord() async throws {
         let store = InMemoryCommunityStore()
         let anna = try await client("#Anna", on: store)
@@ -70,7 +76,7 @@ struct CommunityServiceTests {
         taken.id = anna.id
         await #expect(throws: CommunityError.notOwner) { try await bara.service.publish(taken) }
         try await bara.service.publish([week(anna.id, start: now, distance: 12_000)], for: anna.profile)
-        let kept = try await anna.service.weeks(of: [anna.id], since: .distantPast)
+        let kept = try await sharedWeeks(anna, since: .distantPast)
         #expect(kept.map(\.distanceMeters) == [9_500])
         try await bara.service.deleteAll(for: anna.id)
         let left = await store.count(createdBy: "account#Anna")
@@ -385,7 +391,7 @@ struct CommunityServiceTests {
         }
         let records = await store.count(createdBy: "account#Anna")
         #expect(records == 1 + 6)
-        let read = try await anna.service.weeks(of: [anna.id], since: utcDate(2026, 10, 26))
+        let read = try await sharedWeeks(anna, since: utcDate(2026, 10, 26))
         #expect(read.count == 6)
         #expect(read.reduce(0) { $0 + $1.matches } == 2)
     }
@@ -421,7 +427,7 @@ struct CommunityServiceTests {
         for id in ["Europe/Prague", "America/Los_Angeles", "Pacific/Kiritimati"] {
             let calendar = zone(id)
             let since = CommunityRecords.canonicalWeekStart(of: calendar.date(from: DateComponents(year: 2026, month: 11, day: 30))!, in: calendar)
-            let weeks = try await anna.service.weeks(of: [anna.id], since: since)
+            let weeks = try await sharedWeeks(anna, since: since)
             #expect(weeks.count == 1, "\(id)")
         }
     }
@@ -436,7 +442,7 @@ struct CommunityServiceTests {
         try await bara.service.publish([weeks[1]], for: anna.profile)
 
         try await anna.service.publish(weeks, for: anna.profile)
-        let read = try await anna.service.weeks(of: [anna.id], since: .distantPast)
+        let read = try await sharedWeeks(anna, since: .distantPast)
         #expect(read.map(\.weekStart) == [weeks[0], weeks[2], weeks[3]].map(\.weekStart))
         let key = try #require(anna.profile.groupKey)
         let group = try await anna.service.competition(key, since: .distantPast)

@@ -45,6 +45,28 @@ public struct CommunityStrings: Sendable {
     public let notYourRecord: String
     /// Any other failure: no network, a backend error.
     public let communityUnreachable: String
+    /// Consent and profile: who can read what.
+    public let whoSees: String
+    public let whoSeesComparison: String
+    public let whoSeesFriends: String
+    /// What stays readable to any iCloud user of the app's database.
+    public let whoSeesOpen: String
+    public let minors: String
+    public let hubFooter: String
+    /// What deleting does, and what it leaves for a while.
+    public let deleteNote: String
+    public let friendWaiting: String
+    public let handleRefused: String
+    public let report: String
+    public let reportName: String
+    public let reportNumbers: String
+    public let reportOther: String
+    public let reportNote: String
+    public let reportSent: String
+    public let block: String
+    public let unblock: String
+    /// Section with the blocked players.
+    public let blocked: String
 }
 
 extension L10n {
@@ -103,11 +125,29 @@ extension CommunityStrings {
         followErrorAlreadyRequested: "Your request is waiting for an answer.",
         followErrorNotAccepting: "This player doesn't accept follow requests.",
         followErrorNotFound: "The request no longer exists.",
-        sharingNeedsICloud: "Sharing starts once the app has iCloud. Your choices are saved on this iPhone.",
+        sharingNeedsICloud: "Sharing is not switched on in this version. Your choices are saved on this iPhone.",
         signInToICloud: "To share with other players, sign in to iCloud in the iPhone Settings app. Until then your choices stay on this iPhone.",
         communityBusy: "The community is busy right now. Try again in a few minutes.",
         notYourRecord: "Some of the shared data belongs to another iCloud account, so it can't be changed from this iPhone.",
-        communityUnreachable: "The community could not be reached. Try again later."
+        communityUnreachable: "The community could not be reached. Try again later.",
+        whoSees: "Who sees it",
+        whoSeesComparison: "Comparison: anyone using the app can see your weekly totals.",
+        whoSeesFriends: "Friends: only those you approve can read your weekly totals. They are encrypted for them.",
+        whoSeesOpen: "Your profile and who asked to follow whom are not encrypted.",
+        minors: "Under 16? Agree on this with a parent first.",
+        hubFooter: "Never shared: heart rate, sleep, check-ins, location or notes.",
+        deleteNote: "Your profile, weekly totals and requests are deleted now. Requests others sent you disappear once they open the app. Your own sessions stay on this iPhone.",
+        friendWaiting: "The weeks appear once your friend opens the app.",
+        handleRefused: "Choose another handle, this one isn't allowed.",
+        report: "Report",
+        reportName: "Offensive name",
+        reportNumbers: "Made-up numbers",
+        reportOther: "Something else",
+        reportNote: "The report goes to the people who run the app. The player won't know.",
+        reportSent: "Thanks, the report was sent.",
+        block: "Block",
+        unblock: "Unblock",
+        blocked: "Blocked"
     )
 
     static let cs = CommunityStrings(
@@ -139,11 +179,29 @@ extension CommunityStrings {
         followErrorAlreadyRequested: "Tvoje žádost čeká na odpověď.",
         followErrorNotAccepting: "Tento hráč nepřijímá žádosti o sledování.",
         followErrorNotFound: "Žádost už neexistuje.",
-        sharingNeedsICloud: "Sdílení začne, až bude mít aplikace iCloud. Tvoje volby jsou uložené v tomto iPhonu.",
+        sharingNeedsICloud: "Sdílení v této verzi ještě není zapnuté. Tvoje volby jsou uložené v tomto iPhonu.",
         signInToICloud: "Pro sdílení s ostatními hráči se přihlas k iCloudu v aplikaci Nastavení v iPhonu. Do té doby zůstanou tvoje volby v tomto iPhonu.",
         communityBusy: "Komunita je teď přetížená. Zkus to za pár minut.",
         notYourRecord: "Část sdílených dat patří k jinému účtu iCloud, proto je z tohoto iPhonu nejde změnit.",
-        communityUnreachable: "Komunita není dostupná. Zkus to později."
+        communityUnreachable: "Komunita není dostupná. Zkus to později.",
+        whoSees: "Kdo to uvidí",
+        whoSeesComparison: "Srovnání: tvoje týdenní součty uvidí každý, kdo appku používá.",
+        whoSeesFriends: "Kamarádi: tvoje týdenní součty přečtou jen ti, které schválíš. Jsou pro ně zašifrované.",
+        whoSeesOpen: "Tvůj profil a to, kdo koho požádal o sledování, zašifrované není.",
+        minors: "Je ti méně než 16? Domluv se nejdřív s rodiči.",
+        hubFooter: "Nikdy se nesdílí tep, spánek, dotazníky, poloha ani poznámky.",
+        deleteNote: "Tvůj profil, týdenní součty a žádosti se smažou hned. Žádosti, které ti poslali jiní, zmizí, až si otevřou appku. Tvoje tréninky zůstanou v tomto iPhonu.",
+        friendWaiting: "Týdny se objeví, až si kamarád otevře appku.",
+        handleRefused: "Vyber jinou přezdívku, tahle není povolená.",
+        report: "Nahlásit",
+        reportName: "Urážlivé jméno",
+        reportNumbers: "Vymyšlená čísla",
+        reportOther: "Něco jiného",
+        reportNote: "Nahlášení dostanou lidé, kteří appku provozují. Hráč se to nedozví.",
+        reportSent: "Díky, nahlášení je odeslané.",
+        block: "Zablokovat",
+        unblock: "Odblokovat",
+        blocked: "Zablokovaní"
     )
 
     static let de = CommunityStrings(
@@ -175,11 +233,29 @@ extension CommunityStrings {
         followErrorAlreadyRequested: "Deine Anfrage wartet auf eine Antwort.",
         followErrorNotAccepting: "Dieser Spieler nimmt keine Folgeanfragen an.",
         followErrorNotFound: "Die Anfrage gibt es nicht mehr.",
-        sharingNeedsICloud: "Das Teilen beginnt, sobald die App iCloud hat. Deine Einstellungen sind auf diesem iPhone gespeichert.",
+        sharingNeedsICloud: "Teilen ist in dieser Version noch nicht eingeschaltet. Deine Einstellungen sind auf diesem iPhone gespeichert.",
         signInToICloud: "Um mit anderen Spielern zu teilen, melde dich in der Einstellungen-App des iPhone bei iCloud an. Bis dahin bleibt deine Auswahl auf diesem iPhone.",
         communityBusy: "Die Community ist gerade ausgelastet. Versuche es in ein paar Minuten erneut.",
         notYourRecord: "Ein Teil der geteilten Daten gehört zu einem anderen iCloud-Account und lässt sich auf diesem iPhone nicht ändern.",
-        communityUnreachable: "Die Community ist nicht erreichbar. Versuche es später erneut."
+        communityUnreachable: "Die Community ist nicht erreichbar. Versuche es später erneut.",
+        whoSees: "Wer es sieht",
+        whoSeesComparison: "Vergleich: Alle, die die App nutzen, sehen deine Wochensummen.",
+        whoSeesFriends: "Freunde: Nur wen du bestätigst, kann deine Wochensummen lesen. Sie sind dafür verschlüsselt.",
+        whoSeesOpen: "Dein Profil und wer wem folgen wollte, ist nicht verschlüsselt.",
+        minors: "Unter 16? Sprich zuerst mit deinen Eltern.",
+        hubFooter: "Nie geteilt: Herzfrequenz, Schlaf, Check-ins, Standort oder Notizen.",
+        deleteNote: "Dein Profil, deine Wochensummen und Anfragen werden sofort gelöscht. Anfragen anderer an dich verschwinden, sobald sie die App öffnen. Deine Einheiten bleiben auf diesem iPhone.",
+        friendWaiting: "Die Wochen erscheinen, sobald dein Freund die App öffnet.",
+        handleRefused: "Wähle einen anderen Namen, dieser ist nicht erlaubt.",
+        report: "Melden",
+        reportName: "Beleidigender Name",
+        reportNumbers: "Erfundene Werte",
+        reportOther: "Etwas anderes",
+        reportNote: "Die Meldung geht an die Betreiber der App. Der Spieler erfährt nichts davon.",
+        reportSent: "Danke, die Meldung ist gesendet.",
+        block: "Blockieren",
+        unblock: "Freigeben",
+        blocked: "Blockiert"
     )
 
     static let fr = CommunityStrings(
@@ -211,11 +287,29 @@ extension CommunityStrings {
         followErrorAlreadyRequested: "Ta demande attend une réponse.",
         followErrorNotAccepting: "Ce joueur n’accepte pas les demandes de suivi.",
         followErrorNotFound: "Cette demande n’existe plus.",
-        sharingNeedsICloud: "Le partage commencera quand l’app aura iCloud. Tes choix sont enregistrés sur cet iPhone.",
+        sharingNeedsICloud: "Le partage n’est pas encore activé dans cette version. Tes choix sont enregistrés sur cet iPhone.",
         signInToICloud: "Pour partager avec d’autres joueurs, connecte-toi à iCloud dans l’app Réglages de l’iPhone. D’ici là, tes choix restent sur cet iPhone.",
         communityBusy: "La communauté est surchargée pour le moment. Réessaie dans quelques minutes.",
         notYourRecord: "Une partie des données partagées appartient à un autre compte iCloud : impossible de la modifier depuis cet iPhone.",
-        communityUnreachable: "La communauté est injoignable. Réessaie plus tard."
+        communityUnreachable: "La communauté est injoignable. Réessaie plus tard.",
+        whoSees: "Qui le voit",
+        whoSeesComparison: "Comparaison : tous ceux qui utilisent l’app voient tes totaux de la semaine.",
+        whoSeesFriends: "Amis : seuls ceux que tu acceptes peuvent lire tes totaux de la semaine. Ils sont chiffrés pour eux.",
+        whoSeesOpen: "Ton profil et les demandes de suivi ne sont pas chiffrés.",
+        minors: "Moins de 16 ans ? Parles-en d’abord avec un parent.",
+        hubFooter: "Jamais partagés : fréquence cardiaque, sommeil, questionnaires, position et notes.",
+        deleteNote: "Ton profil, tes totaux et tes demandes sont supprimés tout de suite. Les demandes que tu as reçues disparaissent quand leurs auteurs ouvrent l’app. Tes séances restent sur cet iPhone.",
+        friendWaiting: "Les semaines s’affichent dès que ton ami ouvre l’app.",
+        handleRefused: "Choisis un autre pseudo, celui-ci n’est pas autorisé.",
+        report: "Signaler",
+        reportName: "Nom offensant",
+        reportNumbers: "Chiffres inventés",
+        reportOther: "Autre chose",
+        reportNote: "Le signalement va aux personnes qui gèrent l’app. Le joueur n’en saura rien.",
+        reportSent: "Merci, le signalement est envoyé.",
+        block: "Bloquer",
+        unblock: "Débloquer",
+        blocked: "Bloqués"
     )
 
     static let es = CommunityStrings(
@@ -247,11 +341,29 @@ extension CommunityStrings {
         followErrorAlreadyRequested: "Tu solicitud espera respuesta.",
         followErrorNotAccepting: "Este jugador no acepta solicitudes de seguimiento.",
         followErrorNotFound: "La solicitud ya no existe.",
-        sharingNeedsICloud: "El uso compartido empezará cuando la app tenga iCloud. Tus opciones se guardan en este iPhone.",
+        sharingNeedsICloud: "Compartir aún no está activado en esta versión. Tus opciones se guardan en este iPhone.",
         signInToICloud: "Para compartir con otros jugadores, inicia sesión en iCloud en la app Ajustes del iPhone. Hasta entonces tus opciones se quedan en este iPhone.",
         communityBusy: "La comunidad está saturada ahora mismo. Inténtalo de nuevo en unos minutos.",
         notYourRecord: "Parte de los datos compartidos pertenece a otra cuenta de iCloud, así que no se puede cambiar desde este iPhone.",
-        communityUnreachable: "No se puede conectar con la comunidad. Inténtalo más tarde."
+        communityUnreachable: "No se puede conectar con la comunidad. Inténtalo más tarde.",
+        whoSees: "Quién lo ve",
+        whoSeesComparison: "Comparación: todos los que usan la app ven tus totales semanales.",
+        whoSeesFriends: "Amigos: solo quienes apruebes pueden leer tus totales semanales. Están cifrados para ellos.",
+        whoSeesOpen: "Tu perfil y quién pidió seguir a quién no están cifrados.",
+        minors: "¿Tienes menos de 16 años? Háblalo antes con tus padres.",
+        hubFooter: "Nunca se comparten: frecuencia cardiaca, sueño, cuestionarios, ubicación ni notas.",
+        deleteNote: "Tu perfil, tus totales semanales y tus solicitudes se eliminan ahora. Las solicitudes que te enviaron desaparecen cuando sus autores abren la app. Tus sesiones se quedan en este iPhone.",
+        friendWaiting: "Las semanas aparecen cuando tu amigo abre la app.",
+        handleRefused: "Elige otro apodo, este no está permitido.",
+        report: "Denunciar",
+        reportName: "Nombre ofensivo",
+        reportNumbers: "Números inventados",
+        reportOther: "Otra cosa",
+        reportNote: "La denuncia llega a quienes gestionan la app. El jugador no lo sabrá.",
+        reportSent: "Gracias, la denuncia se ha enviado.",
+        block: "Bloquear",
+        unblock: "Desbloquear",
+        blocked: "Bloqueados"
     )
 
     static let pl = CommunityStrings(
@@ -283,11 +395,29 @@ extension CommunityStrings {
         followErrorAlreadyRequested: "Twoja prośba czeka na odpowiedź.",
         followErrorNotAccepting: "Ten zawodnik nie przyjmuje próśb o obserwowanie.",
         followErrorNotFound: "Ta prośba już nie istnieje.",
-        sharingNeedsICloud: "Udostępnianie zacznie działać, gdy aplikacja będzie mieć iCloud. Twoje wybory są zapisane na tym iPhonie.",
+        sharingNeedsICloud: "Udostępnianie nie jest jeszcze włączone w tej wersji. Twoje wybory są zapisane na tym iPhonie.",
         signInToICloud: "Aby udostępniać innym zawodnikom, zaloguj się do iCloud w aplikacji Ustawienia na iPhonie. Do tego czasu twoje wybory zostają na tym iPhonie.",
         communityBusy: "Społeczność jest teraz przeciążona. Spróbuj za kilka minut.",
         notYourRecord: "Część udostępnionych danych należy do innego konta iCloud, więc nie można jej zmienić na tym iPhonie.",
-        communityUnreachable: "Brak połączenia ze społecznością. Spróbuj później."
+        communityUnreachable: "Brak połączenia ze społecznością. Spróbuj później.",
+        whoSees: "Kto to widzi",
+        whoSeesComparison: "Porównanie: twoje sumy tygodniowe widzi każdy, kto używa aplikacji.",
+        whoSeesFriends: "Znajomi: twoje sumy tygodniowe odczytają tylko ci, których zaakceptujesz. Są dla nich zaszyfrowane.",
+        whoSeesOpen: "Twój profil i to, kto kogo poprosił o obserwowanie, nie są zaszyfrowane.",
+        minors: "Masz mniej niż 16 lat? Najpierw uzgodnij to z rodzicem.",
+        hubFooter: "Nigdy nie udostępniamy tętna, snu, ankiet, lokalizacji ani notatek.",
+        deleteNote: "Twój profil, sumy tygodniowe i prośby zostaną usunięte od razu. Prośby wysłane do ciebie znikną, gdy ich autorzy otworzą aplikację. Twoje treningi zostaną na tym iPhonie.",
+        friendWaiting: "Tygodnie pojawią się, gdy znajomy otworzy aplikację.",
+        handleRefused: "Wybierz inny pseudonim, ten jest niedozwolony.",
+        report: "Zgłoś",
+        reportName: "Obraźliwa nazwa",
+        reportNumbers: "Zmyślone liczby",
+        reportOther: "Coś innego",
+        reportNote: "Zgłoszenie trafi do osób prowadzących aplikację. Zawodnik się o tym nie dowie.",
+        reportSent: "Dziękujemy, zgłoszenie wysłano.",
+        block: "Zablokuj",
+        unblock: "Odblokuj",
+        blocked: "Zablokowani"
     )
 }
 

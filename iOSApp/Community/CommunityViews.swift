@@ -23,7 +23,7 @@ struct CommunityHubView: View {
                 } header: {
                     Text("Your profile")
                 } footer: {
-                    Text("Friends find you by your handle or ID. Others see your handle, country, club, competition, position and weekly totals (running, number of sessions and matches, match totals), never your heart rate, sleep, check-ins, location or notes.")
+                    Text(verbatim: L10n.community.hubFooter)
                 }
                 Section {
                     if profile.sharing.appearInCompetition {
@@ -64,7 +64,7 @@ struct CommunityHubView: View {
             switch community.availability {
             case .notConfigured:
                 Section {
-                    Text("Sharing with other players starts once the app has iCloud, which needs the paid Apple developer account. Until then your choices stay on this iPhone.")
+                    Text(verbatim: L10n.community.sharingNeedsICloud)
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }
@@ -87,7 +87,7 @@ struct CommunityHubView: View {
         .confirmationDialog("Delete your shared data?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await community.deleteMyData() } }
         } message: {
-            Text("Your profile, weekly totals, follows and requests are removed for everyone. Your own sessions stay on this iPhone.")
+            Text(verbatim: L10n.community.deleteNote)
         }
         .task { await community.refresh() }
     }
@@ -136,8 +136,15 @@ struct CommunityConsentView: View {
                     Label("Your location, tracks and pitches", systemImage: "xmark.circle")
                     Label("Session names, opponents and notes", systemImage: "xmark.circle")
                 }
+                Section(L10n.community.whoSees) {
+                    if inCompetition { Label(L10n.community.whoSeesComparison, systemImage: "person.3") }
+                    if followers { Label(L10n.community.whoSeesFriends, systemImage: "lock") }
+                    Label(L10n.community.whoSeesOpen, systemImage: "lock.open")
+                    Label(L10n.community.minors, systemImage: "person.2")
+                }
                 Section {
                     ReasonButton(reason: normalized == nil ? FeedbackStrings.current.needsHandle
+                                 : !CommunityFilter.isClean(handle) ? L10n.community.handleRefused
                                  : inCompetition || followers ? nil : FeedbackStrings.current.needsSharing) {
                         guard !sending else { return }
                         sending = true
@@ -353,6 +360,7 @@ struct PlayerBreakdownView: View {
         .background(Theme.background)
         .navigationTitle(standing.profile.handle)
         .navigationBarTitleDisplayMode(.inline)
+        .playerActions(isMe ? nil : standing.id)
     }
 }
 
@@ -461,6 +469,18 @@ struct FriendsView: View {
                     }
                 }
             }
+            if !community.blockedPlayers.isEmpty {
+                Section(L10n.community.blocked) {
+                    ForEach(community.blockedPlayers, id: \.self) { player in
+                        TrailingRow {
+                            Text(community.handle(player))
+                        } trailing: {
+                            Button(L10n.community.unblock) { Task { await community.unblock(player) } }
+                                .buttonStyle(.borderless)
+                        }
+                    }
+                }
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -491,7 +511,7 @@ struct FriendDetailView: View {
             }
             Section("Last weeks") {
                 if weeks.isEmpty {
-                    Text("Nothing to show yet.").foregroundStyle(Theme.secondary)
+                    Text(verbatim: L10n.community.friendWaiting).foregroundStyle(Theme.secondary)
                 }
                 ForEach(weeks, id: \.weekStart) { week in
                     VStack(alignment: .leading, spacing: 4) {
@@ -508,5 +528,6 @@ struct FriendDetailView: View {
         .background(Theme.background)
         .navigationTitle(community.handle(friend))
         .navigationBarTitleDisplayMode(.inline)
+        .playerActions(friend)
     }
 }

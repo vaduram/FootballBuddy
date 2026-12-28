@@ -150,7 +150,7 @@ jobs:
 
       - name: Release archive as for TestFlight (unsigned)
         if: env.TESTS == 'archive'
-        run: bash scripts/testflight.sh --check
+        run: bash scripts/testflight.sh --community --check
 
       - name: UI tests (${{ env.TESTS }})
         if: ${{ startsWith(inputs.tests, 'ui-') }}

@@ -17,6 +17,8 @@ settings:
     DEVELOPMENT_TEAM: ""
     # YES only in builds for internal testers (scripts/testflight.sh): Me then offers the app without Plus.
     FOOTBALLBUDDY_TESTER: "NO"
+    # YES switches the community on: profiles and weekly totals of players who agree go to CloudKit (docs/COMMUNITY.md).
+    FOOTBALLBUDDY_COMMUNITY: "NO"
 
 packages:
   AppCore:
@@ -52,6 +54,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         FootballBuddyTester: $(FOOTBALLBUDDY_TESTER)
+        FootballBuddyCommunity: $(FOOTBALLBUDDY_COMMUNITY)
         # Only the system's HTTPS (URLSession, CloudKit): exempt from export documentation (docs/TESTFLIGHT.md).
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
@@ -93,6 +96,9 @@ targets:
         com.apple.developer.healthkit.access: []
         # needs the paid account and WeatherKit switched on for the App ID (docs/TESTFLIGHT.md)
         com.apple.developer.weatherkit: true
+        # CloudKit only, for the community. Never CloudDocuments: a backup file holds health data (docs/ICLOUD.md).
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.footballbuddy.player]
+        com.apple.developer.icloud-services: [CloudKit]
         # shares the readiness snapshot with the widget extension
         com.apple.security.application-groups: [group.app.footballbuddy.player]
     settings:
@@ -104,6 +110,15 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: YES
         # UI code talks to delegate-based Apple frameworks; Swift 6 mode is kept for AppCore.
         SWIFT_VERSION: "5.0"
+    postBuildScripts:
+      # A build with the community collects more, and its privacy manifest says so.
+      - name: Privacy manifest of this build
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          from=PrivacyManifests/iOSApp
+          if [ "$FOOTBALLBUDDY_COMMUNITY" = YES ]; then from=PrivacyManifests/iOSAppCommunity; fi
+          cp "$SRCROOT/$from/PrivacyInfo.xcprivacy" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/PrivacyInfo.xcprivacy"
     scheme: {}
 
   WatchApp:
@@ -222,6 +237,7 @@ targets:
     sources:
       - iOSAppTests
       - iOSApp/Persistence
+      - iOSApp/Community/FriendSeal.swift
       - Shared/TransferCompression.swift
     dependencies:
       - package: AppCore

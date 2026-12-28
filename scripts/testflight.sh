@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# usage: bash scripts/testflight.sh [--team ABCDE12345] [--app-store] [--check]
+# usage: bash scripts/testflight.sh [--team ABCDE12345] [--app-store] [--community] [--check]
 # On the Mac: takes the newest version of this branch, builds, signs and uploads it to App Store Connect (docs/TESTFLIGHT.md).
 #   --team       the paid team's ID, only the first time; mac-update.sh remembers it
 #   --app-store  a build that may go to external testers and the App Store; without it only to internal testers,
 #                who can switch the app to "without Plus" in Me
+#   --community  switches the community on: players who agree share through CloudKit (docs/COMMUNITY.md)
 #   --check      an unsigned archive of what is here, nothing is uploaded (CI)
 # The build number is the UTC date and time: App Store Connect refuses a number it has seen.
 set -euo pipefail
@@ -12,12 +13,14 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 team=""
 internal=true
 check=false
+community=NO
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--team) team=${2:-}; shift ;;
 		--app-store) internal=false ;;
+		--community) community=YES ;;
 		--check) check=true ;;
-		*) sed -n '2,8p' "scripts/testflight.sh" >&2; exit 1 ;;
+		*) sed -n '2,9p' "scripts/testflight.sh" >&2; exit 1 ;;
 	esac
 	shift
 done
@@ -49,7 +52,7 @@ fi
 echo "Building $number (this takes several minutes)"
 xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme iOSApp -configuration Release \
 	-destination 'generic/platform=iOS' -archivePath "$archive" -derivedDataPath build \
-	"CURRENT_PROJECT_VERSION=$number" "FOOTBALLBUDDY_TESTER=$tester" "${signing[@]}" archive
+	"CURRENT_PROJECT_VERSION=$number" "FOOTBALLBUDDY_TESTER=$tester" "FOOTBALLBUDDY_COMMUNITY=$community" "${signing[@]}" archive
 
 app=$archive/Products/Applications/iOSApp.app
 for bundle in "$app" "$app/PlugIns/iOSWidgets.appex" "$app/Watch/WatchApp.app" "$app/Watch/WatchApp.app/PlugIns/WatchComplication.appex"; do
@@ -60,6 +63,16 @@ for bundle in "$app" "$app/PlugIns/iOSWidgets.appex" "$app/Watch/WatchApp.app" "
 done
 if [ "$(plutil -extract FootballBuddyTester raw "$app/Info.plist")" != "$tester" ]; then
 	echo "FootballBuddyTester is not $tester" >&2
+	exit 1
+fi
+if [ "$(plutil -extract FootballBuddyCommunity raw "$app/Info.plist")" != "$community" ]; then
+	echo "FootballBuddyCommunity is not $community" >&2
+	exit 1
+fi
+manifest=iOSApp
+if [ "$community" = YES ]; then manifest=iOSAppCommunity; fi
+if ! diff <(plutil -convert json -o - "$app/PrivacyInfo.xcprivacy") <(plutil -convert json -o - "PrivacyManifests/$manifest/PrivacyInfo.xcprivacy"); then
+	echo "the app does not carry the privacy manifest of $manifest" >&2
 	exit 1
 fi
 if [ "$check" = true ]; then echo "Archive is fine, nothing was uploaded"; exit 0; fi

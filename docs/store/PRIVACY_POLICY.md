@@ -2,7 +2,7 @@
 
 Last updated: 28 December 2026 · [Česky](#zásady-ochrany-soukromí)
 
-Your data stays on your iPhone and Apple Watch. Football Buddy has no account, no server of its own, no ads and no analytics or tracking.
+Your data stays on your iPhone and Apple Watch. Unless you join the community, nothing about you is shared with others. Football Buddy has no account, no server of its own, no ads and no analytics or tracking.
 
 **What the app works with.** With your permission: workouts, heart rate, sleep and other values from Apple Health, GPS during a session, your calendar, the camera for jump and sprint tests, a Bluetooth heart rate strap. What you enter yourself: check-ins, the pain log, gym sessions, settings. Health data is used only to show you your training and recovery. It is never sold or used for advertising, and the app does not put it into iCloud on its own.
 
@@ -13,13 +13,14 @@ Your data stays on your iPhone and Apple Watch. Football Buddy has no account, n
 - **Map of the pitch**, when you open the editor: Apple Maps loads the area shown.
 - **Your club's calendar**, if you add its link: the app downloads that link.
 - **What you share yourself**: backups, exports, cards and recordings go where you send them. If you choose a folder for kick data, the app writes new kick data into it until you turn it off; whoever shares that folder can read it.
+- **Community**, only in versions that offer it and only after you agree in the app: your handle, country, club, competition, position and weekly totals (minutes, distance, speed, sprints, sessions, matches) are stored in Apple's iCloud under your iCloud account. In the comparison every user of the app can read them. If you share only with friends, your weekly totals are encrypted and only the friends you approve can read them; your profile and follow requests are not encrypted. Your heart rate, sleep, check-ins and location are never shared. Reports about other players go to us.
 - **Purchases** are handled by Apple. The app only learns whether a subscription is active.
 
-These services see your iPhone's IP address, as with any connection. No name or account is sent.
+These services see your iPhone's IP address, as with any connection. Apart from the community, no name or account is sent.
 
 **Your iPhone's backup.** If you back up your iPhone to iCloud or a computer, the app's data is part of that backup, as with other apps. That is your iPhone's setting.
 
-**Deleting.** Settings → Delete all data removes your sessions, check-ins, pain log and other records from the app. Workouts saved in Apple Health stay there until you delete them in the Health app. Deleting the app removes everything it stored.
+**Deleting.** Settings → Delete all data removes your sessions, check-ins, pain log and other records from the app. Workouts saved in Apple Health stay there until you delete them in the Health app. Deleting the app removes everything it stored on the iPhone. What you shared in the community is deleted under Me → Community → Stop sharing and delete my shared data; do it before you delete the app.
 
 **Contact.** Use the support contact on the app's App Store page.
 
@@ -29,7 +30,7 @@ These services see your iPhone's IP address, as with any connection. No name or 
 
 Poslední změna: 28. prosince 2026
 
-Tvoje data zůstávají v iPhonu a Apple Watch. Football Buddy nemá účty, vlastní server, reklamy, analytiku ani sledování.
+Tvoje data zůstávají v iPhonu a Apple Watch. Dokud se nepřidáš do komunity, nic o tobě se s nikým nesdílí. Football Buddy nemá účty, vlastní server, reklamy, analytiku ani sledování.
 
 **S čím appka pracuje.** S tvým povolením: tréninky, tep, spánek a další hodnoty z Apple Zdraví, GPS při tréninku, kalendář, kamera u testů výskoku a sprintu, hrudní pás přes Bluetooth. Co zadáš: ranní dotazníky, deník bolesti, posilovna, nastavení. Zdravotní údaje slouží jen k tomu, aby ti appka ukázala trénink a regeneraci. Nikdy se neprodávají, nejdou do reklamy a appka je sama neukládá do iCloudu.
 
@@ -40,12 +41,13 @@ Tvoje data zůstávají v iPhonu a Apple Watch. Football Buddy nemá účty, vla
 - **Mapa hřiště**, když otevřeš editor: Mapy Apple načtou zobrazenou oblast.
 - **Kalendář klubu**, když vložíš jeho odkaz: appka ten odkaz stahuje.
 - **Co sám sdílíš**: zálohy, exporty, karty a nahrávky jdou tam, kam je pošleš. Když vybereš složku pro data o kopech, appka do ní zapisuje nová data, dokud to nevypneš; kdo složku sdílí, může je číst.
+- **Komunita**, jen ve verzích, které ji nabízejí, a jen když v appce souhlasíš: přezdívka, země, klub, soutěž, pozice a týdenní součty (minuty, vzdálenost, rychlost, sprinty, tréninky, zápasy) se uloží do iCloudu Applu pod tvým účtem iCloud. Ve srovnání je může číst každý, kdo appku používá. Když sdílíš jen s kamarády, jsou týdenní součty zašifrované a přečtou je jen kamarádi, které schválíš; profil a žádosti o sledování zašifrované nejsou. Tep, spánek, dotazníky a poloha se nesdílí nikdy. Nahlášení jiných hráčů dostaneme my.
 - **Nákupy** vyřizuje Apple. Appka se dozví jen to, jestli předplatné platí.
 
-Tyto služby vidí IP adresu iPhonu jako u každého spojení. Jméno ani účet se neposílá.
+Tyto služby vidí IP adresu iPhonu jako u každého spojení. Kromě komunity se jméno ani účet neposílá.
 
 **Záloha iPhonu.** Když iPhone zálohuješ do iCloudu nebo počítače, jsou v záloze i data appky, stejně jako u ostatních. Je to nastavení iPhonu.
 
-**Mazání.** Nastavení → Smazat všechna data odstraní z appky tréninky, dotazníky, deník bolesti a další záznamy. Tréninky uložené v Apple Zdraví tam zůstanou, dokud je nesmažeš v aplikaci Zdraví. Smazání appky odstraní všechno, co uložila.
+**Mazání.** Nastavení → Smazat všechna data odstraní z appky tréninky, dotazníky, deník bolesti a další záznamy. Tréninky uložené v Apple Zdraví tam zůstanou, dokud je nesmažeš v aplikaci Zdraví. Smazání appky odstraní všechno, co uložila v iPhonu. Co sdílíš v komunitě, smažeš v Já → Komunita → Přestat sdílet a smazat sdílená data; udělej to dřív, než appku smažeš.
 
 **Kontakt.** Použij kontakt podpory na stránce appky v App Storu.

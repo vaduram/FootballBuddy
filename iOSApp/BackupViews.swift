@@ -82,19 +82,20 @@ enum BackupFile {
     }
 }
 
-/// The latest backup in the app's iCloud Drive folder. Dormant until the paid developer account
-/// enables the iCloud entitlement: until then the container URL is nil and every call is a no-op.
+/// The latest backup in the app's iCloud Drive folder. Off (`isEnabled`), and not only for want of an entitlement: a
+/// backup holds health data, which App Review 5.1.3(ii) keeps out of iCloud (docs/ICLOUD.md).
 /// With SwiftData + CloudKit syncing devices on one Apple ID, this file is the fallback for a
 /// fresh install and the bridge the player can copy to another account.
 enum CloudBackup {
     static let containerIdentifier = "iCloud.app.footballbuddy.player"
+    static let isEnabled = false
     static let fileName = "Latest.\(BackupArchive.fileExtension)"
     private static let log = Logger(subsystem: "app.footballbuddy.player", category: "backup")
 
     /// Apple asks not to look the container up on the main thread.
     static func fileURL() async -> URL? {
         await Task.detached(priority: .utility) {
-            guard FileManager.default.ubiquityIdentityToken != nil,
+            guard isEnabled, FileManager.default.ubiquityIdentityToken != nil,
                   let root = FileManager.default.url(forUbiquityContainerIdentifier: containerIdentifier) else { return nil }
             let folder = root.appendingPathComponent("Documents", isDirectory: true)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

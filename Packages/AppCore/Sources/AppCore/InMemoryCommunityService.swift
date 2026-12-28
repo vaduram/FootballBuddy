@@ -9,7 +9,16 @@ public actor InMemoryCommunityStore {
         var groupKey: String?
     }
 
+    /// CloudKit keeps these encrypted for the readers; here the store itself checks who asks.
+    struct FriendBox: Sendable {
+        var weeks: [SharedWeekStats]
+        var readers: Set<UUID>
+    }
+
     private var players: [UUID: OwnedRecord<PlayerShareProfile>] = [:]
+    /// By the sharing player.
+    private var boxes: [UUID: OwnedRecord<FriendBox>] = [:]
+    private(set) var reports: [PlayerReport] = []
     private var weeks: [String: OwnedRecord<StoredWeek>] = [:]
     private var requests: [UUID: OwnedRecord<FollowRequest>] = [:]
     /// By request ID.
@@ -19,7 +28,7 @@ public actor InMemoryCommunityStore {
     public static func account(for player: UUID) -> String { "player-" + player.uuidString }
 
     /// Every profile is its own account. Requests come from the asking player's account; accepted and
-    /// declined ones get an answer from the asked player's.
+    /// declined ones get an answer from the asked player's. Weeks are in the comparison and, for accepted followers, shared with friends.
     public init(profiles: [PlayerShareProfile] = [], weeks: [SharedWeekStats] = [], graph: FollowGraph = FollowGraph()) {
         var groupKeys: [UUID: String] = [:]
         for profile in profiles {
@@ -39,6 +48,12 @@ public actor InMemoryCommunityStore {
                                                                date: request.date),
                                                   creator: Self.account(for: request.to))
             }
+        }
+        for profile in profiles {
+            let readers = Set(graph.followers(profile.id))
+            guard !readers.isEmpty else { continue }
+            boxes[profile.id] = OwnedRecord(FriendBox(weeks: weeks.filter { $0.playerID == profile.id }, readers: readers),
+                                            creator: Self.account(for: profile.id))
         }
     }
 
@@ -70,6 +85,28 @@ public actor InMemoryCommunityStore {
             try? Self.put(StoredWeek(week: week, groupKey: groupKey), at: Self.key(week), by: account, in: &weeks)
         }
     }
+
+    func removeWeeks(of player: UUID, by account: String) {
+        weeks = weeks.filter { !($0.value.value.week.playerID == player && $0.value.creator == account) }
+    }
+
+    func saveBox(_ box: FriendBox?, of player: UUID, by account: String) throws {
+        if let box {
+            try Self.put(box, at: player, by: account, in: &boxes)
+        } else {
+            try Self.remove(player, by: account, in: &boxes)
+        }
+    }
+
+    /// Only an account that is really behind the reader gets the weeks.
+    func boxes(of owners: [UUID], for reader: UUID, account: String) -> [OwnedRecord<SharedWeekStats>] {
+        guard players[reader]?.creator == account else { return [] }
+        return owners.compactMap { boxes[$0] }.filter { $0.value.readers.contains(reader) }.flatMap { box in
+            box.value.weeks.map { OwnedRecord($0, creator: box.creator) }
+        }
+    }
+
+    func add(_ report: PlayerReport) { reports.append(report) }
 
     func saveRequest(_ request: FollowRequest, by account: String) throws {
         try Self.put(request, at: request.id, by: account, in: &requests)
@@ -111,7 +148,8 @@ public actor InMemoryCommunityStore {
 
     func deleteAll(for player: UUID, by account: String) {
         if players[player]?.creator == account { players[player] = nil }
-        weeks = weeks.filter { !($0.value.value.week.playerID == player && $0.value.creator == account) }
+        if boxes[player]?.creator == account { boxes[player] = nil }
+        removeWeeks(of: player, by: account)
         requests = requests.filter { !($0.value.value.from == player && $0.value.creator == account) }
         answers = answers.filter { !($0.value.value.by == player && $0.value.creator == account) }
     }
@@ -119,12 +157,13 @@ public actor InMemoryCommunityStore {
     /// Records of every kind that `account` created.
     func count(createdBy account: String) -> Int {
         players.values.filter { $0.creator == account }.count + weeks.values.filter { $0.creator == account }.count
+            + boxes.values.filter { $0.creator == account }.count
             + requests.values.filter { $0.creator == account }.count + answers.values.filter { $0.creator == account }.count
     }
 
     /// Records of every kind that name `player`.
     func count(naming player: UUID) -> Int {
-        (players[player] == nil ? 0 : 1) + weeks.values.filter { $0.value.week.playerID == player }.count
+        (players[player] == nil ? 0 : 1) + (boxes[player] == nil ? 0 : 1) + weeks.values.filter { $0.value.week.playerID == player }.count
             + requests.values.filter { $0.value.from == player || $0.value.to == player }.count
             + answers.values.filter { $0.value.by == player }.count
     }
@@ -167,7 +206,14 @@ public final class InMemoryCommunityService: CommunityService {
 
     public func publish(_ weeks: [SharedWeekStats], for profile: PlayerShareProfile) async throws {
         try ready()
+        guard profile.isInCompetitionComparison else { return await store.removeWeeks(of: profile.id, by: account) }
         await store.saveWeeks(weeks, groupKey: profile.groupKey, by: account)
+    }
+
+    public func shareWithFriends(_ weeks: [SharedWeekStats], from profile: PlayerShareProfile, followers: [UUID]) async throws {
+        try ready()
+        let box = followers.isEmpty ? nil : InMemoryCommunityStore.FriendBox(weeks: weeks, readers: Set(followers))
+        try await store.saveBox(box, of: profile.id, by: account)
     }
 
     public func competition(_ groupKey: String, since: Date) async throws -> CompetitionPlayers {
@@ -197,12 +243,16 @@ public final class InMemoryCommunityService: CommunityService {
         return await store.players(ids).map(\.value)
     }
 
-    public func weeks(of players: [UUID], since: Date) async throws -> [SharedWeekStats] {
+    public func friendWeeks(of players: [UUID], for me: UUID, since: Date) async throws -> [SharedWeekStats] {
         try ready()
-        let wanted = Set(players)
         let owners = await store.players(players)
-        let weeks = await store.weeks { wanted.contains($0.week.playerID) && $0.week.weekStart >= CommunityRecords.queryStart(for: since) }
-        return CommunityRecords.verifiedWeeks(weeks, players: owners).sorted { $0.weekStart < $1.weekStart }
+        let weeks = await store.boxes(of: players, for: me, account: account)
+        return CommunityRecords.verifiedWeeks(weeks, players: owners).filter { $0.weekStart >= since }.sorted { $0.weekStart < $1.weekStart }
+    }
+
+    public func report(_ report: PlayerReport) async throws {
+        try ready()
+        await store.add(report)
     }
 
     public func follows(of player: UUID, blocking: Set<UUID>) async throws -> FollowState {

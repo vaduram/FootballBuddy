@@ -6,7 +6,7 @@ Větev `feature/paid-account` se slučuje až ve chvíli, kdy je členství akti
 
 1. **Členství.** [developer.apple.com/programs/enroll](https://developer.apple.com/programs/enroll/), jednotlivec, 99 USD ročně. Team ID (10 znaků, není tajné) je pak na [developer.apple.com/account](https://developer.apple.com/account) v Membership details.
 2. **Identifikátor.** V repu je `app.footballbuddy.player`, bez jména. Po prvním nahraném buildu nejde změnit ([Apple](https://developer.apple.com/documentation/xcode/changing-the-bundle-identifier)). Jiný nastaví `bash scripts/set-bundle-id.sh app.neco.jineho`; stejně se postupuje, když Apple ohlásí, že je obsazený.
-3. **App ID.** developer.apple.com/account → Identifiers → + → App IDs → App, identifikátor z kroku 2 (Explicit). Zapnout HealthKit, App Groups a WeatherKit; WeatherKit v záložce Capabilities i App Services. Ostatní App ID (hodinky, widgety) by měl založit Xcode sám.
+3. **App ID.** developer.apple.com/account → Identifiers → + → App IDs → App, identifikátor z kroku 2 (Explicit). Zapnout HealthKit, App Groups, WeatherKit (v záložce Capabilities i App Services) a iCloud s CloudKit; u iCloudu založit a vybrat kontejner `iCloud.app.footballbuddy.player`. Ostatní App ID (hodinky, widgety) by měl založit Xcode sám.
 4. **Aplikace.** [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → Apps → + → New App: iOS, název, jazyk, identifikátor z kroku 2, SKU `footballbuddy`. Texty jsou v `docs/store/APP_STORE.md`.
 5. **Účet v Xcode.** Na Macu Xcode → Settings → Accounts → Apple ID s členstvím.
 6. **Záloha.** Kvůli novému identifikátoru se appka nainstaluje vedle té dnešní a začne prázdná. V dnešní: Nastavení → Záloha → Zálohovat všechna data. V nové na úvodní obrazovce obnovit ze souboru. Starou smazat, až bude všechno vidět v nové. Trénink, který hodinky ještě nepřenesly, nejdřív přenést do staré.
@@ -21,6 +21,7 @@ Příště už bez `--team`. Skript stáhne novou verzi, postaví, podepíše a 
 
 - Build jde jen interním testerům. Pro externí testery a App Store je `--app-store`.
 - Když podpis přes SSH selže na zamčené klíčence: `security unlock-keychain ~/Library/Keychains/login.keychain-db`.
+- `--community` zapne komunitu. Nejdřív kroky v `docs/COMMUNITY.md`, „Zapnutí krok za krokem“.
 - `--check` udělá jen nepodepsaný archiv. V CI ho pustí `tests: archive`.
 
 ## Interní test
@@ -39,6 +40,6 @@ Kamarádi: buď jako uživatelé týmu, nebo externí skupina (až 10 000 lidí,
 
 ## Co zůstává vypnuté
 
-- **iCloud:** pravidla Applu nedovolují ukládat zdravotní data do iCloudu (`docs/ICLOUD.md`).
-- **Komunita:** posílala by údaje hráčů ze zařízení, čeká na rozhodnutí (`docs/COMMUNITY.md`).
+- **Záloha do iCloudu:** pravidla Applu nedovolují ukládat zdravotní data do iCloudu (`docs/ICLOUD.md`). Oprávnění iCloud v appce je jen pro databázi komunity.
+- **Komunita:** posílá údaje hráčů, kteří souhlasí, ze zařízení. Zapíná ji Martin přes `--community` (`docs/COMMUNITY.md`).
 - **Prodej Plus:** `docs/PLUS.md`.

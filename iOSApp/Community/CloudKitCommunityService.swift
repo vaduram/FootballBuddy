@@ -1,33 +1,41 @@
 import AppCore
 import CloudKit
+import CryptoKit
 import Foundation
 
-/// CloudKit public database, off until `isEnabled` is set together with the iCloud entitlement
-/// (docs/COMMUNITY.md). Touching `CKContainer` without the entitlement crashes, so every call checks
-/// the switch first. Records: `Player`, `WeekStats`, `FollowRequest` (the asking player's) and
-/// `FollowAnswer` (the asked player's); each player writes only records their account created.
+/// CloudKit public database, used only in builds made with `scripts/testflight.sh --community`
+/// (docs/COMMUNITY.md). Touching `CKContainer` without the iCloud entitlement crashes, so every call checks
+/// the switch first. Records: `Player`, `WeekStats` (the comparison), `FriendWeeks` (encrypted), `FollowRequest`
+/// (the asking player's), `FollowAnswer` (the asked player's) and `Report`; each player writes only records their
+/// account created. Schema: `cloudkit/schema.ckdb`.
 final class CloudKitCommunityService: CommunityService {
-    static let isEnabled = false
+    static let isEnabled = Bundle.main.object(forInfoDictionaryKey: "FootballBuddyCommunity") as? String == "YES"
     static let containerID = "iCloud.app.footballbuddy.player"
     /// Apple's general guideline per operation (`CKError.Code.limitExceeded`).
     static let batchLimit = 400
-    /// Values in one `IN` query. Apple documents no limit; app default that keeps requests small.
-    static let inLimit = 100
 
     enum RecordType {
         static let player = "Player"
         static let week = "WeekStats"
+        static let friendWeeks = "FriendWeeks"
+        static let report = "Report"
         static let request = "FollowRequest"
         static let answer = "FollowAnswer"
     }
 
-    var availability: CommunityAvailability {
+    var availability: CommunityAvailability { Self.isEnabled ? .ready : .notConfigured }
+
+    /// The account status, not `ubiquityIdentityToken`: that one says whether iCloud Drive is on.
+    func checkAvailability() async -> CommunityAvailability {
         guard Self.isEnabled else { return .notConfigured }
-        return FileManager.default.ubiquityIdentityToken != nil ? .ready : .notSignedIn
+        switch try? await CKContainer(identifier: Self.containerID).accountStatus() {
+        case .noAccount, .restricted: return .notSignedIn
+        default: return .ready
+        }
     }
 
     private func cloud<T>(_ work: (CKDatabase) async throws -> T) async throws -> T {
-        switch availability {
+        switch await checkAvailability() {
         case .notConfigured: throw CommunityError.notConfigured
         case .notSignedIn: throw CommunityError.notSignedIn
         case .ready: break
@@ -51,11 +59,45 @@ final class CloudKitCommunityService: CommunityService {
     // MARK: Writes
 
     func publish(_ profile: PlayerShareProfile) async throws {
-        try await cloud { db in try await self.save([Self.record(profile)], in: db) }
+        try await cloud { db in
+            let key = try FriendKeychain.key().publicKey.rawRepresentation
+            try await self.save([Self.record(profile, friendKey: key)], in: db)
+        }
     }
 
     func publish(_ weeks: [SharedWeekStats], for profile: PlayerShareProfile) async throws {
-        try await cloud { db in try await self.save(weeks.map { Self.record($0, groupKey: profile.groupKey) }, in: db, skippingForeign: true) }
+        try await cloud { db in
+            guard profile.isInCompetitionComparison else {
+                let left = try await self.records(RecordType.week, NSPredicate(format: "playerID == %@", profile.id.uuidString), in: db)
+                return try await self.delete(try await self.mine(left).map(\.recordID), in: db)
+            }
+            try await self.save(weeks.map { Self.record($0, groupKey: profile.groupKey) }, in: db, skippingForeign: true)
+        }
+    }
+
+    func shareWithFriends(_ weeks: [SharedWeekStats], from profile: PlayerShareProfile, followers: [UUID]) async throws {
+        try await cloud { db in
+            let friends = try await self.fetch(followers.map { CKRecord.ID(recordName: $0.uuidString) }, in: db)
+            let sealed = try FriendSeal.seal(FriendWeeks(weeks: weeks).encoded(), from: profile.id,
+                                             for: friends.compactMap { $0["friendKey"] as? Data })
+            guard !sealed.keys.isEmpty else { return try await self.delete([Self.friendWeeksID(profile.id)], in: db) }
+            let record = CKRecord(recordType: RecordType.friendWeeks, recordID: Self.friendWeeksID(profile.id))
+            record["schema"] = CommunityRecords.schemaVersion as CKRecordValue
+            record["playerID"] = profile.id.uuidString as CKRecordValue
+            record["box"] = sealed.box as CKRecordValue
+            record["keys"] = sealed.keys as CKRecordValue
+            try await self.save([record], in: db, skippingForeign: true)
+        }
+    }
+
+    func report(_ report: PlayerReport) async throws {
+        let record = CKRecord(recordType: RecordType.report, recordID: CKRecord.ID(recordName: report.id.uuidString))
+        record["schema"] = CommunityRecords.schemaVersion as CKRecordValue
+        record["by"] = report.by.uuidString as CKRecordValue
+        record["about"] = report.about.uuidString as CKRecordValue
+        record["reason"] = report.reason.rawValue as CKRecordValue
+        record["date"] = report.date as CKRecordValue
+        try await cloud { db in try await self.save([record], in: db) }
     }
 
     func send(_ request: FollowRequest) async throws {
@@ -74,16 +116,21 @@ final class CloudKitCommunityService: CommunityService {
     func deleteAll(for player: UUID) async throws {
         try await cloud { db in
             let me = player.uuidString
-            let account = try await CKContainer(identifier: Self.containerID).userRecordID().recordName
-            var found = try await self.fetch([CKRecord.ID(recordName: me)], in: db)
+            var found = try await self.fetch([CKRecord.ID(recordName: me), Self.friendWeeksID(player)], in: db)
             found += try await self.records(RecordType.week, NSPredicate(format: "playerID == %@", me), in: db)
             found += try await self.records(RecordType.request, NSPredicate(format: "from == %@", me), in: db)
             found += try await self.records(RecordType.answer, NSPredicate(format: "by == %@", me), in: db)
             // Records others made with this player's ID are theirs to delete.
-            let mine = found.filter { record in
-                record.creatorUserRecordID.map { [account, CKCurrentUserDefaultName].contains($0.recordName) } ?? false
-            }
-            try await self.delete(mine.map(\.recordID), in: db)
+            try await self.delete(try await self.mine(found).map(\.recordID), in: db)
+            FriendKeychain.delete()
+        }
+    }
+
+    private func mine(_ records: [CKRecord]) async throws -> [CKRecord] {
+        guard !records.isEmpty else { return [] }
+        let account = try await CKContainer(identifier: Self.containerID).userRecordID().recordName
+        return records.filter { record in
+            record.creatorUserRecordID.map { [account, CKCurrentUserDefaultName].contains($0.recordName) } ?? false
         }
     }
 
@@ -132,15 +179,14 @@ final class CloudKitCommunityService: CommunityService {
         }
     }
 
-    func weeks(of players: [UUID], since: Date) async throws -> [SharedWeekStats] {
+    func friendWeeks(of players: [UUID], for me: UUID, since: Date) async throws -> [SharedWeekStats] {
         try await cloud { db in
-            var weekRecords: [CKRecord] = []
-            for chunk in players.chunked(Self.inLimit) {
-                let predicate = NSPredicate(format: "playerID IN %@ AND weekStart >= %@", argumentArray: [chunk.map(\.uuidString), CommunityRecords.queryStart(for: since)])
-                weekRecords += try await self.records(RecordType.week, predicate, in: db)
-            }
+            let key = try FriendKeychain.key()
             let owners = Self.owned(try await self.fetch(players.map { CKRecord.ID(recordName: $0.uuidString) }, in: db), Self.readProfile)
-            return CommunityRecords.verifiedWeeks(Self.owned(weekRecords, Self.readWeek), players: owners).sorted { $0.weekStart < $1.weekStart }
+            let weeks = try await self.fetch(players.map(Self.friendWeeksID), in: db).flatMap { record in
+                Self.readFriendWeeks(record, with: key).map { OwnedRecord($0, creator: record.creatorUserRecordID?.recordName) }
+            }
+            return CommunityRecords.verifiedWeeks(weeks, players: owners).filter { $0.weekStart >= since }.sorted { $0.weekStart < $1.weekStart }
         }
     }
 
@@ -153,8 +199,9 @@ final class CloudKitCommunityService: CommunityService {
             let requests = Self.owned(requestRecords, Self.readRequest)
             let named = Set(requests.flatMap { [$0.value.from, $0.value.to] }).union([player])
             let players = Self.owned(try await self.fetch(named.map { CKRecord.ID(recordName: $0.uuidString) }, in: db), Self.readProfile)
-            let mine = requests.filter { $0.value.from == player }.map { Self.answerID($0.value.id) }
-            var answerRecords = try await self.fetch(mine, in: db)
+            // By name as well as by query: an index may not list an answer saved a moment ago, and a follower who was just
+            // approved would miss their weeks.
+            var answerRecords = try await self.fetch(requests.map { Self.answerID($0.value.id) }, in: db)
             answerRecords += try await self.records(RecordType.answer, NSPredicate(format: "by == %@", me), in: db)
             let assembly = FollowRecords.assemble(for: player, requests: requests, answers: Self.owned(answerRecords, Self.readAnswer),
                                                   players: players, blocking: blocking)
@@ -231,7 +278,18 @@ final class CloudKitCommunityService: CommunityService {
         CKRecord.ID(recordName: "answer-" + request.uuidString)
     }
 
-    static func record(_ profile: PlayerShareProfile) -> CKRecord {
+    static func friendWeeksID(_ player: UUID) -> CKRecord.ID {
+        CKRecord.ID(recordName: "friends-" + player.uuidString)
+    }
+
+    private static func readFriendWeeks(_ record: CKRecord, with key: Curve25519.KeyAgreement.PrivateKey) -> [SharedWeekStats] {
+        guard readable(record, RecordType.friendWeeks), let owner = (record["playerID"] as? String).flatMap(UUID.init(uuidString:)),
+              let box = record["box"] as? Data, let keys = record["keys"] as? [Data],
+              let content = FriendSeal.open(FriendSeal.Sealed(box: box, keys: keys), from: owner, with: key) else { return [] }
+        return FriendWeeks.decoded(content)?.weeks ?? []
+    }
+
+    static func record(_ profile: PlayerShareProfile, friendKey: Data) -> CKRecord {
         let record = CKRecord(recordType: RecordType.player, recordID: CKRecord.ID(recordName: profile.id.uuidString))
         record["schema"] = CommunityRecords.schemaVersion as CKRecordValue
         record["handle"] = profile.handle as CKRecordValue
@@ -244,6 +302,7 @@ final class CloudKitCommunityService: CommunityService {
         record["position"] = (profile.position?.rawValue ?? "") as CKRecordValue
         record["inCompetition"] = (profile.sharing.appearInCompetition ? 1 : 0) as CKRecordValue
         record["acceptsFollowers"] = (profile.sharing.acceptFollowRequests ? 1 : 0) as CKRecordValue
+        record["friendKey"] = friendKey as CKRecordValue
         return record
     }
 
