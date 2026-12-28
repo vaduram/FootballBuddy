@@ -13,7 +13,9 @@ final class WeekReviewTests: PhoneTestCase {
         expect(app.navigationBars["Your week"])
         expect(element("Monday"))
         shot("week-days")
-        tap(saMatching(app.buttons, "label CONTAINS %@ AND label MATCHES %@", "Training", "(?s).*[0-9]+ min.*"), "a session")
+        // Last week's sessions depend on the weekday the test runs on: a match, a training or both.
+        tap(saMatching(app.buttons, "(label CONTAINS %@ OR label CONTAINS %@) AND label MATCHES %@", "Training", "Match",
+                       "(?s).*[0-9]+ min.*"), "a session")
         expect(app.navigationBars.buttons["Export"])
         back()
         tap(app.buttons["Recovery"])

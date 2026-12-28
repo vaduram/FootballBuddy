@@ -50,7 +50,7 @@ final class PlusTests: PhoneTestCase {
     func testALongMobilitySetIsLockedAndTheShortOneIsNot() {
         launchDemo("plus-mobilityset")
         XCTAssertFalse(locked("longMobility").exists)
-        tap(button("Long", partly: true))
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Long ·")).firstMatch, "the long set")
         expect(locked("longMobility"))
     }
 }
