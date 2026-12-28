@@ -110,7 +110,7 @@ struct MeView: View {
             SettingsRow(route: .settings($0), title: $0.title, symbol: $0.symbol, tint: $0.tint)
         }
         let about = SettingsGroup.about
-        let plus = model.sellsPlus ? [SettingsRow(route: .plus, title: PlusStrings.name, symbol: "star.fill", tint: Theme.accent)] : []
+        let plus = model.sellsPlus || model.isTesterBuild ? [SettingsRow(route: .plus, title: PlusStrings.name, symbol: "star.fill", tint: Theme.accent)] : []
         return plus + groups + [
             SettingsRow(route: .community, title: String(localized: "Community"),
                         value: model.community.isSharing ? String(localized: "On") : nil, symbol: "person.2.fill", tint: Theme.sleepDeep),

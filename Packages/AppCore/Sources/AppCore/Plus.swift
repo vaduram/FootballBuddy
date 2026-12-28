@@ -48,6 +48,13 @@ extension AppSettings {
     }
 }
 
+extension PlusAccess {
+    /// A tester who switched "without Plus" on sees the app and the shop as a new player will, whatever they had before.
+    public static func access(selling: Bool, subscribed: Bool, early: Bool, testingWithoutPlus: Bool) -> PlusAccess {
+        PlusAccess(selling: selling || testingWithoutPlus, subscribed: subscribed, early: early && !testingWithoutPlus)
+    }
+}
+
 extension GymSuggestion {
     /// Without Plus: last time's weight instead of a heavier one. A lighter one (missed reps, a long break) stays with its reason.
     public var withoutRaise: GymSuggestion {

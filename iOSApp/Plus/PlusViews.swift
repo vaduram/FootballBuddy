@@ -4,7 +4,7 @@ import SwiftUI
 
 extension AppModel {
     var plusAccess: PlusAccess {
-        PlusAccess(selling: sellsPlus, subscribed: plus.subscribed, early: settings.keepsPlus)
+        PlusAccess.access(selling: sellsPlus, subscribed: plus.subscribed, early: settings.keepsPlus, testingWithoutPlus: testsWithoutPlus)
     }
 
     func allows(_ feature: PlusFeature) -> Bool { plusAccess.allows(feature) }
@@ -45,7 +45,7 @@ struct PlusView: View {
     @State private var managing = false
 
     private static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    private static let privacy = URL(string: "https://github.com/vaduram/FootballBuddy/blob/main/docs/PRIVACY.md")!
+    private static let privacy = URL(string: "https://github.com/vaduram/FootballBuddy/blob/main/docs/store/PRIVACY_POLICY.md")!
 
     private var features: [PlusFeature] {
         guard let feature else { return PlusFeature.allCases }
@@ -56,6 +56,7 @@ struct PlusView: View {
         let s = PlusStrings.current
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if model.isTesterBuild { testerSwitch }
                 Text(verbatim: s.headline)
                     .font(.title2.bold())
                     .fixedSize(horizontal: false, vertical: true)
@@ -78,7 +79,22 @@ struct PlusView: View {
         .navigationTitle(Text(verbatim: PlusStrings.name))
         .navigationBarTitleDisplayMode(.inline)
         .manageSubscriptionsSheet(isPresented: $managing)
-        .task { if !model.plusAccess.hasPlus { await model.plus.loadOffers() } }
+        .task(id: model.plusAccess.hasPlus) { if !model.plusAccess.hasPlus { await model.plus.loadOffers() } }
+    }
+
+    /// Testers only, so not translated.
+    private var testerSwitch: some View {
+        Card {
+            Toggle(isOn: Binding(get: { model.testsWithoutPlus }, set: { model.setTestsWithoutPlus($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "Test build: app without Plus").font(.subheadline.weight(.semibold))
+                    Text(verbatim: "Locks Plus and opens the shop. Purchases in TestFlight are only a test.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            .accessibilityIdentifier("plus.tester")
+        }
     }
 
     private func row(_ feature: PlusFeature, _ s: PlusStrings) -> some View {

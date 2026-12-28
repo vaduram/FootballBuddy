@@ -23,6 +23,16 @@ struct PlusTests {
         #expect(PlusAccess(selling: true, early: true).locked.isEmpty)
     }
 
+    @Test func aTesterSeesTheAppWithoutPlusUntilTheyBuyIt() {
+        func locked(subscribed: Bool, testing: Bool) -> [PlusFeature] {
+            PlusAccess.access(selling: false, subscribed: subscribed, early: true, testingWithoutPlus: testing).locked
+        }
+        #expect(locked(subscribed: false, testing: false).isEmpty)
+        #expect(locked(subscribed: false, testing: true) == PlusFeature.allCases)
+        #expect(locked(subscribed: true, testing: true).isEmpty)
+        #expect(PlusAccess.access(selling: true, subscribed: false, early: true, testingWithoutPlus: false).locked.isEmpty)
+    }
+
     @Test func whoeverIsPastTheOnboardingKeepsEverything() throws {
         var settings = AppSettings()
         settings.onboardingDone = true
