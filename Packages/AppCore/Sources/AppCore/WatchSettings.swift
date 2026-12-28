@@ -59,6 +59,8 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     public var liveScreens: LiveScreenLayouts?
     /// For the praise on the watch's summary. Optional: older phones do not send it, and their watch praises no record.
     public var footballBests: FootballBests?
+    /// What this player has only with Plus (`PlusAccess.locked`); `nil` keeps everything open.
+    public var plusLocked: [PlusFeature]?
 
     /// The one key of the watch's application context to the phone: whether this watch has the 800 Hz accelerometer.
     public static let kickSensorKey = "kickSensor"
@@ -96,7 +98,10 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         healthAsked = try? c.decodeIfPresent(Bool.self, forKey: .healthAsked)
         liveScreens = try? c.decodeIfPresent(LiveScreenLayouts.self, forKey: .liveScreens)
         footballBests = try? c.decodeIfPresent(FootballBests.self, forKey: .footballBests)
+        plusLocked = try? c.decodeIfPresent([PlusFeature].self, forKey: .plusLocked)
     }
+
+    public func allows(_ feature: PlusFeature) -> Bool { plusLocked?.contains(feature) != true }
 
     /// `analysis` is the context the phone gives a session that arrives now (`SessionLibrary.context`).
     public init(settings: AppSettings, maxHeartRate: Double, upcomingMatches: [WatchMatch]? = nil, now: Date = Date(),

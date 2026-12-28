@@ -15,6 +15,8 @@ public struct GymWatchPlan: Codable, Sendable, Equatable {
     /// The best weight in the diary per exercise, for the big-jump line.
     public var best: [Double?]
     public var sent: Date
+    /// Without Plus the watch suggests no heavier weight either (`GymSuggestion.withoutRaise`).
+    public var plain: Bool?
 
     /// A plan sent ahead stays useful for the rest of the day (the player may start on the watch alone).
     public static let freshHours = 12.0
@@ -28,7 +30,7 @@ public struct GymWatchPlan: Codable, Sendable, Equatable {
     }
 
     /// From the phone's diary at `sent`.
-    public init(_ state: GymSessionState, log: GymLog, sent: Date, calendar: Calendar = .current) {
+    public init(_ state: GymSessionState, log: GymLog, sent: Date, plain: Bool = false, calendar: Calendar = .current) {
         var first: [GymSuggestion?] = []
         var calibration: [Bool] = []
         var best: [Double?] = []
@@ -42,6 +44,7 @@ public struct GymWatchPlan: Codable, Sendable, Equatable {
             best.append(past.flatMap { $0.sets.compactMap(\.load) }.max())
         }
         self.init(state: state, first: first, calibration: calibration, best: best, sent: sent)
+        if plain { self.plain = true }
     }
 
     public func isFresh(now: Date) -> Bool {
@@ -57,6 +60,10 @@ public struct GymWatchPlan: Codable, Sendable, Equatable {
 
     /// What the next set of exercise `index` should be, as on the phone (`GymSessionState.suggestion`).
     public func suggestion(_ index: Int) -> GymSuggestion? {
+        plain == true ? adapted(index)?.withoutRaise : adapted(index)
+    }
+
+    private func adapted(_ index: Int) -> GymSuggestion? {
         guard state.logs.indices.contains(index), let info = GymCatalog.info(state.logs[index].exercise) else { return nil }
         let item = state.logs[index]
         if let last = item.sets.last {

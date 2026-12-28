@@ -227,6 +227,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var valuesFrom: ReferenceValues?
     /// Home strength by area: off until the player picks an area (HomeStrength.swift).
     public var homeStrength = HomeStrengthSettings()
+    /// Was here before Plus was sold and keeps everything; `nil` until then (`markPlusEarly`). In the player's own backup, so
+    /// a new iPhone knows it too.
+    public var plusEarly: Bool?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -342,6 +345,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         myRuns = (try? c.decodeIfPresent(MyRunLibrary.self, forKey: .myRuns)) ?? d.myRuns
         valuesFrom = decoder.tolerant(ReferenceValues.self, c, .valuesFrom)
         homeStrength = (try? c.decodeIfPresent(HomeStrengthSettings.self, forKey: .homeStrength)) ?? d.homeStrength
+        plusEarly = try? c.decodeIfPresent(Bool.self, forKey: .plusEarly)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

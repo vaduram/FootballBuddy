@@ -309,8 +309,9 @@ extension WatchCatalogue {
     /// - `week`: the week plan Today and the schedule show, from today.
     /// - `done`, `recorded`: what today already holds on the phone (`TodayTraining.done`, the sessions' kinds).
     /// - `gym`: today's gym set as sent ahead, built at the start of the day.
+    /// - `longMobility`: also the sets longer than the short one.
     public static func build(planner: WorkoutPlanner, anchors: WorkoutAnchors, week: [PlannedDay], done: [TodayDone],
-                             recorded: Set<SessionKind> = [], gym: GymWatchPlan? = nil,
+                             recorded: Set<SessionKind> = [], gym: GymWatchPlan? = nil, longMobility: Bool = true,
                              language: AppLanguage = .current) -> WatchCatalogue {
         var table: [Advice] = []
         func index(_ advice: Advice) -> Int {
@@ -362,7 +363,7 @@ extension WatchCatalogue {
 
         for (group, sets) in [(WatchWorkoutGroup.mobilityAreas, MobilitySetID.areaSets), (.mobilitySets, MobilitySetID.wholeSets)] {
             for set in sets {
-                for length in set.lengths {
+                for length in set.lengths where longMobility || length == .short {
                     let plan = GuidedPlanner.mobilityPlan(planner.mobilitySet(set, length), id: planID, created: planDate)
                     guard !plan.steps.isEmpty else { continue }
                     let adviceOfDay = offsets.map { offset -> Int in

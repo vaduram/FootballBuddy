@@ -171,6 +171,13 @@ public struct RecoveryCardText: Sendable, Hashable {
         return [food, row(.fluid)?.lines.first].compactMap { $0 }
     }
 
+    /// Without Plus: what to drink and the general advice, no meals or grams worked out from the session.
+    public var withoutAmounts: RecoveryCardText {
+        var copy = self
+        copy.rows.removeAll { [.refuel, .now, .later, .last, .breakfast, .carbs, .examples].contains($0.kind) }
+        return copy
+    }
+
     /// The refuel meals of the next hours and the breakfast after them, in time order, for the plates.
     public var plates: [Row] {
         rows.filter { $0.meal != nil }

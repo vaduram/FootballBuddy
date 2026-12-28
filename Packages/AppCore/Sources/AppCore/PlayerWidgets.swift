@@ -117,6 +117,8 @@ public struct PlayerWidgetData: Codable, Sendable, Equatable {
     public var last: Last?
     /// `nil` in data an earlier version of the app wrote.
     public var progress: WeekProgress?
+    /// The widgets My week and Last session belong to Plus and this player has none.
+    public var locked: Bool?
 
     public init(days: [Day], last: Last?, progress: WeekProgress? = nil) {
         self.days = days

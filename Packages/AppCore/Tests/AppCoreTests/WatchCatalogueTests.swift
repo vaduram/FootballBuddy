@@ -38,6 +38,16 @@ struct WatchCatalogueTests {
                              recorded: recorded, gym: gym, language: .en)
     }
 
+    @Test func onlyShortMobilityWithoutPlus() {
+        let planner = self.planner()
+        let all = build(planner)
+        let short = WatchCatalogue.build(planner: planner, anchors: anchors, week: (0..<7).map { planned($0) }, done: [],
+                                         longMobility: false, language: .en)
+        #expect(all.items.contains { $0.mobility?.length == .long })
+        #expect(short.items.compactMap(\.mobility).allSatisfy { $0.length == .short })
+        #expect(short.items.filter { $0.mobility == nil } == all.items.filter { $0.mobility == nil })
+    }
+
     private func gymPlan() -> GymWatchPlan {
         let set = GymGenerator.generate(GymSetRequest(part: .shoulders, variant: .strength, mechanics: .mix, place: .gym),
                                         disliked: [], recent: [:])
@@ -105,7 +115,7 @@ struct WatchCatalogueTests {
     }
 
     @Test func thePlanIsTheOneStartOnWatchSends() throws {
-        let planner = planner()
+        let planner = self.planner()
         let catalogue = build(planner)
         for id in [WorkoutID.fourByFour, .heavyLegs] {
             let item = try #require(catalogue.item(id))

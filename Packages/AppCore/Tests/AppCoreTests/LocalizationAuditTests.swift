@@ -113,6 +113,7 @@ struct LocalizationAuditTests {
         Table(name: "FigureMuscleStrings", fields: { fields(of: FigureMuscleStrings.strings($0)) },
               instance: { FigureMuscleStrings.strings($0) }),
         Table(name: "MeStrings", fields: { fields(of: MeStrings.strings($0)) }, instance: { MeStrings.strings($0) }),
+        Table(name: "PlusStrings", fields: { fields(of: PlusStrings.strings($0)) }, instance: { PlusStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -2511,6 +2512,15 @@ extension LocalizationAuditTests {
         ["sprints": probe(s.sprints), "topSpeed": probe(s.topSpeed), "time": probe(s.time), "heartRate": probe(s.heartRate),
          "pace": probe(s.pace), "blocks": probe(s.blocks), "effort": probe(s.effort), "fastestYet": probe(s.fastestYet),
          "longestSprintYet": probe(s.longestSprintYet)]
+    }
+
+    static func fields(of s: PlusStrings) -> [String: [String]] {
+        ["headline": probe(s.headline), "title": PlusFeature.allCases.map(s.title), "line": PlusFeature.allCases.map(s.line),
+         "staysFree": probe(s.staysFree), "year": probe(s.year), "month": probe(s.month), "freeMonth": probe(s.freeMonth),
+         "renews": probe(s.renews), "restore": probe(s.restore), "nothingToRestore": probe(s.nothingToRestore),
+         "manage": probe(s.manage), "terms": probe(s.terms), "privacy": probe(s.privacy), "unavailable": probe(s.unavailable),
+         "tryAgain": probe(s.tryAgain), "pending": probe(s.pending), "failed": probe(s.failed), "active": probe(s.active),
+         "early": probe(s.early), "partOfPlus": probe(s.partOfPlus), "see": probe(s.see), "close": probe(s.close)]
     }
 
     static func fields(of s: MeStrings) -> [String: [String]] {
