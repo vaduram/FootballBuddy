@@ -741,7 +741,7 @@ final class WorkoutController {
                 // Ended while the system asked: a workout started now would run for ever.
                 guard isSessionOpen(start) else { return }
                 try await health.start(at: start)
-                if recorder?.isRecording == true { lockScreenIfWanted() } else { health.pause() }
+                if self.recorder?.isRecording == true { lockScreenIfWanted() } else { health.pause() }
                 // Batched high-rate motion only flows while the workout session runs.
                 startMotionIfWanted()
             } catch {
