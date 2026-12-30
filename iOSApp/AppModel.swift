@@ -1992,9 +1992,10 @@ final class AppModel {
         offerKickNotice()
     }
 
-    /// The card, when it is due and nothing else is on the screen; called again at the next chance.
+    /// The card, when it is due and nothing else is on the screen; called again at the next chance. Never in the store build:
+    /// without it kick data is off until the player turns it on in Settings.
     func offerKickNotice() {
-        guard !demo, settings.onboardingDone, !settings.needsLookupAnswer, !showTour, !isSheetShown,
+        guard !demo, !AppBuild.isStore, settings.onboardingDone, !settings.needsLookupAnswer, !showTour, !isSheetShown,
               settings.kickNoticeDue(watchHasSensor: UserDefaults.standard.bool(forKey: Self.kickSensorDefaultsKey)) else { return }
         showKickNotice = true
     }

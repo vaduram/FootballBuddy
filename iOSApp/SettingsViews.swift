@@ -422,7 +422,8 @@ struct SettingsGroupView: View {
             }
         } header: {
             SettingsHeader(String(localized: "Beta: shots and passes"),
-                           [KickStrings.current.settingsFooter, KickStrings.current.shareNote])
+                           [AppBuild.isStore ? KickStrings.current.settingsFooterInStore : KickStrings.current.settingsFooter,
+                            KickStrings.current.shareNote])
         } footer: {
             Text(verbatim: MeStrings.current.kickFile)
         }

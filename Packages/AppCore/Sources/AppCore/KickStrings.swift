@@ -26,8 +26,8 @@ public struct KickStrings: Sendable {
     /// The card shown once before collection starts; its other button is "OK".
     public let noticeTitle: String
     public let noticeText: String
-    /// `noticeText` for a build without the kick data folder.
-    public let noticeTextWithoutFolder: String
+    /// Instead of `settingsFooter` in the store build: no testing, no kick data folder.
+    public let settingsFooterInStore: String
     public let turnOff: String
     /// The share row: its title, what there is (sessions, kick recordings) and its place while there is nothing.
     public let shareAll: String
@@ -71,7 +71,7 @@ public struct KickStrings: Sendable {
                         settingsFooter: "While the app is being tested, Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible and strong kicks (a few MB per match, estimate) to build kick detection. Nothing to tap during play. Uses more battery.",
                         noticeTitle: "Kick data while we test",
                         noticeText: "Your watch keeps short bits of wrist motion around possible kicks to build kick detection. They are kept on your watch and iPhone and in your own backups; they leave your iPhone only if you share them or choose a folder for them. This uses more battery.",
-                        noticeTextWithoutFolder: "Your watch keeps short bits of wrist motion around possible kicks to build kick detection. They are kept on your watch and iPhone and in your own backups; they leave your iPhone only if you share them. This uses more battery.",
+                        settingsFooterInStore: "Your watch keeps short bits of wrist motion around possible kicks to build kick detection. They are kept on your watch and iPhone and in your own backups; they leave your iPhone only if you share them. This uses more battery.",
                         turnOff: "Turn off",
                         shareAll: "Share collected kick data",
                         shareCounts: { "Sessions: \($0) · kick recordings: \($1)" },
@@ -97,7 +97,7 @@ public struct KickStrings: Sendable {
                         settingsFooter: "Během testování si Apple Watch Series 8, Ultra nebo novější ukládají dvouvteřinové úseky pohybu zápěstí kolem možných a silných kopů (odhadem několik MB na zápas), aby se vyvinula detekce kopů. Při hře nic neťukáš. Víc to bere baterii.",
                         noticeTitle: "Data o kopech během testování",
                         noticeText: "Hodinky si ukládají krátké úseky pohybu zápěstí kolem možných kopů, aby se vyvinula detekce kopů. Zůstávají v hodinkách, v iPhonu a ve tvých zálohách; z iPhonu odejdou, jen když je nasdílíš nebo pro ně vybereš složku. Víc to bere baterii.",
-                        noticeTextWithoutFolder: "Hodinky si ukládají krátké úseky pohybu zápěstí kolem možných kopů, aby se vyvinula detekce kopů. Zůstávají v hodinkách, v iPhonu a ve tvých zálohách; z iPhonu odejdou, jen když je nasdílíš. Víc to bere baterii.",
+                        settingsFooterInStore: "Hodinky si ukládají krátké úseky pohybu zápěstí kolem možných kopů, aby se vyvinula detekce kopů. Zůstávají v hodinkách, v iPhonu a ve tvých zálohách; z iPhonu odejdou, jen když je nasdílíš. Víc to bere baterii.",
                         turnOff: "Vypnout",
                         shareAll: "Sdílet nasbíraná data o kopech",
                         shareCounts: { "Tréninky a zápasy: \($0) · nahrávky kopů: \($1)" },
@@ -123,7 +123,7 @@ public struct KickStrings: Sendable {
                         settingsFooter: "Während der Testphase speichert die Apple Watch Series 8, Ultra oder neuer 2 Sekunden lange Handgelenkbewegungen um mögliche und harte Schüsse (geschätzt einige MB pro Spiel), um die Schusserkennung zu entwickeln. Beim Spielen ist nichts zu tippen. Braucht mehr Akku.",
                         noticeTitle: "Schussdaten während des Tests",
                         noticeText: "Deine Uhr speichert kurze Handgelenkbewegungen um mögliche Schüsse, um die Schusserkennung zu entwickeln. Sie bleiben auf Uhr und iPhone und in deinen eigenen Backups; das iPhone verlassen sie nur, wenn du sie teilst oder einen Ordner dafür wählst. Das braucht mehr Akku.",
-                        noticeTextWithoutFolder: "Deine Uhr speichert kurze Handgelenkbewegungen um mögliche Schüsse, um die Schusserkennung zu entwickeln. Sie bleiben auf Uhr und iPhone und in deinen eigenen Backups; das iPhone verlassen sie nur, wenn du sie teilst. Das braucht mehr Akku.",
+                        settingsFooterInStore: "Deine Uhr speichert kurze Handgelenkbewegungen um mögliche Schüsse, um die Schusserkennung zu entwickeln. Sie bleiben auf Uhr und iPhone und in deinen eigenen Backups; das iPhone verlassen sie nur, wenn du sie teilst. Das braucht mehr Akku.",
                         turnOff: "Ausschalten",
                         shareAll: "Gesammelte Schussdaten teilen",
                         shareCounts: { "Einheiten: \($0) · Aufnahmen: \($1)" },
@@ -149,7 +149,7 @@ public struct KickStrings: Sendable {
                         settingsFooter: "Pendant la phase de test, l’Apple Watch Series 8, Ultra ou plus récente garde 2 secondes de mouvement du poignet autour des frappes possibles et puissantes (quelques Mo par match, estimation) pour mettre au point la détection des frappes. Rien à toucher pendant le jeu. Consomme plus de batterie.",
                         noticeTitle: "Données de frappe pendant les tests",
                         noticeText: "Ta montre garde de courts mouvements du poignet autour des frappes possibles pour mettre au point la détection. Ils restent sur ta montre, ton iPhone et dans tes propres sauvegardes ; ils ne quittent ton iPhone que si tu les partages ou choisis un dossier pour eux. Cela consomme plus de batterie.",
-                        noticeTextWithoutFolder: "Ta montre garde de courts mouvements du poignet autour des frappes possibles pour mettre au point la détection. Ils restent sur ta montre, ton iPhone et dans tes propres sauvegardes ; ils ne quittent ton iPhone que si tu les partages. Cela consomme plus de batterie.",
+                        settingsFooterInStore: "Ta montre garde de courts mouvements du poignet autour des frappes possibles pour mettre au point la détection. Ils restent sur ta montre, ton iPhone et dans tes propres sauvegardes ; ils ne quittent ton iPhone que si tu les partages. Cela consomme plus de batterie.",
                         turnOff: "Désactiver",
                         shareAll: "Partager les données de frappe",
                         shareCounts: { "Séances : \($0) · enregistrements : \($1)" },
@@ -175,7 +175,7 @@ public struct KickStrings: Sendable {
                         settingsFooter: "Mientras se prueba la app, el Apple Watch Series 8, Ultra o posterior guarda fragmentos de 2 segundos del movimiento de la muñeca alrededor de golpeos posibles y fuertes (unos pocos MB por partido, estimación) para desarrollar la detección de golpeos. No hay que tocar nada al jugar. Gasta más batería.",
                         noticeTitle: "Datos de golpeo durante las pruebas",
                         noticeText: "Tu reloj guarda breves movimientos de muñeca alrededor de posibles golpeos para desarrollar la detección. Se quedan en tu reloj, tu iPhone y tus propias copias de seguridad; solo salen de tu iPhone si los compartes o eliges una carpeta para ellos. Gasta más batería.",
-                        noticeTextWithoutFolder: "Tu reloj guarda breves movimientos de muñeca alrededor de posibles golpeos para desarrollar la detección. Se quedan en tu reloj, tu iPhone y tus propias copias de seguridad; solo salen de tu iPhone si los compartes. Gasta más batería.",
+                        settingsFooterInStore: "Tu reloj guarda breves movimientos de muñeca alrededor de posibles golpeos para desarrollar la detección. Se quedan en tu reloj, tu iPhone y tus propias copias de seguridad; solo salen de tu iPhone si los compartes. Gasta más batería.",
                         turnOff: "Desactivar",
                         shareAll: "Compartir datos de golpeo",
                         shareCounts: { "Sesiones: \($0) · grabaciones: \($1)" },
@@ -201,7 +201,7 @@ public struct KickStrings: Sendable {
                         settingsFooter: "W czasie testów Apple Watch Series 8, Ultra lub nowszy zapisuje 2-sekundowe fragmenty ruchu nadgarstka wokół możliwych i mocnych kopnięć (szacunkowo kilka MB na mecz), aby rozwijać ich wykrywanie. W czasie gry nic nie trzeba klikać. Zużywa więcej baterii.",
                         noticeTitle: "Dane o kopnięciach w czasie testów",
                         noticeText: "Zegarek zapisuje krótkie fragmenty ruchu nadgarstka wokół możliwych kopnięć, aby rozwijać ich wykrywanie. Zostają na zegarku, iPhonie i w twoich kopiach zapasowych; opuszczą iPhone’a tylko, gdy je udostępnisz lub wybierzesz dla nich folder. Zużywa to więcej baterii.",
-                        noticeTextWithoutFolder: "Zegarek zapisuje krótkie fragmenty ruchu nadgarstka wokół możliwych kopnięć, aby rozwijać ich wykrywanie. Zostają na zegarku, iPhonie i w twoich kopiach zapasowych; opuszczą iPhone’a tylko, gdy je udostępnisz. Zużywa to więcej baterii.",
+                        settingsFooterInStore: "Zegarek zapisuje krótkie fragmenty ruchu nadgarstka wokół możliwych kopnięć, aby rozwijać ich wykrywanie. Zostają na zegarku, iPhonie i w twoich kopiach zapasowych; opuszczą iPhone’a tylko, gdy je udostępnisz. Zużywa to więcej baterii.",
                         turnOff: "Wyłącz",
                         shareAll: "Udostępnij zebrane dane o kopnięciach",
                         shareCounts: { "Sesje: \($0) · nagrania: \($1)" },

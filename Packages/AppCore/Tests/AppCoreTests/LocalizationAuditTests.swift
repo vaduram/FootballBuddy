@@ -2556,7 +2556,7 @@ extension LocalizationAuditTests {
          "stop": probe(s.stop), "howMany": probe(s.howMany), "save": probe(s.save), "discard": probe(s.discard),
          "saved": probe(s.saved), "failed": probe(s.failed), "settingsFooter": probe(s.settingsFooter),
          "shareNote": probe(s.shareNote), "found": probe(s.found), "yourCount": probe(s.yourCount), "estimate": probe(s.estimate),
-         "estimateNote": probe(s.estimateNote), "noticeTitle": probe(s.noticeTitle), "noticeText": probe(s.noticeText), "noticeTextWithoutFolder": probe(s.noticeTextWithoutFolder),
+         "estimateNote": probe(s.estimateNote), "noticeTitle": probe(s.noticeTitle), "noticeText": probe(s.noticeText), "settingsFooterInStore": probe(s.settingsFooterInStore),
          "turnOff": probe(s.turnOff), "shareAll": probe(s.shareAll), "shareCounts": probe(s.shareCounts),
          "nothingToShare": probe(s.nothingToShare)]
     }

@@ -47,7 +47,7 @@ Skupina `Football Buddy Plus`, obě s úvodní nabídkou 1 měsíc zdarma. Ceny 
 
 ## Soukromí v App Store Connect
 
-- `PrivacyInfo.xcprivacy` uvádí přesnou a přibližnou polohu: bez vazby na uživatele, bez sledování, účel App Functionality (počasí; hledání hřiště jen v buildu bez `--app-store`). Obchodní build (`--app-store`) se veřejného serveru Overpass neptá a hřiště Applu nepojmenovává; hřiště si hráč vyznačí na mapě. Odpovědi musí sedět s ním. Jestli jde podle definice Applu o sběr, rozhodnout před vydáním (`docs/PRIVACY.md`).
+- `PrivacyInfo.xcprivacy` uvádí přesnou a přibližnou polohu: bez vazby na uživatele, bez sledování, účel App Functionality (počasí; hledání hřiště jen v buildu bez `--app-store`). Obchodní build (`--app-store`) se veřejného serveru Overpass neptá a hřiště Applu nepojmenovává; hřiště si hráč vyznačí na mapě. Data o kopech v něm hodinky sbírají, až když si to hráč zapne v Nastavení; karta „během testování“ se neukáže. Odpovědi musí sedět s ním. Jestli jde podle definice Applu o sběr, rozhodnout před vydáním (`docs/PRIVACY.md`).
 - Data o kopech posílaná do vybrané složky: obchodní build (`--app-store`) řádek složky neukazuje a do dřív vybrané nezapisuje. Zbývá jen vlastní sdílení hráče.
 
 ## Poznámka pro kontrolu Applu (anglicky)
