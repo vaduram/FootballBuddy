@@ -109,7 +109,8 @@ struct PainStatusRow: View {
                 .foregroundStyle(PainStyle.color(assessment.rule))
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.pain.cardRow(assessment.region.title(), assessment.level)).font(.subheadline.weight(.semibold))
+                Text(assessment.level > 0 ? L10n.pain.cardRow(assessment.region.title(), assessment.level) : assessment.region.title())
+                    .font(.subheadline.weight(.semibold))
                 Text(PainLog.status(assessment.rule, keptDay: keptDay)).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Spacer(minLength: 0)
@@ -220,6 +221,12 @@ struct PainConsentView: View {
                     .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
                 Text(intro ?? s.consentIntro).font(.body)
+                // Not on the restore step, which has no pain log to open them from.
+                if onAgree == nil {
+                    VStack(spacing: 4) {
+                        ForEach(PainWarning.questions, id: \.self) { PainWarningRow(question: $0, onRecorded: nil) }
+                    }
+                }
                 ForEach(points.indices, id: \.self) { index in
                     Label {
                         Text(points[index].text).font(.subheadline)
@@ -239,6 +246,68 @@ struct PainConsentView: View {
             .padding(20)
             .readableWidth()
         }
+        .background(Theme.background)
+        .navigationTitle(s.logTitle)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A knock to the head or chest pain, one tap from the pain log and before its consent.
+struct PainWarningRow: View {
+    let question: PainQuestion
+    /// `nil` without consent: the text is only read.
+    let onRecorded: ((PainEntry) -> Void)?
+
+    var body: some View {
+        NavigationLink {
+            PainWarningView(question: question, onRecorded: onRecorded)
+        } label: {
+            Label(PainWarning.title(question), systemImage: question == .headKnock ? "stethoscope" : "cross.case.fill")
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+    }
+}
+
+struct PainWarningView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let question: PainQuestion
+    let onRecorded: ((PainEntry) -> Void)?
+
+    var body: some View {
+        let s = L10n.pain
+        let warning = PainWarning(question)
+        List {
+            Section {
+                Text(warning.title).font(.title2.bold())
+                ForEach(warning.lines, id: \.self) { Text($0) }
+            }
+            Section {
+                ForEach(warning.emergencyNumbers, id: \.self) { number in
+                    if let call = URL(string: "tel:\(number)") {
+                        Link(destination: call) {
+                            Label(s.callNumber(number), systemImage: "phone.fill")
+                        }
+                    }
+                }
+            }
+            if let onRecorded {
+                Section {
+                    Button(s.recordWarning) {
+                        let entry = model.painLog.warningEntry(question, now: Date(), calendar: .current)
+                        let saved = model.savePainEntry(entry)
+                        dismiss()
+                        onRecorded(saved)
+                    }
+                }
+            }
+            Section {
+                Text(s.footer).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle(s.logTitle)
         .navigationBarTitleDisplayMode(.inline)
@@ -282,6 +351,10 @@ struct PainEntryForm: View {
     var body: some View {
         let s = L10n.pain
         Form {
+            Section {
+                ForEach(PainWarning.questions, id: \.self) { PainWarningRow(question: $0, onRecorded: onSaved) }
+            }
+
             Section {
                 PainFigurePicker(selected: region, onSelect: select)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 220 : 140), spacing: 8)], spacing: 8) {
@@ -481,13 +554,15 @@ struct PainResultView: View {
                 ForEach(result.lines, id: \.self) { line in
                     Text(line).font(.title3)
                 }
-                if let call = URL(string: "tel:112") {
-                    Link(destination: call) {
-                        Label(s.call112, systemImage: "phone.fill")
-                            .font(.title3.bold())
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: Corner.row))
-                            .foregroundStyle(PainResultView.emergencyRed)
+                ForEach(result.emergencyNumbers, id: \.self) { number in
+                    if let call = URL(string: "tel:\(number)") {
+                        Link(destination: call) {
+                            Label(s.callNumber(number), systemImage: "phone.fill")
+                                .font(.title3.bold())
+                                .frame(maxWidth: .infinity, minHeight: 56)
+                                .background(Color.white, in: RoundedRectangle(cornerRadius: Corner.row))
+                                .foregroundStyle(PainResultView.emergencyRed)
+                        }
                     }
                 }
                 clearance(result, entry: entry)
@@ -512,7 +587,10 @@ struct PainResultView: View {
                     Label(result.title, systemImage: PainStyle.icon(result.rule))
                         .font(.title2.bold())
                         .foregroundStyle(PainStyle.color(result.rule))
-                    Text(s.cardRow(entry.region.title(), entry.level)).font(.subheadline).foregroundStyle(Theme.secondary)
+                    // A head knock recorded without a body area has no level.
+                    if entry.level > 0 {
+                        Text(s.cardRow(entry.region.title(), entry.level)).font(.subheadline).foregroundStyle(Theme.secondary)
+                    }
                 }
                 .padding(.vertical, 4)
                 ForEach(result.lines, id: \.self) { line in
