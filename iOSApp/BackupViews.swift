@@ -10,6 +10,13 @@ struct PendingRestore: Identifiable {
     let summary: BackupSummary
 }
 
+/// A backup file made for the share sheet.
+struct MadeBackup {
+    let url: URL
+    let sessions: Int
+    let tooLarge: Bool
+}
+
 /// The `.footballbuddy` file on the iPhone: the AppCore archive inside LZFSE (Shared/TransferCompression).
 enum BackupFile {
     static let contentType = UTType(exportedAs: "com.martin.footballbuddy.backup", conformingTo: .data)
@@ -32,11 +39,11 @@ enum BackupFile {
     }
 
     /// A dated file in the temporary folder, ready for the share sheet.
-    static func temporaryFile(_ contents: BackupContents) throws -> URL {
-        let day = Calendar.current.isoDay(contents.createdAt)
+    static func temporaryFile(_ data: Data, createdAt: Date) throws -> URL {
+        let day = Calendar.current.isoDay(createdAt)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("Football Buddy \(day).\(BackupArchive.fileExtension)")
-        try data(contents).write(to: url, options: .atomic)
+        try data.write(to: url, options: .atomic)
         return url
     }
 
@@ -102,13 +109,12 @@ enum CloudBackup {
         }.value
     }
 
-    /// Encodes and writes off the main thread (docs/PERFORMANCE.md V5).
+    /// Writes off the main thread (docs/PERFORMANCE.md V5).
     @discardableResult
-    static func save(_ contents: BackupContents) async -> Bool {
+    static func save(_ data: Data) async -> Bool {
         guard let url = await fileURL() else { return false }
         do {
             return try await Task.detached(priority: .utility) {
-                let data = try BackupFile.data(contents)
                 var coordinationError: NSError?
                 var writeError: Error?
                 NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in
@@ -140,19 +146,42 @@ enum CloudBackup {
 /// Settings → Backup.
 struct BackupSection: View {
     @Environment(AppModel.self) private var model
-    @State private var backupURL: URL?
-    @State private var backupCount = 0
+    @State private var backup: MadeBackup?
+    @State private var making = false
+    @State private var sharing = false
     @State private var importing = false
     @State private var cloudBackup: Data?
 
     var body: some View {
         Section {
-            if let backupURL {
-                ShareLink(item: backupURL) {
-                    Label("Share backup (\(backupCount) sessions)", systemImage: "square.and.arrow.up")
+            if let backup {
+                Button {
+                    sharing = true
+                } label: {
+                    Label("Share backup (\(backup.sessions) sessions)", systemImage: "square.and.arrow.up")
+                }
+                .sheet(isPresented: $sharing) {
+                    ActivitySheet(url: backup.url) { completed, dismissed in
+                        // A file over the reader's limit is not a backup the player can rely on.
+                        if completed && !backup.tooLarge { model.noteBackup() }
+                        if completed || dismissed { sharing = false }
+                    }
+                    .presentationDetents([.medium, .large])
+                    .ignoresSafeArea()
                 }
             } else {
-                Button("Back up all data") { makeBackup() }
+                Button {
+                    makeBackup()
+                } label: {
+                    HStack {
+                        Text("Back up all data")
+                        if making {
+                            Spacer()
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(making)
             }
             Button("Restore from backup") { importing = true }
             if let cloudBackup {
@@ -172,21 +201,38 @@ struct BackupSection: View {
             }
         }
         .task { cloudBackup = await CloudBackup.latest() }
-        .onChange(of: model.painLog) { backupURL = nil }
+        .onChange(of: model.painLog) { backup = nil }
         // Delete all data removes the file; a new or deleted session makes it out of date.
-        .onChange(of: model.summaries) { backupURL = nil }
+        .onChange(of: model.summaries) { backup = nil }
     }
 
     private func makeBackup() {
-        do {
-            let contents = model.backupContents()
-            backupURL = try BackupFile.temporaryFile(contents)
-            backupCount = contents.sessions.count
-            model.noteBackup()
-        } catch {
-            model.backupMessage = String(localized: "The backup could not be created.")
+        guard !making else { return }
+        making = true
+        Task {
+            defer { making = false }
+            do {
+                backup = try await model.makeBackup()
+            } catch {
+                model.backupMessage = String(localized: "The backup could not be created.")
+            }
         }
     }
+}
+
+/// The share sheet, which unlike `ShareLink` says whether the file went anywhere.
+private struct ActivitySheet: UIViewControllerRepresentable {
+    let url: URL
+    /// `completed`: saved or sent. `dismissed`: the sheet itself was closed.
+    let done: (_ completed: Bool, _ dismissed: Bool) -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { activity, completed, _, _ in done(completed, activity == nil) }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 /// First launch on a new iPhone or Apple ID: bring the old data back before setting up.
@@ -288,8 +334,10 @@ struct RestoreSheet: View {
     }
 
     private func restore(agreedToPainLog: Bool) {
-        model.performRestore(pending, settingsChoice: settingsChoice, agreedToPainLog: agreedToPainLog)
-        model.doneNotice = DoneNotice(text: FeedbackStrings.current.restored)
+        // A failure shows its own message (`backupMessage`).
+        if model.performRestore(pending, settingsChoice: settingsChoice, agreedToPainLog: agreedToPainLog) {
+            model.doneNotice = DoneNotice(text: FeedbackStrings.current.restored)
+        }
         dismiss()
     }
 }

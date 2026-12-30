@@ -13879,6 +13879,40 @@
         }
       }
     },
+    "This backup is over 64 MB, so the app cannot restore it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záloha je větší než 64 MB, takže ji aplikace neumí obnovit."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Backup ist größer als 64 MB, die App kann es nicht wiederherstellen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette sauvegarde dépasse 64 Mo : l’app ne peut pas la restaurer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia supera los 64 MB y la app no puede restaurarla."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta kopia ma ponad 64 MB, więc aplikacja nie może jej przywrócić."
+          }
+        }
+      }
+    },
     "The backup could not be created.": {
       "localizations": {
         "cs": {
@@ -14350,6 +14384,142 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld było już w telefonie."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sessions could not be read and are not in the backup.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld session could not be read and is not in the backup."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sessions could not be read and are not in the backup."
+                }
+              }
+            }
+          }
+        },
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trénink nešel přečíst a v záloze není."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tréninky nešly přečíst a v záloze nejsou."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tréninku nešlo přečíst a v záloze není."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tréninků nešlo přečíst a v záloze není."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einheit konnte nicht gelesen werden und fehlt im Backup."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einheiten konnten nicht gelesen werden und fehlen im Backup."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld séance n’a pas pu être lue et ne figure pas dans la sauvegarde."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld séances n’ont pas pu être lues et ne figurent pas dans la sauvegarde."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesión no se pudo leer y no está en la copia."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesiones no se pudieron leer y no están en la copia."
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się odczytać %lld treningu; nie ma go w kopii."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się odczytać %lld treningów; nie ma ich w kopii."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się odczytać %lld treningów; nie ma ich w kopii."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się odczytać %lld treningu; nie ma go w kopii."
                 }
               }
             }

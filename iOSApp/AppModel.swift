@@ -1896,6 +1896,7 @@ final class AppModel {
     /// badges and the card photo, also the copies the running store does not read. Settings, pitches and
     /// fixtures stay; saved backups, Apple Health and the watch are not touched (docs/PRIVACY.md).
     func deleteAll() {
+        deletions &+= 1
         finishPendingDelete()
         cancelRestore()
         if !demo { UserDefaults.standard.removeObject(forKey: Self.unreadableRowsKey) }
@@ -1987,16 +1988,34 @@ final class AppModel {
         var player = 0
         update { player = $0.makeKickPlayerNumber(using: &generator) }
         if player == 0 { player = settings.kickPlayerNumber ?? 0 }
-        let stored = storedSessionIDs().filter { hasKickData[$0] != false }.compactMap { try? library.store.storedRecord($0) }
+        // Oldest first; a session whose summary cannot be read goes last.
+        let starts = Dictionary(summaries.map { ($0.id, $0.startDate) }, uniquingKeysWith: { first, _ in first })
+        let ids = storedSessionIDs().filter { hasKickData[$0] != false }
+            .sorted { starts[$0] ?? .distantFuture < starts[$1] ?? .distantFuture }
         let files = demo ? [] : KickRecordingFolder.files()
+        let name = KickDataExport(player: player, recordings: [], sessions: []).fileName
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        let partial = url.appendingPathExtension("part")
         return try await Task.detached(priority: .userInitiated) {
-            let sessions = stored.compactMap { (try? $0.decode()).flatMap(KickDataExport.Session.init) }.sorted { $0.start < $1.start }
-            let recordings = files.compactMap { (try? Data(contentsOf: $0)).flatMap(KickRecording.decode) }
-            let export = KickDataExport(player: player, recordings: recordings, sessions: sessions)
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(export.fileName)
-            try export.encoded().write(to: url, options: .atomic)
+            defer { try? FileManager.default.removeItem(at: partial) }
+            let writer = try KickDataExportWriter(url: partial, player: player)
+            for file in files {
+                if let recording = (try? Data(contentsOf: file)).flatMap(KickRecording.decode) { try writer.add(recording) }
+            }
+            // One session at a time: its windows are megabytes.
+            for id in ids {
+                guard let stored = await self.storedRecord(id) else { continue }
+                if let session = (try? stored.decode()).flatMap(KickDataExport.Session.init) { try writer.add(session) }
+            }
+            try writer.finish()
+            try? FileManager.default.removeItem(at: url)
+            try FileManager.default.moveItem(at: partial, to: url)
             return url
         }.value
+    }
+
+    private func storedRecord(_ id: UUID) -> StoredRecord? {
+        try? library.store.storedRecord(id)
     }
 
     /// The player picked the folder, which is the consent. Everything is written into it anew; the names are stable, so a
@@ -2584,6 +2603,8 @@ final class AppModel {
     var backupMessage: String?
     private(set) var lastBackupDate: Date? = UserDefaults.standard.object(forKey: "lastBackupDate") as? Date
     @ObservationIgnored private var cloudBackupTask: Task<Void, Never>?
+    /// Counts "Delete all data", so a backup still being made from the deleted data is dropped.
+    @ObservationIgnored private var deletions = 0
 
     static var buildIdentifier: String {
         "\(appVersion) (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))"
@@ -2593,7 +2614,7 @@ final class AppModel {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
-    /// The manual backup and the `backup` demo screen: the sessions read on the main actor, as before.
+    /// The `backup` demo screen: the sessions read on the main actor.
     /// During a restore, the sessions it has not saved yet are in it too.
     func backupContents() -> BackupContents {
         var records = storedSessionIDs().compactMap { try? library.store.record($0) }
@@ -2631,6 +2652,62 @@ final class AppModel {
         if !demo { UserDefaults.standard.set(date, forKey: "lastBackupDate") }
     }
 
+    /// The manual backup: the file for the share sheet, and what the player has to know about it.
+    /// `nil` when "Delete all data" ran meanwhile.
+    func makeBackup() async throws -> MadeBackup? {
+        let base = backupContents(sessions: [])
+        guard let made = try await backupData(base) else { return nil }
+        let url = try BackupFile.temporaryFile(made.data, createdAt: base.createdAt)
+        var notes: [String] = []
+        if made.tooLarge {
+            notes.append(String(localized: "This backup is over 64 MB, so the app cannot restore it."))
+        }
+        if made.unreadable > 0 {
+            notes.append(String(localized: "\(made.unreadable) sessions could not be read and are not in the backup."))
+        }
+        if !notes.isEmpty { backupMessage = notes.joined(separator: " ") }
+        return MadeBackup(url: url, sessions: made.sessions, tooLarge: made.tooLarge)
+    }
+
+    /// The backup file of `base` and every stored session, also those a restore has not saved yet. The main actor only
+    /// fetches one session's bytes at a time; decoding, encoding and compressing run off it, so only one decoded record
+    /// is in memory (docs/PERFORMANCE.md V5). `nil` when the task was cancelled or all data deleted meanwhile.
+    private func backupData(_ base: BackupContents) async throws
+        -> (data: Data, sessions: Int, unreadable: Int, tooLarge: Bool)? {
+        let deletionsBefore = deletions
+        let ids = storedSessionIDs()
+        let have = Set(ids)
+        let unsaved = restoreRun?.job.remaining.filter { !have.contains($0.id) } ?? []
+        var sessions = BackupSessions()
+        for record in unsaved { sessions.append(try? BackupSessions.Item(record)) }
+        for id in ids {
+            let stored: StoredRecord
+            do {
+                stored = try library.store.storedRecord(id)
+            } catch SessionStoreError.notFound(_) {
+                continue // deleted meanwhile
+            } catch {
+                sessions.append(nil)
+                continue
+            }
+            let item = await Task.detached(priority: .utility) {
+                try? BackupSessions.Item(stored.decode())
+            }.value
+            sessions.append(item)
+            guard !Task.isCancelled, deletions == deletionsBefore else { return nil }
+        }
+        let encoded = sessions
+        let made = try await Task.detached(priority: .utility) {
+            let archive = try BackupArchive.encode(base, sessions: encoded)
+            let data = try TransferCompression.compress(archive)
+            let tooLarge = data.count > TransferCompression.maxFileBytes
+                || archive.count > TransferCompression.maxDecompressedBytes
+            return (data: data, sessions: encoded.count, unreadable: encoded.unreadable, tooLarge: tooLarge)
+        }.value
+        guard !Task.isCancelled, deletions == deletionsBefore else { return nil }
+        return made
+    }
+
     func prepareRestore(_ data: Data) {
         do {
             guard data.count <= TransferCompression.maxFileBytes else { throw TransferCompression.DecompressionError.tooLarge }
@@ -2646,7 +2723,9 @@ final class AppModel {
 
     /// Adds what this phone does not have yet; anything already here wins.
     /// `agreedToPainLog`: the player agreed on the restore screen's pain-log step (S7); the log then comes back with today's date.
-    func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice, agreedToPainLog: Bool = false) {
+    /// `false` when the backup could not be read or its sessions could not be taken over.
+    func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice,
+                        agreedToPainLog: Bool = false) -> Bool {
         finishPendingDelete()
         pendingRestore = nil
         do {
@@ -2701,8 +2780,10 @@ final class AppModel {
                                                     skippedSessions: reading.skippedSessions,
                                                     skippedEntries: reading.skippedEntries)
             }
+            return notStarted == 0
         } catch {
             backupMessage = String(localized: "The backup could not be read.")
+            return false
         }
     }
 
@@ -2947,35 +3028,13 @@ final class AppModel {
             guard !Task.isCancelled, let self, !self.summaries.isEmpty, self.restoreRun == nil else { return }
             // Without the entitlement there is no folder: skip reading every session for nothing.
             guard await CloudBackup.fileURL() != nil, !Task.isCancelled else { return }
-            guard let contents = await self.cloudBackupContents(), !Task.isCancelled else { return }
-            if await CloudBackup.save(contents) {
+            // A file the app could not restore would replace the last good copy.
+            guard let made = try? await self.backupData(self.backupContents(sessions: []).withoutPainLog()),
+                  !made.tooLarge, !Task.isCancelled else { return }
+            if await CloudBackup.save(made.data) {
                 self.noteBackup()
             }
         }
-    }
-
-    private static let cloudBackupBatch = 20
-
-    /// The automatic copy (docs/PERFORMANCE.md V5): the main actor only fetches the stored sessions' bytes,
-    /// `cloudBackupBatch` at a time, and lets other work run between batches; decoding happens off it.
-    /// `nil` when the task was cancelled meanwhile.
-    private func cloudBackupContents() async -> BackupContents? {
-        let ids = storedSessionIDs()
-        var stored: [StoredRecord] = []
-        stored.reserveCapacity(ids.count)
-        for (index, id) in ids.enumerated() {
-            if let item = try? library.store.storedRecord(id) { stored.append(item) }
-            if (index + 1) % Self.cloudBackupBatch == 0 {
-                await Task.yield()
-                if Task.isCancelled { return nil }
-            }
-        }
-        let base = backupContents(sessions: []).withoutPainLog()
-        return await Task.detached(priority: .utility) {
-            var contents = base
-            contents.sessions = stored.compactMap { try? $0.decode() }
-            return contents
-        }.value
     }
 
     // MARK: Deep links for the simulator and CI screenshots
