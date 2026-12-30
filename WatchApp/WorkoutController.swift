@@ -224,8 +224,7 @@ final class WorkoutController {
 
     /// The line on the live screen.
     var notice: RecordingNotice? {
-        guard !demo else { return nil }
-        return RecordingNotice.worst(storageFull: journalBroken, interrupted: interrupted, gps: gps, healthOff: healthOff)
+        RecordingNotice.worst(storageFull: journalBroken, interrupted: interrupted, gps: gps, healthOff: healthOff)
     }
 
     /// The player wants the watch to go on measuring: the ended workout is saved up to here and a new one starts.
@@ -1093,6 +1092,16 @@ final class WorkoutController {
             self.recorder = recorder
             page = name == "zones" ? .zones : name == "controls" ? .controls : .metrics
             screen = .workout
+        case "livenotice":
+            self.recorder = recorder
+            gps = .off
+            screen = .workout
+        case "notsaved":
+            finishedRecord = record
+            sendFailed = true
+            notStored = true
+            errorMessage = RecordingNoticeStrings.current.notSaved
+            screen = .finished
         case "liveoff", "controlsoff":
             recorder.pause(at: cut)
             self.recorder = recorder
