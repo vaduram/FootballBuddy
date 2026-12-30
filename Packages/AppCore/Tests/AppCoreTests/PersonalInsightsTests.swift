@@ -135,7 +135,7 @@ struct PersonalInsightsTests {
         let hrv = insight("hrv", input)
         let load = insight("load", input)
 
-        #expect(checkIn.headline == "Learning your usual: 8 more check-ins")
+        #expect(checkIn.headline == "Learning your usual: 3 more check-ins")
         #expect(sleep.headline == "Learning your usual night: 12 more nights")
         #expect(resting.tone == .learning)
         #expect(hrv.headline == L10n.insights(.en).hvNone)

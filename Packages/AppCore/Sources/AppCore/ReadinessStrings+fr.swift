@@ -9,7 +9,6 @@ private func afterMatch(_ offset: Int) -> String { offset == 1 ? "le lendemain d
 
 extension ReadinessStrings {
     static let fr = ReadinessStrings(
-        checkInLearningSpan: { "Aujourd’hui \($0)/25. J’apprends ta valeur habituelle : questionnaires sur \($1) jours sur \($2)." },
         checkInExpectedAfterMatch: { "Aujourd’hui \($0)/25. \(cap(afterMatch($3))), tu es d’habitude à \($1)–\($2) : comme prévu." },
         checkInBelowPostMatch: { "Aujourd’hui \($0)/25, plus bas que d’habitude \(afterMatch($3)) (\($1)–\($2))." },
         checkInLowestItem: { "Le plus bas : \($0) \($1)/5." },

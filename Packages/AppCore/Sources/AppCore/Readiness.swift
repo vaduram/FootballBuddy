@@ -298,9 +298,8 @@ public struct LoadTrend: Sendable, Equatable {
 public enum ReadinessCalculator {
     // Check-in (READINESS.md 3.4)
     public static let wellnessWindowDays = 28
-    public static let wellnessMinEntries = 10
-    /// App default: the baseline covers at least two weekly cycles.
-    public static let wellnessMinSpanDays = 14
+    /// App default: the usual starts after 5 counted check-ins and keeps settling as more come in.
+    public static let wellnessMinEntries = 5
     /// One standard deviation below the usual: where elite teams saw 3.5–8.9 % lower training output.
     public static let wellnessDeviationZ = -1.0
     /// App default (docs/research/algorithms/READINESS.md §3.4): a check-in is low only when it is at
@@ -412,13 +411,8 @@ public enum ReadinessCalculator {
             return component(.insufficientData, s.checkInMissing)
         }
         let baseline = wellnessBaselineEntries(day: day, entries: entries, context: context, calendar: calendar)
-        let span = spanDays(baseline.map { Days.noon($0.day) }, calendar: calendar)
-        guard baseline.count >= wellnessMinEntries, span >= wellnessMinSpanDays,
-              let stats = Stats(baseline.map { Double($0.total) }) else {
-            let detail = baseline.count < wellnessMinEntries
-                ? s.checkInLearning(entry.total, baseline.count, wellnessMinEntries)
-                : r.checkInLearningSpan(entry.total, span, wellnessMinSpanDays)
-            return component(.insufficientData, detail)
+        guard baseline.count >= wellnessMinEntries, let stats = Stats(baseline.map { Double($0.total) }) else {
+            return component(.insufficientData, s.checkInLearning(entry.total, baseline.count, wellnessMinEntries))
         }
         let total = Double(entry.total)
         let usual = Int(stats.mean.rounded())

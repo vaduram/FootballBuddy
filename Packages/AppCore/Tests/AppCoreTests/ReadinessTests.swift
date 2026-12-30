@@ -33,9 +33,9 @@ struct WellnessComponentTests {
     }
 
     @Test func tooShortHistoryKeepsLearning() {
-        let c = ReadinessCalculator.wellness(today: now, entries: entries(baseline: 20, count: 5, today: 2), calendar: calendar)
+        let c = ReadinessCalculator.wellness(today: now, entries: entries(baseline: 20, count: 4, today: 2), calendar: calendar)
         #expect(c.status == .insufficientData)
-        #expect(c.detail.contains("5 of 10"))
+        #expect(c.detail.contains("4 of 5"))
     }
 
     @Test func lowCheckInIsADeviation() {

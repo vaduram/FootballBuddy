@@ -22,7 +22,6 @@ struct CheckInSignTests {
     }
 
     func sign(baseline: (Int) -> (Int, Int, Int, Int, Int), today: (Int, Int, Int, Int, Int)) -> ReadinessComponent {
-        // The usual needs check-ins spanning two weeks (READINESS.md 3.4).
         let entries = (1...16).map { entry(-$0, baseline($0)) } + [entry(0, today)]
         return ReadinessCalculator.wellness(today: now, entries: entries, calendar: calendar)
     }

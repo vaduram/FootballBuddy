@@ -9,7 +9,7 @@ import Testing
 // |--------------------------------------------------------------|-------------------------------------------------|
 // | check-in off: total <= mean - max(1 SD, 2 points)            | `wellnessDropMargin`, `wellness` (`<=`)         |
 // | check-in focal item: answer <= 2 and >= 2 under its median   | `wellnessLowItem`, `wellnessMinimumDrop`        |
-// | check-in baseline: >= 10 entries over >= 14 days             | `wellnessMinEntries`, `wellnessMinSpanDays`     |
+// | check-in baseline: >= 5 entries                              | `wellnessMinEntries`                            |
 // | post-match range: >= 3 earlier matches, total >= mean - max(SD, 2) | `postMatchMinMatches`, `wellness`        |
 // | resting HR acute: > median + max(2 spreads, 3 bpm), 2 of 3  | `restingAcuteSD/Hits/Days`, `restingVerdict`    |
 // | resting HR sustained: 7-day mean > median + max(1 spread, 3)| `restingBand`                                   |
@@ -87,13 +87,12 @@ struct CheckInThresholdTests {
         #expect(focal(usual: 3, answer: 1).findings == [.focalItem], "1 against 3")
     }
 
-    @Test func theUsualNeedsTenCheckInsOverFourteenDays() {
+    @Test func theUsualNeedsFiveCheckIns() {
         func status(days: [Int]) -> ComponentStatus {
             judge(days.map { entry($0, [4, 4, 4, 4, 4]) } + [entry(0, [4, 4, 4, 4, 4])]).status
         }
-        #expect(status(days: Array(-8 ... -1) + [-14]) == .insufficientData, "9 entries over 14 days")
-        #expect(status(days: Array(-9 ... -1) + [-13]) == .insufficientData, "10 entries over 13 days")
-        #expect(status(days: Array(-9 ... -1) + [-14]) == .normal, "10 entries over 14 days")
+        #expect(status(days: Array(-4 ... -1)) == .insufficientData, "4 entries")
+        #expect(status(days: Array(-5 ... -1)) == .normal, "5 entries")
     }
 
     /// Three earlier mornings after a match (15 each) give the range 13 and up; two earlier ones leave the normal rule.
