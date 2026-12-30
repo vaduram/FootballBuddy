@@ -10,6 +10,10 @@ extension AppModel {
         BodyComposition.readMetrics(settings, now: Date(), calendar: .current)
     }
 
+    var isBodyKnownAdult: Bool {
+        BodyComposition.isKnownAdult(birthYear: settings.birthYear, now: Date(), calendar: .current)
+    }
+
     var isBodyMinor: Bool {
         BodyComposition.isMinor(birthYear: settings.birthYear, now: Date(), calendar: .current)
     }
@@ -36,6 +40,13 @@ extension AppModel {
     func setBodyComposition(_ on: Bool) async {
         updateWithoutReindex { $0.body.composition = on }
         if on && !demo { await requestHealthAccess() }
+        await refreshBody()
+    }
+
+    /// A year of birth typed later can open body fat and lean mass that were already switched on.
+    func birthYearEntered() async {
+        guard !demo, settings.body.enabled, settings.body.composition else { return }
+        await requestHealthAccess()
         await refreshBody()
     }
 
