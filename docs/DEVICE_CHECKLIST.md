@@ -67,6 +67,11 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 
 ## 3. Trénink s hodinkami
 
+- [ ] ⚠ GPS se spuštěnou rukou: 90 minut záznamu bez mezery delší než pár sekund; hodinky mají v Info.plist `location` a `audio`.
+- [ ] ⚠ Odmítnutá Poloha, vypnutá Přesná poloha a odmítnuté Zdraví: živá obrazovka ukáže „GPS vypnutá“, „GPS nepřesná“, „Zdraví vypnuté“.
+- [ ] ⚠ Během záznamu spustit Cvičení od Applu: po návratu do aplikace přijde otázka „Pokračovat v měření?“ a po potvrzení jde tep dál.
+- [ ] ⚠ Plné úložiště hodinek: živá obrazovka ukáže „Plné hodinky“; po uvolnění místa hláška do 10 s zmizí a na konci se záznam uloží.
+- [ ] Konec záznamu dřív, než se vyřídí dotaz na Zdraví: v hodinkách nezůstane běžet trénink.
 - [ ] ⚠ Vynucené ukončení aplikace uprostřed zápasu: záznam pokračuje ze žurnálu, workout se obnoví, tep a GPS jdou dál (ROADMAP, H13).
 - [ ] ⚠ Obnova po pádu: trasa ve Zdraví bez zdvojených bodů (#523).
 - [ ] ⚠ Když workout v HealthKitu nepřežije: do 5 min začne nový, ve Zdraví jsou dva workouty (H13).

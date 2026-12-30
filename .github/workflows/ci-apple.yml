@@ -136,6 +136,10 @@ jobs:
             echo "$bundle: $version ($build)"
             if [ "$version" != "$want_version" ] || [ "$build" != "$want_build" ]; then rc=1; fi
           done
+          # Without them the GPS may stop with the wrist down.
+          for mode in location audio; do
+            plutil -extract UIBackgroundModes json -o - "$watch/Info.plist" | grep -q "\"$mode\"" || { echo "::error::watch background mode $mode is missing"; exit 1; }
+          done
           if [ $rc -ne 0 ]; then echo "::error::bundle versions differ from project.yml ($want_version, build $want_build)"; fi
           exit $rc
 
