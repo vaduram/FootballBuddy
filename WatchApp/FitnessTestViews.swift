@@ -103,6 +103,9 @@ struct SubmaxRunView: View {
         let plan = test.plan
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
+                if let notice = test.notice {
+                    RecordingNoticeLine(notice: notice).font(.caption2.weight(.semibold))
+                }
                 if test.displayedElapsed < 0 {
                     Text(verbatim: s.next(kmh(plan.speedsKmh[0]))).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
                     BigNumber(text: "\(Int(ceil(-test.displayedElapsed)))", color: Theme.accent)
@@ -154,6 +157,9 @@ struct IFTRunView: View {
         let s = test.strings
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
+                if let notice = test.notice {
+                    RecordingNoticeLine(notice: notice).font(.caption2.weight(.semibold))
+                }
                 if test.displayedElapsed < 0 {
                     Text(verbatim: s.iftStage(1, kmh(IFT3015.speedKmh(stage: 1)))).font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.accent)
@@ -387,11 +393,20 @@ struct FitnessResultView: View {
                     .font(.caption2)
                     .foregroundStyle(Theme.secondary)
                 }
-                Text(verbatim: s.sentToPhone).font(.caption2).foregroundStyle(Theme.secondary)
+                if let message = test.errorMessage {
+                    Text(verbatim: message).font(.caption2).foregroundStyle(Theme.heart)
+                }
+                if test.unsaved != nil {
+                    Button { test.retrySave() } label: { Text(verbatim: RecordingNoticeStrings.current.tryAgain) }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Theme.onAccent)
+                } else {
+                    Text(verbatim: s.sentToPhone).font(.caption2).foregroundStyle(Theme.secondary)
+                }
                 Button {
                     test.close()
                 } label: {
-                    Text(verbatim: s.done).frame(maxWidth: .infinity)
+                    Text(verbatim: test.unsaved == nil ? s.done : RecordingNoticeStrings.current.discard).frame(maxWidth: .infinity)
                 }
                 .padding(.top, 4)
             }

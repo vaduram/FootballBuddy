@@ -26,6 +26,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
+    /// The player refused to let the app save workouts. A refused heart rate cannot be told from a missing one (HealthKit).
+    var isOff: Bool { store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingDenied }
+
     /// `energy`: also read the active energy (the player's own runs show it and can end on it).
     func requestAuthorization(energy: Bool = false) async throws {
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
@@ -229,8 +232,34 @@ final class LocationFeed: NSObject, CLLocationManagerDelegate {
         manager.requestWhenInUseAuthorization()
     }
 
-    func start() { manager.startUpdatingLocation() }
-    func stop() { manager.stopUpdatingLocation() }
+    /// Setting the property without the background mode in Info.plist crashes (`allowsBackgroundLocationUpdates` docs).
+    private static let runsInBackground =
+        (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("location") == true
+
+    /// `background`: fixes go on with the wrist down; not needed to mark a pitch.
+    func start(background: Bool = true) {
+        if Self.runsInBackground { manager.allowsBackgroundLocationUpdates = background }
+        manager.startUpdatingLocation()
+    }
+
+    func stop() {
+        manager.stopUpdatingLocation()
+        if Self.runsInBackground { manager.allowsBackgroundLocationUpdates = false }
+    }
+
+    var access: RecordingNotice.GPS {
+        switch manager.authorizationStatus {
+        case .denied, .restricted: .off
+        case .authorizedAlways, .authorizedWhenInUse: manager.accuracyAuthorization == .reducedAccuracy ? .coarse : .fine
+        default: .fine
+        }
+    }
+
+    var onAccess: ((RecordingNotice.GPS) -> Void)?
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        onAccess?(access)
+    }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         onLocations?(locations)

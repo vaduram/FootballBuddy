@@ -319,6 +319,8 @@ final class GymWatchController {
             do {
                 try await health.requestAuthorization()
                 if await health.recover() { return }
+                // Closed while the system asked: a workout started now would run for ever.
+                guard plan != nil, screen != .finished else { return }
                 try await health.start(at: Date(), activity: configuration.activityType, location: configuration.locationType)
             } catch {
                 // Without HealthKit the session still runs; there is no heart rate and no workout in Health.
