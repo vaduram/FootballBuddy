@@ -60,6 +60,40 @@ public struct BackupContents: Sendable, Equatable {
     }
 }
 
+/// The sessions of a backup, encoded one at a time as they are read, so only one decoded record is in memory.
+public struct BackupSessions: Sendable, Equatable {
+    public struct Item: Sendable, Equatable {
+        let start: Date
+        let payload: Data
+
+        public init(_ record: SessionRecord) throws {
+            // Without the raw wrist windows: about 6 MB a match, and a restore refuses a file over 64 MiB.
+            var kept = record
+            kept.motionWindows = nil
+            kept.strongKickWindows = nil
+            start = record.startDate
+            payload = try CompactSessionCodec.encode(kept)
+        }
+    }
+
+    private(set) var items: [Item] = []
+    /// Stored sessions that could not be read or encoded, so they are not in the backup.
+    public private(set) var unreadable = 0
+
+    public init() {}
+
+    public var count: Int { items.count }
+
+    /// `nil`: a session that could not be read.
+    public mutating func append(_ item: Item?) {
+        if let item {
+            items.append(item)
+        } else {
+            unreadable += 1
+        }
+    }
+}
+
 /// What the restore screen shows before anything is changed; read from the header alone.
 public struct BackupSummary: Codable, Sendable, Equatable {
     public var createdAt: Date
@@ -119,10 +153,17 @@ public enum BackupArchive {
     }
 
     public static func encode(_ contents: BackupContents) throws -> Data {
+        var sessions = BackupSessions()
+        for record in contents.sessions { sessions.append(try BackupSessions.Item(record)) }
+        return try encode(contents, sessions: sessions)
+    }
+
+    /// The same file from sessions encoded beforehand; `contents.sessions` is not read.
+    public static func encode(_ contents: BackupContents, sessions: BackupSessions) throws -> Data {
         var w = ByteWriter()
         magic.forEach { w.byte($0) }
         w.varint(UInt64(formatVersion))
-        section(.header, try json(summary(of: contents)), to: &w)
+        section(.header, try json(summary(of: contents, starts: sessions.items.map(\.start))), to: &w)
         if let settings = contents.settings {
             section(.settings, try json(settings), to: &w)
         }
@@ -157,12 +198,8 @@ public enum BackupArchive {
         if !contents.guidedRuns.isEmpty {
             section(.guidedRuns, try json(contents.guidedRuns), to: &w)
         }
-        for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
-            // Without the raw wrist windows: about 6 MB a match, and a restore refuses a file over 64 MiB.
-            var kept = record
-            kept.motionWindows = nil
-            kept.strongKickWindows = nil
-            section(.session, try CompactSessionCodec.encode(kept), to: &w)
+        for item in sessions.items.sorted(by: { $0.start < $1.start }) {
+            section(.session, item.payload, to: &w)
         }
         return w.data
     }
@@ -283,10 +320,9 @@ public enum BackupArchive {
         return Reading(contents: contents, skippedSessions: skipped, skippedEntries: skippedEntries)
     }
 
-    static func summary(of contents: BackupContents) -> BackupSummary {
-        let starts = contents.sessions.map(\.startDate)
-        return BackupSummary(
-            createdAt: contents.createdAt, appVersion: contents.appVersion, sessionCount: contents.sessions.count,
+    private static func summary(of contents: BackupContents, starts: [Date]) -> BackupSummary {
+        BackupSummary(
+            createdAt: contents.createdAt, appVersion: contents.appVersion, sessionCount: starts.count,
             firstSession: starts.min(), lastSession: starts.max(),
             checkInCount: contents.wellness.count, fixtureCount: contents.fixtures.count
         )

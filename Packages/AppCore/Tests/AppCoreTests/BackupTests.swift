@@ -71,6 +71,31 @@ struct BackupTests {
         }
     }
 
+    @Test func sessionsEncodedOneByOneGiveTheSameFile() throws {
+        let original = contents()
+        var sessions = BackupSessions()
+        for record in original.sessions.reversed() { sessions.append(try BackupSessions.Item(record)) }
+        var rest = original
+        rest.sessions = []
+
+        #expect(try BackupArchive.encode(rest, sessions: sessions) == BackupArchive.encode(original))
+    }
+
+    @Test func aSessionThatCannotBeReadIsCountedAndLeftOut() throws {
+        let record = try #require(contents().sessions.first)
+        var sessions = BackupSessions()
+        sessions.append(try BackupSessions.Item(record))
+        sessions.append(nil)
+        let count = sessions.count
+        let unreadable = sessions.unreadable
+        let data = try BackupArchive.encode(BackupContents(createdAt: now, appVersion: "0.1.0"), sessions: sessions)
+
+        #expect(count == 1)
+        #expect(unreadable == 1)
+        let header = try BackupArchive.summary(data)
+        #expect(header.sessionCount == 1)
+    }
+
     @Test func summaryComesFromTheHeader() throws {
         let original = contents()
 
