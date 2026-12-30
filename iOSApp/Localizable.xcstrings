@@ -30943,36 +30943,36 @@
         }
       }
     },
-    "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements. Turn it all on in the sheet and you won't be asked again.": {
+    "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep and date of birth.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Všechno najednou, i pro hodinky: tréninky, tep, HRV, spánek, datum narození a tělesné míry. V okně zapni vše a appka se znovu ptát nebude."
+            "value": "Všechno najednou, i pro hodinky: tréninky, tep, HRV, spánek a datum narození."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles auf einmal, auch für die Uhr: Trainings, Puls, HRV, Schlaf, Geburtsdatum und Körpermaße. Schalte im Fenster alles ein, dann wirst du nicht noch einmal gefragt."
+            "value": "Alles auf einmal, auch für die Uhr: Trainings, Puls, HRV, Schlaf und Geburtsdatum."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout en une fois, aussi pour la montre : entraînements, fréquence cardiaque, VFC, sommeil, date de naissance et mesures corporelles. Active tout dans la fenêtre et on ne te le redemandera pas."
+            "value": "Tout en une fois, aussi pour la montre : entraînements, fréquence cardiaque, VFC, sommeil et date de naissance."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo de una vez, también para el reloj: entrenamientos, frecuencia cardiaca, VFC, sueño, fecha de nacimiento y medidas corporales. Actívalo todo en la ventana y no se te volverá a preguntar."
+            "value": "Todo de una vez, también para el reloj: entrenamientos, frecuencia cardiaca, VFC, sueño y fecha de nacimiento."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszystko za jednym razem, także dla zegarka: treningi, tętno, HRV, sen, data urodzenia i pomiary ciała. Włącz wszystko w oknie, a aplikacja nie zapyta ponownie."
+            "value": "Wszystko za jednym razem, także dla zegarka: treningi, tętno, HRV, sen i data urodzenia."
           }
         }
       }

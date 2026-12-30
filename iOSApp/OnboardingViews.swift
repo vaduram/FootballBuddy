@@ -153,7 +153,7 @@ struct OnboardingView: View {
             Text(verbatim: t.healthSee).foregroundStyle(Theme.secondary)
             SleepExamplePicture()
             Text("Football Buddy keeps your data on your devices.").font(.subheadline)
-            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements. Turn it all on in the sheet and you won't be asked again.")
+            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep and date of birth.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
             Label {
@@ -164,23 +164,20 @@ struct OnboardingView: View {
             .font(.footnote)
             .foregroundStyle(Theme.secondary)
         } buttons: {
-            if healthAsked {
-                primary("Continue", action: advance)
-            } else {
-                primary("Allow") {
-                    Task {
-                        await model.requestHealthAccess()
-                        healthAsked = true
-                        if let year = model.fillBirthYearFromHealth() {
-                            birthYear = String(year)
-                            birthYearFromHealth = true
-                        } else if let known = model.settings.birthYear {
-                            birthYear = String(known)
-                        }
-                        advance()
+            // One button and no way around the system sheet (Apple's HIG, Privacy, pre-alert screens).
+            primary("Continue") {
+                guard !healthAsked else { return advance() }
+                Task {
+                    await model.requestHealthAccess()
+                    healthAsked = true
+                    if let year = model.fillBirthYearFromHealth() {
+                        birthYear = String(year)
+                        birthYearFromHealth = true
+                    } else if let known = model.settings.birthYear {
+                        birthYear = String(known)
                     }
+                    advance()
                 }
-                skip(action: advance)
             }
         }
     }
