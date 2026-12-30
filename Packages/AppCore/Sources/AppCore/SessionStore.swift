@@ -4,6 +4,11 @@ public enum SessionStoreError: Error, Equatable {
     case notFound(UUID)
 }
 
+/// A session that was read but could not be written, e.g. with the disk full.
+public struct SessionNotSaved: Error {
+    public let underlying: Error
+}
+
 /// A stored session's bytes and how to decode them. `decode()` runs on any thread: the reindex and the automatic
 /// iCloud backup decode off the main actor while the store stays on it (docs/PERFORMANCE.md, T1 and V5).
 public struct StoredRecord: Sendable {
@@ -236,7 +241,11 @@ public final class SessionLibrary {
             record.watchIntervals = saved.watchIntervals
             record.kind = saved.kind
         }
-        return try save(record, settings: settings, now: now)
+        do {
+            return try save(record, settings: settings, now: now)
+        } catch {
+            throw SessionNotSaved(underlying: error)
+        }
     }
 
     @discardableResult

@@ -4,6 +4,8 @@ import SwiftData
 
 /// Everything the iPhone keeps besides sessions. Lists are saved whole, as AppModel holds them.
 protocol AppStateStore: AnyObject {
+    /// The last write did not reach the disk; `false` again once a later one does.
+    var lastSaveFailed: Bool { get }
     func loadSettings() -> AppSettings?
     func saveSettings(_ settings: AppSettings)
     func loadWellness() -> [WellnessEntry]
@@ -36,6 +38,8 @@ protocol AppStateStore: AnyObject {
 extension AppStateStore {
     /// The UserDefaults store keeps no copies.
     func deleteUnreadableCopies() {}
+    /// UserDefaults reports no failed writes.
+    var lastSaveFailed: Bool { false }
 }
 
 enum PayloadCoding {
@@ -70,10 +74,12 @@ final class SwiftDataSessionStore: SessionStore {
     private let context: ModelContext
     /// `false` inside the migration, which saves once at the end.
     private let savesImmediately: Bool
+    private let status: SaveStatus
 
-    init(context: ModelContext, savesImmediately: Bool = true) {
+    init(context: ModelContext, savesImmediately: Bool = true, status: SaveStatus = SaveStatus()) {
         self.context = context
         self.savesImmediately = savesImmediately
+        self.status = status
     }
 
     private func rows(_ id: UUID) throws -> [SessionEntity] {
@@ -120,7 +126,7 @@ final class SwiftDataSessionStore: SessionStore {
         row.summaryData = try PayloadCoding.encode(summary)
         row.recordData = try TransferCompression.compress(SessionCodec.encode(record))
         row.updatedAt = Date()
-        if savesImmediately { try context.save() }
+        if savesImmediately { try status.save(context) }
     }
 
     /// A reindex's summary on the newest row; the record bytes stay as they are. `updatedAt` moves, so the row stays
@@ -129,12 +135,12 @@ final class SwiftDataSessionStore: SessionStore {
         guard let row = try rows(summary.id).first else { throw SessionStoreError.notFound(summary.id) }
         row.summaryData = try PayloadCoding.encode(summary)
         row.updatedAt = Date()
-        if savesImmediately { try context.save() }
+        if savesImmediately { try status.save(context) }
     }
 
     func delete(_ id: UUID) throws {
         try rows(id).forEach { context.delete($0) }
-        if savesImmediately { try context.save() }
+        if savesImmediately { try status.save(context) }
     }
 }
 
@@ -152,16 +158,20 @@ final class SwiftDataStateStore: AppStateStore {
 
     private let context: ModelContext
     private let savesImmediately: Bool
+    private let status: SaveStatus
 
-    init(context: ModelContext, savesImmediately: Bool = true) {
+    init(context: ModelContext, savesImmediately: Bool = true, status: SaveStatus = SaveStatus()) {
         self.context = context
         self.savesImmediately = savesImmediately
+        self.status = status
     }
+
+    var lastSaveFailed: Bool { status.failed }
 
     private func commit() {
         guard savesImmediately else { return }
         do {
-            try context.save()
+            try status.save(context)
         } catch {
             Persistence.log.error("State save failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -208,20 +218,38 @@ final class SwiftDataStateStore: AppStateStore {
 
     /// Every `<key>-unreadable` row: each key that "Delete all" clears (the activity log, the gym log, the camera
     /// tests, the settings with the body data) can have one, and it holds the same data in its raw form.
+    /// Also the check-in and fixture rows this version cannot read, which no save touches.
     func deleteUnreadableCopies() {
-        let rows = fetch(FetchDescriptor<SettingsEntity>()).filter { $0.key.hasSuffix(Self.unreadableSuffix) }
-        guard !rows.isEmpty else { return }
-        rows.forEach { context.delete($0) }
+        let copies = fetch(FetchDescriptor<SettingsEntity>()).filter { $0.key.hasSuffix(Self.unreadableSuffix) }
+        let wellness = fetch(FetchDescriptor<WellnessEntity>())
+            .filter { PayloadCoding.decode(WellnessEntry.self, from: $0.payload) == nil }
+        let fixtures = fetch(FetchDescriptor<FixtureEntity>())
+            .filter { PayloadCoding.decode(Fixture.self, from: $0.payload) == nil }
+        guard !copies.isEmpty || !wellness.isEmpty || !fixtures.isEmpty else { return }
+        copies.forEach { context.delete($0) }
+        wellness.forEach { context.delete($0) }
+        fixtures.forEach { context.delete($0) }
         commit()
     }
 
+    /// `nil` when the value cannot be encoded: the stored payload then stays as it is.
+    private func encoded<T: Encodable>(_ value: T, key: String) -> Data? {
+        do {
+            return try PayloadCoding.encode(value)
+        } catch {
+            Persistence.log.error("\(key, privacy: .public) not encoded: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     private func savePayload<T: Encodable>(_ value: T, key: String) {
+        guard let payload = encoded(value, key: key) else { return }
         let rows = fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key }))
             .sorted { $0.updatedAt > $1.updatedAt }
         let row = rows.first ?? SettingsEntity(key: key)
         if rows.isEmpty { context.insert(row) }
         rows.dropFirst().forEach { context.delete($0) }
-        row.payload = try? PayloadCoding.encode(value)
+        row.payload = payload
         row.updatedAt = Date()
         commit()
     }
@@ -267,27 +295,29 @@ final class SwiftDataStateStore: AppStateStore {
     }
 
     func saveSettings(_ settings: AppSettings) {
-        let key = Self.settingsKey
-        let rows = fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key }))
-            .sorted { $0.updatedAt > $1.updatedAt }
-        let row = rows.first ?? SettingsEntity(key: key)
-        if rows.isEmpty { context.insert(row) }
-        rows.dropFirst().forEach { context.delete($0) }
-        row.payload = try? PayloadCoding.encode(settings)
-        row.updatedAt = Date()
-        commit()
+        savePayload(settings, key: Self.settingsKey)
     }
 
     // MARK: Check-ins
 
+    /// The rows this version can decode. One it cannot (a newer version wrote it, through a sync) is never changed or
+    /// deleted by a save.
+    private func wellnessRows() -> [WellnessEntity] {
+        fetch(FetchDescriptor<WellnessEntity>()).filter { PayloadCoding.decode(WellnessEntry.self, from: $0.payload) != nil }
+    }
+
+    private func fixtureRows() -> [FixtureEntity] {
+        fetch(FetchDescriptor<FixtureEntity>()).filter { PayloadCoding.decode(Fixture.self, from: $0.payload) != nil }
+    }
+
     func loadWellness() -> [WellnessEntry] {
-        newestPerKey(fetch(FetchDescriptor<WellnessEntity>()), key: \.day, updated: \.updatedAt).keep.values
+        newestPerKey(wellnessRows(), key: \.day, updated: \.updatedAt).keep.values
             .compactMap { PayloadCoding.decode(WellnessEntry.self, from: $0.payload) }
             .sorted { $0.day < $1.day }
     }
 
     func saveWellness(_ entries: [WellnessEntry]) {
-        let (keep, extra) = newestPerKey(fetch(FetchDescriptor<WellnessEntity>()), key: \.day, updated: \.updatedAt)
+        let (keep, extra) = newestPerKey(wellnessRows(), key: \.day, updated: \.updatedAt)
         extra.forEach { context.delete($0) }
         let wanted = Dictionary(entries.map { ($0.day, $0) }, uniquingKeysWith: { _, last in last })
         for (day, row) in keep where wanted[day] == nil { context.delete(row) }
@@ -347,13 +377,13 @@ final class SwiftDataStateStore: AppStateStore {
     // MARK: Fixtures
 
     func loadFixtures() -> [Fixture] {
-        newestPerKey(fetch(FetchDescriptor<FixtureEntity>()), key: \.fixtureID, updated: \.updatedAt).keep.values
+        newestPerKey(fixtureRows(), key: \.fixtureID, updated: \.updatedAt).keep.values
             .compactMap { PayloadCoding.decode(Fixture.self, from: $0.payload) }
             .sorted { $0.kickoff < $1.kickoff }
     }
 
     func saveFixtures(_ fixtures: [Fixture]) {
-        let (keep, extra) = newestPerKey(fetch(FetchDescriptor<FixtureEntity>()), key: \.fixtureID, updated: \.updatedAt)
+        let (keep, extra) = newestPerKey(fixtureRows(), key: \.fixtureID, updated: \.updatedAt)
         extra.forEach { context.delete($0) }
         let wanted = Dictionary(fixtures.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         for (id, row) in keep where wanted[id] == nil { context.delete(row) }
