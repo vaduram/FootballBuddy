@@ -123,13 +123,13 @@ struct MatchAwareCheckInTests {
         #expect(c.detail.hasPrefix("Today 17/25, usually 20."))
     }
 
-    @Test func theUsualNeedsTwoWeeksOfCheckIns() {
-        let history = (1...12).map { entry(-$0, [4, 4, 4, 4, 4]) }
+    /// Two matches a week leave few ordinary mornings: a filled-in fortnight still has to give a usual.
+    @Test func aFortnightWithTwoMatchesAWeekIsEnough() {
+        let history = (1...14).map { entry(-$0, [4, 4, 4, 4, 4]) }
 
-        let c = judge(history + [entry(0, [4, 4, 4, 4, 4])])
+        let c = judge(history + [entry(0, [4, 4, 4, 4, 4])], matches: [-4, -7, -11, -14].map { PlayedMatch(kickoff: day($0)) })
 
-        #expect(c.status == .insufficientData)
-        #expect(c.detail == "Today 20/25. Learning your usual: check-ins over 12 of 14 days.")
+        #expect(c.status == .normal)
     }
 }
 

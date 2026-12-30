@@ -141,8 +141,7 @@ public enum RecoveryTrends {
     static func checkInBand(day: Date, input: ReadinessInput, context: ReadinessContext, calendar: Calendar) -> ClosedRange<Double>? {
         let r = ReadinessCalculator.self
         let baseline = r.wellnessBaselineEntries(day: day, entries: input.wellness, context: context, calendar: calendar)
-        guard baseline.count >= r.wellnessMinEntries, r.spanDays(baseline.map { Days.noon($0.day) }, calendar: calendar) >= r.wellnessMinSpanDays,
-              let stats = Stats(baseline.map { Double($0.total) }) else { return nil }
+        guard baseline.count >= r.wellnessMinEntries, let stats = Stats(baseline.map { Double($0.total) }) else { return nil }
         if let offset = context.daysAfterMatch(day, calendar: calendar) {
             let history = r.postMatchTotals(offset: offset, before: day, entries: input.wellness, context: context, calendar: calendar)
             if history.count >= r.postMatchMinMatches, let past = Stats(history) {

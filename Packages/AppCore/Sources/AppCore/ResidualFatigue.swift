@@ -148,6 +148,9 @@ public enum ResidualFatigue {
 /// is predicted to cross the check-in sign's line, 1 SD and at least 2 points below the usual. More parameters would be ill-conditioned (Hellard 2006).
 public enum FatigueCalibration {
     public static let minimumCheckIns = 30
+    /// The fit needs a steadier usual than the sign: 10 check-ins over two weekly cycles.
+    static let baselineCheckIns = 10
+    static let baselineSpanDays = 14
     public static let tauGrid = [1.0, 1.5, 2.0, 2.5, 3.0]
     /// Adopt a fitted time constant only with at least this negative a correlation …
     public static let minimumCorrelation = -0.3
@@ -232,7 +235,7 @@ public enum FatigueCalibration {
                                                                       context: baselineContext, calendar: calendar)
             let span = ReadinessCalculator.spanDays(entries.map { Days.noon($0.day) }, calendar: calendar)
             let baseline = entries.map { Double($0.total) }
-            guard baseline.count >= ReadinessCalculator.wellnessMinEntries, span >= ReadinessCalculator.wellnessMinSpanDays,
+            guard baseline.count >= baselineCheckIns, span >= baselineSpanDays,
                   let d = signDeviation(total: Double(morning.entry.total), baseline: baseline) else { continue }
             x.append(fi[i])
             deviation.append(d)

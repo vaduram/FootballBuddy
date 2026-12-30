@@ -8,7 +8,6 @@ private func afterMatch(_ offset: Int) -> String { offset == 1 ? "den po zápase
 
 extension ReadinessStrings {
     static let cs = ReadinessStrings(
-        checkInLearningSpan: { "Dnes \($0)/25. Učím se tvůj normál: dotazníky zatím pokrývají \($1) dní, potřebuji \($2)." },
         checkInExpectedAfterMatch: { "Dnes \($0)/25. \(cap(afterMatch($3))) máš obvykle \($1)–\($2): podle očekávání." },
         checkInBelowPostMatch: { "Dnes \($0)/25, níž než tvůj obvyklý \(afterMatch($3)) (\($1)–\($2))." },
         checkInLowestItem: { "Nejnižší: \($0) \($1)/5." },

@@ -22,7 +22,7 @@ Code: `Packages/AppCore/Sources/AppCore/` — `Readiness.swift` (signs), `Readin
 
 | Parameter | Value | Source |
 |---|---|---|
-| Baseline | last 28 days, without MD+1/MD+2 and ill days; ≥ 10 entries spanning ≥ 14 days | inferred (two weekly cycles) |
+| Baseline | last 28 days, without MD+1/MD+2 and ill days; ≥ 5 entries | app default: the usual starts early and settles as check-ins come in; the personal fatigue fit still needs 10 over 14 days |
 | Off (normal days) | total ≤ mean − max(1 SD, 2 points) | 1 SD: [24][25]; 2-point floor: inferred from 9–13 % item CV [11] |
 | Focal item | an answer ≤ 2 and ≥ 2 below that answer's median; not applied on MD+1/MD+2 | inferred |
 | Post-match days | with ≥ 3 earlier matches having a check-in on the same offset: expected if total ≥ mean_k − max(SD_k, 2); off only if below that *and* below the normal-day threshold | [11][22][23] + inferred |

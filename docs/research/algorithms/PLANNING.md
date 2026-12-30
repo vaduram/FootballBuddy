@@ -68,7 +68,7 @@ All paths are in `D:/OSOBNI/FootballBuddy/Packages/AppCore/Sources/AppCore/`.
 ### 1.3 `Readiness.swift`: readiness and weekly load
 
 - **Components:** check-in, sleep, resting HR, HRV.
-  - Check-in deviates when its total is ≤ −1 SD below the player's 28-day mean (needs ≥ 10 entries).
+  - Check-in deviates when its total is ≤ −1 SD below the player's 28-day mean (needs ≥ 5 entries).
   - Sleep deviates when the night is < 7 h or more than 1 h below the median.
   - Resting HR deviates when the 7-day average is more than 1 SD above the 30-day baseline.
   - HRV (chest strap, lnRMSSD) deviates when the 7-day mean is below the baseline mean − 1 SD.

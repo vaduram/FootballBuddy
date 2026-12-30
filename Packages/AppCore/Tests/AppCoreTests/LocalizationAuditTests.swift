@@ -1562,7 +1562,6 @@ extension LocalizationAuditTests {
 
     static func fields(of s: ReadinessStrings) -> [String: [String]] {
         [
-            "checkInLearningSpan": probe(s.checkInLearningSpan),
             "checkInExpectedAfterMatch": probe(s.checkInExpectedAfterMatch),
             "checkInBelowPostMatch": probe(s.checkInBelowPostMatch),
             "checkInLowestItem": probe(s.checkInLowestItem),
