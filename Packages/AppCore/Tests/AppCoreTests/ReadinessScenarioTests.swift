@@ -126,7 +126,7 @@ struct CheckInSweepTests {
         for run in 0..<120 {
             let typical = random.int(9...23), wobble = random.int(0...3)
             var entries: [WellnessEntry] = []
-            for k in 1...random.int(8...32) where !random.chance(0.2) {
+            for k in 1...random.int(3...32) where !random.chance(0.2) {
                 entries.append(S.entry(-k, S.items(total: typical + random.int(-wobble...wobble), &random)))
             }
             let todayItems = S.items(total: random.int(5...25), &random)
@@ -136,9 +136,8 @@ struct CheckInSweepTests {
             #expect(c.detail.hasPrefix("Today \(total)/25") || c.findings == [.focalItem], "run \(run): \(c.detail)")
 
             let baseline = entries.filter { $0.day >= S.day(-28) && $0.day < S.day(0) }
-            let span = baseline.isEmpty ? 0 : (S.utc.dateComponents([.day], from: baseline.map(\.day).min()!, to: baseline.map(\.day).max()!).day! + 1)
-            guard baseline.count >= 10, span >= 14 else {
-                #expect(c.status == .insufficientData, "run \(run): \(baseline.count) entries over \(span) days")
+            guard baseline.count >= 5 else {
+                #expect(c.status == .insufficientData, "run \(run): \(baseline.count) entries")
                 continue
             }
             judged += 1
