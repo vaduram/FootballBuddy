@@ -273,7 +273,7 @@ final class AppModel {
     @ObservationIgnored private let container: ModelContainer?
     @ObservationIgnored private let storeKind: Persistence.Stores.Kind
     @ObservationIgnored private let saveStatus: SaveStatus
-    @ObservationIgnored private let keepsSessions: Bool
+    @ObservationIgnored let keepsSessions: Bool
     /// The last save did not reach the disk; shown until a later one does.
     private(set) var saveFailed = false
     /// SwiftData could not be opened: the app runs on other storage and shows none of the player's data.

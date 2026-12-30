@@ -50,8 +50,8 @@ extension AppModel {
         var log = guidedRuns
         log.add(GuidedRunBuilder.build(recording, heartZones: zones.heart, speedZones: zones.speed))
         saveGuidedRuns(log)
-        // The watch then deletes its copy.
-        receiver.acknowledge(recording.id)
+        // The watch then deletes its copy, so only once the run is on this iPhone's disk.
+        if keepsSessions, !state.lastSaveFailed { receiver.acknowledge(recording.id) }
     }
 
     /// Runs other apps saved to Apple Health, last 90 days: new ones are read (route, heart rate) and kept; the ones kept or deleted
