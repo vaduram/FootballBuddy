@@ -10,7 +10,7 @@ Návrh. Texty vkládá Martin.
 | Podtitul (max. 30) | Training and match tracker | Tréninky a zápasy na hodinkách |
 | Klíčová slova (max. 100) | soccer,match,sprint,heatmap,heart rate,recovery,gym,mobility,gps,watch | fotbal,zápas,sprint,heatmapa,tep,regenerace,posilovna,mobilita,gps,hodinky |
 
-Kategorie: Health & Fitness, druhá Sports. Zásady soukromí: `https://github.com/vaduram/FootballBuddy/blob/main/docs/store/PRIVACY_POLICY.md`. Adresu podpory (povinná) musí Martin vybrat; bude veřejná.
+Kategorie: Health & Fitness, druhá Sports. Zásady soukromí: `https://github.com/vaduram/FootballBuddy/blob/main/docs/store/PRIVACY_POLICY.md`. Adresu podpory (povinná) musí Martin vybrat; bude veřejná. Patří i do `AppLinks.support` v `iOSApp/AppLinks.swift`, bez ní `testflight.sh --app-store` nenahraje.
 
 **Popis anglicky**
 
@@ -18,7 +18,7 @@ Kategorie: Health & Fitness, druhá Sports. Zásady soukromí: `https://github.c
 >
 > Every morning it looks at your sleep, resting heart rate and recent load and suggests what the day is good for. You also get gym sessions, short mobility, guided runs, a pain log and a match-day plan.
 >
-> Your data stays on your devices. No account and no ads.
+> Your data is stored on your devices and in Apple Health. We run no server. No account and no ads.
 >
 > Football Buddy is not a medical device and does not diagnose injuries.
 
@@ -28,7 +28,7 @@ Kategorie: Health & Fitness, druhá Sports. Zásady soukromí: `https://github.c
 >
 > Ráno se podívá na spánek, klidový tep a poslední zátěž a poradí, na co je den dobrý. Najdeš tu i posilovnu, krátkou mobilitu, vedené běhy, deník bolesti a plán na den zápasu.
 >
-> Data zůstávají v tvých zařízeních. Bez účtu a bez reklam.
+> Data jsou uložená v tvých zařízeních a v Apple Zdraví. Žádný náš server není. Bez účtu a bez reklam.
 >
 > Football Buddy není zdravotnický prostředek a neurčuje zranění.
 
@@ -47,8 +47,8 @@ Skupina `Football Buddy Plus`, obě s úvodní nabídkou 1 měsíc zdarma. Ceny 
 
 ## Soukromí v App Store Connect
 
-- `PrivacyInfo.xcprivacy` uvádí přesnou a přibližnou polohu: bez vazby na uživatele, bez sledování, účel App Functionality (počasí a hledání hřiště). Odpovědi musí sedět s ním. Jestli jde podle definice Applu o sběr, rozhodnout před vydáním (`docs/PRIVACY.md`).
-- Data o kopech posílaná do vybrané složky: před vydáním v App Storu funkci odebrat, nebo ji uvést jako sběr.
+- `PrivacyInfo.xcprivacy` uvádí přesnou a přibližnou polohu: bez vazby na uživatele, bez sledování, účel App Functionality (počasí; hledání hřiště jen v buildu bez `--app-store`). Obchodní build (`--app-store`) se veřejného serveru Overpass neptá a hřiště Applu nepojmenovává; hřiště si hráč vyznačí na mapě. Odpovědi musí sedět s ním. Jestli jde podle definice Applu o sběr, rozhodnout před vydáním (`docs/PRIVACY.md`).
+- Data o kopech posílaná do vybrané složky: obchodní build (`--app-store`) řádek složky neukazuje a do dřív vybrané nezapisuje. Zbývá jen vlastní sdílení hráče.
 
 ## Poznámka pro kontrolu Applu (anglicky)
 

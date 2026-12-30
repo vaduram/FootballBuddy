@@ -20,6 +20,8 @@ bash scripts/testflight.sh --team ABCDE12345
 Příště už bez `--team`. Skript stáhne novou verzi, postaví, podepíše a nahraje build. Číslo buildu je datum a čas v UTC, takže se neopakuje. Potřebuje Xcode 26 nebo novější ([požadavky](https://developer.apple.com/news/upcoming-requirements/)).
 
 - Build jde jen interním testerům. Pro externí testery a App Store je `--app-store`.
+- `--app-store` nastaví `FOOTBALLBUDDY_APP_STORE=YES` (klíč `FootballBuddyStore` v Info.plist): appka se neptá serveru Overpass, nenabízí hledání hřiště ani složku pro data o kopech. Bez `--community` v ní není ani komunita.
+- Před prvním nahráním s `--app-store` vybere Martin adresu podpory, zapíše ji do `AppLinks.support` v `iOSApp/AppLinks.swift` (`URL(string: "https://…")` nebo `"mailto:…"`, na jednom řádku) a commitne a pushne. Dokud tam je `nil`, skript nahrání odmítne (s `--check` ne).
 - Když podpis přes SSH selže na zamčené klíčence: `security unlock-keychain ~/Library/Keychains/login.keychain-db`.
 - `--community` zapne komunitu. Nejdřív kroky v `docs/COMMUNITY.md`, „Zapnutí krok za krokem“.
 - `--check` udělá jen nepodepsaný archiv. V CI ho pustí `tests: archive`.
