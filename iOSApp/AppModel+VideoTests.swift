@@ -56,6 +56,13 @@ extension AppModel {
         return test
     }
 
+    /// The service behind a test's looked-up temperature; tests saved without it take it from the covering session.
+    func sprintWeatherSource(_ test: SprintTest) -> WeatherSource? {
+        if let source = test.temperatureSource { return source }
+        let again = withSessionTemperature(test)
+        return again.temperatureC == test.temperatureC ? again.temperatureSource : nil
+    }
+
     func deleteVideoTest(_ id: UUID) {
         var log = videoTests
         log.remove(id)

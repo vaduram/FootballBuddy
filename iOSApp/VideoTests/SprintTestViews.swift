@@ -202,8 +202,15 @@ struct SplitTable: View {
 }
 
 struct SprintProfileCard: View {
+    @Environment(AppModel.self) private var model
     let test: SprintTest
     let result: SprintResult
+
+    private var airSource: AttributedString? {
+        guard test.temperatureC != nil, let source = model.sprintWeatherSource(test) else { return nil }
+        let w = L10n.weather
+        return w.linked("\(WeatherStrings.degrees(test.airTemperatureC)) · \(w.from(w.sourceName(source)))", source: source)
+    }
 
     var body: some View {
         let s = L10n.video
@@ -235,7 +242,7 @@ struct SprintProfileCard: View {
                 }
                 HStack {
                     Spacer()
-                    InfoTextButton(title: s.profileTitle, lines: [s.air(test)])
+                    InfoTextButton(title: s.profileTitle, lines: [s.air(test)], source: airSource)
                         .padding(.vertical, -10)
                 }
             } else {
