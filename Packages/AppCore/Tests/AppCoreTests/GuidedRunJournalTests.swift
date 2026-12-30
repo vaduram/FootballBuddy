@@ -10,7 +10,7 @@ struct GuidedRunJournalTests {
 
     func state(savedAfter seconds: Double = 600, result: GuidedResult? = nil) -> GuidedRunState {
         let plan = plan()
-        var run = GuidedRun(blocks: plan.blocks())
+        var run = GuidedRun(blocks: plan.blocks)
         run.measure(meters: 1200, kcal: 90)
         _ = run.tick(at: seconds)
         return GuidedRunState(savedAt: start.addingTimeInterval(seconds), plan: plan, run: run, runID: UUID(), sessionStart: start,
@@ -35,7 +35,7 @@ struct GuidedRunJournalTests {
                                            phase: .standard, deloadWeek: false)
             let plan = GuidedPlanner.plan(workout, progress: progress, permit: nil, anchors: WorkoutAnchors(maxHeartRate: 190),
                                           created: start)
-            let run = GuidedRun(blocks: plan.blocks())
+            let run = GuidedRun(blocks: plan.blocks)
             let saved = GuidedRunState(savedAt: start, plan: plan, run: run, runID: UUID(), sessionStart: start)
             let back = try #require(GuidedRunState.decode(try saved.encoded()), "\(id)")
             #expect(back.run.blocks == run.blocks, "\(id)")
