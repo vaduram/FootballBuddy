@@ -20,7 +20,6 @@ extension L10n {
 public struct ReadinessStrings: Sendable {
     // Check-in sign
     /// Today's total, days the check-ins cover so far, days needed.
-    public let checkInLearningSpan: @Sendable (Int, Int, Int) -> String
     /// Total, the player's usual post-match range (low, high), days since the match (1 or 2).
     public let checkInExpectedAfterMatch: @Sendable (Int, Int, Int, Int) -> String
     public let checkInBelowPostMatch: @Sendable (Int, Int, Int, Int) -> String

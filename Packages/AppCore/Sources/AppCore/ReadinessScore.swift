@@ -206,8 +206,7 @@ public enum ReadinessScoring {
         case "wellness":
             guard let entry = input.wellness.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else { return nil }
             let baseline = r.wellnessBaselineEntries(day: day, entries: input.wellness, context: context, calendar: calendar)
-            guard baseline.count >= r.wellnessMinEntries, r.spanDays(baseline.map { Days.noon($0.day) }, calendar: calendar) >= r.wellnessMinSpanDays,
-                  let usual = Stats(baseline.map { Double($0.total) }) else { return nil }
+            guard baseline.count >= r.wellnessMinEntries, let usual = Stats(baseline.map { Double($0.total) }) else { return nil }
             var centre = usual.mean, unit = r.wellnessDropMargin(usual.sd)
             if !afterMatchAgainstUsualDay, let offset = context.daysAfterMatch(day, calendar: calendar) {
                 let history = r.postMatchTotals(offset: offset, before: day, entries: input.wellness, context: context, calendar: calendar)

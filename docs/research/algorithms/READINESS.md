@@ -283,7 +283,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 - A focal problem (soreness 1/5 with everything else 5/5) can be missed.
 
 **Proposed:**
-- **Normal days.** Baseline = check-ins in the last 28 days excluding MD+1/MD+2 and ill days; ≥ 10 entries spanning ≥ 14 days (*inferred:* at least two weekly cycles). Mean M, SD S.
+- **Normal days.** Baseline = check-ins in the last 28 days excluding MD+1/MD+2 and ill days; ≥ 5 entries (*app default:* with two matches a week only about 3 mornings a week count, so a stricter minimum could keep a regular player learning for weeks). Mean M, SD S.
   - Deviation if T − M ≤ −max(S, 2), i.e. both 1 SD **and** 2 points. The −1 z-score is where Malone and Gallo saw 3.5–8.9 % lower training output [24][25]. The 2-point floor ≈ 10 % of the total, from a 9–13 % item CV [11]. *Inferred* combination.
 - **Focal-item rule (deviation):** any item ≤ 2 **and** ≥ 2 points below that item's 28-day median. *Inferred;* subjective items respond individually [20].
 - **Post-match days (MD+1, MD+2).** If the player has ≥ 3 earlier matches with a check-in on the same day offset:
