@@ -141,6 +141,25 @@ final class PainLogTests: PhoneTestCase {
         expectText("Get medical help now")
     }
 
+    func testTheEmergencyTextsOpenBeforeTheConsentAndCanBeRecordedAfterIt() {
+        let record = "Record it and stop training suggestions"
+        launchEmpty()
+        tapButton("Log pain")
+        tapButton("Chest pain or fainting")
+        expectText("Get medical help now")
+        expect(button("Call 999"))
+        expect(button("Call 112"))
+        shot("pain-chest-warning")
+        XCTAssertFalse(button(record).exists, "Nothing can be stored without the consent")
+        app.navigationBars["Pain log"].buttons.element(boundBy: 0).tap()  // the sheet's own bar
+        tapButton("I agree")
+        tapButton("Knock to the head")
+        shot("pain-head-knock")
+        tapButton(record)
+        expectText("Knock to the head")
+        done()
+    }
+
     func testEntryFromTheCheckIn() {
         launchEmpty()
         tapButton("Start the morning check-in")
