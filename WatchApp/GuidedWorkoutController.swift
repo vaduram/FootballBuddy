@@ -167,10 +167,14 @@ final class GuidedWorkoutController {
     @ObservationIgnored private var cameFromBackground = false
     private(set) var gps = RecordingNotice.GPS.fine
     private(set) var healthOff = false
+    /// The journal misses writes (storage full); it is written anew as soon as there is room.
+    private(set) var journalBroken = false
+    /// The finished workout could not be handed over; it waits for "Try again" and for the next launch.
+    private(set) var unsent = false
     /// The line on the live screen.
     var notice: RecordingNotice? {
         guard !demo else { return nil }
-        return RecordingNotice.worst(storageFull: false, interrupted: interrupted, gps: plan?.usesGPS == true ? gps : .fine,
+        return RecordingNotice.worst(storageFull: journalBroken, interrupted: interrupted, gps: plan?.usesGPS == true ? gps : .fine,
                                      healthOff: healthOff)
     }
 
@@ -210,7 +214,10 @@ final class GuidedWorkoutController {
     /// Pace targets, pace taps and heart-rate rests, set on the plan screen and kept on the watch.
     private(set) var options = GuidedOptions.decode(UserDefaults.standard.data(forKey: GuidedOptions.storageKey))
     /// Asks the match controller, which owns the Bluetooth strap, to connect a known strap.
-    @ObservationIgnored var prepareStrap: (@MainActor () -> Void)?
+    @ObservationIgnored var prepareStrap: (@MainActor () -> Void)? {
+        // A workout restored at launch runs before the app wires this.
+        didSet { if screen == .running, !demo { prepareStrap?() } }
+    }
     /// The max heart rate the phone sent, for plans from older phones that do not carry one.
     @ObservationIgnored var watchMaxHeartRate: (@MainActor () -> Double?)?
     /// The resting heart rate and ratio behind the effort estimate, as the phone sent them.
@@ -263,6 +270,12 @@ final class GuidedWorkoutController {
     @ObservationIgnored private var runHeartRates: [HeartRateSample] = []
     @ObservationIgnored private var runBlocks: [GuidedBlockMark] = []
     @ObservationIgnored private var runID = UUID()
+    @ObservationIgnored private let stateFile = JournalFile(folder: "RunJournal", name: "state.json")
+    @ObservationIgnored private let samplesFile = JournalFile(folder: "RunJournal", name: "samples.jsonl")
+    /// Fixes with the receiver's speed, until they are in the journal; `runLocations` keeps them without it.
+    @ObservationIgnored private var unwrittenLocations: [LocationSample] = []
+    @ObservationIgnored private var writtenHeartRates = 0
+    @ObservationIgnored private var writtenBlocks = 0
     @ObservationIgnored private var distance = RunDistanceTracker()
     @ObservationIgnored private var distanceAtPlanEnd = 0.0
     /// Steps HealthKit counted since the start.
@@ -482,7 +495,7 @@ final class GuidedWorkoutController {
 
     /// H4: a start from Siri, a control, a prompt or the phone closes the result screen, as a match's finished screen.
     func closeFinished() {
-        guard screen == .finished else { return }
+        guard screen == .finished, !unsent else { return }
         close()
     }
 
@@ -738,6 +751,12 @@ final class GuidedWorkoutController {
         runHeartRates = []
         runBlocks = []
         runID = UUID()
+        unwrittenLocations = []
+        writtenHeartRates = 0
+        writtenBlocks = 0
+        journalBroken = (try? samplesFile.create(Data())) == nil
+        unsent = false
+        effortEstimate = nil
         heartRate = nil
         speedKmh = nil
         speed = nil
@@ -766,12 +785,7 @@ final class GuidedWorkoutController {
         exactMeters = 0
         exactKcal = nil
         pausedMeters = 0
-        heartZones = PhoneSync.storedSettings?.heartRateZones
-            ?? .heartRate(maxHeartRate: plan.maxHeartRate ?? watchMaxHeartRate?() ?? AppSettings.fallbackMaxHeartRate)
-        let settings = PhoneSync.storedSettings
-        runLayout = (settings?.liveScreens ?? LiveScreenLayouts())[.run]
-        liveMovement = LiveMovement(sprintRule: settings?.sprintRule ?? SprintRule(),
-                                    speedChangeRule: settings?.speedChangeRule ?? SpeedChangeRule())
+        useSettings(for: plan)
         if let own = plan.own, myRuns.run(own.id) != nil {
             myRuns = MyRunStore.change { $0.markUsed(own.id) }
             sync.sendMyRuns(myRuns)
@@ -803,6 +817,19 @@ final class GuidedWorkoutController {
             locationFeed.requestAuthorization()
             locationFeed.start()
         }
+        startTicker()
+    }
+
+    private func useSettings(for plan: GuidedPlan) {
+        let settings = PhoneSync.storedSettings
+        heartZones = settings?.heartRateZones
+            ?? .heartRate(maxHeartRate: plan.maxHeartRate ?? watchMaxHeartRate?() ?? AppSettings.fallbackMaxHeartRate)
+        runLayout = (settings?.liveScreens ?? LiveScreenLayouts())[.run]
+        liveMovement = LiveMovement(sprintRule: settings?.sprintRule ?? SprintRule(),
+                                    speedChangeRule: settings?.speedChangeRule ?? SpeedChangeRule())
+    }
+
+    private func startTicker() {
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 self?.tick()
@@ -1090,6 +1117,7 @@ final class GuidedWorkoutController {
             if !demo { health.pause() }
         }
         reps.setPaused(isPaused)
+        saveCheckpoint(at: Date())
     }
 
     private func lockScreenIfWanted() {
@@ -1125,22 +1153,22 @@ final class GuidedWorkoutController {
         }
     }
 
-    /// Battery at 5 %: the result goes out at once, without asking for the effort.
-    private func finish(lowBattery: Bool) {
+    /// Battery at 5 %: the result goes out at once, without asking for the effort. `end`: when the app was away, where the
+    /// recording stops.
+    private func finish(lowBattery: Bool, at end: Date = Date()) {
         guard screen == .running, let plan else { return }
         stopSensors(keepHaptics: !lowBattery && run.isFinished && !isFreePhase)
         if let pausedAt {
-            pausedTotal += Date().timeIntervalSince(pausedAt)
+            pausedTotal += max(0, end.timeIntervalSince(pausedAt))
             self.pausedAt = nil
         }
         // The player's own open step is done when they end the run: it has no other end.
         if plan.own != nil, !demo, let block = run.current, block.kind == .work, block.isManual, block.meters == nil,
            block.kcal == nil {
-            _ = storedRun.complete(at: activeTime(at: Date()))
+            _ = storedRun.complete(at: activeTime(at: end))
             withMutation(keyPath: \.run) {}
         }
         isPaused = false
-        let end = Date()
         let recorded = demo ? now : recordedTime(at: end)
         if !demo, !run.isFinished { markBlock(run.index, until: recordedTime(at: end)) }
         heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
@@ -1172,6 +1200,8 @@ final class GuidedWorkoutController {
                 scale: watchEffortScale?() ?? EffortScale())
                 .map { plan.effortEstimate(heartRate: $0, completedWork: finished.completedWork, totalWork: finished.totalWork) } : nil
             effort = effortEstimate ?? plan.targetEffort.upperBound
+            // Again with the estimate, in case the question is never answered.
+            saveCheckpoint(at: end)
             screen = .effort
         }
     }
@@ -1228,19 +1258,40 @@ final class GuidedWorkoutController {
     private func send(_ finished: GuidedResult) {
         guard !demo else { return }
         do {
+            // The recording first: with the storage full nothing is sent twice.
+            try sendRunRecording(finished)
             try sync.sendGuidedResult(finished)
-            sendRunRecording(finished)
+            unsent = false
             clearCheckpoint()
             UserDefaults.standard.set(false, forKey: Self.activeKey)
         } catch {
-            errorMessage = error.localizedDescription
+            unsent = true
+            errorMessage = journalBroken ? RecordingNoticeStrings.current.notSaved
+                : String(localized: "The session is kept on the watch and will be sent next time.")
         }
     }
 
+    /// The player freed up space.
+    func retrySend() {
+        guard unsent, let result else { return }
+        errorMessage = nil
+        if journalBroken { saveCheckpoint(at: result.end) }
+        send(result)
+    }
+
+    /// Gives up a finished workout the watch could not hand over.
+    func discardUnsent() {
+        guard unsent else { return }
+        unsent = false
+        clearCheckpoint()
+        UserDefaults.standard.set(false, forKey: Self.activeKey)
+        close()
+    }
+
     /// A guided run goes to the phone with its samples, for the Sessions list (docs/RUN_LOG.md); other workouts have no track.
-    private func sendRunRecording(_ finished: GuidedResult) {
+    private func sendRunRecording(_ finished: GuidedResult) throws {
         guard let plan, plan.usesGPS, !runLocations.isEmpty || !runHeartRates.isEmpty else { return }
-        sync.sendGuidedRun(GuidedRunRecording(
+        try sync.sendGuidedRun(GuidedRunRecording(
             id: runID, planID: plan.id, workout: plan.workout, start: sessionStart,
             seconds: max(0, finished.end.timeIntervalSince(sessionStart)), effort: finished.effort,
             locations: runLocations, heartRates: runHeartRates, blocks: runBlocks, steps: stepTotal,
@@ -1274,17 +1325,58 @@ final class GuidedWorkoutController {
                                           mobility: plan.mobility,
                                           parts: resultParts(minutes: GuidedResult.minutes(activeSeconds: max(0, recordedTime(at: date)))))
         UserDefaults.standard.set(try? JSONEncoder().encode(checkpoint), forKey: Self.checkpointKey)
+        saveJournal(plan, at: date)
+    }
+
+    /// The samples first: a state never says more than the samples hold.
+    private func saveJournal(_ plan: GuidedPlan, at date: Date) {
+        var state = GuidedRunState(
+            savedAt: date, plan: plan, run: run, runID: runID, sessionStart: sessionStart, pausedTotal: pausedTotal, pausedAt: pausedAt,
+            pausedMeters: pausedMeters, pauseStartMeters: pauseStartMeters, freeStart: isFreePhase ? freeStart : nil,
+            metersAtPlanEnd: distanceAtPlanEnd, blockWallStart: blockWallStart, segmentStarts: segmentStarts, splits: splitTracker,
+            halfwayCued: halfwayCued, isRepeat: plan.id == repeatPlanID, steps: stepTotal, kcal: exactKcal, stepBase: stepBase,
+            kcalBase: kcalBase, strapSamples: strapSamples, watchSamples: watchSamples)
+        if var result {
+            // The effort question may never be answered: then as if it was skipped.
+            if result.effort == nil {
+                result.effort = GuidedResult.effort(nil, mobility: result.mobility)
+                if result.effort == nil { result.estimatedEffort = effortEstimate ?? plan.targetEffort.upperBound }
+            }
+            state.result = result
+        }
+        do {
+            if journalBroken {
+                try samplesFile.create(GuidedRunSamples(locations: runLocations, heartRates: runHeartRates, blocks: runBlocks).line())
+            } else {
+                let new = GuidedRunSamples(locations: unwrittenLocations, heartRates: Array(runHeartRates.dropFirst(writtenHeartRates)),
+                                           blocks: Array(runBlocks.dropFirst(writtenBlocks)))
+                if !new.isEmpty { try samplesFile.append(new.line()) }
+            }
+            unwrittenLocations = []
+            writtenHeartRates = runHeartRates.count
+            writtenBlocks = runBlocks.count
+            try stateFile.create(state.encoded())
+            journalBroken = false
+        } catch {
+            journalBroken = true
+        }
     }
 
     private func clearCheckpoint() {
         UserDefaults.standard.removeObject(forKey: Self.checkpointKey)
+        stateFile.remove()
+        samplesFile.remove()
     }
 
-    /// The app stopped mid-workout (crash, battery): end its HealthKit session where the last
-    /// checkpoint was and send what was done, without effort. Guided workouts, tests and matches
-    /// never overlap, so the session is this one's.
+    /// The app stopped mid-workout (crash, battery). After a moment the workout goes on; later it ends where the journal
+    /// stops and is sent without effort. Guided workouts, tests and matches never overlap, so the HealthKit session is this one's.
     private func recoverInterrupted() {
         guard UserDefaults.standard.bool(forKey: Self.activeKey) else { return }
+        if let state = GuidedRunState.decode(stateFile.read()) {
+            restore(state)
+            return
+        }
+        // Without a readable journal only the checkpoint is left: what was done, no track.
         UserDefaults.standard.set(false, forKey: Self.activeKey)
         let checkpoint = UserDefaults.standard.data(forKey: Self.checkpointKey)
             .flatMap { try? JSONDecoder().decode(GuidedCheckpoint.self, from: $0) }
@@ -1293,6 +1385,124 @@ final class GuidedWorkoutController {
             if await health.recover() { await health.finish(at: checkpoint?.savedAt ?? Date()) }
             if let checkpoint { try? sync.sendGuidedResult(checkpoint.result) }
         }
+    }
+
+    private func restore(_ state: GuidedRunState) {
+        let samples = samplesFile.read().map(GuidedRunSamples.replay) ?? GuidedRunSamples()
+        let recorded = samples.upTo(state.savedAt.timeIntervalSince(state.sessionStart))
+        plan = state.plan
+        basePlan = state.plan
+        addedParts = []
+        repeatPlanID = state.isRepeat ? state.plan.id : nil
+        run = state.run
+        runID = state.runID
+        sessionStart = state.sessionStart
+        pausedTotal = state.pausedTotal
+        pausedAt = state.pausedAt
+        isPaused = state.pausedAt != nil
+        useSettings(for: state.plan)
+        for fix in recorded.locations {
+            distance.add(fix)
+            liveMovement.add(fix)
+        }
+        if let last = recorded.locations.last?.time { locations = recorded.locations.filter { $0.time >= last - 300 } }
+        runLocations = recorded.locations.map {
+            LocationSample(time: $0.time, coordinate: $0.coordinate, horizontalAccuracy: $0.horizontalAccuracy)
+        }
+        runHeartRates = recorded.heartRates
+        runBlocks = recorded.blocks
+        writtenHeartRates = runHeartRates.count
+        writtenBlocks = runBlocks.count
+        // Without what came after the state or was cut short, so what follows is appended to whole lines.
+        journalBroken = (try? samplesFile.create(recorded.line())) == nil
+        distanceText = state.plan.usesGPS ? RunDistanceFormat.text(meters: distance.meters) : nil
+        pausedMeters = state.pausedMeters
+        pauseStartMeters = state.pauseStartMeters
+        if state.plan.own != nil {
+            let walked = isPaused ? pauseStartMeters : distance.meters
+            exactMeters = max(0, walked - pausedMeters)
+            runMeters = (exactMeters / 10).rounded(.down) * 10
+        }
+        isFreePhase = state.freeStart != nil
+        freeStart = state.freeStart ?? 0
+        distanceAtPlanEnd = state.metersAtPlanEnd
+        blockWallStart = state.blockWallStart
+        segmentStarts = state.segmentStarts
+        splitTracker = state.splits
+        splits = state.splits.splits
+        halfwayCued = state.halfwayCued
+        stepBase = state.stepBase
+        stepTotal = state.steps
+        kcalBase = state.kcalBase
+        exactKcal = state.kcal
+        energyKcal = state.plan.own == nil ? nil : state.kcal.map { Int($0.rounded()) }
+        strapSamples = state.strapSamples
+        watchSamples = state.watchSamples
+        now = activeTime(at: isPaused ? state.savedAt : Date())
+
+        switch state.recovery(now: Date()) {
+        case .send:
+            result = state.result
+            endHealth(at: state.result?.end ?? state.savedAt)
+            if let result { send(result) }
+            if unsent { screen = .finished } else { forgetRestored() }
+        case .end:
+            screen = .running
+            endHealth(at: state.savedAt)
+            finish(lowBattery: false, at: state.savedAt)
+            saveEffort(nil)
+            if !unsent { errorMessage = RecordingNoticeStrings.current.stoppedEarly }
+        case .carryOn:
+            screen = .running
+            battery.start()
+            play(.notification)
+            if state.plan.usesGPS {
+                gps = locationFeed.access
+                locationFeed.start()
+            }
+            startTicker()
+            Task { await reattachHealth(state) }
+        }
+    }
+
+    private func forgetRestored() {
+        plan = nil
+        result = nil
+        isFreePhase = false
+        isPaused = false
+        pausedAt = nil
+    }
+
+    private func reattachHealth(_ state: GuidedRunState) async {
+        if await health.recover(collectsSteps: state.plan.usesGPS) {
+            guard screen == .running, runID == state.runID else {
+                // Ended while the system answered.
+                await health.finish(at: result?.end ?? Date())
+                return
+            }
+            restoreRoute()
+            lockScreenIfWanted()
+            return
+        }
+        stepBase = state.steps ?? 0
+        kcalBase = state.kcal ?? 0
+        await startHealth(state.plan, at: Date())
+    }
+
+    /// Called before the result is sent, which empties the recording.
+    private func endHealth(at end: Date) {
+        let fixes = runLocations
+        let start = sessionStart
+        Task {
+            guard await health.recover() else { return }
+            health.addRoute(fixes.map { $0.fix(since: start) }, since: start)
+            await health.finish(at: end)
+        }
+    }
+
+    /// The recovered workout has a new route builder: the track so far goes into it again.
+    private func restoreRoute() {
+        health.addRoute(runLocations.map { $0.fix(since: sessionStart) }, since: sessionStart)
     }
 
     // MARK: Samples
@@ -1333,6 +1543,7 @@ final class GuidedWorkoutController {
                 receiverCourse: fix.course, receiverCourseAccuracy: fix.courseAccuracy
             )
             locations.append(sample)
+            unwrittenLocations.append(sample)
             runLocations.append(LocationSample(time: sample.time, coordinate: sample.coordinate, horizontalAccuracy: sample.horizontalAccuracy))
             distance.add(sample)
             liveMovement.add(sample)

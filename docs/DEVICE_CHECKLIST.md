@@ -73,6 +73,8 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] ⚠ Plné úložiště hodinek: živá obrazovka ukáže „Plné hodinky“; po uvolnění místa hláška do 10 s zmizí a na konci se záznam uloží.
 - [ ] Konec záznamu dřív, než se vyřídí dotaz na Zdraví: v hodinkách nezůstane běžet trénink.
 - [ ] ⚠ Vynucené ukončení aplikace uprostřed zápasu: záznam pokračuje ze žurnálu, workout se obnoví, tep a GPS jdou dál (ROADMAP, H13).
+- [ ] ⚠ Vynucené ukončení aplikace uprostřed běhu: do 5 minut pokračuje i s trasou a kilometry; po delší době se běh uloží do chvíle ukončení.
+- [ ] Běh zmizí ze složky `RunOutbox` na hodinkách až po uložení na iPhonu.
 - [ ] ⚠ Obnova po pádu: trasa ve Zdraví bez zdvojených bodů (#523).
 - [ ] ⚠ Když workout v HealthKitu nepřežije: do 5 min začne nový, ve Zdraví jsou dva workouty (H13).
 - [ ] ⚠ Konec bez telefonu: trénink počká v odchozí složce a po návratu se přenese; čekající přenosy se pošlou, když aplikace přijde do popředí (#523; ROADMAP).

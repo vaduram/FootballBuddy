@@ -65,6 +65,15 @@ struct GuidedRunJournalTests {
         #expect(GuidedRunSamples.replay(Data()).isEmpty)
     }
 
+    @Test func whatCameAfterTheStateIsLeftOut() {
+        let block = GuidedBlock(kind: .work, part: .main, step: 0)
+        let marks = [GuidedBlockMark(block: block, step: plan().steps[0], pace: nil, start: 5, end: 60),
+                     GuidedBlockMark(block: block, step: plan().steps[0], pace: nil, start: 60, end: 90)]
+        let all = GuidedRunSamples(locations: [], heartRates: [60, 80, 81].map { HeartRateSample(time: $0, bpm: 150) }, blocks: marks)
+        #expect(all.upTo(80).heartRates.map(\.time) == [60, 80])
+        #expect(all.upTo(80).blocks.map(\.end) == [60])
+    }
+
     @Test func unreadableStateIsNoState() {
         #expect(GuidedRunState.decode(nil) == nil)
         #expect(GuidedRunState.decode(Data("{}".utf8)) == nil)

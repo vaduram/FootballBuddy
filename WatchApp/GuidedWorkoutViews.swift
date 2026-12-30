@@ -919,7 +919,9 @@ struct GuidedSummaryView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                SavedHeader(title: Text(verbatim: lowBattery ? s.batterySaved : s.saved), lowBattery: lowBattery)
+                if !guided.unsent {
+                    SavedHeader(title: Text(verbatim: lowBattery ? s.batterySaved : s.saved), lowBattery: lowBattery)
+                }
                 let summary = guided.result.map { SavedSummary.workout($0, run: guided.runSummary, own: guided.plan?.own) }
                 // With a GPS track the distance is the big number, and the workout's own numbers move down.
                 let showsDistance = if case .distance? = summary?.big { true } else { false }
@@ -950,7 +952,7 @@ struct GuidedSummaryView: View {
                         Text(verbatim: s.blocksDone(result.completedWork, result.totalWork)).font(.caption2)
                     }
                 }
-                if guided.plan?.own != nil {
+                if guided.plan?.own != nil, !guided.unsent {
                     OwnRunSummaryExtras()
                 }
                 if let source = guided.heartRateSource {
@@ -967,18 +969,24 @@ struct GuidedSummaryView: View {
                         Image(systemName: "iphone")
                     }
                         .font(.caption2)
-                    Text(verbatim: s.waitsForPhone).font(.caption2).foregroundStyle(Theme.secondary)
+                    if !guided.unsent {
+                        Text(verbatim: s.waitsForPhone).font(.caption2).foregroundStyle(Theme.secondary)
+                    }
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-                Button {
-                    guided.close()
-                } label: {
-                    Text(verbatim: s.done).frame(maxWidth: .infinity)
+                if guided.unsent {
+                    GuidedUnsentButtons()
+                } else {
+                    Button {
+                        guided.close()
+                    } label: {
+                        Text(verbatim: s.done).frame(maxWidth: .infinity)
+                    }
+                    .doubleTapPrimaryAction()
+                    .padding(.top, 4)
                 }
-                .doubleTapPrimaryAction()
-                .padding(.top, 4)
             }
         }
         .onAppear {
@@ -988,6 +996,23 @@ struct GuidedSummaryView: View {
     }
 
     private static let numbersID = "numbers"
+}
+
+/// Storage full: the finished workout could not be handed over.
+private struct GuidedUnsentButtons: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+    @State private var confirmDiscard = false
+
+    var body: some View {
+        let s = RecordingNoticeStrings.current
+        Button { guided.retrySend() } label: { Text(verbatim: s.tryAgain).frame(maxWidth: .infinity) }
+            .buttonStyle(.borderedProminent)
+            .foregroundStyle(Theme.onAccent)
+        Button(role: .destructive) { confirmDiscard = true } label: { Text(verbatim: s.discard) }
+            .confirmationDialog(Text(verbatim: s.discard), isPresented: $confirmDiscard) {
+                Button(role: .destructive) { guided.discardUnsent() } label: { Text(verbatim: s.discard) }
+            }
+    }
 }
 
 /// The numbers of a finished GPS run, as big numbers with an icon each: what the phone's run detail shows, for a look at the wrist.

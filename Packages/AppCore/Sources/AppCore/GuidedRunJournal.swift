@@ -26,6 +26,9 @@ public struct GuidedRunState: Codable, Sendable {
     public var isRepeat: Bool
     public var steps: Int?
     public var kcal: Double?
+    /// The part of them from Health workouts that ended before the present one.
+    public var stepBase: Int
+    public var kcalBase: Double
     public var strapSamples: Int
     public var watchSamples: Int
     /// The workout ended; only sending it is left.
@@ -35,7 +38,7 @@ public struct GuidedRunState: Codable, Sendable {
                 pausedAt: Date? = nil, pausedMeters: Double = 0, pauseStartMeters: Double = 0, freeStart: Double? = nil,
                 metersAtPlanEnd: Double = 0, blockWallStart: Double = 0, segmentStarts: [Int: Double] = [:],
                 splits: RunSplitTracker = RunSplitTracker(), halfwayCued: Bool = false, isRepeat: Bool = false, steps: Int? = nil,
-                kcal: Double? = nil, strapSamples: Int = 0, watchSamples: Int = 0, result: GuidedResult? = nil) {
+                kcal: Double? = nil, stepBase: Int = 0, kcalBase: Double = 0, strapSamples: Int = 0, watchSamples: Int = 0, result: GuidedResult? = nil) {
         self.savedAt = savedAt
         self.plan = plan
         self.run = run
@@ -54,6 +57,8 @@ public struct GuidedRunState: Codable, Sendable {
         self.isRepeat = isRepeat
         self.steps = steps
         self.kcal = kcal
+        self.stepBase = stepBase
+        self.kcalBase = kcalBase
         self.strapSamples = strapSamples
         self.watchSamples = watchSamples
         self.result = result
@@ -94,6 +99,12 @@ public struct GuidedRunSamples: Codable, Sendable, Equatable {
         self.locations = locations
         self.heartRates = heartRates
         self.blocks = blocks
+    }
+
+    /// Without what was written after the state: a block marked there is still running in it.
+    public func upTo(_ time: Double) -> GuidedRunSamples {
+        GuidedRunSamples(locations: locations.filter { $0.time <= time }, heartRates: heartRates.filter { $0.time <= time },
+                         blocks: blocks.filter { $0.end <= time })
     }
 
     public var isEmpty: Bool { locations.isEmpty && heartRates.isEmpty && blocks.isEmpty }

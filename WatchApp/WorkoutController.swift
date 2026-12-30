@@ -470,12 +470,7 @@ final class WorkoutController {
     /// The recovered workout has a new route builder: the track recorded so far goes into it again, so the route in Health
     /// does not start only at the restart.
     private func restoreRoute(of record: SessionRecord) {
-        let fixes = record.locations.map {
-            CLLocation(coordinate: CLLocationCoordinate2D(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude),
-                       altitude: 0, horizontalAccuracy: $0.horizontalAccuracy ?? RouteFixFilter.maxAccuracyMeters, verticalAccuracy: -1,
-                       timestamp: record.startDate.addingTimeInterval($0.time))
-        }
-        health.addRoute(fixes, since: record.startDate)
+        health.addRoute(record.locations.map { $0.fix(since: record.startDate) }, since: record.startDate)
     }
 
     /// H13: the app restarted mid-session but HealthKit's workout did not survive. A new one from now brings back the wrist
