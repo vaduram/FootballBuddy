@@ -3,7 +3,8 @@
 # On the Mac: takes the newest version of this branch, builds, signs and uploads it to App Store Connect (docs/TESTFLIGHT.md).
 #   --team       the paid team's ID, only the first time; mac-update.sh remembers it
 #   --app-store  a build that may go to external testers and the App Store; without it only to internal testers,
-#                who can switch the app to "without Plus" in Me
+#                who can switch the app to "without Plus" in Me. It never asks the Overpass server, has no kick data
+#                folder, and uploading it needs the support address in iOSApp/AppLinks.swift
 #   --community  switches the community on: players who agree share through CloudKit (docs/COMMUNITY.md)
 #   --check      an unsigned archive of what is here, nothing is uploaded (CI)
 # The build number is the UTC date and time: App Store Connect refuses a number it has seen.
@@ -20,7 +21,7 @@ while [ $# -gt 0 ]; do
 		--app-store) internal=false ;;
 		--community) community=YES ;;
 		--check) check=true ;;
-		*) sed -n '2,9p' "scripts/testflight.sh" >&2; exit 1 ;;
+		*) sed -n '2,10p' "scripts/testflight.sh" >&2; exit 1 ;;
 	esac
 	shift
 done
@@ -30,7 +31,8 @@ out=build/testflight
 archive=$out/FootballBuddy.xcarchive
 number=$(date -u +%Y%m%d.%H%M)
 tester=NO
-if [ "$internal" = true ]; then tester=YES; fi
+store=YES
+if [ "$internal" = true ]; then tester=YES; store=NO; fi
 mkdir -p "$out"
 
 if [ "$check" = true ]; then
@@ -41,6 +43,10 @@ else
 		exit 1
 	fi
 	TEAM="$team" bash scripts/mac-update.sh
+	if [ "$store" = YES ] && ! grep -Eq 'static let support: URL\? = URL\(string: "(https://|mailto:)[^"]+"\)' iOSApp/AppLinks.swift; then
+		echo "No support address yet: the owner sets AppLinks.support in iOSApp/AppLinks.swift, then commit and push (docs/TESTFLIGHT.md)" >&2
+		exit 1
+	fi
 	team=$(awk -F= '$1 == "team" { print $2 }' "$saved")
 	if [ -z "$team" ]; then
 		echo "No team yet: bash scripts/testflight.sh --team <team ID>" >&2
@@ -52,7 +58,7 @@ fi
 echo "Building $number (this takes several minutes)"
 xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme iOSApp -configuration Release \
 	-destination 'generic/platform=iOS' -archivePath "$archive" -derivedDataPath build \
-	"CURRENT_PROJECT_VERSION=$number" "FOOTBALLBUDDY_TESTER=$tester" "FOOTBALLBUDDY_COMMUNITY=$community" "${signing[@]}" archive
+	"CURRENT_PROJECT_VERSION=$number" "FOOTBALLBUDDY_TESTER=$tester" "FOOTBALLBUDDY_COMMUNITY=$community" "FOOTBALLBUDDY_APP_STORE=$store" "${signing[@]}" archive
 
 app=$archive/Products/Applications/iOSApp.app
 for bundle in "$app" "$app/PlugIns/iOSWidgets.appex" "$app/Watch/WatchApp.app" "$app/Watch/WatchApp.app/PlugIns/WatchComplication.appex"; do
@@ -67,6 +73,10 @@ if [ "$(plutil -extract FootballBuddyTester raw "$app/Info.plist")" != "$tester"
 fi
 if [ "$(plutil -extract FootballBuddyCommunity raw "$app/Info.plist")" != "$community" ]; then
 	echo "FootballBuddyCommunity is not $community" >&2
+	exit 1
+fi
+if [ "$(plutil -extract FootballBuddyStore raw "$app/Info.plist")" != "$store" ]; then
+	echo "FootballBuddyStore is not $store" >&2
 	exit 1
 fi
 manifest=iOSApp

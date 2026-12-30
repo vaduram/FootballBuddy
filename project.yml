@@ -19,6 +19,8 @@ settings:
     FOOTBALLBUDDY_TESTER: "NO"
     # YES switches the community on: profiles and weekly totals of players who agree go to CloudKit (docs/COMMUNITY.md).
     FOOTBALLBUDDY_COMMUNITY: "NO"
+    # YES in builds for external testers and the App Store (scripts/testflight.sh --app-store): no Overpass pitch search, no kick data folder.
+    FOOTBALLBUDDY_APP_STORE: "NO"
 
 packages:
   AppCore:
@@ -55,6 +57,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         FootballBuddyTester: $(FOOTBALLBUDDY_TESTER)
         FootballBuddyCommunity: $(FOOTBALLBUDDY_COMMUNITY)
+        FootballBuddyStore: $(FOOTBALLBUDDY_APP_STORE)
         # Only the system's HTTPS (URLSession, CloudKit): exempt from export documentation (docs/TESTFLIGHT.md).
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true

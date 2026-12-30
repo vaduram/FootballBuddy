@@ -2595,6 +2595,74 @@
         }
       }
     },
+    "Privacy policy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zásady ochrany soukromí"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutzerklärung"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Politique de confidentialité"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidad"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polityka prywatności"
+          }
+        }
+      }
+    },
+    "Support": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podpora"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomoc"
+          }
+        }
+      }
+    },
     "Help improve rep counting": {
       "localizations": {
         "cs": {
@@ -15293,6 +15361,40 @@
         }
       }
     },
+    "Drag the corners onto the pitch.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přetáhni rohy na hřiště."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zieh die Ecken auf den Platz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fais glisser les coins sur le terrain."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra las esquinas al campo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeciągnij narożniki na boisko."
+          }
+        }
+      }
+    },
     "No mapped pitch found here. Drag the corners onto the pitch.": {
       "localizations": {
         "cs": {
@@ -15667,6 +15769,40 @@
         }
       }
     },
+    "Weather lookup": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zjišťování počasí"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wetterabruf"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche de la météo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda del tiempo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie pogody"
+          }
+        }
+      }
+    },
     "Weather and pitch lookup": {
       "localizations": {
         "cs": {
@@ -15697,6 +15833,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pogoda i wyszukiwanie boiska"
+          }
+        }
+      }
+    },
+    "After a session with GPS, Football Buddy can fill in the weather. To do that, it sends part of the session's location to this service:": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po tréninku s GPS umí Football Buddy doplnit počasí. Pošle k tomu část polohy tréninku této službě:"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einer Einheit mit GPS kann Football Buddy das Wetter eintragen. Dafür sendet es einen Teil des Standorts der Einheit an diesen Dienst:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après une séance avec GPS, Football Buddy peut remplir la météo. Pour cela, il envoie une partie de la position de la séance à ce service :"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de una sesión con GPS, Football Buddy puede rellenar el tiempo. Para ello envía parte de la ubicación de la sesión a este servicio:"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po treningu z GPS Football Buddy może uzupełnić pogodę. W tym celu wysyła część lokalizacji treningu do tej usługi:"
           }
         }
       }
@@ -15939,6 +16109,40 @@
         }
       }
     },
+    "No name or account goes with it, but the service sees your iPhone's IP address, and a place with a time can show where you train. Nothing is sent until you allow it. You can change this any time in Settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neposílá se jméno ani účet, služba ale vidí IP adresu tvého iPhonu a místo s časem může prozradit, kde trénuješ. Dokud to nepovolíš, nic se neposílá. Změnit to můžeš kdykoli v Nastavení."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name oder Konto werden nicht gesendet, aber der Dienst sieht die IP-Adresse deines iPhones, und ein Ort mit Uhrzeit kann zeigen, wo du trainierst. Bis du es erlaubst, wird nichts gesendet. Du kannst das jederzeit in den Einstellungen ändern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni nom ni compte ne sont envoyés, mais le service voit l’adresse IP de ton iPhone, et un lieu avec une heure peut montrer où tu t’entraînes. Rien n’est envoyé tant que tu ne l’autorises pas. Tu peux changer ça à tout moment dans les Réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envía ningún nombre ni cuenta, pero el servicio ve la dirección IP de tu iPhone, y un lugar con una hora puede mostrar dónde entrenas. No se envía nada hasta que lo permitas. Puedes cambiarlo cuando quieras en Ajustes."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie jest wysyłane imię ani konto, ale usługa widzi adres IP twojego iPhone’a, a miejsce z godziną może zdradzić, gdzie trenujesz. Nic nie jest wysyłane, dopóki na to nie zezwolisz. Możesz to zmienić w każdej chwili w Ustawieniach."
+          }
+        }
+      }
+    },
     "No name or account goes with it, but the services see your iPhone's IP address, and a place with a time can show where you train. Nothing is sent until you allow it. You can change this any time in Settings.": {
       "localizations": {
         "cs": {
@@ -16105,6 +16309,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "„Znajduj boiska automatycznie” jest wyłączone w Ustawieniach, więc nie przeszukano OpenStreetMap."
+          }
+        }
+      }
+    },
+    "No saved pitches yet. Add one on the map.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádná uložená hřiště. Přidej ho na mapě."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine gespeicherten Plätze. Füge einen auf der Karte hinzu."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun terrain enregistré pour l’instant. Ajoutes-en un sur la carte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay campos guardados. Añade uno en el mapa."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak zapisanych boisk. Dodaj boisko na mapie."
           }
         }
       }
@@ -25549,6 +25787,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Karta zawodnika"
+          }
+        }
+      }
+    },
+    "Tap the card to add your photo and name.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepnutím na kartu přidáš fotku a jméno."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf die Karte, um Foto und Namen hinzuzufügen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche la carte pour ajouter ta photo et ton nom."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca la tarjeta para añadir tu foto y tu nombre."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij kartę, aby dodać zdjęcie i imię."
           }
         }
       }

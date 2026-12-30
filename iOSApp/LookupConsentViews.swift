@@ -10,16 +10,23 @@ struct LookupConsentContent: View {
         VStack(alignment: .leading, spacing: 12) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Weather and pitch lookup").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                    Text("After a session with GPS, Football Buddy can fill in the weather and find the pitch. To do that, it sends part of the session's location to these services:")
+                    (AppBuild.isStore ? Text("Weather lookup") : Text("Weather and pitch lookup"))
+                        .font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    (AppBuild.isStore
+                     ? Text("After a session with GPS, Football Buddy can fill in the weather. To do that, it sends part of the session's location to this service:")
+                     : Text("After a session with GPS, Football Buddy can fill in the weather and find the pitch. To do that, it sends part of the session's location to these services:"))
                         .foregroundStyle(Theme.secondary)
                     LookupServiceRow(symbol: "cloud.sun.fill", title: "Weather: Apple Weather",
                                      detail: "The session's position rounded to about 1 km, and its time.")
-                    LookupServiceRow(symbol: "map.fill", title: "Pitch: OpenStreetMap",
-                                     detail: "The exact area within about 300 m of the session, sent to OpenStreetMap's Overpass server.")
-                    LookupServiceRow(symbol: "mappin.and.ellipse", title: "Pitch name: Apple",
-                                     detail: "The centre of a new pitch, to name it after its street (Apple Maps).")
-                    Text("No name or account goes with it, but the services see your iPhone's IP address, and a place with a time can show where you train. Nothing is sent until you allow it. You can change this any time in Settings.")
+                    if !AppBuild.isStore {
+                        LookupServiceRow(symbol: "map.fill", title: "Pitch: OpenStreetMap",
+                                         detail: "The exact area within about 300 m of the session, sent to OpenStreetMap's Overpass server.")
+                        LookupServiceRow(symbol: "mappin.and.ellipse", title: "Pitch name: Apple",
+                                         detail: "The centre of a new pitch, to name it after its street (Apple Maps).")
+                    }
+                    (AppBuild.isStore
+                     ? Text("No name or account goes with it, but the service sees your iPhone's IP address, and a place with a time can show where you train. Nothing is sent until you allow it. You can change this any time in Settings.")
+                     : Text("No name or account goes with it, but the services see your iPhone's IP address, and a place with a time can show where you train. Nothing is sent until you allow it. You can change this any time in Settings."))
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }

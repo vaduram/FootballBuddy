@@ -47,6 +47,7 @@ actor PitchLookup {
     /// the new answer is stored and wins from then on. The one-at-a-time rule and the pause after an error still apply.
     func answer(in box: GeoBox, now: Date = Date(), refresh: Bool = false) async -> Answer {
         if !refresh, let cached = cache.pitches(covering: box, now: now) { return .pitches(cached) }
+        guard !AppBuild.isStore else { return .failed }
         guard !busy, cache.mayQuery(now: now) else { return .notNow }
         busy = true
         defer { busy = false }

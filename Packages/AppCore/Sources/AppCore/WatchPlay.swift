@@ -35,6 +35,8 @@ public struct WatchPlayStrings: Sendable {
     public let aboutEstimates: String
     public let aboutNotMedical: String
     public let aboutData: String
+    /// `aboutData` for a build that searches no pitch.
+    public let aboutDataWithoutPitchLookup: String
     public let noticesHeader: String
     public let refereeLink: String
     public let wearLink: String
@@ -71,6 +73,7 @@ public struct WatchPlayStrings: Sendable {
         aboutEstimates: "The numbers from a wrist watch are estimates: GPS once a second, heart rate from the wrist.",
         aboutNotMedical: "It is not a medical device. It does not diagnose, treat or predict injuries, and it does not replace a doctor, a physiotherapist or a coach.",
         aboutData: "Your data stay on your watch and iPhone; workouts are also saved to Apple Health. The app sends something out only in these cases: the weather and pitch lookups, if you agree to them; Apple's map, when you open the pitch editor; a club calendar link, if you add one; and whatever you choose to share.",
+        aboutDataWithoutPitchLookup: "Your data stay on your watch and iPhone; workouts are also saved to Apple Health. The app sends something out only in these cases: the weather lookup, if you agree to it; Apple's map, when you open the pitch editor; a club calendar link, if you add one; and whatever you choose to share.",
         noticesHeader: "More",
         refereeLink: "The watch in a league match",
         wearLink: "Wearing the watch",
@@ -90,6 +93,7 @@ public struct WatchPlayStrings: Sendable {
         aboutEstimates: "Čísla z hodinek na zápěstí jsou odhady: GPS jednou za sekundu, tep ze zápěstí.",
         aboutNotMedical: "Není to zdravotnický prostředek. Nediagnostikuje, neléčí a nepředpovídá zranění a nenahrazuje lékaře, fyzioterapeuta ani trenéra.",
         aboutData: "Tvoje data zůstávají v hodinkách a v iPhonu; tréninky se ukládají i do Apple Zdraví. Ven aplikace něco posílá jen v těchto případech: hledání počasí a hřiště, když s ním souhlasíš; mapa Applu, když otevřeš editor hřiště; odkaz na kalendář klubu, když ho přidáš; a to, co se rozhodneš sdílet.",
+        aboutDataWithoutPitchLookup: "Tvoje data zůstávají v hodinkách a v iPhonu; tréninky se ukládají i do Apple Zdraví. Ven aplikace něco posílá jen v těchto případech: zjišťování počasí, když s ním souhlasíš; mapa Applu, když otevřeš editor hřiště; odkaz na kalendář klubu, když ho přidáš; a to, co se rozhodneš sdílet.",
         noticesHeader: "Další",
         refereeLink: "Hodinky v ligovém zápase",
         wearLink: "Nošení hodinek",
@@ -109,6 +113,7 @@ public struct WatchPlayStrings: Sendable {
         aboutEstimates: "Die Zahlen einer Uhr am Handgelenk sind Schätzungen: GPS einmal pro Sekunde, Herzfrequenz vom Handgelenk.",
         aboutNotMedical: "Sie ist kein Medizinprodukt. Sie diagnostiziert und behandelt nichts und sagt keine Verletzungen voraus, und sie ersetzt keinen Arzt, Physiotherapeuten oder Trainer.",
         aboutData: "Deine Daten bleiben auf deiner Uhr und deinem iPhone; Trainings werden auch in Apple Health gesichert. Nach außen schickt die App nur in diesen Fällen etwas: das Abrufen von Wetter und Spielfeld, wenn du zustimmst; die Karte von Apple, wenn du den Spielfeld-Editor öffnest; einen Vereinskalender-Link, wenn du einen hinzufügst; und das, was du teilen möchtest.",
+        aboutDataWithoutPitchLookup: "Deine Daten bleiben auf deiner Uhr und deinem iPhone; Trainings werden auch in Apple Health gesichert. Nach außen schickt die App nur in diesen Fällen etwas: der Wetterabruf, wenn du zustimmst; die Karte von Apple, wenn du den Spielfeld-Editor öffnest; einen Vereinskalender-Link, wenn du einen hinzufügst; und das, was du teilen möchtest.",
         noticesHeader: "Mehr",
         refereeLink: "Die Uhr im Ligaspiel",
         wearLink: "Die Uhr tragen",
@@ -128,6 +133,7 @@ public struct WatchPlayStrings: Sendable {
         aboutEstimates: "Les chiffres d’une montre au poignet sont des estimations : GPS une fois par seconde, fréquence cardiaque mesurée au poignet.",
         aboutNotMedical: "Ce n’est pas un dispositif médical. Elle ne pose pas de diagnostic, ne soigne pas et ne prédit pas les blessures, et elle ne remplace ni un médecin, ni un kiné, ni un entraîneur.",
         aboutData: "Tes données restent sur ta montre et ton iPhone ; les entraînements sont aussi enregistrés dans Santé. L’appli n’envoie quelque chose à l’extérieur que dans ces cas : la recherche de la météo et du terrain, si tu l’acceptes ; la carte d’Apple, quand tu ouvres l’éditeur de terrain ; un lien vers le calendrier du club, si tu en ajoutes un ; et ce que tu choisis de partager.",
+        aboutDataWithoutPitchLookup: "Tes données restent sur ta montre et ton iPhone ; les entraînements sont aussi enregistrés dans Santé. L’appli n’envoie quelque chose à l’extérieur que dans ces cas : la recherche de la météo, si tu l’acceptes ; la carte d’Apple, quand tu ouvres l’éditeur de terrain ; un lien vers le calendrier du club, si tu en ajoutes un ; et ce que tu choisis de partager.",
         noticesHeader: "Plus",
         refereeLink: "La montre en match de championnat",
         wearLink: "Porter la montre",
@@ -147,6 +153,7 @@ public struct WatchPlayStrings: Sendable {
         aboutEstimates: "Los números de un reloj de muñeca son estimaciones: GPS una vez por segundo, pulso medido en la muñeca.",
         aboutNotMedical: "No es un producto sanitario. No diagnostica, no trata y no predice lesiones, y no sustituye a un médico, a un fisioterapeuta ni a un entrenador.",
         aboutData: "Tus datos se quedan en tu reloj y en tu iPhone; los entrenamientos también se guardan en Salud. La app solo envía algo al exterior en estos casos: la búsqueda de tiempo y campo, si das tu permiso; el mapa de Apple, cuando abres el editor del campo; un enlace al calendario del club, si lo añades; y lo que decidas compartir.",
+        aboutDataWithoutPitchLookup: "Tus datos se quedan en tu reloj y en tu iPhone; los entrenamientos también se guardan en Salud. La app solo envía algo al exterior en estos casos: la búsqueda del tiempo, si das tu permiso; el mapa de Apple, cuando abres el editor del campo; un enlace al calendario del club, si lo añades; y lo que decidas compartir.",
         noticesHeader: "Más",
         refereeLink: "El reloj en un partido de liga",
         wearLink: "Llevar el reloj",
@@ -166,6 +173,7 @@ public struct WatchPlayStrings: Sendable {
         aboutEstimates: "Liczby z zegarka na nadgarstku to szacunki: GPS raz na sekundę, tętno z nadgarstka.",
         aboutNotMedical: "To nie jest wyrób medyczny. Nie diagnozuje, nie leczy i nie przewiduje kontuzji, i nie zastępuje lekarza, fizjoterapeuty ani trenera.",
         aboutData: "Twoje dane zostają na zegarku i w iPhonie; treningi zapisują się też w aplikacji Zdrowie. Aplikacja wysyła coś na zewnątrz tylko w tych przypadkach: wyszukiwanie pogody i boiska, jeśli się na nie zgodzisz; mapa Apple, gdy otwierasz edytor boiska; link do kalendarza klubu, jeśli go dodasz; oraz to, co zdecydujesz się udostępnić.",
+        aboutDataWithoutPitchLookup: "Twoje dane zostają na zegarku i w iPhonie; treningi zapisują się też w aplikacji Zdrowie. Aplikacja wysyła coś na zewnątrz tylko w tych przypadkach: sprawdzanie pogody, jeśli się na nie zgodzisz; mapa Apple, gdy otwierasz edytor boiska; link do kalendarza klubu, jeśli go dodasz; oraz to, co zdecydujesz się udostępnić.",
         noticesHeader: "Więcej",
         refereeLink: "Zegarek w meczu ligowym",
         wearLink: "Noszenie zegarka",

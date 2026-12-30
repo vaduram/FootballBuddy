@@ -17,6 +17,9 @@ final class CommunityModel {
     private(set) var competitionMedians: [CompetitionMedians] = []
     private(set) var availability: CommunityAvailability
     var message: String?
+    /// The build has the community, or this is a demo of a build that is not for the store. Without it nothing of the
+    /// community is shown, agreed to or sent, whatever an earlier build with it stored.
+    let isOffered: Bool
 
     private struct Published: Equatable {
         var groupKey: String?
@@ -49,6 +52,7 @@ final class CommunityModel {
     init(demo: Bool, now: @escaping () -> Date = Date.init) {
         self.now = now
         self.demo = demo
+        isOffered = CloudKitCommunityService.isEnabled || (demo && !AppBuild.isStore)
         if demo {
             service = InMemoryCommunityService.demo(now: now())
             profile = CommunityDemo.me
@@ -72,7 +76,7 @@ final class CommunityModel {
         }
     }
 
-    var isSharing: Bool { profile?.sharing.sharesAnything == true && profile?.consentedAt != nil }
+    var isSharing: Bool { isOffered && profile?.sharing.sharesAnything == true && profile?.consentedAt != nil }
     /// Medians of competitions are for players who share in their own: nothing is seen without giving.
     var sharesInCompetition: Bool { isSharing && profile?.sharing.appearInCompetition == true }
     /// An ID from a backup with nothing shared from this phone yet: records shared under it may still
@@ -124,7 +128,7 @@ final class CommunityModel {
 
     /// Saves the player's choices; `consented` is the moment they agreed on the consent screen.
     func enable(handle: String, sharing: SharingOptions, settings: AppSettings, consented: Date) async {
-        guard let normalized = CommunityHandle.normalize(handle) else { return }
+        guard isOffered, let normalized = CommunityHandle.normalize(handle) else { return }
         let base = profile ?? PlayerShareProfile(id: settings.communityPlayerID ?? UUID(), handle: normalized)
         var updated = base.updated(from: settings)
         updated.handle = normalized

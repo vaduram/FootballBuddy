@@ -229,10 +229,10 @@ struct RouteView: View {
         case .myRuns: MyRunsView()
         case .liveScreen: PlusGate(feature: .watchScreen) { LiveScreenSettingsView() }
         case .plus: PlusView()
-        case .community: CommunityHubView()
-        case .league: LeagueView()
+        case .community: if model.community.isOffered { CommunityHubView() }
+        case .league: if model.community.isOffered { LeagueView() }
         case .levels: LevelsView()
-        case .friends: FriendsView()
+        case .friends: if model.community.isOffered { FriendsView() }
         case .schedule: TrainingScheduleView()
         case .week: WeekPlanView()
         case .season: SeasonView()

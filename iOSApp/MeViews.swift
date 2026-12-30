@@ -27,7 +27,9 @@ struct MeView: View {
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
                             InfoTextButton(title: String(localized: "Player card"), lines: [
-                                String(localized: "Tap the card to add your photo and name. The card stays on this iPhone; others see only what you share below."),
+                                community.isOffered
+                                    ? String(localized: "Tap the card to add your photo and name. The card stays on this iPhone; others see only what you share below.")
+                                    : String(localized: "Tap the card to add your photo and name."),
                             ])
                         }
                         shortcuts
@@ -66,7 +68,9 @@ struct MeView: View {
             shortcut(.achievements, strings.badges(model.achievementReport?.badgesEarned ?? 0), "rosette", Theme.seriesA)
             shortcut(.levels, LevelStrings.current.title, "chart.bar.xaxis", Theme.accent)
             // Without sharing there are no friends yet: the community screen sets it up.
-            shortcut(model.community.isSharing ? .friends : .community, strings.friends, "person.2.fill", Theme.seriesB)
+            if model.community.isOffered {
+                shortcut(model.community.isSharing ? .friends : .community, strings.friends, "person.2.fill", Theme.seriesB)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -111,9 +115,11 @@ struct MeView: View {
         }
         let about = SettingsGroup.about
         let plus = model.sellsPlus || model.isTesterBuild ? [SettingsRow(route: .plus, title: PlusStrings.name, symbol: "star.fill", tint: Theme.accent)] : []
-        return plus + groups + [
-            SettingsRow(route: .community, title: String(localized: "Community"),
-                        value: model.community.isSharing ? String(localized: "On") : nil, symbol: "person.2.fill", tint: Theme.sleepDeep),
+        let community = model.community.isOffered
+            ? [SettingsRow(route: .community, title: String(localized: "Community"),
+                           value: model.community.isSharing ? String(localized: "On") : nil, symbol: "person.2.fill", tint: Theme.sleepDeep)]
+            : []
+        return plus + groups + community + [
             SettingsRow(route: .settings(about), title: about.title, symbol: about.symbol, tint: about.tint),
         ]
     }

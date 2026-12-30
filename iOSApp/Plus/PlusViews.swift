@@ -45,7 +45,6 @@ struct PlusView: View {
     @State private var managing = false
 
     private static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    private static let privacy = URL(string: "https://github.com/vaduram/FootballBuddy/blob/main/docs/store/PRIVACY_POLICY.md")!
 
     private var features: [PlusFeature] {
         guard let feature else { return PlusFeature.allCases }
@@ -167,7 +166,7 @@ struct PlusView: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(s.restore) { Task { await model.plus.restore() } }.frame(minHeight: 44)
             Link(s.terms, destination: Self.terms).frame(minHeight: 44)
-            Link(s.privacy, destination: Self.privacy).frame(minHeight: 44)
+            Link(s.privacy, destination: AppLinks.privacyPolicy).frame(minHeight: 44)
         }
         .font(.footnote.weight(.semibold))
     }

@@ -351,7 +351,7 @@ final class AppModel {
         container = stores.container
         storeKind = stores.kind
         painStore = uiTest.map { PainLogStore(file: $0.painLogFile) } ?? PainLogStore(inMemory: demo)
-        kickFolder = demo ? nil : KickFolderFiles.load()
+        kickFolder = demo || AppBuild.isStore ? nil : KickFolderFiles.load()
 
         if demo && uiTest == nil {
             var settings = AppSettings()
@@ -2025,7 +2025,7 @@ final class AppModel {
     /// The player picked the folder, which is the consent. Everything is written into it anew; the names are stable, so a
     /// file already there is replaced.
     func chooseKickFolder(_ folder: URL) -> Bool {
-        guard !demo, settings.collectKickData, let bookmark = try? KickFolderFiles.bookmark(of: folder) else { return false }
+        guard !demo, !AppBuild.isStore, settings.collectKickData, let bookmark = try? KickFolderFiles.bookmark(of: folder) else { return false }
         var generator = SystemRandomNumberGenerator()
         update { _ = $0.makeKickPlayerNumber(using: &generator) }
         kickFolderGeneration += 1
@@ -2045,7 +2045,7 @@ final class AppModel {
 
     /// At app start, when the app comes to the front and after something new arrives from the watch.
     func sendKickFolder() {
-        guard !demo, kickFolder != nil, settings.collectKickData else { return }
+        guard !demo, !AppBuild.isStore, kickFolder != nil, settings.collectKickData else { return }
         guard !kickFolderRunning else {
             kickFolderRunAgain = true
             return
@@ -3583,7 +3583,7 @@ extension AppModel {
     /// Without a connection the round stops; off, the switch empties the queue; before the S1 answer it waits.
     func retryPendingPitchLookups() async {
         guard !demo, !PendingPitchStore.retrying else { return }
-        switch settings.pitchLookupGate {
+        switch pitchLookupGate {
         case .drop:
             PendingPitchStore.list = []
             return
@@ -3598,7 +3598,7 @@ extension AppModel {
         PendingPitchStore.list = PendingPitchQueue.pruned(PendingPitchStore.list, now: Date())
         var tried: Set<UUID> = []
         while let item = PendingPitchQueue.next(in: PendingPitchStore.list, now: Date(), tried: tried) {
-            guard settings.pitchLookupGate == .send else { return }
+            guard pitchLookupGate == .send else { return }
             tried.insert(item.sessionID)
             let outcome = await assignPitchAutomatically(item.sessionID)
             PendingPitchStore.list = PendingPitchQueue.after(outcome, for: item.sessionID, in: PendingPitchStore.list, now: Date())
@@ -3619,7 +3619,7 @@ extension AppModel {
                 assignPitch(nil, to: id)
             }
             guard let box = PitchFinder.searchBox(for: record.playedLocations) else { return .done }
-            switch settings.pitchLookupGate {
+            switch pitchLookupGate {
             case .drop:
                 return .done
             case .hold:
@@ -3658,7 +3658,7 @@ extension AppModel {
             ?? (corners.count == 4 ? GeoBox.around(PitchCalibration(name: "", corners: corners).center,
                                                    radiusMeters: PitchFinder.searchRadiusMeters) : nil)
         // The demo and the UI tests never ask the public server.
-        if let box, settings.pitchLookupGate == .send, !demo {
+        if let box, pitchLookupGate == .send, !demo {
             let kept = await PitchLookup.shared.hasCachedAnswer(for: box)
             let first = await PitchLookup.shared.pitches(in: box)
             var found = Self.mappedMatch(first, track: track, corners: corners)
@@ -3765,7 +3765,7 @@ extension AppModel {
     /// Apple's geocoder gets the pitch's centre, so it is asked only with pitch lookup allowed and on (S1); before the
     /// answer a new pitch keeps its provisional name.
     private func nameFromAddress(_ pitch: PitchCalibration) {
-        guard !demo, settings.pitchLookupGate == .send else { return }
+        guard !demo, pitchLookupGate == .send else { return }
         let provisional = pitch.name
         Task {
             guard let place = await PitchPlaces.place(at: pitch.center),
