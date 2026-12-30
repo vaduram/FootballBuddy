@@ -26,11 +26,11 @@ public enum EmergencyNumbers {
         numbers["CH"] = ["144", "112"]
         // https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers
         numbers["GB"] = ["999", "112"]
-        // https://www.fcc.gov/sites/default/files/n11_nationally_assigned_3digit_numbers.pdf
+        // https://www.gov.uk/foreign-travel-advice/usa/getting-help
         numbers["US"] = ["911"]
-        // https://crtc.gc.ca/eng/archive/2021/2021-191.pdf
+        // https://www.gov.uk/foreign-travel-advice/canada/getting-help
         numbers["CA"] = ["911"]
-        // https://www.acma.gov.au/emergency-calls
+        // https://www.gov.uk/foreign-travel-advice/australia/getting-help
         numbers["AU"] = ["000"]
         // https://www.police.govt.nz/call-111
         numbers["NZ"] = ["111"]

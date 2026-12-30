@@ -177,9 +177,9 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 | Norway | 113, 112 | [Helsenorge](https://www.helsenorge.no/en/healthcare/), [Politiet](https://www.politiet.no/en/english/contact-the-police) |
 | Switzerland | 144, 112 | [ch.ch](https://www.ch.ch/en/safety-and-justice/emergencies-and-danger/) |
 | UK | 999, 112 | [GOV.UK](https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers) |
-| US | 911 | [FCC](https://www.fcc.gov/sites/default/files/n11_nationally_assigned_3digit_numbers.pdf) |
-| Canada | 911 | [CRTC](https://crtc.gc.ca/eng/archive/2021/2021-191.pdf) |
-| Australia | 000 | [ACMA](https://www.acma.gov.au/emergency-calls) |
+| US | 911 | [GOV.UK travel advice](https://www.gov.uk/foreign-travel-advice/usa/getting-help) |
+| Canada | 911 | [GOV.UK travel advice](https://www.gov.uk/foreign-travel-advice/canada/getting-help) |
+| Australia | 000 | [GOV.UK travel advice](https://www.gov.uk/foreign-travel-advice/australia/getting-help) |
 | New Zealand | 111 | [NZ Police](https://www.police.govt.nz/call-111) |
 
 Any other region gets 112 with "or your local emergency number".
