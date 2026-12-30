@@ -45,7 +45,33 @@ v ROZHODNUTI.md, kap. 9 (S1–S14). Nejde o právní posouzení.
 - Kalendář iPhonu (EventKit) nic neposílá. Po povolení přístupu čte názvy a časy událostí všech kalendářů
   (4 měsíce zpět, 6 dopředu), aby našel ten se zápasy; u vybraného kalendáře čte i místo (hřiště zápasu).
 - Privacy manifest iPhonu uvádí přesnou i přibližnou polohu (bez vazby na hráče, funkce aplikace). Ostatní
-  manifesty nic nesbírají; důvody API (UserDefaults, čas od spuštění na hodinkách) sedí s kódem.
+  manifesty nic nesbírají. Důvody API: všechny čtyři balíčky UserDefaults a časy souborů v kontejneru aplikace
+  (`C617.1`, `SessionStore.modifiedAt` v AppCore); hodinky navíc čas od spuštění na uplynulý čas (`35F9.1`) a na převod
+  časů vzorků pohybu na datum a čas (`8FFB.1`, `MotionCollector`). Kódy ověřeny na developer.apple.com 30. 12. 2026.
+
+### Typy ze Zdraví
+
+| Typ (HealthKit) | Čte / zapisuje | K čemu |
+|---|---|---|
+| tréninky (`HKWorkoutType`) | iPhone čte; hodinky zapisují | hodnocení úsilí k tréninku, běhy z jiných aplikací; záznam tréninku na hodinkách |
+| trasa tréninku (`HKSeriesType.workoutRoute`) | iPhone čte; hodinky zapisují | trasa běhu z jiné aplikace; trasa vlastního tréninku |
+| `workoutEffortScore` (iOS 18+) | iPhone zapisuje | hráčovo hodnocení úsilí |
+| `heartRate` | iPhone i hodinky čtou | živý tep na hodinkách; na iPhonu tep ve spánku a tep běhu z jiné aplikace |
+| `restingHeartRate` | iPhone čte | regenerace a tepové zóny |
+| `heartRateVariabilitySDNN` | iPhone čte | graf na obrazovce Spánek |
+| `heartRateRecoveryOneMinute` | iPhone čte | jen k zobrazení |
+| `vo2Max` | iPhone čte | jen k zobrazení |
+| `sleepAnalysis` | iPhone čte | spánek a regenerace |
+| `respiratoryRate` | iPhone čte | graf na obrazovce Spánek |
+| `appleSleepingWristTemperature` | iPhone čte | graf na obrazovce Spánek |
+| `oxygenSaturation` | iPhone čte | jen k zobrazení (Spánek, Regenerace, Dnes v den zápasu) |
+| `distanceWalkingRunning` | iPhone čte | vzdálenost běhu z jiné aplikace |
+| `stepCount` | hodinky čtou | kadence při vedeném běhu |
+| `activeEnergyBurned` | iPhone čte; hodinky čtou u vlastního běhu | jen k zobrazení; kalorie a cíl vlastního běhu |
+| `runningStrideLength` | iPhone čte | jen k zobrazení |
+| datum narození (`dateOfBirth`) | iPhone čte | věk pro tepové zóny |
+| `bodyMass` | iPhone čte | tělesná měření z váhy (jen se zapnutou volbou) |
+| `bodyFatPercentage`, `leanBodyMass` | iPhone čte | tělesné složení (jen se samostatnou volbou) |
 
 ## 2. Data v klidu
 
