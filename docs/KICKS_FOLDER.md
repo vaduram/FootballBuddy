@@ -15,7 +15,7 @@ Názvy tlačítek podle [Apple: Share files and folders in iCloud Drive on iPhon
 
 ## Tester (jednou)
 1. Otevře odkaz z pozvánky a potvrdí ji. Složka se mu má objevit v Souborech na iCloud Drive (ověř na prvním testerovi).
-2. V aplikaci: Nastavení → „Beta: shots and passes“ → **Posílat automaticky** → **Vybrat složku** a vybere tu složku.
+2. V aplikaci: Nastavení → „Shots and passes“ → **Posílat automaticky** → **Vybrat složku** a vybere tu složku.
    Sbírání dat o kopech musí být zapnuté. Výběrem složky souhlasí; do té doby se nic nezapisuje.
 
 ## Co do složky chodí
