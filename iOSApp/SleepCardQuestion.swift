@@ -19,7 +19,7 @@ struct SleepCardQuestion: View {
         card {
             Text(verbatim: OnboardingStrings.current.sleepCardHealth).font(.subheadline.weight(.semibold))
             Text("Football Buddy keeps your data on your devices.").font(.footnote)
-            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep and date of birth.")
+            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
             Button {

@@ -2563,7 +2563,7 @@ final class AppModel {
     /// its own turn, if it needs one.
     func requestHealthAccess() async {
         guard !demo else { return }
-        await HealthAccess.request(body: bodyMetrics)
+        await HealthAccess.request()
         receiver.watchSettings = currentWatchSettings(settings)
     }
 

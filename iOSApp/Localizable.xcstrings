@@ -30943,36 +30943,36 @@
         }
       }
     },
-    "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep and date of birth.": {
+    "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Všechno najednou, i pro hodinky: tréninky, tep, HRV, spánek a datum narození."
+            "value": "Všechno najednou, i pro hodinky: tréninky, tep, HRV, spánek, datum narození a tělesné míry."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles auf einmal, auch für die Uhr: Trainings, Puls, HRV, Schlaf und Geburtsdatum."
+            "value": "Alles auf einmal, auch für die Uhr: Trainings, Puls, HRV, Schlaf, Geburtsdatum und Körpermaße."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout en une fois, aussi pour la montre : entraînements, fréquence cardiaque, VFC, sommeil et date de naissance."
+            "value": "Tout en une fois, aussi pour la montre : entraînements, fréquence cardiaque, VFC, sommeil, date de naissance et mesures corporelles."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo de una vez, también para el reloj: entrenamientos, frecuencia cardiaca, VFC, sueño y fecha de nacimiento."
+            "value": "Todo de una vez, también para el reloj: entrenamientos, frecuencia cardiaca, VFC, sueño, fecha de nacimiento y medidas corporales."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszystko za jednym razem, także dla zegarka: treningi, tętno, HRV, sen i data urodzenia."
+            "value": "Wszystko za jednym razem, także dla zegarka: treningi, tętno, HRV, sen, data urodzenia i pomiary ciała."
           }
         }
       }

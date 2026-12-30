@@ -153,7 +153,7 @@ struct OnboardingView: View {
             Text(verbatim: t.healthSee).foregroundStyle(Theme.secondary)
             SleepExamplePicture()
             Text("Football Buddy keeps your data on your devices.").font(.subheadline)
-            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep and date of birth.")
+            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
             Label {

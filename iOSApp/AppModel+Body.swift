@@ -46,7 +46,6 @@ extension AppModel {
     /// A year of birth typed later can open body fat and lean mass that were already switched on.
     func birthYearEntered() async {
         guard !demo, settings.body.enabled, settings.body.composition else { return }
-        await requestHealthAccess()
         await refreshBody()
     }
 
