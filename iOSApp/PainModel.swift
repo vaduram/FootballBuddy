@@ -69,6 +69,7 @@ extension AppModel {
 
     /// The CSV and the backup files made for the share sheet go too, so no copy of the log stays in the app's files.
     func deletePainLog() {
+        painStore.deleteUnreadableCopy()
         savePainLog(PainLog())
         try? FileManager.default.removeItem(at: Self.painLogCSVURL)
         BackupFile.removeTemporaryFiles()

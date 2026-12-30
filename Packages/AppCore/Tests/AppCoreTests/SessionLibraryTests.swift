@@ -333,3 +333,31 @@ struct TrendsTests {
         #expect(rows.first { $0.title == "Effort" }!.delta == -1)
     }
 }
+
+struct SessionNotSavedTests {
+    private final class FullStore: SessionStore {
+        struct DiskFull: Error {}
+        private let inner = InMemorySessionStore()
+
+        func summaries() throws -> [SessionSummary] { try inner.summaries() }
+        func record(_ id: UUID) throws -> SessionRecord { try inner.record(id) }
+        func save(_ record: SessionRecord, summary: SessionSummary) throws { throw DiskFull() }
+        func delete(_ id: UUID) throws { try inner.delete(id) }
+    }
+
+    @Test func aWriteFailureIsToldApartFromAnUnreadableTransfer() throws {
+        let now = Date(timeIntervalSince1970: 1_795_870_800)
+        let library = SessionLibrary(store: FullStore())
+        let data = try SessionCodec.encodeForTransfer(SessionRecord(kind: .training, startDate: now))
+
+        #expect(throws: SessionNotSaved.self) { try library.ingest(data, settings: AppSettings(), now: now) }
+
+        var notSaved = false
+        do {
+            try library.ingest(Data("junk".utf8), settings: AppSettings(), now: now)
+        } catch {
+            notSaved = error is SessionNotSaved
+        }
+        #expect(!notSaved)
+    }
+}
