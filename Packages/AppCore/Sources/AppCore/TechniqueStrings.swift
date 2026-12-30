@@ -198,7 +198,7 @@ extension TechniqueStrings {
 extension TechniqueStrings {
     static let en = TechniqueStrings(
         title: "Technique",
-        beta: "Beta",
+        beta: "Estimate",
         zoneSteps: { from, to, n in "\(from)–\(to) m · " + simplePlural(n, "\(n) step", "\(n) steps") },
         confidence: { confidence in
             switch confidence {
@@ -254,14 +254,14 @@ extension TechniqueStrings {
         seeFrame: "See the frame",
         frameNote: "The touchdown is the middle frame; step through the frames around it.",
         figureNote: "Drawn from the stored body points: the video was deleted after the analysis.",
-        limits: "Beta. From one side camera and the body points the phone finds, tuned on simulated runs only and not yet checked against a coach. It looks at where the foot lands at touchdown in 20–30 m. The phone finds the ankle joint but no points on the foot, so it cannot see the heel, the toes or how the foot is angled. It cannot see the pelvis, trunk rotation, knees caving in or arms crossing, and it does not judge the start. Hints are about speed, not about injuries.",
-        setupNote: "Technique hints (beta) need the Finish zone setup: only from there are you big enough in the picture.",
+        limits: "An estimate. From one side camera and the body points the phone finds, tuned on simulated runs only and not yet checked against a coach. It looks at where the foot lands at touchdown in 20–30 m. The phone finds the ankle joint but no points on the foot, so it cannot see the heel, the toes or how the foot is angled. It cannot see the pelvis, trunk rotation, knees caving in or arms crossing, and it does not judge the start. Hints are about speed, not about injuries.",
+        setupNote: "Technique hints need the Finish zone setup: only from there are you big enough in the picture.",
         done: "Done"
     )
 
     static let cs = TechniqueStrings(
         title: "Technika",
-        beta: "Beta",
+        beta: "Odhad",
         zoneSteps: { from, to, n in "\(from)–\(to) m · " + czechPlural(n, one: "1 krok", few: "\(n) kroky", many: "\(n) kroků") },
         confidence: { confidence in
             switch confidence {
@@ -317,14 +317,14 @@ extension TechniqueStrings {
         seeFrame: "Ukázat snímek",
         frameNote: "Došlap je prostřední snímek; projdi si snímky kolem něj.",
         figureNote: "Nakresleno z uložených bodů těla: video se po analýze smazalo.",
-        limits: "Beta. Z jedné kamery ze strany a z bodů těla, které najde telefon; vyladěno jen na simulovaných bězích a zatím neporovnáno s trenérem. Sleduje, kam dopadá noha při došlapu v úseku 20–30 m. Telefon najde kloub kotníku, ale žádné body na chodidle, takže nevidí patu, špičku ani natočení chodidla. Nevidí pánev, rotaci trupu, padání kolen dovnitř ani křížení paží a neposuzuje start. Rady jsou o rychlosti, ne o zraněních.",
-        setupNote: "Rady k technice (beta) potřebují nastavení Cílový úsek: jen odtud jsi na záběru dost velký.",
+        limits: "Odhad. Z jedné kamery ze strany a z bodů těla, které najde telefon; vyladěno jen na simulovaných bězích a zatím neporovnáno s trenérem. Sleduje, kam dopadá noha při došlapu v úseku 20–30 m. Telefon najde kloub kotníku, ale žádné body na chodidle, takže nevidí patu, špičku ani natočení chodidla. Nevidí pánev, rotaci trupu, padání kolen dovnitř ani křížení paží a neposuzuje start. Rady jsou o rychlosti, ne o zraněních.",
+        setupNote: "Rady k technice potřebují nastavení Cílový úsek: jen odtud jsi na záběru dost velký.",
         done: "Hotovo"
     )
 
     static let de = TechniqueStrings(
         title: "Technik",
-        beta: "Beta",
+        beta: "Schätzung",
         zoneSteps: { from, to, n in "\(from)–\(to) m · " + simplePlural(n, "\(n) Schritt", "\(n) Schritte") },
         confidence: { confidence in
             switch confidence {
@@ -380,14 +380,14 @@ extension TechniqueStrings {
         seeFrame: "Bild ansehen",
         frameNote: "Das Aufsetzen ist das mittlere Bild; blättere durch die Bilder darum herum.",
         figureNote: "Aus den gespeicherten Körperpunkten gezeichnet: Das Video wurde nach der Analyse gelöscht.",
-        limits: "Beta. Aus einer seitlichen Kamera und den Körperpunkten, die das Handy findet; nur an simulierten Läufen abgestimmt und noch nicht mit einem Trainer abgeglichen. Bewertet wird, wo der Fuß in 20–30 m aufsetzt. Das Handy findet das Sprunggelenk, aber keine Punkte am Fuß, und sieht daher weder Ferse noch Zehen noch die Neigung des Fußes. Becken, Rumpfrotation, nach innen knickende Knie oder überkreuzende Arme sieht die Kamera nicht, und den Start bewertet sie nicht. Die Hinweise betreffen das Tempo, nicht Verletzungen.",
-        setupNote: "Technik-Hinweise (Beta) brauchen die Aufstellung Zielbereich: Nur von dort bist du groß genug im Bild.",
+        limits: "Eine Schätzung. Aus einer seitlichen Kamera und den Körperpunkten, die das Handy findet; nur an simulierten Läufen abgestimmt und noch nicht mit einem Trainer abgeglichen. Bewertet wird, wo der Fuß in 20–30 m aufsetzt. Das Handy findet das Sprunggelenk, aber keine Punkte am Fuß, und sieht daher weder Ferse noch Zehen noch die Neigung des Fußes. Becken, Rumpfrotation, nach innen knickende Knie oder überkreuzende Arme sieht die Kamera nicht, und den Start bewertet sie nicht. Die Hinweise betreffen das Tempo, nicht Verletzungen.",
+        setupNote: "Technik-Hinweise brauchen die Aufstellung Zielbereich: Nur von dort bist du groß genug im Bild.",
         done: "Fertig"
     )
 
     static let fr = TechniqueStrings(
         title: "Technique",
-        beta: "Bêta",
+        beta: "Estimation",
         zoneSteps: { from, to, n in "\(from)–\(to) m · " + simplePlural(n, "\(n) foulée", "\(n) foulées") },
         confidence: { confidence in
             switch confidence {
@@ -443,14 +443,14 @@ extension TechniqueStrings {
         seeFrame: "Voir l'image",
         frameNote: "Le contact est l'image du milieu ; fais défiler les images autour.",
         figureNote: "Dessiné à partir des points du corps enregistrés : la vidéo a été supprimée après l'analyse.",
-        limits: "Bêta. À partir d'une caméra de côté et des points du corps que trouve le téléphone ; réglé uniquement sur des courses simulées et pas encore comparé à l'avis d'un entraîneur. Il regarde où le pied se pose au contact entre 20 et 30 m. Le téléphone trouve l'articulation de la cheville mais aucun point sur le pied : il ne voit ni le talon, ni les orteils, ni l'orientation du pied. Il ne voit ni le bassin, ni la rotation du buste, ni les genoux qui rentrent, ni les bras qui se croisent, et il ne juge pas le départ. Les conseils portent sur la vitesse, pas sur les blessures.",
-        setupNote: "Les conseils de technique (bêta) demandent le réglage Zone d'arrivée : c'est seulement de là que tu es assez grand à l'image.",
+        limits: "Une estimation. À partir d'une caméra de côté et des points du corps que trouve le téléphone ; réglé uniquement sur des courses simulées et pas encore comparé à l'avis d'un entraîneur. Il regarde où le pied se pose au contact entre 20 et 30 m. Le téléphone trouve l'articulation de la cheville mais aucun point sur le pied : il ne voit ni le talon, ni les orteils, ni l'orientation du pied. Il ne voit ni le bassin, ni la rotation du buste, ni les genoux qui rentrent, ni les bras qui se croisent, et il ne juge pas le départ. Les conseils portent sur la vitesse, pas sur les blessures.",
+        setupNote: "Les conseils de technique demandent le réglage Zone d'arrivée : c'est seulement de là que tu es assez grand à l'image.",
         done: "OK"
     )
 
     static let es = TechniqueStrings(
         title: "Técnica",
-        beta: "Beta",
+        beta: "Estimación",
         zoneSteps: { from, to, n in "\(from)–\(to) m · " + simplePlural(n, "\(n) paso", "\(n) pasos") },
         confidence: { confidence in
             switch confidence {
@@ -506,14 +506,14 @@ extension TechniqueStrings {
         seeFrame: "Ver el fotograma",
         frameNote: "El apoyo es el fotograma del medio; pasa por los fotogramas de alrededor.",
         figureNote: "Dibujado con los puntos del cuerpo guardados: el vídeo se borró tras el análisis.",
-        limits: "Beta. Con una cámara lateral y los puntos del cuerpo que encuentra el teléfono; ajustado solo con carreras simuladas y aún sin comparar con un entrenador. Mira dónde apoya el pie entre 20 y 30 m. El teléfono encuentra la articulación del tobillo pero ningún punto del pie, así que no ve el talón, los dedos ni la orientación del pie. No ve la pelvis, la rotación del tronco, las rodillas que se van hacia dentro ni los brazos que se cruzan, y no valora la salida. Los consejos tratan de velocidad, no de lesiones.",
-        setupNote: "Los consejos de técnica (beta) necesitan la colocación Zona de llegada: solo desde ahí sales lo bastante grande en la imagen.",
+        limits: "Una estimación. Con una cámara lateral y los puntos del cuerpo que encuentra el teléfono; ajustado solo con carreras simuladas y aún sin comparar con un entrenador. Mira dónde apoya el pie entre 20 y 30 m. El teléfono encuentra la articulación del tobillo pero ningún punto del pie, así que no ve el talón, los dedos ni la orientación del pie. No ve la pelvis, la rotación del tronco, las rodillas que se van hacia dentro ni los brazos que se cruzan, y no valora la salida. Los consejos tratan de velocidad, no de lesiones.",
+        setupNote: "Los consejos de técnica necesitan la colocación Zona de llegada: solo desde ahí sales lo bastante grande en la imagen.",
         done: "Hecho"
     )
 
     static let pl = TechniqueStrings(
         title: "Technika",
-        beta: "Beta",
+        beta: "Szacunek",
         zoneSteps: { from, to, n in "\(from)–\(to) m · " + slavicPlural(n, one: "1 krok", few: "\(n) kroki", many: "\(n) kroków") },
         confidence: { confidence in
             switch confidence {
@@ -569,8 +569,8 @@ extension TechniqueStrings {
         seeFrame: "Pokaż klatkę",
         frameNote: "Postawienie stopy to środkowa klatka; przejrzyj klatki wokół niej.",
         figureNote: "Narysowane z zapisanych punktów ciała: nagranie zostało usunięte po analizie.",
-        limits: "Beta. Z jednej kamery z boku i punktów ciała, które znajduje telefon; dostrojone tylko na symulowanych biegach i jeszcze nieporównane z oceną trenera. Ocenia, gdzie ląduje stopa na odcinku 20–30 m. Telefon znajduje staw skokowy, ale żadnych punktów na stopie, więc nie widzi pięty, palców ani ustawienia stopy. Nie widzi miednicy, rotacji tułowia, kolan uciekających do środka ani krzyżujących się rąk i nie ocenia startu. Wskazówki dotyczą prędkości, nie kontuzji.",
-        setupNote: "Wskazówki techniczne (beta) wymagają ustawienia Strefa mety: tylko stamtąd jesteś na obrazie wystarczająco duży.",
+        limits: "Szacunek. Z jednej kamery z boku i punktów ciała, które znajduje telefon; dostrojone tylko na symulowanych biegach i jeszcze nieporównane z oceną trenera. Ocenia, gdzie ląduje stopa na odcinku 20–30 m. Telefon znajduje staw skokowy, ale żadnych punktów na stopie, więc nie widzi pięty, palców ani ustawienia stopy. Nie widzi miednicy, rotacji tułowia, kolan uciekających do środka ani krzyżujących się rąk i nie ocenia startu. Wskazówki dotyczą prędkości, nie kontuzji.",
+        setupNote: "Wskazówki techniczne wymagają ustawienia Strefa mety: tylko stamtąd jesteś na obrazie wystarczająco duży.",
         done: "Gotowe"
     )
 }

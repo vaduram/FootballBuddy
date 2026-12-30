@@ -258,6 +258,40 @@
         }
       }
     },
+    "Estimate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odhad"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schätzung"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szacunek"
+          }
+        }
+      }
+    },
     "Estimate from your data": {
       "localizations": {
         "cs": {
@@ -2526,71 +2560,36 @@
       }
     },
     "B": {},
-    "BETA": {},
-    "Beta: shots and passes": {
+    "Rep counting": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta: střely a přihrávky"
+            "value": "Počítání opakování"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta: Schüsse und Pässe"
+            "value": "Wiederholungen zählen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bêta : tirs et passes"
+            "value": "Comptage des répétitions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta: tiros y pases"
+            "value": "Conteo de repeticiones"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta: strzały i podania"
-          }
-        }
-      }
-    },
-    "Beta: rep counting": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta: počítání opakování"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta: Wiederholungen zählen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bêta : comptage des répétitions"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta: conteo de repeticiones"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta: liczenie powtórzeń"
+            "value": "Liczenie powtórzeń"
           }
         }
       }
