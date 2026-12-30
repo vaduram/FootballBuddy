@@ -280,8 +280,8 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// One thing the watch shows at a time: a bout of work (timed or tap Done) or a timed rest.
-public struct GuidedBlock: Sendable, Hashable {
-    public enum Kind: String, Sendable, Hashable {
+public struct GuidedBlock: Codable, Sendable, Hashable {
+    public enum Kind: String, Codable, Sendable, Hashable {
         case work, rest
     }
 
@@ -315,7 +315,7 @@ public struct GuidedBlock: Sendable, Hashable {
     public var waitsForTap: Bool { seconds == nil && meters == nil && kcal == nil }
 }
 
-public enum GuidedRestRole: String, Sendable, Hashable {
+public enum GuidedRestRole: String, Codable, Sendable, Hashable {
     /// Between bouts of a set ("15 s between runs").
     case bouts
     /// Between sets or series, or after a step before the next exercise.
