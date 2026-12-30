@@ -26,11 +26,6 @@ public struct SafetyCard: Sendable, Equatable {
 public enum SafetyCards {
     public static var all: [SafetyCardID] { SafetyCardID.allCases }
 
-    /// 112 everywhere; the Czech ambulance number 155 goes first in Czech.
-    public static func emergencyNumbers(_ language: AppLanguage) -> [String] {
-        language == .cs ? ["155", "112"] : ["112"]
-    }
-
     /// The AED map of the Czech rescue service; other languages get no link.
     public static func aedLink(_ language: AppLanguage) -> URL? {
         language == .cs ? URL(string: "https://www.zachrankaapp.cz/aed") : nil
@@ -40,7 +35,9 @@ public enum SafetyCards {
         card(id, language).title
     }
 
-    public static func card(_ id: SafetyCardID, _ language: AppLanguage) -> SafetyCard {
+    /// `country`: the device's region, which chooses the emergency numbers.
+    public static func card(_ id: SafetyCardID, _ language: AppLanguage,
+                            country: String? = EmergencyNumbers.deviceCountry) -> SafetyCard {
         let t = L10n.safety(language)
         func section(_ heading: String, _ lines: [String]) -> SafetyCard.Section {
             SafetyCard.Section(heading: heading, lines: lines)
@@ -50,11 +47,12 @@ public enum SafetyCards {
             return SafetyCard(
                 id: id, title: t.collapseTitle, summary: t.collapseSummary,
                 sections: [
-                    section(t.collapseStepsHeading, t.collapseSteps),
+                    section(t.collapseStepsHeading,
+                            [t.collapseCall(EmergencyNumbers.phrase(country: country, language: language))] + t.collapseSteps),
                     section(t.collapseAEDHeading, [t.aedReminder])
                 ],
                 why: t.collapseWhy, footer: t.footer,
-                emergencyNumbers: emergencyNumbers(language))
+                emergencyNumbers: EmergencyNumbers.numbers(country: country))
         case .heart:
             return SafetyCard(
                 id: id, title: t.heartTitle, summary: t.heartSummary,
