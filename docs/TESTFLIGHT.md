@@ -1,6 +1,6 @@
 # Od schváleného účtu po první build v TestFlightu
 
-Větev `feature/paid-account` se slučuje až ve chvíli, kdy je členství aktivní: s WeatherKitem appku bezplatným účtem nejspíš nepodepíšeš (neověřeno).
+Větev `feature/paid-account` jde na iPhone a do TestFlightu nahrát i bez sloučení. Slučuje se až s aktivním členstvím a po Martinově souhlasu: s WeatherKitem appku bezplatným účtem nejspíš nepodepíšeš (neověřeno).
 
 ## Co udělá Martin
 
@@ -9,7 +9,14 @@ Větev `feature/paid-account` se slučuje až ve chvíli, kdy je členství akti
 3. **App ID.** developer.apple.com/account → Identifiers → + → App IDs → App, identifikátor z kroku 2 (Explicit). Zapnout HealthKit, App Groups, WeatherKit (v záložce Capabilities i App Services) a iCloud s CloudKit; u iCloudu založit a vybrat kontejner `iCloud.app.footballbuddy.player`. Ostatní App ID (hodinky, widgety) by měl založit Xcode sám.
 4. **Aplikace.** [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → Apps → + → New App: iOS, název, jazyk, identifikátor z kroku 2, SKU `footballbuddy`. Texty jsou v `docs/store/APP_STORE.md`.
 5. **Účet v Xcode.** Na Macu Xcode → Settings → Accounts → Apple ID s členstvím.
-6. **Záloha.** Kvůli novému identifikátoru se appka nainstaluje vedle té dnešní a začne prázdná. V dnešní: Nastavení → Záloha → Zálohovat všechna data. V nové na úvodní obrazovce obnovit ze souboru. Starou smazat, až bude všechno vidět v nové. Trénink, který hodinky ještě nepřenesly, nejdřív přenést do staré.
+6. **Záloha.** Kvůli novému identifikátoru se appka nainstaluje vedle té dnešní a začne prázdná. V dnešní: Já → Zdraví a data → Zálohovat všechna data. V nové na úvodní obrazovce obnovit ze souboru. Starou smazat, až bude všechno vidět v nové. Trénink, který hodinky ještě nepřenesly, nejdřív přenést do staré.
+7. **Zařízení.** Nový tým nemá žádné a archiv by skončil chybou „Your team has no devices from which to generate a provisioning profile“ ([fórum Applu](https://developer.apple.com/forums/thread/797981)). Připojit iPhone k Macu a jednou na něm appku spustit z Xcode:
+
+   ```sh
+   cd ~/FootballBuddy && git fetch && git switch feature/paid-account
+   TEAM=ABCDE12345 bash scripts/mac-update.sh
+   open FootballBuddy.xcodeproj
+   ```
 
 ## Nahrání (Mac)
 
