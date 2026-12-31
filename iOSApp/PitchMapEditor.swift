@@ -427,13 +427,14 @@ struct PitchMapEditor: View {
         finding = true
         note = nil
         let current = corners.map(geo)
-        let lookupOn = model.settings.pitchLookupGate == .send
+        let lookupOn = model.pitchLookupGate == .send
         let lookupOff = String(localized: "“Find pitches automatically” is off in Settings, so OpenStreetMap was not searched.")
         Task {
             let found = await model.findPitch(for: target, current: current)
             finding = false
             guard let found else {
-                note = lookupOn ? String(localized: "No mapped pitch found here. Drag the corners onto the pitch.") : lookupOff
+                note = AppBuild.isStore ? String(localized: "Drag the corners onto the pitch.")
+                    : lookupOn ? String(localized: "No mapped pitch found here. Drag the corners onto the pitch.") : lookupOff
                 return
             }
             corners = found.corners.map(clCoordinate)
@@ -450,6 +451,7 @@ struct PitchMapEditor: View {
                 loadedName = name
             }
             note = found.source == .openStreetMap ? String(localized: "Found on OpenStreetMap.")
+                : AppBuild.isStore ? String(localized: "Outline estimated from your track")
                 : lookupOn ? String(localized: "No mapped pitch found here, so this is the outline estimated from your track.")
                 : lookupOff
             frame()

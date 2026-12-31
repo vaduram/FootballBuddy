@@ -235,10 +235,10 @@ struct RouteView: View {
         case .challengeHistory: ChallengeHistoryView()
         case .myRuns: MyRunsView()
         case .liveScreen: LiveScreenSettingsView()
-        case .community: CommunityHubView()
-        case .league: LeagueView()
+        case .community: if model.community.isOffered { CommunityHubView() }
+        case .league: if model.community.isOffered { LeagueView() }
         case .levels: LevelsView()
-        case .friends: FriendsView()
+        case .friends: if model.community.isOffered { FriendsView() }
         case .schedule: TrainingScheduleView()
         case .week: WeekPlanView()
         case .season: SeasonView()

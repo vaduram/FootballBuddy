@@ -1064,7 +1064,7 @@ extension LocalizationAuditTests {
             "aboutIs": probe(s.aboutIs),
             "aboutEstimates": probe(s.aboutEstimates),
             "aboutNotMedical": probe(s.aboutNotMedical),
-            "aboutData": probe(s.aboutData),
+            "aboutData": probe(s.aboutData), "aboutDataWithoutPitchLookup": probe(s.aboutDataWithoutPitchLookup),
             "noticesHeader": probe(s.noticesHeader),
             "refereeLink": probe(s.refereeLink),
             "wearLink": probe(s.wearLink),
@@ -2528,7 +2528,7 @@ extension LocalizationAuditTests {
          "stop": probe(s.stop), "howMany": probe(s.howMany), "save": probe(s.save), "discard": probe(s.discard),
          "saved": probe(s.saved), "failed": probe(s.failed), "settingsFooter": probe(s.settingsFooter),
          "shareNote": probe(s.shareNote), "found": probe(s.found), "yourCount": probe(s.yourCount), "estimate": probe(s.estimate),
-         "estimateNote": probe(s.estimateNote), "noticeTitle": probe(s.noticeTitle), "noticeText": probe(s.noticeText),
+         "estimateNote": probe(s.estimateNote), "noticeTitle": probe(s.noticeTitle), "noticeText": probe(s.noticeText), "settingsFooterInStore": probe(s.settingsFooterInStore),
          "turnOff": probe(s.turnOff), "shareAll": probe(s.shareAll), "shareCounts": probe(s.shareCounts),
          "nothingToShare": probe(s.nothingToShare)]
     }

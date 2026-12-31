@@ -28,8 +28,11 @@ struct LevelsView: View {
                         .listRowInsets(EdgeInsets())
                 }
             }
-            Section(strings.demandHeader) {
-                demand(report, sharing: community.sharesInCompetition)
+            // The place among the app's competitions comes from the community.
+            if community.isOffered {
+                Section(strings.demandHeader) {
+                    demand(report, sharing: community.sharesInCompetition)
+                }
             }
             if let row {
                 Section(strings.nextLevelHeader) {
