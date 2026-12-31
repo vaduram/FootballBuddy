@@ -447,6 +447,8 @@ struct PainEntryForm: View {
                 Text(s.footer).font(.footnote).foregroundStyle(Theme.secondary)
             }
         }
+        // Return adds a line to the note, so without this the keyboard stays over the questions under it.
+        .scrollDismissesKeyboard(.immediately)
         .scrollContentBackground(.hidden)
         .readableWidth()
         .background(Theme.background)
