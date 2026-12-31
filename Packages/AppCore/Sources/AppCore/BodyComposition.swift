@@ -365,11 +365,16 @@ public enum BodyComposition {
         return calendar.gregorian.component(.year, from: now) - birthYear <= 18
     }
 
+    /// Body fat and lean mass need a birth year that says the player is an adult; without one they stay hidden.
+    public static func isKnownAdult(birthYear: Int?, now: Date, calendar: Calendar) -> Bool {
+        birthYear != nil && !isMinor(birthYear: birthYear, now: now, calendar: calendar)
+    }
+
     /// What is read from Health: nothing while off, body mass once on, body fat and lean mass only
-    /// with their own switch and never under 18.
+    /// with their own switch and only for a known adult.
     public static func readMetrics(_ settings: AppSettings, now: Date, calendar: Calendar) -> [BodyMetric] {
         guard settings.body.enabled else { return [] }
-        let composition = settings.body.composition && !isMinor(birthYear: settings.birthYear, now: now, calendar: calendar)
+        let composition = settings.body.composition && isKnownAdult(birthYear: settings.birthYear, now: now, calendar: calendar)
         return composition ? BodyMetric.allCases : [.mass]
     }
 

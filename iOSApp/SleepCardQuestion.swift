@@ -19,7 +19,7 @@ struct SleepCardQuestion: View {
         card {
             Text(verbatim: OnboardingStrings.current.sleepCardHealth).font(.subheadline.weight(.semibold))
             Text("Football Buddy keeps your data on your devices.").font(.footnote)
-            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements. Turn it all on in the sheet and you won't be asked again.")
+            Text("Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
             Button {
@@ -29,7 +29,7 @@ struct SleepCardQuestion: View {
                     await model.refreshHealth()
                 }
             } label: {
-                Text("Allow")
+                Text("Continue")
             }
             .buttonStyle(.action(.primary))
         }

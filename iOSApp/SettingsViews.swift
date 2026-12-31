@@ -686,6 +686,7 @@ struct HeartRateSettingsView: View {
         let currentYear = Calendar.current.gregorian.component(.year, from: Date())
         guard let year = AppSettings.birthYear(fromHealthYear: Int(birthYear), currentYear: currentYear) else { return }
         model.update { $0.birthYear = year }
+        Task { await model.birthYearEntered() }
     }
 
     private func zoneModeNote(resting: Double?) -> String {
