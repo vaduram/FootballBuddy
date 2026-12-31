@@ -216,6 +216,7 @@ struct StringCatalogAuditTests {
     static let sharedWording: Set<String> = [
         "cs|%lld upcoming|one|few", "cs|%lld planned|one|few", "cs|%lld planned|one|other", "cs|%lld planned|few|other",
         "pl|%lld damaged sessions could not be read.|few|many", "pl|%lld days|few|many",
+        "pl|%lld sessions could not be read and are not in the backup.|few|many",
         "de|%lld upcoming|one|other", "de|%lld planned|one|other", "en|%lld upcoming|one|other", "en|%lld planned|one|other",
     ]
 

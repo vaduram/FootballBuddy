@@ -51,7 +51,7 @@ obnoví jako dřív. Při obnově vyhrává fotka, která už je v telefonu.
 `iOSApp/BackupViews.swift` → `CloudBackup`: 30 s po každé změně tréninků zapíše `Latest.footballbuddy`
 do iCloud Drive složky aplikace a na úvodní obrazovce i v Nastavení nabídne „Restore from iCloud backup“.
 Bez iCloud entitlementu vrací `FileManager.url(forUbiquityContainerIdentifier:)` `nil`, takže dnes nedělá nic;
-zálohu ani nesestaví (dřív při tom 30 s po každém spuštění a každé změně přečetla všechny tréninky). Když složka existuje, hlavní vlákno jen načte bajty tréninků po 20; dekódování, kódování zálohy a zápis běží mimo něj (PERFORMANCE.md V5).
+zálohu ani nesestaví (dřív při tom 30 s po každém spuštění a každé změně přečetla všechny tréninky). Když složka existuje, hlavní vlákno načte bajty vždy jen jednoho tréninku; dekódování, kódování zálohy a zápis běží mimo něj (PERFORMANCE.md V5). Zálohu nad limitem čtení (64 MiB) nezapíše, aby nepřepsala poslední použitelnou.
 
 Až přejdou data iPhonu na SwiftData + CloudKit (samostatná větev `feature/swiftdata`), budou se zařízení
 na stejném Apple ID synchronizovat sama. **Pro zdravotní data to po V1 neplatí** (viz Stav nahoře). Záloha do iCloud Drive pak zůstane jen jako pojistka pro čistou

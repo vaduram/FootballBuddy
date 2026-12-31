@@ -151,3 +151,54 @@ public struct KickDataExport: Codable, Sendable, Hashable {
 
     public func encoded() throws -> Data { try JSONEncoder().encode(self) }
 }
+
+/// A `KickDataExport` file written piece by piece, so only one session's windows are in memory.
+/// Every recording is added before the first session.
+public final class KickDataExportWriter {
+    private let handle: FileHandle
+    private var separator = ""
+    private var inSessions = false
+
+    public init(url: URL, player: Int) throws {
+        try Data().write(to: url)
+        handle = try FileHandle(forWritingTo: url)
+        let version = KickDataExport(player: player, recordings: [], sessions: []).version
+        try write("{\"version\":\(version),\"player\":\(player),\"recordings\":[")
+    }
+
+    deinit { try? handle.close() }
+
+    public func add(_ recording: KickRecording) throws {
+        precondition(!inSessions)
+        try element(recording)
+    }
+
+    public func add(_ session: KickDataExport.Session) throws {
+        try startSessions()
+        try element(session)
+    }
+
+    public func finish() throws {
+        try startSessions()
+        try write("]}")
+        try handle.close()
+    }
+
+    private func startSessions() throws {
+        guard !inSessions else { return }
+        inSessions = true
+        separator = ""
+        try write("],\"sessions\":[")
+    }
+
+    private func element<T: Encodable>(_ value: T) throws {
+        let data = try JSONEncoder().encode(value)
+        try write(separator)
+        try handle.write(contentsOf: data)
+        separator = ","
+    }
+
+    private func write(_ text: String) throws {
+        try handle.write(contentsOf: Data(text.utf8))
+    }
+}

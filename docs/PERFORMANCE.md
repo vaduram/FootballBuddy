@@ -198,8 +198,9 @@ výpočet (141 / 206 ms).
   starý souhrn a zkusí se při další aktivaci.
 - **Změna proti dřívějšku:** po aktualizaci se přepočítají jen zastaralé souhrny. Dřív stačil jeden zastaralý (třeba
   trénink sloučený ze záložního úložiště) a přepočítaly se všechny.
-- **Záloha do iCloudu (V5):** hlavní vlákno jen načte bajty záznamů po 20 a mezi dávkami pustí ke slovu ostatní práci;
-  dekódování záznamů, kódování zálohy a zápis běží mimo něj.
+- **Záloha, ruční i do iCloudu (V5):** hlavní vlákno načte bajty vždy jen jednoho záznamu; dekódování, odstranění
+  pohybových oken, kódování po záznamech, komprese a zápis běží mimo něj. V paměti je tak nejvýš jeden dekódovaný záznam.
+  Export kick dat zapisuje soubor po záznamech.
 - **Neověřeno:** doba přepočtu na iPhonu a chování na zařízení (kontrolní seznam na zařízení, T1).
 
 - **Obnova zálohy (#433, 10.-11. 12. 2026):** dřív každý nový záznam šel přes `library.save`, tedy N× čtení všech souhrnů

@@ -225,6 +225,31 @@ struct KickDataExportTests {
         #expect(TemporaryExports.isExport(export.fileName))
     }
 
+    @Test func theFileWrittenPieceByPieceReadsLikeTheWholeExport() throws {
+        let start = Date(timeIntervalSince1970: 1_796_000_000)
+        var record = SessionRecord(kind: .match, startDate: start)
+        record.strongKicks = [4]
+        let session = try #require(KickDataExport.Session(record))
+        var later = session
+        later.start = start.addingTimeInterval(86_400)
+        let recording = KickRecording(drill: .shot, start: start, duration: 180, kicks: 3, wrist: "left", watchModel: "Watch7,5",
+                                      acceleration: [(time: 0, x: 0, y: 0, z: 1)], motion: [])
+        let cases: [(recordings: [KickRecording], sessions: [KickDataExport.Session])] = [
+            ([], []), ([recording], []), ([], [session, later]), ([recording, recording], [session])
+        ]
+        for (recordings, sessions) in cases {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("kick-\(UUID().uuidString).json")
+            defer { try? FileManager.default.removeItem(at: url) }
+            let writer = try KickDataExportWriter(url: url, player: 123_456)
+            for item in recordings { try writer.add(item) }
+            for item in sessions { try writer.add(item) }
+            try writer.finish()
+
+            let read = try JSONDecoder().decode(KickDataExport.self, from: Data(contentsOf: url))
+            #expect(read == KickDataExport(player: 123_456, recordings: recordings, sessions: sessions))
+        }
+    }
+
     @Test func aSessionWithoutKickDataStaysOut() {
         let record = SessionRecord(kind: .training, startDate: Date(timeIntervalSince1970: 0))
         #expect(KickDataExport.Session(record) == nil)
