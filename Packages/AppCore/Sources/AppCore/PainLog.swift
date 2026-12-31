@@ -230,6 +230,8 @@ public struct PainResult: Sendable, Equatable {
     public var title: String
     public var lines: [String]
     public var showsEmergencyCall: Bool
+    /// The numbers to offer a call button for; empty without `showsEmergencyCall`.
+    public var emergencyNumbers: [String] = []
     /// "A doctor or physio has checked it": offered while a referral, emergency or head knock stands.
     public var offersClearance: Bool
 }
@@ -647,19 +649,22 @@ public struct PainLog: Codable, Sendable, Equatable {
 
     /// `keptDay` (S8): the day a mild entry cannot make lighter (`keptDay(planned:now:calendar:)`); other rules ignore it.
     public func result(for entry: PainEntry, now: Date, calendar: Calendar, language: AppLanguage = .current,
-                       keptDay: PainKeptDay? = nil) -> PainResult {
-        Self.result(assess(entry, now: now, calendar: calendar), language: language, keptDay: keptDay)
+                       keptDay: PainKeptDay? = nil, country: String? = EmergencyNumbers.deviceCountry) -> PainResult {
+        Self.result(assess(entry, now: now, calendar: calendar), language: language, keptDay: keptDay, country: country)
     }
 
-    public static func result(_ a: PainAssessment, language: AppLanguage = .current, keptDay: PainKeptDay? = nil) -> PainResult {
+    public static func result(_ a: PainAssessment, language: AppLanguage = .current, keptDay: PainKeptDay? = nil,
+                              country: String? = EmergencyNumbers.deviceCountry) -> PainResult {
         let s = L10n.pain(language)
         let region = a.region.title(in: language)
         var lines: [String] = []
         switch a.rule {
         case .emergency:
-            if a.flags.contains(.saddleNumbness) { lines.append(s.emergencyBack) }
-            if a.flags.contains(.chestPain) { lines.append(s.emergencyChest) }
-            return PainResult(rule: .emergency, title: s.emergencyTitle, lines: lines, showsEmergencyCall: true, offersClearance: true)
+            let numbers = EmergencyNumbers.phrase(country: country, language: language)
+            if a.flags.contains(.saddleNumbness) { lines.append(s.emergencyBack(numbers)) }
+            if a.flags.contains(.chestPain) { lines.append(s.emergencyChest(numbers)) }
+            return PainResult(rule: .emergency, title: s.emergencyTitle, lines: lines, showsEmergencyCall: true,
+                              emergencyNumbers: EmergencyNumbers.numbers(country: country), offersClearance: true)
         case .referral:
             var reasons = a.flags.filter { $0 != .headKnock }.map { $0.label(in: language) }
             if a.severe { reasons.append(s.flagSevere) }

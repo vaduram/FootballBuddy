@@ -10,8 +10,7 @@ final class PainLogTests: PhoneTestCase {
     /// Answers every safety question that is on the screen, scrolling to the end of the form.
     private func answerAll(_ answer: String) {
         let open = app.buttons.matching(NSPredicate(format: "label == %@", answer))
-        // Back up only for a question the way down missed; the form says so under the last one.
-        for up in [true, false] where up || element("Answer every question to save.").exists {
+        func sweep(up: Bool) {
             for _ in 0..<12 {
                 for choice in open.allElementsBoundByIndex where isInFront(choice) && !choice.isSelected {
                     choice.tap()
@@ -19,6 +18,11 @@ final class PainLogTests: PhoneTestCase {
                 swipe(up: up)
             }
         }
+        sweep(up: true)
+        // Up and down again only for a question the way down missed; the form says so under the last one.
+        guard element("Answer every question to save.").exists else { return }
+        sweep(up: false)
+        sweep(up: true)
     }
 
     private func save() {
@@ -139,6 +143,25 @@ final class PainLogTests: PhoneTestCase {
         expect(button("Call 112"))
         done()
         expectText("Get medical help now")
+    }
+
+    func testTheEmergencyTextsOpenBeforeTheConsentAndCanBeRecordedAfterIt() {
+        let record = "Record it and stop training suggestions"
+        launchEmpty()
+        tapButton("Log pain")
+        tapButton("Chest pain or fainting")
+        expectText("Get medical help now")
+        expect(button("Call 999"))
+        expect(button("Call 112"))
+        shot("pain-chest-warning")
+        XCTAssertFalse(button(record).exists, "Nothing can be stored without the consent")
+        app.navigationBars["Pain log"].buttons.element(boundBy: 0).tap()  // the sheet's own bar
+        tapButton("I agree")
+        tapButton("Knock to the head")
+        shot("pain-head-knock")
+        tapButton(record)
+        expectText("Knock to the head")
+        done()
     }
 
     func testEntryFromTheCheckIn() {

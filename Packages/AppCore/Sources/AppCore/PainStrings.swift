@@ -67,9 +67,9 @@ public struct PainStrings: Sendable {
 
     // Result screen
     public let emergencyTitle: String
-    public let emergencyBack: String
-    public let emergencyChest: String
-    public let call112: String
+    /// The argument is `EmergencyNumbers.phrase`.
+    public let emergencyBack: @Sendable (String) -> String
+    public let emergencyChest: @Sendable (String) -> String
     public let referralTitle: String
     /// The yes answers, already joined.
     public let referralBody: @Sendable (String) -> String
@@ -79,6 +79,11 @@ public struct PainStrings: Sendable {
     /// The guideline's timeline and warning signs, text only; the planner does not use them.
     public let headKnockTimeline: String
     public let headKnockSigns: String
+    public let callNumber: @Sendable (String) -> String
+    /// The rows and the safety texts opened without a pain entry (`PainWarning`).
+    public let chestWarningTitle: String
+    public let emergencyNumberLine: @Sendable (String) -> String
+    public let recordWarning: String
     public let clearButton: String
     public let clearNote: String
     public let restTitle: String

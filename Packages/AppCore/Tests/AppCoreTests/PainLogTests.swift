@@ -60,8 +60,9 @@ struct PainLogTests {
     @Test func emergencyItemsR5AndR8CallForHelpNow() {
         for question in [PainQuestion.saddleNumbness, .chestPain] {
             let e = entry(region(asking: question), level: 3, flags: [question])
-            let result = makeLog(e).result(for: e, now: now, calendar: calendar)
+            let result = makeLog(e).result(for: e, now: now, calendar: calendar, language: .en, country: "DE")
             #expect(result.rule == .emergency, "\(question)")
+            #expect(result.emergencyNumbers == ["112"])
             #expect(result.showsEmergencyCall)
             #expect(result.offersClearance)
             #expect(result.lines.joined().contains("112"))
@@ -938,7 +939,10 @@ extension LocalizationAuditTests {
             "emergencyTitle": painProbe(s.emergencyTitle),
             "emergencyBack": painProbe(s.emergencyBack),
             "emergencyChest": painProbe(s.emergencyChest),
-            "call112": painProbe(s.call112),
+            "callNumber": painProbe(s.callNumber),
+            "chestWarningTitle": painProbe(s.chestWarningTitle),
+            "emergencyNumberLine": painProbe(s.emergencyNumberLine),
+            "recordWarning": painProbe(s.recordWarning),
             "referralTitle": painProbe(s.referralTitle),
             "referralBody": painProbe(s.referralBody),
             "referralToday": painProbe(s.referralToday),

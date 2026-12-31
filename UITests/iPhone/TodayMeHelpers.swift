@@ -33,6 +33,10 @@ extension PhoneTestCase {
     func tmAnswerCheckIn(_ value: Int = 3, file: StaticString = #filePath, line: UInt = #line) {
         for question in ["Fatigue", "Sleep quality", "Muscle soreness", "Tension, nervousness", "Mood"] {
             tapButton("\(question) \(value)", file: file, line: line)
+            // The first tap can come while the sheet still rises, and is lost.
+            let face = button("\(question) \(value)")
+            if !face.isSelected { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5)) }
+            if !face.isSelected { tapButton("\(question) \(value)", file: file, line: line) }
         }
     }
 
