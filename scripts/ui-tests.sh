@@ -59,7 +59,7 @@ for app in $apps; do
 		xcodebuild -project "$project" -scheme "$scheme" -destination "id=$udid" -derivedDataPath build-ui \
 			-resultBundlePath "$out/$app.xcresult" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
 			${again[@]+"${again[@]}"} ${only[@]+"${only[@]}"} test 2>&1 | tee "$out/$app.log" \
-			| grep -E "error:|Test Case .*(passed|failed)|\*\* TEST|\*\* BUILD|Executed "
+			| grep --line-buffered -E "error:|Test Case .*(passed|failed)|\*\* TEST|\*\* BUILD|Executed "
 		code=${PIPESTATUS[0]}
 		grep -q "Unable to find a device matching" "$out/$app.log" || break
 		echo "Xcode did not see the simulator (try $try of 3)."
