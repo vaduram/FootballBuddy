@@ -11,7 +11,7 @@ import Foundation
 // - never the short rests that are the stimulus (15/15, 30/30, the repeated-sprint set, the 1:1 minutes), the active
 //   jog of the 4×4 or the small-sided game, strength, mobility or circuits, and never a fitness test.
 
-public struct HeartRateRest: Sendable, Hashable {
+public struct HeartRateRest: Codable, Sendable, Hashable {
     /// The next rep starts once the heart rate is at or below this.
     public var targetBpm: Int
     public var minSeconds: Int

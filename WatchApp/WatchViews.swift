@@ -561,6 +561,10 @@ private struct LiveMatchPage<Content: View>: View {
                             }
                         }
                         .foregroundStyle(Theme.pause)
+                    } else if let notice = controller.notice {
+                        RecordingNoticeLine(notice: notice)
+                            .layoutPriority(1)
+                            .padding(.trailing, 10)  // clear of the page dots
                     }
                 }
                 .font(.caption.weight(.semibold))
@@ -886,6 +890,7 @@ struct EffortPicker: View {
 
 struct FinishedView: View {
     @Environment(WorkoutController.self) private var controller
+    @State private var confirmDiscard = false
 
     var body: some View {
         let report = controller.finishedRecord.map { controller.analysis(of: $0) }?.report
@@ -895,8 +900,10 @@ struct FinishedView: View {
         let heartRate = report?.heartRate?.average
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                SavedHeader(title: Text(lowBattery ? "Battery low — session saved" : "Saved" as LocalizedStringKey),
-                            lowBattery: lowBattery)
+                if !controller.notStored {
+                    SavedHeader(title: Text(lowBattery ? "Battery low — session saved" : "Saved" as LocalizedStringKey),
+                                lowBattery: lowBattery)
+                }
                 SavedFigures(summary: .session(
                     seconds: duration, meters: meters, sprints: report?.movement.sprints.count ?? 0,
                     topSpeed: report.map { $0.movement.sustainedTopSpeed ?? $0.movement.topSpeed } ?? 0,
@@ -923,27 +930,71 @@ struct FinishedView: View {
                     Stat(value: heartRate.map { "\(Int($0.rounded()))" } ?? "--", label: "avg bpm",
                          spoken: (Text("Average heart rate"), heartRate.map { Spoken.bpm($0) } ?? "--"))
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    if controller.transferDone {
-                        Label("On your iPhone", systemImage: "iphone").font(.caption)
-                    } else if lowBattery {
-                        // Mid-session the phone is usually elsewhere: the record is safe on the watch and the
-                        // queued transfer finishes whenever the two are close again, so no waiting indicator.
-                        Label("Saved on this watch", systemImage: "applewatch").font(.caption)
-                        Text("It goes to your iPhone by itself the next time they are close, even after charging.")
-                            .font(.caption2).foregroundStyle(Theme.secondary)
-                    } else {
-                        Text("Sending to iPhone").font(.caption)
-                        ProgressView().tint(Theme.accent)
-                        Text("Waits until your iPhone is near").font(.caption2).foregroundStyle(Theme.secondary)
-                    }
+                if controller.notStored {
+                    let s = RecordingNoticeStrings.current
+                    Button { controller.retrySave() } label: { Text(verbatim: s.tryAgain) }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Theme.onAccent)
+                    Button(role: .destructive) { confirmDiscard = true } label: { Text(verbatim: s.discard) }
+                        .confirmationDialog(Text(verbatim: s.discard), isPresented: $confirmDiscard) {
+                            Button(role: .destructive) { controller.done() } label: { Text(verbatim: s.discard) }
+                        }
+                } else {
+                    if !controller.sendFailed { transfer(lowBattery: lowBattery) }
+                    Button("Done") { controller.done() }
+                        .doubleTapPrimaryAction()
                 }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-                Button("Done") { controller.done() }
-                    .doubleTapPrimaryAction()
             }
+        }
+    }
+
+    private func transfer(lowBattery: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if controller.transferDone {
+                Label("On your iPhone", systemImage: "iphone").font(.caption)
+            } else if lowBattery {
+                // Mid-session the phone is usually elsewhere: the record is safe on the watch and the
+                // queued transfer finishes whenever the two are close again, so no waiting indicator.
+                Label("Saved on this watch", systemImage: "applewatch").font(.caption)
+                Text("It goes to your iPhone by itself the next time they are close, even after charging.")
+                    .font(.caption2).foregroundStyle(Theme.secondary)
+            } else {
+                Text("Sending to iPhone").font(.caption)
+                ProgressView().tint(Theme.accent)
+                Text("Waits until your iPhone is near").font(.caption2).foregroundStyle(Theme.secondary)
+            }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+/// What is wrong with the running recording, on the live screens.
+struct RecordingNoticeLine: View {
+    let notice: RecordingNotice
+
+    var body: some View {
+        Label { Text(verbatim: notice.text()) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
+            .labelStyle(.titleAndIcon)
+            .foregroundStyle(Theme.warningFill)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+}
+
+/// Another app ended the workout. Asked, not done: a new workout ends the one the other app may be running.
+struct ResumeTrackingAlert: ViewModifier {
+    @Binding var isPresented: Bool
+    let resume: () -> Void
+
+    func body(content: Content) -> some View {
+        let s = RecordingNoticeStrings.current
+        content.alert(Text(verbatim: s.resumeQuestion), isPresented: $isPresented) {
+            Button { resume() } label: { Text(verbatim: s.resume) }
+            Button(role: .cancel) {} label: { Text(verbatim: s.notNow) }
+        } message: {
+            Text(verbatim: s.resumeDetail)
         }
     }
 }

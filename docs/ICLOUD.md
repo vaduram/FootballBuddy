@@ -165,8 +165,18 @@ včetně tréninku z hodinek, který telefon potvrdil a hodinky smazaly. Takové
 `FallbackStorage` (`Application Support/SessionsFallback` + UserDefaults `com.martin.footballbuddy.fallback`,
 příznak `persistence.fallback.pending`). Další spuštění, které SwiftData otevře, je přidá jako obnovu zálohy
 (co už ve SwiftData je, vyhrává; nastavení zůstanou ze SwiftData), sloučeným tréninkům smaže verzi analýzy,
-aby je aplikace přepočítala se vší historií, a záložní úložiště vyprázdní. Hráč v takovém spuštění uvidí
-prázdnou aplikaci, nic ale neztratí. Deník bolesti má vlastní úložiště a tohle se ho netýká.
+aby je aplikace přepočítala se vší historií, a záložní úložiště vyprázdní; když některý trénink nejde přečíst, jeho
+soubor tam zůstane na další pokus. Hráč v takovém spuštění uvidí prázdnou aplikaci, nic ale neztratí. Deník bolesti
+má vlastní úložiště a tohle se ho netýká.
+
+Kdykoli aplikace neběží na SwiftData, drží nahoře hlášku, že data nešla otevřít a jsou dál v telefonu, a místo
+úvodního nastavení ukáže rovnou záložky. „Smazat všechna data“ v ní říká, že smaže i neotevřená data, a smaže i
+SwiftData store. Trénink z hodinek telefon nepotvrdí, pokud by ho neměl kde udržet (jen paměť, nebo staré
+úložiště po migraci, které už nikdo neslučuje).
+
+Když se uložení nepovede (plný disk), aplikace ukazuje „Neuloženo. Uvolni místo v iPhonu.“, dokud se další uložení
+nepodaří (`SaveStatus`). Řádky dotazníků a rozpisu, které tato verze nepřečte, žádné uložení nemění ani nemaže,
+a nečitelný deník bolesti se odloží pod `painLog-unreadable`.
 
 Záznam doplňkových aktivit a odmítnuté návrhy poločasu byly do 11/2026 jen v UserDefaults. Druhý krok
 (`LegacyMigration.moveListsIfNeeded`, příznak `persistence.swiftData.migrated.lists.v2`) je jednou přesune

@@ -147,6 +147,8 @@ struct WatchRootView: View {
                 controller.appDidEnterBackground()
                 guided.appDidEnterBackground()
             } else if phase == .active {
+                controller.appDidBecomeActive()
+                guided.appDidBecomeActive()
                 controller.resendPendingTransfers()
                 controller.askHealthAheadOfStart()
             }
@@ -156,5 +158,6 @@ struct WatchRootView: View {
         } message: {
             Text("The session is saved automatically before the watch switches off.")
         }
+        .modifier(ResumeTrackingAlert(isPresented: $controller.askToResume) { controller.resumeTracking() })
     }
 }

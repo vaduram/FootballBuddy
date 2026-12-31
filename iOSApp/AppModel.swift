@@ -272,6 +272,12 @@ final class AppModel {
     @ObservationIgnored let state: AppStateStore
     @ObservationIgnored private let container: ModelContainer?
     @ObservationIgnored private let storeKind: Persistence.Stores.Kind
+    @ObservationIgnored private let saveStatus: SaveStatus
+    @ObservationIgnored let keepsSessions: Bool
+    /// The last save did not reach the disk; shown until a later one does.
+    private(set) var saveFailed = false
+    /// SwiftData could not be opened: the app runs on other storage and shows none of the player's data.
+    private(set) var storageUnavailable = false
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored var watchCatalogueTask: Task<Void, Never>?
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
@@ -334,6 +340,9 @@ final class AppModel {
         state = stores.state
         container = stores.container
         storeKind = stores.kind
+        saveStatus = stores.saveStatus
+        keepsSessions = stores.keepsSessions
+        storageUnavailable = stores.kind != .swiftData
         painStore = uiTest.map { PainLogStore(file: $0.painLogFile) } ?? PainLogStore(inMemory: demo)
         kickFolder = demo ? nil : KickFolderFiles.load()
 
@@ -583,6 +592,9 @@ final class AppModel {
         library.guidedSprintSpeeds = videoTests.guidedSprintSpeeds
         reload()
         community.attach(to: self)
+        saveStatus.onChange = { [weak self] in MainActor.assumeIsolated { self?.noteSaveStatus() } }
+        painStore.status.onChange = saveStatus.onChange
+        noteSaveStatus()
         migrateTrainingPlan()
         if savesEntries, let half = UserDefaults.standard.string(forKey: Self.formHalfKey).flatMap(FormHalf.init) { formHalf = half }
         open(screen: screen)
@@ -1622,7 +1634,11 @@ final class AppModel {
     private static let failedTransfersKey = "failedTransfers"
     @ObservationIgnored private var failedTransfers: [String] = UserDefaults.standard.stringArray(forKey: failedTransfersKey) ?? []
 
-    /// An unreadable file stays unacknowledged, so the watch keeps it and resends it (a newer
+    private func noteSaveStatus() {
+        saveFailed = saveStatus.failed || painStore.status.failed
+    }
+
+    /// An unreadable or unsaved file stays unacknowledged, so the watch keeps it and resends it (a newer
     /// watch version may write a schema this phone does not know yet); the error shows once.
     func ingest(_ data: Data, transferID: String?) {
         let key = transferID ?? "bytes-\(data.count)-\(data.prefix(48).base64EncodedString())"
@@ -1635,7 +1651,7 @@ final class AppModel {
         }
         do {
             let ingested = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
-            receiver.acknowledge(ingested.id)
+            if keepsSessions { receiver.acknowledge(ingested.id) }
             // Until reload() below, `summaries` lists the sessions from before this transfer.
             let isNew = !summaries.contains(where: { $0.id == ingested.id })
             let replaced = !demo && isNew ? replaceImportedCopy(with: ingested) : nil
@@ -1663,12 +1679,14 @@ final class AppModel {
                 Task { await community.publishWeeksQuietly(from: summaries) }
             }
         } catch {
-            Self.log.error("Session transfer \(key, privacy: .public) unreadable: \(String(describing: error), privacy: .public)")
+            Self.log.error("Session transfer \(key, privacy: .public) not taken: \(String(describing: error), privacy: .public)")
             guard !failedTransfers.contains(key) else { return }
             failedTransfers.append(key)
             failedTransfers = Array(failedTransfers.suffix(50))
             UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
-            errorMessage = String(localized: "A session from the watch could not be read. The watch keeps it and sends it again; updating Football Buddy on the iPhone may help.")
+            errorMessage = error is SessionNotSaved
+                ? String(localized: "A session from the watch could not be saved. Free up space on the iPhone; the watch keeps it and sends it again.")
+                : String(localized: "A session from the watch could not be read. The watch keeps it and sends it again; updating Football Buddy on the iPhone may help.")
         }
     }
 
@@ -3047,6 +3065,8 @@ final class AppModel {
             tab = .sessions
         }
         switch screen {
+        case "notsaved": saveFailed = true
+        case "dataunopened": storageUnavailable = true
         case "pain": painSheet = .entry(.ankle)
         case "painconsent": painSheet = .entry(nil)
         case "myruns": tab = .training; trainingPath = [.myRuns]

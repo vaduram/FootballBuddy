@@ -151,6 +151,45 @@ public enum SessionJournal {
         return (events, length)
     }
 
+    /// The whole journal of a recorder as it stands, to replace a file that missed writes (storage full).
+    public static func snapshot(_ recorder: SessionRecorder) throws -> Data {
+        let record = recorder.record
+        var data = try encode(.header(record))
+        guard recorder.state != .ready else { return data }
+        var stretches = record.intervals.map { (period: $0.period, start: $0.start, end: Optional($0.end)) }
+        if let open = recorder.openIntervalStart { stretches.append((recorder.currentPeriod, open, nil)) }
+        for (index, stretch) in stretches.enumerated() {
+            let kind: JournalTransition = index == 0 ? .start : stretches[index - 1].period == stretch.period ? .resume : .startNextPeriod
+            data += try encode(.transition(kind, stretch.start))
+            // A sample belongs to the stretch it was added in: up to the next one's start, also past a break dated back.
+            let from = index == 0 ? -Double.infinity : stretch.start
+            let to = index + 1 < stretches.count ? stretches[index + 1].start : .infinity
+            func isHere(_ time: Double) -> Bool { time >= from && time < to }
+            let locations = record.locations.filter { isHere($0.time) }
+            if !locations.isEmpty { data += try encode(.locations(locations)) }
+            let heartRates = record.heartRates.filter { isHere($0.time) }
+            if !heartRates.isEmpty { data += try encode(.heartRates(heartRates)) }
+            for mark in record.marks where isHere(mark.time) { data += try encode(.mark(mark)) }
+            for window in record.motionWindows ?? [] where isHere(window.start) { data += try encode(.motionWindow(window)) }
+            guard let end = stretch.end else { continue }
+            if index + 1 < stretches.count {
+                data += try encode(.transition(stretches[index + 1].period == stretch.period ? .pause : .endPeriod, end))
+            } else {
+                switch recorder.state {
+                case .paused: data += try encode(.transition(.pause, end))
+                case .betweenPeriods: data += try encode(.transition(.endPeriod, end))
+                case .finished: data += try encode(.transition(.finish, end))
+                case .ready, .running: break
+                }
+            }
+        }
+        if let kicks = record.strongKicks { data += try encode(.strongKicks(kicks)) }
+        for window in record.strongKickWindows ?? [] {
+            data += try encode(.strongKickWindow(window, kickTime: window.start + KickWindows.halfSeconds))
+        }
+        return data
+    }
+
     /// The session in a journal that is no longer the running one (set aside because the outbox
     /// could not take it): ended where its record stops when the finish never reached the file,
     /// `nil` when it never started.

@@ -77,6 +77,7 @@ public struct GuidedBlockMark: Codable, Sendable, Hashable {
 /// What the watch sends after a guided run: the raw samples and the timeline. Sent as a compressed file, like a session.
 public struct GuidedRunRecording: Codable, Sendable, Hashable, Identifiable {
     public static let transferType = "guidedRun"
+    public static let fileSuffix = ".run.json"
 
     public var id: UUID
     public var planID: UUID
@@ -118,7 +119,7 @@ public struct GuidedRunRecording: Codable, Sendable, Hashable, Identifiable {
     public static func decode(_ data: Data) -> GuidedRunRecording? { try? JSONDecoder().decode(GuidedRunRecording.self, from: data) }
 
     /// The file name in the watch's outbox.
-    public var fileName: String { "\(id.uuidString).run.json" }
+    public var fileName: String { "\(id.uuidString)\(Self.fileSuffix)" }
 }
 
 /// One timed or distance rep of an interval run.

@@ -41,6 +41,15 @@ final class FitnessTestController {
     var canStillRun = false
     var outcome: FitnessTestOutcome?
     var errorMessage: String?
+    private(set) var interrupted = false
+    private(set) var gps = RecordingNotice.GPS.fine
+    private(set) var healthOff = false
+    /// The line on the live screen.
+    var notice: RecordingNotice? {
+        demo ? nil : RecordingNotice.worst(storageFull: false, interrupted: interrupted, gps: gps, healthOff: healthOff)
+    }
+    /// The finished test the watch could not store (storage full): only in memory.
+    private(set) var unsaved: SessionRecord?
     var courseStep: CourseCheckStep = .first
     /// Where the finished test's heart rate came from.
     var heartRateSource: FitnessHeartRateSource?
@@ -50,7 +59,7 @@ final class FitnessTestController {
     let plan = SubmaxProtocol.standard
     var isActive: Bool { screen != .closed }
     /// H4: the result screen does not keep a new recording out (the session is already in the outbox); a start closes it.
-    var blocksStart: Bool { screen != .closed && screen != .finished }
+    var blocksStart: Bool { screen != .closed && (screen != .finished || unsaved != nil) }
 
     static let countdownSeconds = 5.0
     /// Off pace: tap again this often until the player corrects.
@@ -111,7 +120,11 @@ final class FitnessTestController {
         health.onSessionLost = { [weak self] in
             guard let self, self.screen == .running else { return }
             self.play(.failure)
+            self.interrupted = true
             self.errorMessage = String(localized: "Health stopped the workout during the session. Heart rate from the watch and the route in Health may have gaps.")
+        }
+        locationFeed.onAccess = { [weak self] access in
+            Task { @MainActor in self?.gps = access }
         }
         locationFeed.onLocations = { [weak self] fixes in
             Task { @MainActor in self?.addLocations(fixes) }
@@ -145,11 +158,12 @@ final class FitnessTestController {
         guard screen != .running else { return }
         screen = .closed
         outcome = nil
+        unsaved = nil
     }
 
     /// H4: a start from Siri, a control, a prompt or the phone closes the result screen.
     func closeFinished() {
-        guard screen == .finished else { return }
+        guard screen == .finished, unsaved == nil else { return }
         close()
     }
 
@@ -163,7 +177,7 @@ final class FitnessTestController {
         screen = .course
         guard !demo else { return }
         locationFeed.requestAuthorization()
-        locationFeed.start()
+        locationFeed.start(background: false)
     }
 
     /// The player stands at a cone and taps; the fixes of the seconds before describe the spot.
@@ -218,20 +232,30 @@ final class FitnessTestController {
         lastMotionSample = -100
         lastCadence = nil
         lastStrapSample = nil
+        errorMessage = nil
+        interrupted = false
+        healthOff = false
+        gps = locationFeed.access
+        unsaved = nil
         prepareStrap?()
         screen = .running
         UserDefaults.standard.set(true, forKey: Self.activeKey)
+        let start = sessionStart
         Task {
             do {
                 try await health.requestAuthorization()
-                try await health.start(at: sessionStart, activity: .running)
+                healthOff = health.isOff
+                // Ended while the system asked: a workout started now would run for ever.
+                guard screen == .running, sessionStart == start else { return }
+                try await health.start(at: start, activity: .running)
                 // The 30-15 ends when the player presses Stop, out of breath; the easy test ends by itself.
                 if kind == .submax, screen == .running, WatchPlayPolicy.locksScreen(optionOn: PhoneSync.storedSettings?.waterLock) {
                     ScreenLock.lock { [health] in health.isRunning }
                 }
             } catch {
                 // Without HealthKit there is no heart rate, but the pace guidance still works.
-                errorMessage = error.localizedDescription
+                healthOff = true
+                errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
             }
         }
         // Submax: pace guidance. IFT: GPS speed backs up the wrist cadence for the stop check.
@@ -532,12 +556,25 @@ final class FitnessTestController {
         guard !demo else { return }
         // Into the outbox before HealthKit saves: the test has no journal, and once its workout session
         // ends the app can be suspended or closed before that save returns.
+        store(record)
+        Task { await health.finish(at: end) }
+    }
+
+    private func store(_ record: SessionRecord) {
         do {
             try sync.send(record)
+            unsaved = nil
         } catch {
-            errorMessage = error.localizedDescription
+            unsaved = record
+            errorMessage = RecordingNoticeStrings.current.notSaved
         }
-        Task { await health.finish(at: end) }
+    }
+
+    /// The player freed up space.
+    func retrySave() {
+        guard let unsaved else { return }
+        errorMessage = nil
+        store(unsaved)
     }
 
     // MARK: Samples

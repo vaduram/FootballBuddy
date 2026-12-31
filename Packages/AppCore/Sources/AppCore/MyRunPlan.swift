@@ -148,7 +148,7 @@ public struct PacerStatus: Equatable, Sendable {
 }
 
 /// One finished kilometre.
-public struct RunSplit: Equatable, Sendable {
+public struct RunSplit: Codable, Equatable, Sendable {
     /// 1 for the first kilometre.
     public var kilometer: Int
     public var seconds: Double
@@ -160,7 +160,7 @@ public struct RunSplit: Equatable, Sendable {
 }
 
 /// Kilometre splits from a running total of metres and active seconds; the crossing is interpolated between two updates.
-public struct RunSplitTracker: Sendable {
+public struct RunSplitTracker: Codable, Sendable {
     public private(set) var splits: [RunSplit] = []
     private var lastMeters = 0.0
     private var lastTime = 0.0

@@ -41,10 +41,17 @@ extension AppModel {
     /// The file from the watch: decoded, measured against the player's own zones as they are now, and kept once.
     func ingestGuidedRun(_ data: Data) {
         guard let recording = (try? TransferCompression.decompress(data)).flatMap(GuidedRunRecording.decode) else { return }
+        // Taken before but not here now: the player deleted it, and the watch has not seen the confirmation yet.
+        if receiver.hasAcknowledged(recording.id), guidedRun(recording.id) == nil {
+            receiver.acknowledge(recording.id)
+            return
+        }
         let zones = runZones
         var log = guidedRuns
         log.add(GuidedRunBuilder.build(recording, heartZones: zones.heart, speedZones: zones.speed))
         saveGuidedRuns(log)
+        // The watch then deletes its copy, so only once the run is on this iPhone's disk.
+        if keepsSessions, !state.lastSaveFailed { receiver.acknowledge(recording.id) }
     }
 
     /// Runs other apps saved to Apple Health, last 90 days: new ones are read (route, heart rate) and kept; the ones kept or deleted
