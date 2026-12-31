@@ -563,6 +563,8 @@ private struct LiveMatchPage<Content: View>: View {
                         .foregroundStyle(Theme.pause)
                     } else if let notice = controller.notice {
                         RecordingNoticeLine(notice: notice)
+                            .layoutPriority(1)
+                            .padding(.trailing, 10)  // clear of the page dots
                     }
                 }
                 .font(.caption.weight(.semibold))
