@@ -22,6 +22,16 @@ final class WorkoutController {
     var halfMinutes = 45
     var halves = 2
     var errorMessage: String?
+    /// The journal misses writes (storage full); it is written anew as soon as there is room.
+    private(set) var journalBroken = false
+    /// Another app ended the workout; `askToResume` shows the question once the app is on screen again.
+    private(set) var interrupted = false
+    var askToResume = false
+    private(set) var gps = RecordingNotice.GPS.fine
+    private(set) var healthOff = false
+    /// The finished session is not on its way to the iPhone; with `notStored` it is not on the watch's disk either.
+    private(set) var sendFailed = false
+    private(set) var notStored = false
     var finishedRecord: SessionRecord?
     var transferDone = false
     var marking: PitchMarking?
@@ -148,6 +158,9 @@ final class WorkoutController {
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
         health.onSessionLost = { [weak self] in self?.healthSessionLost() }
+        locations.onAccess = { [weak self] access in
+            Task { @MainActor in self?.gps = access }
+        }
         locations.onLocations = { [weak self] fixes in
             Task { @MainActor in self?.addLocations(fixes) }
         }
@@ -205,6 +218,27 @@ final class WorkoutController {
         guard screen == .workout || screen == .halftime else { return }
         WKInterfaceDevice.current().play(.failure)
         errorMessage = String(localized: "Health stopped the workout during the session. Heart rate from the watch and the route in Health may have gaps.")
+        interrupted = true
+        askToResume = true
+    }
+
+    /// The line on the live screen.
+    var notice: RecordingNotice? {
+        RecordingNotice.worst(storageFull: journalBroken, interrupted: interrupted, gps: gps, healthOff: healthOff)
+    }
+
+    /// The player wants the watch to go on measuring: the ended workout is saved up to here and a new one starts.
+    func resumeTracking() {
+        guard interrupted, isSessionOpen(startDate) else { return }
+        Task {
+            await health.finish(at: Date())
+            if await startNewWorkout() { interrupted = false }
+        }
+    }
+
+    private func isSessionOpen(_ start: Date) -> Bool {
+        guard startDate == start, let state = recorder?.state else { return false }
+        return state != .ready && state != .finished
     }
 
     /// The stream runs on when the recording holds all its windows: strong kicks are still counted.
@@ -272,11 +306,28 @@ final class WorkoutController {
 
     // MARK: Journal
 
+    /// The recorder already holds what is logged, so a journal that missed a write is replaced from it.
     private func log(_ events: [JournalEvent]) {
+        guard !demo else { return }
+        guard !journalBroken else {
+            rewriteJournal()
+            return
+        }
         for event in events {
             guard let data = try? SessionJournal.encode(event) else { continue }
-            try? journal.append(data)
+            do {
+                try journal.append(data)
+            } catch {
+                journalBroken = true
+                rewriteJournal()
+                return
+            }
         }
+    }
+
+    private func rewriteJournal() {
+        guard let recorder, let data = try? SessionJournal.snapshot(recorder), (try? journal.create(data)) != nil else { return }
+        journalBroken = false
     }
 
     private func startFlushing() {
@@ -374,7 +425,7 @@ final class WorkoutController {
         // A power cut can leave a torn chunk at the end; what is appended from now on must not land behind it.
         let valid = SessionJournal.validLength(data)
         if valid < data.count {
-            try? journal.create(data.prefix(valid))
+            journalBroken = (try? journal.create(data.prefix(valid))) == nil
         }
         recorder = recovered
         startDate = recovered.record.startDate
@@ -404,6 +455,7 @@ final class WorkoutController {
             case .carryOn:
                 restoreRoute(of: recorder.record)
                 startMotionIfWanted()
+                if recorder.isRecording { lockScreenIfWanted() }
             case .end(let end):
                 // The watch was off (battery dead): end where the record stops, not hours later.
                 finish(at: end, askEffort: false)
@@ -428,15 +480,25 @@ final class WorkoutController {
     /// H13: the app restarted mid-session but HealthKit's workout did not survive. A new one from now brings back the wrist
     /// heart rate and running with the wrist down; the record keeps everything since the start. Paused or at half-time, the
     /// new workout is paused at once.
-    private func startNewWorkout() async {
+    @discardableResult
+    private func startNewWorkout() async -> Bool {
+        let start = startDate
         do {
             try await health.requestAuthorization()
+            guard isSessionOpen(start) else { return false }
             try await health.start(at: Date())
-            if recorder?.isRecording != true { health.pause() }
+            if recorder?.isRecording == true { lockScreenIfWanted() } else { health.pause() }
             startMotionIfWanted()
+            return true
         } catch {
-            errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
+            healthIsOff()
+            return false
         }
+    }
+
+    private func healthIsOff() {
+        healthOff = true
+        errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
     }
 
     // MARK: State for views
@@ -587,7 +649,9 @@ final class WorkoutController {
     /// A match or training is recording, or its effort question or pitch marking is still open.
     var hasOpenSession: Bool {
         switch screen {
-        case .start, .setup, .refereeNotice, .strap, .finished: return false
+        case .start, .setup, .refereeNotice, .strap: return false
+        // A session that is only in memory waits for the player's answer.
+        case .finished: return notStored
         case .workout, .halftime, .effort, .pitchMarking: return true
         }
     }
@@ -642,7 +706,15 @@ final class WorkoutController {
         batteryWarning = false
         savedOnLowBattery = false
         batteryGuard = BatteryGuard()
+        errorMessage = nil
+        interrupted = false
+        askToResume = false
+        journalBroken = false
+        sendFailed = false
+        notStored = false
         guard !demo else { return }
+        gps = locations.access
+        healthOff = false
         journalKeptFor = nil
         if let unsent = unsentJournalFor {
             journal.setAside(unsent)
@@ -656,7 +728,7 @@ final class WorkoutController {
         // One write: a journal with a header but no start replays as a session that never began.
         if let header = try? SessionJournal.encode(.header(recorder.record)),
            let started = try? SessionJournal.encode(.transition(.start, 0)) {
-            try? journal.create(header + started)
+            journalBroken = (try? journal.create(header + started)) == nil
         }
         startFlushing()
         locations.requestAuthorization()
@@ -665,12 +737,15 @@ final class WorkoutController {
         Task {
             do {
                 try await health.requestAuthorization()
+                healthOff = health.isOff
+                // Ended while the system asked: a workout started now would run for ever.
+                guard isSessionOpen(start) else { return }
                 try await health.start(at: start)
-                lockScreenIfWanted()
+                if self.recorder?.isRecording == true { lockScreenIfWanted() } else { health.pause() }
                 // Batched high-rate motion only flows while the workout session runs.
                 startMotionIfWanted()
             } catch {
-                errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
+                healthIsOff()
             }
         }
     }
@@ -815,6 +890,15 @@ final class WorkoutController {
         if screen == .effort {
             saveEffort(nil)
         }
+        cameFromBackground = true
+    }
+
+    @ObservationIgnored private var cameFromBackground = false
+
+    /// "Not now" holds until the player comes back to the app.
+    func appDidBecomeActive() {
+        if cameFromBackground, interrupted, screen == .workout || screen == .halftime { askToResume = true }
+        cameFromBackground = false
     }
 
     /// Hands the finished session to WatchConnectivity; only then is the journal dropped.
@@ -827,6 +911,8 @@ final class WorkoutController {
         let upToDate = !sync.hasUnconfirmedSessions && journal.setAsideFiles.isEmpty
         finishedPraise = upToDate ? praise(for: record, bests: latestSettings?.footballBests) : nil
         screen = .finished
+        sendFailed = false
+        notStored = false
         do {
             try sync.send(record)
             if keepJournal {
@@ -836,9 +922,20 @@ final class WorkoutController {
             }
             sendSetAsideJournals()
         } catch {
-            unsentJournalFor = record.id
-            errorMessage = String(localized: "The session is kept on the watch and will be sent next time.")
+            sendFailed = true
+            if journalBroken { rewriteJournal() }
+            notStored = journalBroken
+            unsentJournalFor = journalBroken ? nil : record.id
+            errorMessage = journalBroken ? RecordingNoticeStrings.current.notSaved
+                : String(localized: "The session is kept on the watch and will be sent next time.")
         }
+    }
+
+    /// The player freed up space.
+    func retrySave() {
+        guard notStored, let record = finishedRecord else { return }
+        errorMessage = nil
+        complete(record, keepJournal: savedOnLowBattery)
     }
 
     private func praise(for record: SessionRecord, bests: FootballBests?) -> SavedSummary.Praise? {
@@ -871,6 +968,9 @@ final class WorkoutController {
         transferDone = false
         errorMessage = nil
         savedOnLowBattery = false
+        interrupted = false
+        sendFailed = false
+        notStored = false
         screen = .start
         if let latestSettings {
             useSettings(latestSettings)
@@ -886,7 +986,7 @@ final class WorkoutController {
         screen = .pitchMarking
         guard !demo else { demoWalkToCorner(); return }
         locations.requestAuthorization()
-        locations.start()
+        locations.start(background: false)
     }
 
     func markCorner() {
@@ -992,6 +1092,16 @@ final class WorkoutController {
             self.recorder = recorder
             page = name == "zones" ? .zones : name == "controls" ? .controls : .metrics
             screen = .workout
+        case "livenotice":
+            self.recorder = recorder
+            gps = .off
+            screen = .workout
+        case "notsaved":
+            finishedRecord = record
+            sendFailed = true
+            notStored = true
+            errorMessage = RecordingNoticeStrings.current.notSaved
+            screen = .finished
         case "liveoff", "controlsoff":
             recorder.pause(at: cut)
             self.recorder = recorder

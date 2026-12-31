@@ -127,6 +127,8 @@ targets:
         # The phone stays in the locker room; the watch records alone and syncs later.
         WKRunsIndependentlyOfCompanionApp: true
         WKBackgroundModes: [workout-processing]
+        # GPS with the wrist down (LocationFeed); audio is what Apple asks for to play haptics during a workout.
+        UIBackgroundModes: [location, audio]
         NSHealthShareUsageDescription: Football Buddy reads your heart rate during training and matches, and your steps during a guided run to show your cadence. On a run you set up yourself it also reads active energy, to show your calories.
         NSHealthUpdateUsageDescription: Football Buddy saves your football workouts and guided workouts, with their GPS route, to Health.
         NSLocationWhenInUseUsageDescription: Football Buddy uses GPS to measure distance, speed and your heatmap.

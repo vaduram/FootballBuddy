@@ -161,6 +161,18 @@ final class GuidedWorkoutController {
     /// Metres run after the plan ended, for the summary.
     private(set) var freeMeters: Double?
     var errorMessage: String?
+    /// Another app ended the workout; `askToResume` shows the question once the app is on screen again.
+    private(set) var interrupted = false
+    var askToResume = false
+    @ObservationIgnored private var cameFromBackground = false
+    private(set) var gps = RecordingNotice.GPS.fine
+    private(set) var healthOff = false
+    /// The line on the live screen.
+    var notice: RecordingNotice? {
+        guard !demo else { return nil }
+        return RecordingNotice.worst(storageFull: false, interrupted: interrupted, gps: plan?.usesGPS == true ? gps : .fine,
+                                     healthOff: healthOff)
+    }
 
     // MARK: Own runs
     var myRuns = MyRunLibrary()
@@ -255,6 +267,9 @@ final class GuidedWorkoutController {
     @ObservationIgnored private var distanceAtPlanEnd = 0.0
     /// Steps HealthKit counted since the start.
     @ObservationIgnored private var stepTotal: Int?
+    /// Steps and kcal of the workouts that ended before the present one of the same recording.
+    @ObservationIgnored private var stepBase = 0
+    @ObservationIgnored private var kcalBase = 0.0
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
     @ObservationIgnored private var nudger = GuidedNudger()
@@ -308,12 +323,20 @@ final class GuidedWorkoutController {
             Task { @MainActor in self?.addEnergy(total) }
         }
         health.onSteps = { [weak self] total in
-            Task { @MainActor in self?.stepTotal = Int(total.rounded()) }
+            Task { @MainActor in
+                guard let self else { return }
+                self.stepTotal = self.stepBase + Int(total.rounded())
+            }
         }
         health.onSessionLost = { [weak self] in
             guard let self, self.screen == .running else { return }
             self.play(.failure)
+            self.interrupted = true
+            self.askToResume = true
             self.errorMessage = String(localized: "Health stopped the workout during the session. Heart rate from the watch and the route in Health may have gaps.")
+        }
+        locationFeed.onAccess = { [weak self] access in
+            Task { @MainActor in self?.gps = access }
         }
         locationFeed.onLocations = { [weak self] fixes in
             Task { @MainActor in self?.addLocations(fixes) }
@@ -727,6 +750,13 @@ final class GuidedWorkoutController {
         runSummary = nil
         freeMeters = nil
         stepTotal = nil
+        stepBase = 0
+        kcalBase = 0
+        errorMessage = nil
+        interrupted = false
+        askToResume = false
+        gps = locationFeed.access
+        healthOff = false
         runMeters = 0
         energyKcal = nil
         splits = []
@@ -768,19 +798,7 @@ final class GuidedWorkoutController {
         preparedTimeout?.cancel()
         preparedTimeout = nil
         saveCheckpoint(at: sessionStart)
-        let configuration = plan.activity.healthConfiguration
-        let readsEnergy = plan.own != nil
-        Task {
-            do {
-                try await health.requestAuthorization(energy: readsEnergy)
-                try await health.start(at: sessionStart, activity: configuration.activityType, location: configuration.locationType,
-                                       collectsSteps: plan.usesGPS)
-                lockScreenIfWanted()
-            } catch {
-                // Without HealthKit there is no heart rate, but the timeline still runs.
-                errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
-            }
-        }
+        Task { await startHealth(plan, at: sessionStart) }
         if plan.usesGPS {
             locationFeed.requestAuthorization()
             locationFeed.start()
@@ -791,6 +809,47 @@ final class GuidedWorkoutController {
                 try? await Task.sleep(for: .milliseconds(200))
             }
         }
+    }
+
+    @discardableResult
+    private func startHealth(_ plan: GuidedPlan, at date: Date) async -> Bool {
+        let configuration = plan.activity.healthConfiguration
+        let recording = runID
+        do {
+            try await health.requestAuthorization(energy: plan.own != nil)
+            healthOff = health.isOff
+            // Ended while the system asked: a workout started now would run for ever.
+            guard screen == .running, runID == recording else {
+                if screen != .running { health.cancelPrepared() }
+                return false
+            }
+            try await health.start(at: date, activity: configuration.activityType, location: configuration.locationType,
+                                   collectsSteps: plan.usesGPS)
+            if isPaused { health.pause() } else { lockScreenIfWanted() }
+            return true
+        } catch {
+            // Without HealthKit there is no heart rate, but the timeline still runs.
+            healthOff = true
+            errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
+            return false
+        }
+    }
+
+    /// The player wants the watch to go on measuring: the ended workout is saved up to here and a new one starts.
+    func resumeTracking() {
+        guard interrupted, screen == .running, let plan else { return }
+        Task {
+            await health.finish(at: Date())
+            stepBase = stepTotal ?? 0
+            kcalBase = exactKcal ?? 0
+            if await startHealth(plan, at: Date()) { interrupted = false }
+        }
+    }
+
+    /// "Not now" holds until the player comes back to the app.
+    func appDidBecomeActive() {
+        if cameFromBackground, interrupted, screen == .running { askToResume = true }
+        cameFromBackground = false
     }
 
     private func tick() {
@@ -854,8 +913,9 @@ final class GuidedWorkoutController {
         AccessibilityNotification.Announcement(text).post()
     }
 
-    private func addEnergy(_ total: Double) {
+    private func addEnergy(_ workout: Double) {
         guard screen == .running, plan?.own != nil else { return }
+        let total = kcalBase + workout
         exactKcal = total
         let shown = Int(total.rounded())
         if shown != energyKcal { energyKcal = shown }
@@ -1162,6 +1222,7 @@ final class GuidedWorkoutController {
     func appDidEnterBackground() {
         saveOptions()
         if screen == .effort { saveEffort(nil) }
+        cameFromBackground = true
     }
 
     private func send(_ finished: GuidedResult) {

@@ -50,7 +50,7 @@ public struct SessionRecorder: Sendable {
     public private(set) var record: SessionRecord
 
     private var segmenter: TrackSegmenter
-    private var openIntervalStart: Double?
+    private(set) var openIntervalStart: Double?
     private var meters = 0.0
     private var movement: LiveMovement
     private var lastSpeed: Double?

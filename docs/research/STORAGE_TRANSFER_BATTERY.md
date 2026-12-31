@@ -287,7 +287,7 @@ Závěry (*odvozeno*, jistota střední až vysoká):
 | `pausesLocationUpdatesAutomatically` | Dokumentace uvádí iOS, iPadOS, Mac Catalyst, macOS, visionOS, **ne watchOS** [A38]. | Nic nenastavovat; ověřit na zařízení, že se aktualizace při stání (např. brankář) nezastaví. |
 | `distanceFilter` | Výchozí `kCLDistanceFilterNone`, filtr jen omezuje doručování [A37]. Že by šetřil energii GNSS čipu, dokumentace neříká. | `kCLDistanceFilterNone`: chceme pravidelný 1 Hz kvůli rychlosti a sprintům. Stání vyjde v delta kódování levně. |
 | Nové API | `CLLocationUpdate.liveUpdates(.fitness)` (watchOS 10+) [A41]. | Rovnocenná alternativa k delegátu. |
-| Pozadí | `allowsBackgroundLocationUpdates` (watchOS 4+) vyžaduje `UIBackgroundModes` = `location`, jinak pád; bez něj aktualizace na pozadí „may or may not continue… depending on other factors, including other background modes“ [A40]. | Ověřit na zařízení, že při běžící workout session chodí polohy i se spuštěnou rukou a zhasnutým displejem. Pokud ne, přidat background mode `location`. *Neověřeno.* |
+| Pozadí | `allowsBackgroundLocationUpdates` (watchOS 4+) vyžaduje `UIBackgroundModes` = `location`, jinak pád; bez něj aktualizace na pozadí „may or may not continue… depending on other factors, including other background modes“ [A40]. | Hodinky mají v `UIBackgroundModes` `location` a `audio` (haptika během tréninku) a `LocationFeed` příznak zapíná jen při záznamu. Zbývá ověřit na zařízení: 90 minut se spuštěnou rukou bez mezer v GPS. |
 
 ### 4.3 CMBatchedSensorManager, zápisy na disk, WatchConnectivity
 

@@ -420,9 +420,13 @@ struct GuidedLiveView: View {
     @Environment(GuidedWorkoutController.self) private var guided
 
     var body: some View {
+        @Bindable var guided = guided
         let run = guided.run
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
+                if let notice = guided.notice {
+                    RecordingNoticeLine(notice: notice).font(.caption2.weight(.semibold))
+                }
                 if run.isCountingDown(at: guided.now), !guided.isFreePhase {
                     GuidedCountdown()
                 } else if guided.plan?.own != nil {
@@ -445,6 +449,7 @@ struct GuidedLiveView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
         }
+        .modifier(ResumeTrackingAlert(isPresented: $guided.askToResume) { guided.resumeTracking() })
         .onChange(of: stepKey) { announceStep() }
         .onChange(of: guided.isFreePhase) {
             // An own run announces its own "Goal reached".
