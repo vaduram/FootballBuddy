@@ -32,7 +32,9 @@ struct TodayPlanCard: View {
                         MetricInfoButton(explanation: MetricGuide.dayAdvice(limits: model.trainingMemory.limits))
                             .padding(.vertical, -12)
                     }
-                    Text(finished ? String(localized: "Done for today") : advice.type.title).font(.title.bold())
+                    let title = finished ? String(localized: "Done for today") : advice.type.title
+                    // One long word (German "Regeneration") gets smaller instead of being hyphenated.
+                    Text(title).font(.title.bold()).lineLimit(title.contains(" ") ? nil : 1).minimumScaleFactor(0.6)
                     Text(finished ? String(localized: "Another extra waits for tomorrow. A short mobility set is still fine.")
                          : (advice.reasons.first ?? advice.type.detail))
                         .font(.subheadline)

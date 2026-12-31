@@ -112,7 +112,7 @@ public struct CardHonestStrings: Sendable {
     )
 
     static let fr = CardHonestStrings(
-        bandBelowShort: "Sous les moyennes", bandWithinShort: "Entre les moyennes", bandAboveShort: "Au-dessus des moyennes",
+        bandBelowShort: "Sous les moyennes", bandWithinShort: "Entre les moyennes", bandAboveShort: "Au-dessus",
         bandBelow: "Sous les moyennes des deux études d’amateurs", bandWithin: "Entre les moyennes des deux études d’amateurs", bandAbove: "Au-dessus des moyennes des deux études d’amateurs",
         rangeMetres: { "Moyennes de deux études d’amateurs : \($0) m et \($1) m par 90 minutes" },
         rangeKilometres: { "Moyennes de deux études d’amateurs : \($0) km et \($1) km par 90 minutes" },
