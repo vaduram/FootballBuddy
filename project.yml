@@ -15,7 +15,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     # The Apple Developer team ID; scripts/testflight.sh and mac-update.sh fill it in on the Mac. CI builds unsigned.
     DEVELOPMENT_TEAM: ""
-    # YES only in builds for internal testers (scripts/testflight.sh): Me then offers the app without Plus.
+    # YES only in builds with scripts/testflight.sh --plus-test: Me then offers the app without Plus.
     FOOTBALLBUDDY_TESTER: "NO"
     # YES switches the community on: profiles and weekly totals of players who agree go to CloudKit (docs/COMMUNITY.md).
     FOOTBALLBUDDY_COMMUNITY: "NO"

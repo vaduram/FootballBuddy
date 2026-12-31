@@ -35,7 +35,7 @@ Nikdy se nezamyká: nahrávání, varování, deník bolesti, suplementy, vlastn
 
 ## Jak Plus vyzkoušet, než se prodává
 
-Build z `scripts/testflight.sh` má v záložce Já řádek Football Buddy Plus s přepínačem „Test build: app without Plus“. Zapnutý zamkne části Plus a otevře obchod, i když máš Plus napořád. Vypnutý vrátí všechno. Ostatní testeři nic nepoznají, dokud ho sami nezapnou. Build s `--app-store` přepínač nemá.
+Build z `scripts/testflight.sh --plus-test` má v záložce Já řádek Football Buddy Plus s přepínačem „Test build: app without Plus“. Zapnutý zamkne části Plus a otevře obchod, i když máš Plus napořád. Vypnutý vrátí všechno. Ostatní testeři nic nepoznají, dokud ho sami nezapnou. Build s `--app-store` přepínač nemá.
 
 Nákup v TestFlightu běží v testovacím prostředí Applu a předplatné se obnovuje každý den, nejvýš 6× za týden ([Apple](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight/)). Aby obchod ukázal ceny, musí v App Store Connect existovat obě předplatná (bod 2 níže).
 

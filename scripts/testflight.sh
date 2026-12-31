@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# usage: bash scripts/testflight.sh [--team ABCDE12345] [--app-store] [--community] [--check]
+# usage: bash scripts/testflight.sh [--team ABCDE12345] [--app-store] [--community] [--plus-test] [--check]
 # On the Mac: takes the newest version of this branch, builds, signs and uploads it to App Store Connect (docs/TESTFLIGHT.md).
 #   --team       the paid team's ID, only the first time; mac-update.sh remembers it
-#   --app-store  a build that may go to external testers and the App Store; without it only to internal testers,
-#                who can switch the app to "without Plus" in Me. It never asks the Overpass server, has no kick data
-#                folder, and uploading it needs the support address in iOSApp/AppLinks.swift
+#   --app-store  a build that may go to external testers and the App Store; without it only to internal testers.
+#                It never asks the Overpass server, has no kick data folder, and uploading it needs the support address in iOSApp/AppLinks.swift
 #   --community  switches the community on: players who agree share through CloudKit (docs/COMMUNITY.md)
+#   --plus-test  internal testers can switch the app to "without Plus" in Me (docs/PLUS.md); without it nothing shows Plus
 #   --check      an unsigned archive of what is here, nothing is uploaded (CI)
 # The build number is the UTC date and time: App Store Connect refuses a number it has seen.
 set -euo pipefail
@@ -15,11 +15,13 @@ team=""
 internal=true
 check=false
 community=NO
+plustest=false
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--team) team=${2:-}; shift ;;
 		--app-store) internal=false ;;
 		--community) community=YES ;;
+		--plus-test) plustest=true ;;
 		--check) check=true ;;
 		*) sed -n '2,10p' "scripts/testflight.sh" >&2; exit 1 ;;
 	esac
@@ -32,7 +34,11 @@ archive=$out/FootballBuddy.xcarchive
 number=$(date -u +%Y%m%d.%H%M)
 tester=NO
 store=YES
-if [ "$internal" = true ]; then tester=YES; store=NO; fi
+if [ "$internal" = true ]; then store=NO; fi
+if [ "$plustest" = true ]; then
+	if [ "$internal" != true ]; then echo "--plus-test is only for internal testers, not with --app-store" >&2; exit 1; fi
+	tester=YES
+fi
 mkdir -p "$out"
 
 if [ "$check" = true ]; then
