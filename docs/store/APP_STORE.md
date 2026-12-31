@@ -18,7 +18,9 @@ Kategorie: Health & Fitness, druhá Sports. Zásady soukromí: `https://github.c
 >
 > Every morning it looks at your sleep, resting heart rate and recent load and suggests what the day is good for. You also get gym sessions, short mobility, guided runs, a pain log and a match-day plan.
 >
-> Your data is stored on your devices and in Apple Health. We run no server. No account and no ads.
+> Compare your matches with players in your competition and follow friends who approve you. Joining the community is optional.
+>
+> Your data is stored on your devices and in Apple Health. If you join the community, your handle, country, club, competition, position and weekly totals are stored in Apple's iCloud; heart rate, sleep, check-ins and location are never shared. No ads.
 >
 > Football Buddy is not a medical device and does not diagnose injuries.
 
@@ -28,9 +30,13 @@ Kategorie: Health & Fitness, druhá Sports. Zásady soukromí: `https://github.c
 >
 > Ráno se podívá na spánek, klidový tep a poslední zátěž a poradí, na co je den dobrý. Najdeš tu i posilovnu, krátkou mobilitu, vedené běhy, deník bolesti a plán na den zápasu.
 >
-> Data jsou uložená v tvých zařízeních a v Apple Zdraví. Žádný náš server není. Bez účtu a bez reklam.
+> Porovnej své zápasy s hráči ze své soutěže a sleduj kamarády, kteří ti to povolí. Komunita je dobrovolná.
+>
+> Data jsou uložená v tvých zařízeních a v Apple Zdraví. Když se přidáš do komunity, uloží se do iCloudu Applu tvoje přezdívka, země, klub, soutěž, pozice a týdenní součty. Tep, spánek, dotazníky a poloha se nesdílí nikdy. Bez reklam.
 >
 > Football Buddy není zdravotnický prostředek a neurčuje zranění.
+
+Popis platí pro build s komunitou (`--app-store --community`). Bez ní vynechat odstavec o srovnání a větu o iCloudu.
 
 Až se bude prodávat Plus, přidat na konec popisu:
 
@@ -52,4 +58,8 @@ Skupina `Football Buddy Plus`, obě s úvodní nabídkou 1 měsíc zdarma. Ceny 
 
 ## Poznámka pro kontrolu Applu (anglicky)
 
-> Recording needs an Apple Watch with GPS outdoors. No sign-in is required. Health data is read to show training and recovery and stays on the device. Weather uses WeatherKit; the source is shown under a session's weather.
+> Recording needs an Apple Watch with GPS outdoors. No sign-in is required. Data read from Apple Health is used to show training and recovery. Weather uses WeatherKit; the source is shown under a session's weather.
+>
+> Community (optional, off until the player agrees on a screen that lists what is shared): handle, country, club, competition, position and weekly training totals (minutes, distance, speed, sprints, accelerations, number of sessions and matches) are stored with CloudKit under the player's own iCloud account. Heart rate, sleep, check-ins, the pain log and location are never uploaded. Handles are filtered; every other player has Report and Block in the menu; "Stop sharing and delete my shared data" removes everything the player shared.
+
+**Riziko komunity:** pravidlo 5.1.3(ii) zakazuje ukládat do iCloudu osobní zdravotní údaje ([Apple](https://developer.apple.com/app-store/review/guidelines/)). Týdenní součty výkonu za ně nepovažujeme, je to náš výklad a Apple ho může odmítnout. Ukáže to už kontrola prvního externího buildu v TestFlightu, proto do něj dát `--community`. Záložní cesta je build bez `--community`.

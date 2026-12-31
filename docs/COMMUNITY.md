@@ -250,7 +250,7 @@ Apple popisuje jako index pro rozsahy ([jazyk schématu](https://developer.apple
 
 ## Zapnutí krok za krokem
 
-**Rozhodnutí Martina:** smí data hráčů, kteří souhlasí, odcházet do CloudKitu? Bez toho se `--community` nepoužívá.
+**Rozhodnutí Martina (31. 12. 2026):** komunita bude už v první verzi v App Storu. Data hráčů, kteří souhlasí, tedy smí do CloudKitu.
 
 1. App ID → iCloud → Include CloudKit support, kontejner `iCloud.app.footballbuddy.player` (docs/TESTFLIGHT.md, krok 3).
 2. [CloudKit Console](https://icloud.developer.apple.com) → kontejner → Development → Schema → Import Schema → `cloudkit/schema.ckdb`.
