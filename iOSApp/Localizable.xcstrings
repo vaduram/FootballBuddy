@@ -25247,36 +25247,36 @@
         }
       }
     },
-    "Found among the calendars on this iPhone. Only titles and times are read, and nothing leaves the phone.": {
+    "Found among the calendars on this iPhone. Only titles and times are read. Match details also go to your Apple Watch.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nalezeno mezi kalendáři v tomto iPhonu. Čtou se jen názvy a časy a nic neopustí telefon."
+            "value": "Nalezeno mezi kalendáři v tomto iPhonu. Čtou se jen názvy a časy. Údaje o zápasech jdou i do tvých Apple Watch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unter den Kalendern auf diesem iPhone gefunden. Gelesen werden nur Titel und Zeiten, nichts verlässt das Telefon."
+            "value": "Unter den Kalendern auf diesem iPhone gefunden. Gelesen werden nur Titel und Zeiten. Spieldaten gehen auch an deine Apple Watch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trouvé parmi les calendriers de cet iPhone. Seuls les titres et les heures sont lus, et rien ne quitte le téléphone."
+            "value": "Trouvé parmi les calendriers de cet iPhone. Seuls les titres et les heures sont lus. Les infos des matchs vont aussi sur ton Apple Watch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encontrado entre los calendarios de este iPhone. Solo se leen títulos y horas, y nada sale del teléfono."
+            "value": "Encontrado entre los calendarios de este iPhone. Solo se leen títulos y horas. Los datos de los partidos van también a tu Apple Watch."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Znalezione wśród kalendarzy na tym iPhonie. Odczytywane są tylko tytuły i godziny, nic nie opuszcza telefonu."
+            "value": "Znalezione wśród kalendarzy na tym iPhonie. Odczytywane są tylko tytuły i godziny. Dane o meczach trafiają też na twój Apple Watch."
           }
         }
       }

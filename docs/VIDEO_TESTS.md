@@ -160,7 +160,8 @@ thresholds.
   contact mat / photocells) is needed to measure the real error.
 - Lens distortion and a phone that is not level move the marker lines; the app does not check the level.
 - Air resistance takes the temperature of a session that covers the test (the player's own value, else the
-  looked-up weather); without one it stays 20 °C. The profile card says which.
+  looked-up weather); without one it stays 20 °C. The profile card says which, and names the weather service of a
+  looked-up value.
 
 ## Technique hints (beta)
 

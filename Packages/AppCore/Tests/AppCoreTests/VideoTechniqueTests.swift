@@ -512,10 +512,13 @@ struct VideoTechniqueTests {
         let warm = test.withAirTemperature(from: record)
         let warmTemperature = try #require(warm.temperatureC)
         #expect(warmTemperature == 6)
+        let lookedUp = WeatherSource.openMeteo
+        #expect(warm.temperatureSource == lookedUp)
         // The player's own value wins over the looked-up one.
         record.details.temperatureC = 2
         let own = try #require(test.withAirTemperature(from: record).temperatureC)
         #expect(own == 2)
+        #expect(test.withAirTemperature(from: record).temperatureSource == nil)
         // Colder air is denser: more drag, so a slightly higher V0 for the same splits.
         let v0Default = try #require(test.result?.profile?.v0)
         let v0Cold = try #require(test.withAirTemperature(from: record).result?.profile?.v0)

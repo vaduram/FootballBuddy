@@ -31,7 +31,7 @@ struct CalendarSuggestionSection: View {
             } header: {
                 Text("Found your matches")
             } footer: {
-                Text("Found among the calendars on this iPhone. Only titles and times are read, and nothing leaves the phone.")
+                Text("Found among the calendars on this iPhone. Only titles and times are read. Match details also go to your Apple Watch.")
             }
         }
     }

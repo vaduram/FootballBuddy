@@ -7,37 +7,37 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy reads your workouts, resting heart rate, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones. If you turn on body measurements, it also reads body mass from your scale and, with a separate switch, body fat and lean body mass. It also reads heart rate variability, breathing rate and wrist temperature during sleep, only to draw charts on the Sleep screen, blood oxygen, only to show it to you, and VO2 max, heart rate recovery, active energy and running stride length, only to show them to you. It also reads the route and heart rate of running workouts that other apps saved to Health, to list them with your runs and count them in your training load; they stay on this iPhone. Your watch reads your steps during a guided run to show your cadence."
+            "value": "Football Buddy reads workouts and routes, heart, sleep, breathing, blood oxygen, temperature, fitness and activity data, your date of birth and, if you turn it on, body measurements. It uses them to show your training, runs and recovery and to estimate heart rate zones."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy čte tvoje tréninky, klidový tep, spánek a datum narození, aby vyhodnotil trénink a regeneraci a odhadl tvoje tepové zóny. Když zapneš tělesná měření, čte z tvé váhy i hmotnost a se samostatnou volbou také tělesný tuk a beztukovou hmotu. Čte také HRV, dechovou frekvenci a teplotu zápěstí během spánku, jen pro grafy na obrazovce Spánek, okysličení krve, jen aby ti ho ukázal, a VO2 max, pokles tepu po tréninku, aktivní energii a délku běžeckého kroku, jen aby ti je ukázal. Čte také trasu a tep běhů, které do Zdraví uložily jiné aplikace, aby je ukázal mezi tvými běhy a započítal do tréninkové zátěže; zůstávají v tomto iPhonu. Hodinky čtou tvoje kroky při vedeném běhu, aby ukázaly tvůj krokový rytmus."
+            "value": "Football Buddy čte tréninky a trasy, údaje o tepu, spánku, dechu, okysličení krve, teplotě, kondici a aktivitě, datum narození a, když to zapneš, tělesná měření. Používá je, aby ukázal tréninky, běhy a regeneraci a odhadl tepové zóny."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy liest deine Trainings, deinen Ruhepuls, deinen Schlaf und dein Geburtsdatum, um Training und Erholung auszuwerten und deine Herzfrequenzzonen zu schätzen. Wenn du Körpermessungen einschaltest, liest es auch das Gewicht deiner Waage und, mit einem eigenen Schalter, Körperfett und fettfreie Masse. Außerdem liest es HRV, Atemfrequenz und Handgelenktemperatur im Schlaf, nur für die Diagramme im Schlaf-Bildschirm, den Blutsauerstoff, nur um ihn dir zu zeigen, und VO2max, Pulserholung, aktive Energie und Schrittlänge beim Laufen, nur um sie dir zu zeigen. Außerdem liest es Strecke und Herzfrequenz von Läufen, die andere Apps in Health gespeichert haben, um sie bei deinen Läufen aufzulisten und in deine Trainingsbelastung einzurechnen; sie bleiben auf diesem iPhone. Deine Uhr liest deine Schritte bei einem geführten Lauf, um deine Schrittfrequenz zu zeigen."
+            "value": "Football Buddy liest Trainings und Strecken, Daten zu Herz, Schlaf, Atmung, Blutsauerstoff, Temperatur, Fitness und Aktivität, dein Geburtsdatum und, wenn du es einschaltest, Körpermessungen. Damit zeigt es Training, Läufe und Erholung und schätzt deine Herzfrequenzzonen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lit tes entraînements, ta fréquence cardiaque au repos, ton sommeil et ta date de naissance pour évaluer l'entraînement et la récupération et estimer tes zones cardiaques. Si tu actives les mesures corporelles, il lit aussi la masse de ta balance et, avec un réglage à part, la masse grasse et la masse maigre. Il lit aussi la HRV, la fréquence respiratoire et la température du poignet pendant le sommeil, uniquement pour les graphiques de l'écran Sommeil, l'oxygène dans le sang, uniquement pour te le montrer, ainsi que la VO2 max, la baisse du pouls après l'effort, l'énergie active et la longueur de foulée, uniquement pour te les montrer. Il lit aussi le parcours et la fréquence cardiaque des courses que d'autres apps ont enregistrées dans Santé, pour les afficher avec tes courses et les compter dans ta charge d’entraînement ; ils restent sur cet iPhone. Ta montre lit tes pas pendant une course guidée pour afficher ta cadence."
+            "value": "Football Buddy lit tes entraînements et parcours, tes données sur le cœur, le sommeil, la respiration, l'oxygène dans le sang, la température, la forme et l'activité, ta date de naissance et, si tu l'actives, tes mesures corporelles. Il s'en sert pour montrer l'entraînement, les courses et la récupération et estimer tes zones cardiaques."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lee tus entrenamientos, tu frecuencia cardiaca en reposo, tu sueño y fecha de nacimiento para evaluar el entrenamiento y la recuperación y estimar tus zonas de frecuencia cardiaca. Si activas las mediciones corporales, también lee la masa de tu báscula y, con un ajuste aparte, la grasa corporal y la masa magra. También lee la HRV, la frecuencia respiratoria y la temperatura de la muñeca durante el sueño, solo para los gráficos de la pantalla Sueño, el oxígeno en sangre, solo para mostrártelo, y el VO2 máx., la bajada del pulso tras el esfuerzo, la energía activa y la longitud de zancada, solo para mostrártelos. También lee la ruta y la frecuencia cardiaca de las carreras que otras apps guardaron en Salud, para mostrarlas con tus carreras y contarlas en tu carga de entrenamiento; se quedan en este iPhone. Tu reloj lee tus pasos durante una carrera guiada para mostrar tu cadencia."
+            "value": "Football Buddy lee tus entrenamientos y rutas, datos del corazón, sueño, respiración, oxígeno en sangre, temperatura, forma física y actividad, tu fecha de nacimiento y, si lo activas, tus mediciones corporales. Los usa para mostrar el entrenamiento, las carreras y la recuperación y estimar tus zonas de frecuencia cardiaca."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy odczytuje twoje treningi, tętno spoczynkowe, sen i datę urodzenia, aby ocenić trening i regenerację oraz oszacować twoje strefy tętna. Jeśli włączysz pomiary ciała, odczytuje też masę ciała z twojej wagi, a z osobnym przełącznikiem także tkankę tłuszczową i masę beztłuszczową. Odczytuje też HRV, częstość oddechów i temperaturę nadgarstka podczas snu, tylko do wykresów na ekranie Sen, tlen we krwi, tylko aby ci go pokazać, oraz VO2 max, spadek tętna po treningu, aktywną energię i długość kroku w biegu, tylko aby ci je pokazać. Odczytuje też trasę i tętno biegów, które inne aplikacje zapisały w Zdrowiu, aby pokazać je razem z twoimi biegami i wliczyć do obciążenia treningowego; zostają na tym iPhonie. Zegarek odczytuje kroki podczas biegu z planem, aby pokazać twoją kadencję."
+            "value": "Football Buddy odczytuje treningi i trasy, dane o sercu, śnie, oddechu, natlenieniu krwi, temperaturze, formie i aktywności, twoją datę urodzenia i, jeśli to włączysz, pomiary ciała. Dzięki nim pokazuje trening, biegi i regenerację oraz szacuje strefy tętna."
           }
         }
       }
@@ -130,37 +130,37 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy looks through your calendars for the one with your team's matches and plans training around them. Nothing leaves your iPhone."
+            "value": "Football Buddy looks through your calendars for your team's matches and plans training around them. Match details also go to your Apple Watch."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy projde tvoje kalendáře, najde ten se zápasy tvého týmu a podle nich naplánuje trénink. Nic neodchází z tvého iPhonu."
+            "value": "Football Buddy hledá v kalendářích zápasy tvého týmu a plánuje trénink kolem nich. Údaje o zápasech se posílají i do tvých Apple Watch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy durchsucht deine Kalender nach dem mit den Spielen deiner Mannschaft und plant das Training danach. Nichts verlässt dein iPhone."
+            "value": "Football Buddy sucht in deinen Kalendern die Spiele deines Teams und plant das Training darum. Spieldaten gehen auch an deine Apple Watch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy parcourt tes calendriers pour trouver celui des matchs de ton équipe et planifier l'entraînement en fonction. Rien ne quitte ton iPhone."
+            "value": "Football Buddy cherche dans tes calendriers les matchs de ton équipe et planifie l'entraînement autour. Les infos des matchs vont aussi sur ton Apple Watch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy revisa tus calendarios para encontrar el de los partidos de tu equipo y planificar el entrenamiento en torno a ellos. Nada sale de tu iPhone."
+            "value": "Football Buddy busca en tus calendarios los partidos de tu equipo y planifica el entrenamiento en torno a ellos. Los datos de los partidos también van a tu Apple Watch."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy przegląda twoje kalendarze, aby znaleźć ten z meczami twojej drużyny i zaplanować pod nie trening. Nic nie opuszcza twojego iPhone'a."
+            "value": "Football Buddy szuka w twoich kalendarzach meczów twojej drużyny i planuje wokół nich trening. Dane o meczach trafiają też na twój Apple Watch."
           }
         }
       }
