@@ -13879,6 +13879,142 @@
         }
       }
     },
+    "Your data could not be opened. It is still on this iPhone; do not delete the app.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje data se nepodařilo otevřít. V iPhonu pořád jsou, aplikaci nemaž."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten konnten nicht geöffnet werden. Sie sind noch auf diesem iPhone; lösche die App nicht."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir tes données. Elles sont toujours sur cet iPhone : ne supprime pas l’app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron abrir tus datos. Siguen en este iPhone; no borres la app."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się otworzyć Twoich danych. Nadal są na tym iPhonie; nie usuwaj aplikacji."
+          }
+        }
+      }
+    },
+    "Not saved. Free up space on the iPhone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuloženo. Uvolni místo v iPhonu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gespeichert. Gib Speicherplatz auf dem iPhone frei."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non enregistré. Libère de l’espace sur l’iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se guardó. Libera espacio en el iPhone."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie zapisano. Zwolnij miejsce na iPhonie."
+          }
+        }
+      }
+    },
+    "This also deletes the data that could not be opened.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smažou se i data, která se nepodařilo otevřít."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dabei werden auch die Daten gelöscht, die nicht geöffnet werden konnten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les données impossibles à ouvrir seront aussi supprimées."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También se borran los datos que no se pudieron abrir."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunięte zostaną też dane, których nie udało się otworzyć."
+          }
+        }
+      }
+    },
+    "A session from the watch could not be saved. Free up space on the iPhone; the watch keeps it and sends it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trénink z hodinek se nepodařilo uložit. Uvolni místo v iPhonu; hodinky si ho nechají a pošlou znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Einheit von der Uhr konnte nicht gespeichert werden. Gib Speicherplatz auf dem iPhone frei; die Uhr behält sie und sendet sie erneut."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer une séance de la montre. Libère de l’espace sur l’iPhone : la montre la garde et la renvoie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar una sesión del reloj. Libera espacio en el iPhone; el reloj la conserva y la vuelve a enviar."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać treningu z zegarka. Zwolnij miejsce na iPhonie; zegarek go zachowa i wyśle ponownie."
+          }
+        }
+      }
+    },
     "The backup could not be created.": {
       "localizations": {
         "cs": {
