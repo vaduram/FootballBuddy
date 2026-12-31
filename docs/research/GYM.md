@@ -546,19 +546,19 @@ Laťka z §4.3 (±1 v ≥ 90 % sérií) je pro zapnuté profily test (`RepCounte
 **Co z toho plyne.** Syntetika ukazuje, že algoritmus zvládá jevy, které jsem namodeloval. Neukazuje, že zvládne skutečné zápěstí. Skutečná posilovna bude horší: Oberhofer 2021 naměřil s komerční aplikací chybu 1,4–2,6 opakování na sérii [G42]. *Jistota, že na hodinkách projde laťkou: nízká až střední, dokud nejsou nahrávky.*
 
 **Na hodinkách.**
-- Během silové série počítaného cviku je místo předepsaných opakování velké živé číslo, „z 12“ a štítek „Beta“. Jednostranná série se počítá za obě strany dohromady („obě strany“). VoiceOver každé nové opakování ohlásí („5 z 12“).
+- Během silové série počítaného cviku je místo předepsaných opakování velké živé číslo, „z 12“ a štítek „Odhad“. Jednostranná série se počítá za obě strany dohromady („obě strany“). VoiceOver každé nové opakování ohlásí („5 z 12“).
 - Po „Hotovo“ hned naskočí obrazovka „Opakování“: číslo, korunkou opravit (i VoiceOver přejetím), „Uložit“ (i dvojím klepnutím prstů). Pauza mezi sériemi mezitím běží a obrazovka ukazuje, kolik zbývá. Po poslední sérii přijde před otázkou na úsilí.
 - Když hráč nepotvrdí a jde dál, platí napočítané číslo. Do pravidla důvěry se nezapočítá a nahrávka ho označí jako nepotvrzené.
 - **Pravidlo důvěry** (§4.5): oprava o 2 a víc ve 3 z posledních 5 sérií cviku počítání u cviku vypne. Hodinky pak u série napíšou proč. Klíč je cvik + verze profilu, takže přeladěný profil začne znovu. Znovuzapnutí ručně zatím nejde.
 - Počty a opravy zatím nejdou do iPhonu. Patří do `LoggedSet` z fáze 2 (§6.4), kterou staví jiná větev.
 
-**Nahrávky pro ladění.** V Nastavení iPhonu sekce „Beta: počítání opakování“, přepínač „Pomoct vylepšit počítání opakování“, **výchozí vypnuto**, protože tvoje rozhodnutí 10 (§6.6) zatím nepadlo. Když ho zapneš, hodinky u každé spočítané série uloží pohyb (50 Hz `userAcceleration`, `gravity`, `rotationRate`), napočítané a potvrzené číslo, cvik, profil a ruku. Odhad: binárně do 20 B na vzorek, v JSON (base64) asi 40 kB na 40s sérii. Po tréninku jde jeden soubor do iPhonu (WatchConnectivity), ten ho uloží do Application Support. Ven se dostane jen ručně přes „Připravit všechny nahrávky ke sdílení“ (existující export se souhlasem) a smaže ho „Smazat všechna data“. Bez přepínače z hodinek nic neodchází.
+**Nahrávky pro ladění.** V Nastavení iPhonu sekce „Počítání opakování“, přepínač „Pomoct vylepšit počítání opakování“, **výchozí vypnuto**, protože tvoje rozhodnutí 10 (§6.6) zatím nepadlo. Když ho zapneš, hodinky u každé spočítané série uloží pohyb (50 Hz `userAcceleration`, `gravity`, `rotationRate`), napočítané a potvrzené číslo, cvik, profil a ruku. Odhad: binárně do 20 B na vzorek, v JSON (base64) asi 40 kB na 40s sérii. Po tréninku jde jeden soubor do iPhonu (WatchConnectivity), ten ho uloží do Application Support. Ven se dostane jen ručně přes „Připravit všechny nahrávky ke sdílení“ (existující export se souhlasem) a smaže ho „Smazat všechna data“. Bez přepínače z hodinek nic neodchází.
 
 **Co ověří jen skutečné hodinky** (patří do kontrolního seznamu v ROADMAP):
 1. Znaménko `userAcceleration`: počítá se dno dřepu a vrchol tlaku, ne naopak? Počet by se lišit neměl, čas přičtení ano.
 2. Že `CMMotionManager` dává 50 Hz i se zhasnutým displejem během vedeného tréninku a jak nepravidelně.
 3. Skutečný šum a chyba gravity při otáčení zápěstí (model: 1,5°, resp. 3°).
-4. Přesnost na tvých sériích po cvicích: laťka ±1 v ≥ 90 % sérií. Do té doby „Beta“.
+4. Přesnost na tvých sériích po cvicích: laťka ±1 v ≥ 90 % sérií. Do té doby „Odhad“.
 5. Skutečné tvary okolo série: zvedání a odkládání činek, chůze ke stojanu, ruka k displeji před „Hotovo“.
 6. Skoky: jak moc přehluší švih paží dopad.
 7. Spotřeba baterie (Apple ji neuvádí, §4.6).

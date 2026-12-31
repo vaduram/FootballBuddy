@@ -413,7 +413,7 @@ struct SettingsGroupView: View {
                 KickFolderRow()
             }
         } header: {
-            SettingsHeader(String(localized: "Beta: shots and passes"),
+            SettingsHeader(String(localized: "Shots and passes"),
                            [KickStrings.current.settingsFooter, KickStrings.current.shareNote])
         } footer: {
             Text(verbatim: MeStrings.current.kickFile)
@@ -427,7 +427,7 @@ struct SettingsGroupView: View {
                 set: { value in model.update { $0.collectRepMotion = value } }
             ))
         } header: {
-            SettingsHeader(String(localized: "Beta: rep counting"), [
+            SettingsHeader(String(localized: "Rep counting"), [
                 String(localized: "In guided strength sets the watch counts the reps of some exercises from wrist motion, and you confirm or correct the number after each set. With this on, the watch also keeps the motion of each counted set with your number (about 40 kB a set), to tune the counting. It stays on your watch and iPhone and leaves them only if you share your recordings yourself."),
             ])
         } footer: {

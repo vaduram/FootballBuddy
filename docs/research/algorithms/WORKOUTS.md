@@ -932,9 +932,9 @@ Dec 2026, counter-argument that the section did not give (research notes 10 and 
 
 The shortest and longest rest, the 5-s hold and lead and the 15-s freshness are design choices (D). Wrist heart rate scatters several bpm (§5.2), and fast changes after hard efforts are where optical readings struggle most (inferred, not checked): the 5-s hold keeps one low reading from starting a rep.
 
-### 5.6 Rep counting on the watch (beta)
+### 5.6 Rep counting on the watch (estimate)
 
-During a guided strength set of a counted exercise the watch shows a live rep count with a "Beta" tag; after Done the player confirms or corrects the number with the Digital Crown. Full design, parameters, synthetic results and the device checklist: GYM.md §4.7 (Czech). In short, all values app defaults (D):
+During a guided strength set of a counted exercise the watch shows a live rep count with an "Estimate" tag; after Done the player confirms or corrects the number with the Digital Crown. Full design, parameters, synthetic results and the device checklist: GYM.md §4.7 (Czech). In short, all values app defaults (D):
 
 - Sensor: `CMMotionManager` device motion at 50 Hz (every supported watch; the 800/200 Hz batched API is Series 8+ only and delivers once a second), kept alive in the background by the guided workout's `HKWorkoutSession`.
 - Counter (`RepCounter`): vertical acceleration (`userAcceleration` projected on `gravity`), band-passed and integrated twice into a wrist displacement; turning points with hysteresis; one rep per far end (bottom of a split squat, top of a press, step-up or jump); two far ends closer than a minimum period merge; a rep counts only if its swing is 0.5–1.45 × the set's lower-median swing (jumps 0.35–2.5 ×); a top in the last 2 s before Done is the wrist coming up to tap it; a last bottom recognised only in those 2 s and smaller than 0.8 × the typical swing is the filters settling after a still moment, not a rep. Counting stops while the workout is paused.
