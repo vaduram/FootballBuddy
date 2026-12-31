@@ -27,10 +27,10 @@ on:
         default: default
         options: [default, large, accessibility, accessibility_max]
       tests:
-        description: "yes: iPhone persistence tests (iOSAppTests, about 4 min); ui-iphone or ui-watch: only the UI tests of one app (docs/UI_TESTS.md); archive: only the unsigned release archive (docs/TESTFLIGHT.md)"
+        description: "yes: iPhone persistence tests (iOSAppTests, about 4 min); ui-iphone or ui-watch: only the UI tests of one app (docs/UI_TESTS.md); archive: only the unsigned App Store archive (docs/TESTFLIGHT.md); store: the screenshots of the App Store build with the community"
         type: choice
         default: "no"
-        options: ["no", "yes", ui-iphone, ui-watch, archive]
+        options: ["no", "yes", ui-iphone, ui-watch, archive, store]
       ui_only:
         description: "UI tests: only these classes or tests, separated by spaces (e.g. CheckInTests SessionsTests/testDelete)"
         type: string
@@ -109,9 +109,11 @@ jobs:
         run: |
           FAMILY=""
           if [ "$DEVICE" = "ipad" ]; then FAMILY="TARGETED_DEVICE_FAMILY=1,2"; fi
+          STORE=""
+          if [ "$TESTS" = "store" ]; then STORE="FOOTBALLBUDDY_APP_STORE=YES FOOTBALLBUDDY_COMMUNITY=YES"; fi
           xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme iOSApp \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO $FAMILY build
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO $FAMILY $STORE build
 
       - name: Build watchOS (simulator)
         if: ${{ !startsWith(inputs.tests, 'ui-') && inputs.tests != 'archive' }}
@@ -152,9 +154,9 @@ jobs:
           xcodebuild -project FootballBuddy.xcodeproj -scheme iOSAppTests \
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
 
-      - name: Release archive as for TestFlight (unsigned)
+      - name: Release archive as for the App Store (unsigned)
         if: env.TESTS == 'archive'
-        run: bash scripts/testflight.sh --community --check
+        run: bash scripts/testflight.sh --app-store --community --check
 
       - name: UI tests (${{ env.TESTS }})
         if: ${{ startsWith(inputs.tests, 'ui-') }}

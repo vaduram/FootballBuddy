@@ -24,7 +24,7 @@ Příště už bez `--team`. Skript stáhne novou verzi, postaví, podepíše a 
 - Před prvním nahráním s `--app-store` vybere Martin adresu podpory, zapíše ji do `AppLinks.support` v `iOSApp/AppLinks.swift` (`URL(string: "https://…")` nebo `"mailto:…"`, na jednom řádku) a commitne a pushne. Dokud tam je `nil`, skript nahrání odmítne (s `--check` ne).
 - Když podpis přes SSH selže na zamčené klíčence: `security unlock-keychain ~/Library/Keychains/login.keychain-db`.
 - `--community` zapne komunitu. Nejdřív kroky v `docs/COMMUNITY.md`, „Zapnutí krok za krokem“.
-- `--check` udělá jen nepodepsaný archiv. V CI ho pustí `tests: archive`.
+- `--check` udělá jen nepodepsaný archiv. V CI ho pustí `tests: archive`, a to jako verzi pro App Store s komunitou; `tests: store` tuhle verzi vyfotí.
 
 ## Interní test
 
