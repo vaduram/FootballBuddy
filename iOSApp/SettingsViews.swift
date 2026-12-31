@@ -174,16 +174,24 @@ struct SettingsGroupView: View {
             NavigationLink(value: Route.pitches) {
                 LabeledContent("Saved pitches", value: "\(model.settings.pitches.count)")
             }
-            Toggle("Find pitches automatically", isOn: Binding(
-                get: { model.settings.automaticPitchLookup },
-                set: { value in model.updateWithoutReindex { $0.automaticPitchLookup = value } }
-            ))
+            if !AppBuild.isStore {
+                Toggle("Find pitches automatically", isOn: Binding(
+                    get: { model.settings.automaticPitchLookup },
+                    set: { value in model.updateWithoutReindex { $0.automaticPitchLookup = value } }
+                ))
+            }
         } header: {
-            SettingsHeader(String(localized: "Pitches"), [
-                String(localized: "After a session the app sends the area within about 300 m of it to OpenStreetMap's Overpass server to find the pitch, and the centre of a new pitch to Apple to name it after its street. Pitch outlines © OpenStreetMap contributors (ODbL)."),
-            ])
+            if AppBuild.isStore {
+                Text("Pitches")
+            } else {
+                SettingsHeader(String(localized: "Pitches"), [
+                    String(localized: "After a session the app sends the area within about 300 m of it to OpenStreetMap's Overpass server to find the pitch, and the centre of a new pitch to Apple to name it after its street. Pitch outlines © OpenStreetMap contributors (ODbL)."),
+                ])
+            }
         } footer: {
-            Text(verbatim: MeStrings.current.pitchSends)
+            if !AppBuild.isStore {
+                Text(verbatim: MeStrings.current.pitchSends)
+            }
         }
     }
 
@@ -409,7 +417,7 @@ struct SettingsGroupView: View {
             ))
             KickDataShareRow()
                 .id("kickdata")
-            if model.settings.collectKickData || model.kickFolder != nil {
+            if !AppBuild.isStore && (model.settings.collectKickData || model.kickFolder != nil) {
                 KickFolderRow()
             }
         } header: {
@@ -446,6 +454,12 @@ struct SettingsGroupView: View {
             Button(TourStrings.current.openRow) { model.showTour = true }
             NavigationLink(value: Route.safetyCards) {
                 Text(verbatim: L10n.safety.libraryTitle)
+            }
+            if let privacyPolicy = AppLinks.privacyPolicy {
+                Link("Privacy policy", destination: privacyPolicy)
+            }
+            if let support = AppLinks.support {
+                Link("Support", destination: support)
             }
             LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
         }
@@ -729,7 +743,8 @@ struct PitchesView: View {
             .filter { !model.isDeleting("pitch", $0.id) }
         List {
             if pitches.isEmpty {
-                Text("No saved pitches yet. After a session the app finds the pitch on its own; you can also add one on the map.")
+                (AppBuild.isStore ? Text("No saved pitches yet. Add one on the map.")
+                 : Text("No saved pitches yet. After a session the app finds the pitch on its own; you can also add one on the map."))
                     .foregroundStyle(Theme.secondary)
             }
             ForEach(pitches) { pitch in

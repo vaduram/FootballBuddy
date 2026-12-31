@@ -11,7 +11,7 @@ struct AboutAppView: View {
                 Text(verbatim: s.aboutIs)
                 Text(verbatim: s.aboutEstimates)
                 Text(verbatim: s.aboutNotMedical)
-                Text(verbatim: s.aboutData)
+                Text(verbatim: AppBuild.isStore ? s.aboutDataWithoutPitchLookup : s.aboutData)
             }
             Section(s.noticesHeader) {
                 NavigationLink(s.refereeLink, value: Route.aboutReferee)

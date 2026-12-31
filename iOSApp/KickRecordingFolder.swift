@@ -76,7 +76,7 @@ struct KickNoticeSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 Image(systemName: "soccerball").font(.largeTitle).foregroundStyle(Theme.accent).accessibilityHidden(true)
                 Text(verbatim: s.noticeTitle).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text(verbatim: s.noticeText).foregroundStyle(Theme.secondary)
+                Text(verbatim: AppBuild.isStore ? s.noticeTextWithoutFolder : s.noticeText).foregroundStyle(Theme.secondary)
                 Button { model.answerKickNotice(turnOff: false) } label: {
                     Text(verbatim: "OK")
                 }
