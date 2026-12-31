@@ -10,6 +10,8 @@ public struct PlusStrings: Sendable {
     public let month: @Sendable (String) -> String
     public let freeMonth: String
     public let renews: String
+    /// Opens Apple's sheet for an offer code.
+    public let enterCode: String
     public let restore: String
     public let nothingToRestore: String
     public let manage: String
@@ -77,7 +79,7 @@ public struct PlusStrings: Sendable {
         year: { "\($0) a year" }, month: { "\($0) a month" },
         freeMonth: "First month free",
         renews: "Renews by itself until you cancel it in your Apple Account at least 24 hours before the period ends.",
-        restore: "Restore purchases", nothingToRestore: "No earlier purchase was found for this Apple Account.",
+        enterCode: "Enter a code", restore: "Restore purchases", nothingToRestore: "No earlier purchase was found for this Apple Account.",
         manage: "Manage subscription", terms: "Terms of use", privacy: "Privacy",
         unavailable: "The App Store can’t be reached right now.", tryAgain: "Try again",
         pending: "The purchase is waiting for approval.", failed: "The purchase didn’t go through. Nothing was charged.",
@@ -120,7 +122,7 @@ public struct PlusStrings: Sendable {
         year: { "\($0) za rok" }, month: { "\($0) za měsíc" },
         freeMonth: "První měsíc zdarma",
         renews: "Obnovuje se samo, dokud ho nezrušíš v účtu Apple nejpozději 24 hodin před koncem období.",
-        restore: "Obnovit nákupy", nothingToRestore: "K tomuto účtu Apple se žádný dřívější nákup nenašel.",
+        enterCode: "Zadat kód", restore: "Obnovit nákupy", nothingToRestore: "K tomuto účtu Apple se žádný dřívější nákup nenašel.",
         manage: "Spravovat předplatné", terms: "Podmínky použití", privacy: "Soukromí",
         unavailable: "App Store teď není dostupný.", tryAgain: "Zkusit znovu",
         pending: "Nákup čeká na schválení.", failed: "Nákup se nepovedl. Nic se nestrhlo.",
@@ -163,7 +165,7 @@ public struct PlusStrings: Sendable {
         year: { "\($0) pro Jahr" }, month: { "\($0) pro Monat" },
         freeMonth: "Erster Monat gratis",
         renews: "Verlängert sich von selbst, bis du es spätestens 24 Stunden vor Ablauf in deinem Apple Account kündigst.",
-        restore: "Käufe wiederherstellen", nothingToRestore: "Für diesen Apple Account wurde kein früherer Kauf gefunden.",
+        enterCode: "Code eingeben", restore: "Käufe wiederherstellen", nothingToRestore: "Für diesen Apple Account wurde kein früherer Kauf gefunden.",
         manage: "Abo verwalten", terms: "Nutzungsbedingungen", privacy: "Datenschutz",
         unavailable: "Der App Store ist gerade nicht erreichbar.", tryAgain: "Erneut versuchen",
         pending: "Der Kauf wartet auf Genehmigung.", failed: "Der Kauf hat nicht geklappt. Es wurde nichts abgebucht.",
@@ -206,7 +208,7 @@ public struct PlusStrings: Sendable {
         year: { "\($0) par an" }, month: { "\($0) par mois" },
         freeMonth: "Premier mois gratuit",
         renews: "Se renouvelle tout seul jusqu’à ce que tu l’annules dans ton compte Apple, au moins 24 heures avant la fin de la période.",
-        restore: "Restaurer les achats", nothingToRestore: "Aucun achat précédent trouvé pour ce compte Apple.",
+        enterCode: "Saisir un code", restore: "Restaurer les achats", nothingToRestore: "Aucun achat précédent trouvé pour ce compte Apple.",
         manage: "Gérer l’abonnement", terms: "Conditions d’utilisation", privacy: "Confidentialité",
         unavailable: "L’App Store est injoignable pour le moment.", tryAgain: "Réessayer",
         pending: "L’achat attend une approbation.", failed: "L’achat n’a pas abouti. Rien n’a été débité.",
@@ -249,7 +251,7 @@ public struct PlusStrings: Sendable {
         year: { "\($0) al año" }, month: { "\($0) al mes" },
         freeMonth: "Primer mes gratis",
         renews: "Se renueva solo hasta que lo canceles en tu cuenta de Apple, al menos 24 horas antes de que acabe el periodo.",
-        restore: "Restaurar compras", nothingToRestore: "No hay compras anteriores en esta cuenta de Apple.",
+        enterCode: "Introducir un código", restore: "Restaurar compras", nothingToRestore: "No hay compras anteriores en esta cuenta de Apple.",
         manage: "Gestionar suscripción", terms: "Condiciones de uso", privacy: "Privacidad",
         unavailable: "Ahora no se puede conectar con el App Store.", tryAgain: "Reintentar",
         pending: "La compra espera aprobación.", failed: "La compra no se completó. No se ha cobrado nada.",
@@ -292,7 +294,7 @@ public struct PlusStrings: Sendable {
         year: { "\($0) za rok" }, month: { "\($0) za miesiąc" },
         freeMonth: "Pierwszy miesiąc za darmo",
         renews: "Odnawia się samo, dopóki nie anulujesz go na koncie Apple co najmniej 24 godziny przed końcem okresu.",
-        restore: "Przywróć zakupy", nothingToRestore: "Na tym koncie Apple nie znaleziono wcześniejszego zakupu.",
+        enterCode: "Wpisz kod", restore: "Przywróć zakupy", nothingToRestore: "Na tym koncie Apple nie znaleziono wcześniejszego zakupu.",
         manage: "Zarządzaj subskrypcją", terms: "Warunki użytkowania", privacy: "Prywatność",
         unavailable: "App Store jest teraz niedostępny.", tryAgain: "Spróbuj ponownie",
         pending: "Zakup czeka na zatwierdzenie.", failed: "Zakup się nie udał. Nic nie pobrano.",

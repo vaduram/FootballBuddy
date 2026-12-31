@@ -39,6 +39,19 @@ Build z `scripts/testflight.sh --plus-test` má v záložce Já řádek Football
 
 Nákup v TestFlightu běží v testovacím prostředí Applu a předplatné se obnovuje každý den, nejvýš 6× za týden ([Apple](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight/)). Aby obchod ukázal ceny, musí v App Store Connect existovat obě předplatná (bod 2 níže).
 
+## Slevové kódy
+
+Odkaz „Zadat kód“ na obrazovce Plus otevře okno Applu. Kód, slevu i počet použití hlídá Apple. Vlastní kódy, které by odemykaly části appky, pravidla nedovolují ([3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase)). Kdo má Plus napořád, odkaz nevidí.
+
+Kódy se spravují v App Store Connect ([návod Applu](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-subscription-offer-codes)): aplikace → Subscriptions → předplatné → View all Subscription Pricing → Offer Codes.
+
+- **Nabídka** říká slevu, délku a kdo ji smí použít (noví, současní, bývalí předplatitelé). Hotová nabídka nejde upravit, jen vypnout a založit znovu.
+- **Vlastní kód** (třeba `KAMARADI`) má volitelný konec platnosti a nejvyšší počet použití. Jeden člověk uplatní nabídku jednou.
+- **Jednorázové kódy** se dělají po dávkách od 500 kusů a platí nejvýš půl roku.
+- **Vypnutí** kódu platí hned. Kdo ho už uplatnil, o slevu nepřijde.
+
+Každé předplatné (rok, měsíc) má vlastní nabídky.
+
 ## Než se to zapne
 
 1. Apple Developer Program a smlouva o placených aplikacích v App Store Connect.

@@ -107,6 +107,13 @@ final class PlusStore {
         }
     }
 
+    /// Apple's sheet checks the code and the discount itself; what it started also arrives in `Transaction.updates`.
+    func codeSheetClosed(_ result: Result<Void, any Error>) async {
+        message = nil
+        if case .failure = result { message = .failed }
+        await refresh()
+    }
+
     func restore() async {
         guard !demo else { return }
         message = nil

@@ -43,6 +43,7 @@ struct PlusView: View {
     /// The part the player asked for, first in the list.
     var feature: PlusFeature?
     @State private var managing = false
+    @State private var enteringCode = false
 
     private static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
@@ -78,6 +79,9 @@ struct PlusView: View {
         .navigationTitle(Text(verbatim: PlusStrings.name))
         .navigationBarTitleDisplayMode(.inline)
         .manageSubscriptionsSheet(isPresented: $managing)
+        .offerCodeRedemption(isPresented: $enteringCode) { result in
+            Task { await model.plus.codeSheetClosed(result) }
+        }
         .task(id: model.plusAccess.hasPlus) { if !model.plusAccess.hasPlus { await model.plus.loadOffers() } }
     }
 
@@ -164,6 +168,11 @@ struct PlusView: View {
 
     private func links(_ s: PlusStrings) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            if !model.plusAccess.hasPlus || model.plus.subscribed {
+                Button(s.enterCode) { enteringCode = true }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("plus.code")
+            }
             Button(s.restore) { Task { await model.plus.restore() } }.frame(minHeight: 44)
             Link(s.terms, destination: Self.terms).frame(minHeight: 44)
             Link(s.privacy, destination: AppLinks.privacyPolicy).frame(minHeight: 44)

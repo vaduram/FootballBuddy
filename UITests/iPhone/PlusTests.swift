@@ -25,6 +25,8 @@ final class PlusTests: PhoneTestCase {
         tap(locked("readinessDetail"))
         expect(yearly)
         shot("plus-shop")
+        reveal(app.buttons["plus.code"])
+        shot("plus-code")
         tapButton("Close")
         expectGone(yearly)
         expect(locked("readinessDetail"))
