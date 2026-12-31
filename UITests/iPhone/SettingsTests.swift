@@ -206,6 +206,12 @@ final class ReminderSettingsTests: PhoneTestCase {
 final class BodySettingsTests: PhoneTestCase {
     func testBodyMeasurementSwitchesStay() {
         launchEmpty()
+        // Body fat and lean mass are offered only to a known adult.
+        tmOpenGroup("Profile and zones")
+        tap(tmRow("Maximum heart rate"), "maximum heart rate")
+        type("1990", into: app.textFields["Year of birth"])
+        back()
+        back()
         tmOpenGroup("Body, nutrition and pain")
         tmFlip("Body measurements")
         tmExpectSwitch("Body measurements", on: true)

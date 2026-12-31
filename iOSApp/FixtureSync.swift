@@ -43,6 +43,11 @@ enum FixtureSync {
         EKEventStore.authorizationStatus(for: .event) == .fullAccess
     }
 
+    /// The system asks only once; after a refusal only the Settings app can change the answer.
+    static var isCalendarDenied: Bool {
+        [.denied, .restricted].contains(EKEventStore.authorizationStatus(for: .event))
+    }
+
     static func requestCalendarAccess() async -> Bool {
         (try? await store.requestFullAccessToEvents()) ?? false
     }

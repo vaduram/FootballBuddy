@@ -450,6 +450,20 @@ struct BodyCompositionTests {
         #expect(!BodyComposition.isMinor(birthYear: nil, now: at(13), calendar: calendar))
     }
 
+    @Test func anUnknownBirthYearKeepsBodyFatAndLeanMassHidden() throws {
+        var composition = enabled
+        composition.composition = true
+        let readings = [reading(80, day: 0), reading(18, .fatPercentage, day: 0), reading(65.6, .leanMass, day: 0)]
+        var settings = app(composition)
+        settings.birthYear = nil
+
+        let overview = try #require(BodyComposition.overview(settings: settings, readings: readings, sessions: [], weeks: 4,
+                                                             now: at(9), calendar: calendar))
+
+        #expect(BodyComposition.readMetrics(settings, now: at(9), calendar: calendar) == [.mass])
+        #expect(overview.trends.map(\.metric) == [.mass])
+    }
+
     @Test func backupsCarryReadingsOnlyWhenThePlayerIncludesThem() {
         let readings = [reading(80, day: 0)]
         var included = enabled

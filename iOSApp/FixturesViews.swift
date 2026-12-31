@@ -17,7 +17,9 @@ enum Countries {
 struct ClubForm: View {
     @Environment(AppModel.self) private var model
     @State private var calendars = FixtureSync.calendars()
-    @State private var calendarDenied = false
+    @State private var calendarDenied = FixtureSync.isCalendarDenied
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         CalendarSuggestionSection()
@@ -59,11 +61,20 @@ struct ClubForm: View {
                 if calendars.isEmpty {
                     let allow: LocalizedStringKey = calendarDenied ? "Allow calendar access in the Settings app" : "Allow calendar access"
                     Button(allow) {
-                        Task {
-                            calendarDenied = !(await FixtureSync.requestCalendarAccess())
-                            calendars = FixtureSync.calendars()
-                            await model.findFixtureCalendar(force: true)
+                        if calendarDenied {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        } else {
+                            Task {
+                                _ = await FixtureSync.requestCalendarAccess()
+                                calendarDenied = FixtureSync.isCalendarDenied
+                                calendars = FixtureSync.calendars()
+                                await model.findFixtureCalendar(force: true)
+                            }
                         }
+                    }
+                    .onChange(of: scenePhase) {
+                        calendarDenied = FixtureSync.isCalendarDenied
+                        calendars = FixtureSync.calendars()
                     }
                 } else {
                     Picker("Calendar", selection: Binding(

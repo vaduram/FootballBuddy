@@ -51,7 +51,7 @@ obnoví jako dřív. Při obnově vyhrává fotka, která už je v telefonu.
 `iOSApp/BackupViews.swift` → `CloudBackup`: 30 s po každé změně tréninků zapíše `Latest.footballbuddy`
 do iCloud Drive složky aplikace a na úvodní obrazovce i v Nastavení nabídne „Restore from iCloud backup“.
 Bez iCloud entitlementu vrací `FileManager.url(forUbiquityContainerIdentifier:)` `nil`, takže dnes nedělá nic;
-zálohu ani nesestaví (dřív při tom 30 s po každém spuštění a každé změně přečetla všechny tréninky). Když složka existuje, hlavní vlákno jen načte bajty tréninků po 20; dekódování, kódování zálohy a zápis běží mimo něj (PERFORMANCE.md V5).
+zálohu ani nesestaví (dřív při tom 30 s po každém spuštění a každé změně přečetla všechny tréninky). Když složka existuje, hlavní vlákno načte bajty vždy jen jednoho tréninku; dekódování, kódování zálohy a zápis běží mimo něj (PERFORMANCE.md V5). Zálohu nad limitem čtení (64 MiB) nezapíše, aby nepřepsala poslední použitelnou.
 
 Až přejdou data iPhonu na SwiftData + CloudKit (samostatná větev `feature/swiftdata`), budou se zařízení
 na stejném Apple ID synchronizovat sama. **Pro zdravotní data to po V1 neplatí** (viz Stav nahoře). Záloha do iCloud Drive pak zůstane jen jako pojistka pro čistou
@@ -165,8 +165,18 @@ včetně tréninku z hodinek, který telefon potvrdil a hodinky smazaly. Takové
 `FallbackStorage` (`Application Support/SessionsFallback` + UserDefaults `app.footballbuddy.player.fallback`,
 příznak `persistence.fallback.pending`). Další spuštění, které SwiftData otevře, je přidá jako obnovu zálohy
 (co už ve SwiftData je, vyhrává; nastavení zůstanou ze SwiftData), sloučeným tréninkům smaže verzi analýzy,
-aby je aplikace přepočítala se vší historií, a záložní úložiště vyprázdní. Hráč v takovém spuštění uvidí
-prázdnou aplikaci, nic ale neztratí. Deník bolesti má vlastní úložiště a tohle se ho netýká.
+aby je aplikace přepočítala se vší historií, a záložní úložiště vyprázdní; když některý trénink nejde přečíst, jeho
+soubor tam zůstane na další pokus. Hráč v takovém spuštění uvidí prázdnou aplikaci, nic ale neztratí. Deník bolesti
+má vlastní úložiště a tohle se ho netýká.
+
+Kdykoli aplikace neběží na SwiftData, drží nahoře hlášku, že data nešla otevřít a jsou dál v telefonu, a místo
+úvodního nastavení ukáže rovnou záložky. „Smazat všechna data“ v ní říká, že smaže i neotevřená data, a smaže i
+SwiftData store. Trénink z hodinek telefon nepotvrdí, pokud by ho neměl kde udržet (jen paměť, nebo staré
+úložiště po migraci, které už nikdo neslučuje).
+
+Když se uložení nepovede (plný disk), aplikace ukazuje „Neuloženo. Uvolni místo v iPhonu.“, dokud se další uložení
+nepodaří (`SaveStatus`). Řádky dotazníků a rozpisu, které tato verze nepřečte, žádné uložení nemění ani nemaže,
+a nečitelný deník bolesti se odloží pod `painLog-unreadable`.
 
 Záznam doplňkových aktivit a odmítnuté návrhy poločasu byly do 11/2026 jen v UserDefaults. Druhý krok
 (`LegacyMigration.moveListsIfNeeded`, příznak `persistence.swiftData.migrated.lists.v2`) je jednou přesune

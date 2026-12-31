@@ -68,10 +68,10 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSHealthShareUsageDescription: Football Buddy reads your workouts, resting heart rate, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones. If you turn on body measurements, it also reads body mass from your scale and, with a separate switch, body fat and lean body mass. It also reads heart rate variability, breathing rate and wrist temperature during sleep, only to draw charts on the Sleep screen, blood oxygen, only to show it to you, and VO2 max, heart rate recovery, active energy and running stride length, only to show them to you. It also reads the route and heart rate of running workouts that other apps saved to Health, to list them with your runs and count them in your training load; they stay on this iPhone. Your watch reads your steps during a guided run to show your cadence.
+        NSHealthShareUsageDescription: Football Buddy reads workouts and routes, heart, sleep, breathing, blood oxygen, temperature, fitness and activity data, your date of birth and, if you turn it on, body measurements. It uses them to show your training, runs and recovery and to estimate heart rate zones.
         NSHealthUpdateUsageDescription: Football Buddy adds your effort rating for each session to its workout in Health. Your watch saves your football and guided workouts there, with their GPS route.
         NSBluetoothAlwaysUsageDescription: Football Buddy connects to your chest strap to measure morning HRV.
-        NSCalendarsFullAccessUsageDescription: Football Buddy looks through your calendars for the one with your team's matches and plans training around them. Nothing leaves your iPhone.
+        NSCalendarsFullAccessUsageDescription: Football Buddy looks through your calendars for your team's matches and plans training around them. Match details also go to your Apple Watch.
         # Camera jump and sprint tests: slow-motion video analysed on the phone (docs/VIDEO_TESTS.md); no microphone.
         NSCameraUsageDescription: Football Buddy films your jump and sprint tests in slow motion. The video is analysed on this iPhone and deleted afterwards unless you save it to Photos.
         NSPhotoLibraryAddUsageDescription: Football Buddy saves a test video to Photos only when you ask for it.
@@ -150,6 +150,8 @@ targets:
         # The phone stays in the locker room; the watch records alone and syncs later.
         WKRunsIndependentlyOfCompanionApp: true
         WKBackgroundModes: [workout-processing]
+        # GPS with the wrist down (LocationFeed); audio is what Apple asks for to play haptics during a workout.
+        UIBackgroundModes: [location, audio]
         NSHealthShareUsageDescription: Football Buddy reads your heart rate during training and matches, and your steps during a guided run to show your cadence. On a run you set up yourself it also reads active energy, to show your calories.
         NSHealthUpdateUsageDescription: Football Buddy saves your football workouts and guided workouts, with their GPS route, to Health.
         NSLocationWhenInUseUsageDescription: Football Buddy uses GPS to measure distance, speed and your heatmap.

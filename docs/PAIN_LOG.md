@@ -11,7 +11,7 @@ episode starts or the level rises, and once more at the first update two days or
 answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exactly three things:
 
 1. **Refers.** A yes answer shows only a referral: "have a doctor or physio look at it before you train this area"
-   (today for R1, R2, R10), or the full-screen emergency text with a "Call 112" button for R5 (back pain with saddle
+   (today for R1, R2, R10), or the full-screen emergency text with call buttons for the region's emergency numbers for R5 (back pain with saddle
    numbness or bladder/bowel problems) and R8 (chest pain, fainting, racing heart or unusual breathlessness during
    exercise). No exercise, no training suggestion for that area, no reassurance. The area stays locked until the
    player taps "a doctor or physio has checked it and said I may train" (self-declared; nothing about the visit is
@@ -41,7 +41,7 @@ answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exact
 
 | Rule | When | Area | Day |
 |---|---|---|---|
-| 1 emergency | R5 or R8 | Call 112, full screen | no training, nothing suggested |
+| 1 emergency | R5 or R8 | Emergency call, full screen | no training, nothing suggested |
 | 2 referral | R1, R2, R3 (90°, pop + swelling, locking/giving way), R4, R6, R7 fall/collision at ≥ 4/10, R9 (≥ 7/10, or ≥ 2 points worse two entries running), R10 | see a doctor or physio; locked | recovery only |
 | 3 head knock | R7 knock to the head | professional decides the return; the screen shows the UK 2024 grassroots timeline (24 h, 14 days, match from day 21) and warning signs, text only (C19) | no training, nothing suggested |
 | 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days, when the safety questions come again (S6); physio if not clearly better in a week | recovery only |
@@ -112,7 +112,7 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
    load management. Get an MDR consultant or notified-body pre-assessment; UK MHRA and US FDA were not researched.
 2. **Clinical (sports physio):** the R1–R10 wording in all six languages, the self-applied Ottawa questions (not
    validated for self-use), the 3/10 stop rule, the 4/10 recovery threshold, the 72 h / 14 day / 3 episodes / 2 point
-   thresholds (all inferred in PAIN.md), and the "Call 112" copy (112 is the EU number; other markets differ).
+   thresholds (all inferred in PAIN.md), and the emergency-call copy.
 3. **GDPR / privacy:** the consent text, the free-text note (PAIN.md recommends none; kept at 140 characters with a
    "no other people's details" hint because the brief asked for it), and the backup file, which is **not encrypted or
    password-protected** today. The consent says so; encrypting the pain section or the file is open work. A DPIA is
@@ -163,3 +163,27 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
   `painresult`, `painmild` (a mild knee on a day that stays, S8).
 - Tests: `PainLogTests.swift` (every red flag, table rows, guard, morning check, backup with and without the section,
   banned words in six languages, no exercise returned), `iOSAppTests/PainLogStoreTests.swift`.
+
+## Emergency numbers and the direct safety texts
+
+`EmergencyNumbers` picks the number from the device's region, never from the app's language. Official sources, read 30 Dec 2026:
+
+| Region | Numbers | Source |
+|---|---|---|
+| EU | 112 | [European Commission](https://digital-strategy.ec.europa.eu/en/policies/112) |
+| Czechia | 155, 112 | [gov.cz](https://portal.gov.cz/en/sluzby-vs/emergency-calls-S2824) |
+| Iceland | 112 | [112.is](https://www.112.is/en) |
+| Liechtenstein | 112 | [National Administration brochure, 2010](https://www.llv.li/serviceportal2/amtsstellen/amt-fuer-soziale-dienste/benvenuti-nel-liechtenstein-2010-.pdf) |
+| Norway | 113, 112 | [Helsenorge](https://www.helsenorge.no/en/healthcare/), [Politiet](https://www.politiet.no/en/english/contact-the-police) |
+| Switzerland | 144, 112 | [ch.ch](https://www.ch.ch/en/safety-and-justice/emergencies-and-danger/) |
+| UK | 999, 112 | [GOV.UK](https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers) |
+| US | 911 | [GOV.UK travel advice](https://www.gov.uk/foreign-travel-advice/usa/getting-help) |
+| Canada | 911 | [GOV.UK travel advice](https://www.gov.uk/foreign-travel-advice/canada/getting-help) |
+| Australia | 000 | [GOV.UK travel advice](https://www.gov.uk/foreign-travel-advice/australia/getting-help) |
+| New Zealand | 111 | [NZ Police](https://www.police.govt.nz/call-111) |
+
+Any other region gets 112 with "or your local emergency number".
+
+The pain log opens with two rows, a knock to the head and chest pain, also before consent. They show the same words as the
+result screen and store nothing. With consent, "Record it" saves the yes answer under the area "other", so the usual rules
+stop every suggestion until a professional's check or a new answer.

@@ -35,7 +35,7 @@ public struct RepStrings: Sendable {
 
 extension RepStrings {
     static let en = RepStrings(
-        beta: "Beta",
+        beta: "Estimate",
         ofTarget: { "of \($0)" },
         bothSides: "both sides",
         confirmTitle: "Reps",
@@ -46,7 +46,7 @@ extension RepStrings {
     )
 
     static let cs = RepStrings(
-        beta: "Beta",
+        beta: "Odhad",
         ofTarget: { "z \($0)" },
         bothSides: "obě strany",
         confirmTitle: "Opakování",
@@ -57,7 +57,7 @@ extension RepStrings {
     )
 
     static let de = RepStrings(
-        beta: "Beta",
+        beta: "Schätzung",
         ofTarget: { "von \($0)" },
         bothSides: "beide Seiten",
         confirmTitle: "Wiederholungen",
@@ -68,7 +68,7 @@ extension RepStrings {
     )
 
     static let fr = RepStrings(
-        beta: "Bêta",
+        beta: "Estimation",
         ofTarget: { "sur \($0)" },
         bothSides: "les deux côtés",
         confirmTitle: "Répétitions",
@@ -79,7 +79,7 @@ extension RepStrings {
     )
 
     static let es = RepStrings(
-        beta: "Beta",
+        beta: "Estimación",
         ofTarget: { "de \($0)" },
         bothSides: "ambos lados",
         confirmTitle: "Repeticiones",
@@ -90,7 +90,7 @@ extension RepStrings {
     )
 
     static let pl = RepStrings(
-        beta: "Beta",
+        beta: "Szacunek",
         ofTarget: { "z \($0)" },
         bothSides: "obie strony",
         confirmTitle: "Powtórzenia",

@@ -115,7 +115,7 @@ struct TrendsView: View {
         return Card {
             HStack {
                 Text(verbatim: trend.map { s.heartRateAt(FitnessStrings.kmh($0.referenceKmh)) } ?? s.steadyTitle).font(.headline)
-                Text("BETA").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+                Text("Estimate").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.divider))
                     .foregroundStyle(Theme.secondary)
                 Spacer()

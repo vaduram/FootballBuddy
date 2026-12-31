@@ -56,7 +56,7 @@ struct StringCatalogAuditTests {
         "iOSApp/Localizable.xcstrings: %lld m", "iOSApp/Localizable.xcstrings: %lld ms", "iOSApp/Localizable.xcstrings: %lld s",
         "iOSApp/Localizable.xcstrings: %lld \u{00D7} %lld m",
         "iOSApp/Localizable.xcstrings: A", "iOSApp/Localizable.xcstrings: B", "iOSApp/Localizable.xcstrings: C",
-        "iOSApp/Localizable.xcstrings: D", "iOSApp/Localizable.xcstrings: m", "iOSApp/Localizable.xcstrings: BETA",
+        "iOSApp/Localizable.xcstrings: D", "iOSApp/Localizable.xcstrings: m",
         "iOSApp/Localizable.xcstrings: Apple Watch", "iOSApp/Localizable.xcstrings: Football Buddy",
         "iOSApp/Localizable.xcstrings: Football Buddy sessions.csv", "iOSApp/Localizable.xcstrings: RMSSD",
     ]
@@ -216,6 +216,7 @@ struct StringCatalogAuditTests {
     static let sharedWording: Set<String> = [
         "cs|%lld upcoming|one|few", "cs|%lld planned|one|few", "cs|%lld planned|one|other", "cs|%lld planned|few|other",
         "pl|%lld damaged sessions could not be read.|few|many", "pl|%lld days|few|many",
+        "pl|%lld sessions could not be read and are not in the backup.|few|many",
         "de|%lld upcoming|one|other", "de|%lld planned|one|other", "en|%lld upcoming|one|other", "en|%lld planned|one|other",
     ]
 

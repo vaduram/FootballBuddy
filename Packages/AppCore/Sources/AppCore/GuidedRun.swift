@@ -12,7 +12,7 @@ public enum GuidedEvent: Sendable, Equatable {
 
 /// Where the player is in the plan. Times are active seconds since Start (pauses excluded); the first
 /// block begins after the countdown.
-public struct GuidedRun: Sendable {
+public struct GuidedRun: Codable, Sendable {
     public static let countdownSeconds = 5.0
     public static let countdownClicks = 3
 

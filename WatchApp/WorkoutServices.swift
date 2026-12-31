@@ -26,6 +26,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
+    /// The player refused to let the app save workouts. A refused heart rate cannot be told from a missing one (HealthKit).
+    var isOff: Bool { store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingDenied }
+
     /// `energy`: also read the active energy (the player's own runs show it and can end on it).
     func requestAuthorization(energy: Bool = false) async throws {
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
@@ -93,7 +96,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
     }
 
     /// After a crash or relaunch mid-workout: reattach to the session HealthKit kept running.
-    func recover() async -> Bool {
+    func recover(collectsSteps: Bool = false) async -> Bool {
         let session: HKWorkoutSession? = await withCheckedContinuation { continuation in
             store.recoverActiveWorkoutSession { session, _ in
                 continuation.resume(returning: session)
@@ -103,7 +106,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         let builder = session.associatedWorkoutBuilder()
         // "If you are using a data source … you do need to set it up again" (WWDC18, STORAGE_TRANSFER_BATTERY.md 3.1):
         // without it the recovered builder collects no heart rate for the rest of the match.
-        builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
+        let dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
+        if collectsSteps { dataSource.enableCollection(for: HKQuantityType(.stepCount), predicate: nil) }
+        builder.dataSource = dataSource
         session.delegate = self
         builder.delegate = self
         self.session = session
@@ -229,8 +234,34 @@ final class LocationFeed: NSObject, CLLocationManagerDelegate {
         manager.requestWhenInUseAuthorization()
     }
 
-    func start() { manager.startUpdatingLocation() }
-    func stop() { manager.stopUpdatingLocation() }
+    /// Setting the property without the background mode in Info.plist crashes (`allowsBackgroundLocationUpdates` docs).
+    private static let runsInBackground =
+        (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("location") == true
+
+    /// `background`: fixes go on with the wrist down; not needed to mark a pitch.
+    func start(background: Bool = true) {
+        if Self.runsInBackground { manager.allowsBackgroundLocationUpdates = background }
+        manager.startUpdatingLocation()
+    }
+
+    func stop() {
+        manager.stopUpdatingLocation()
+        if Self.runsInBackground { manager.allowsBackgroundLocationUpdates = false }
+    }
+
+    var access: RecordingNotice.GPS {
+        switch manager.authorizationStatus {
+        case .denied, .restricted: .off
+        case .authorizedAlways, .authorizedWhenInUse: manager.accuracyAuthorization == .reducedAccuracy ? .coarse : .fine
+        default: .fine
+        }
+    }
+
+    var onAccess: ((RecordingNotice.GPS) -> Void)?
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        onAccess?(access)
+    }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         onLocations?(locations)
@@ -239,12 +270,23 @@ final class LocationFeed: NSObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }
 
+extension LocationSample {
+    /// Back to a fix, for the route in Health.
+    func fix(since start: Date) -> CLLocation {
+        CLLocation(coordinate: CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude),
+                   altitude: 0, horizontalAccuracy: horizontalAccuracy ?? RouteFixFilter.maxAccuracyMeters, verticalAccuracy: -1,
+                   timestamp: start.addingTimeInterval(time))
+    }
+}
+
 /// The running session's journal on disk, so a crash mid-match loses seconds, not the match.
 final class JournalFile {
-    private let url: URL = {
+    private let url: URL
+
+    init(folder: String = "Journal", name: String = "current.fbj") {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("Journal", isDirectory: true).appendingPathComponent("current.fbj")
-    }()
+        url = base.appendingPathComponent(folder, isDirectory: true).appendingPathComponent(name)
+    }
 
     private var lastBarrier = Date.distantPast
 
@@ -384,7 +426,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     private var isWaitingForPhone: Bool {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return false }
         let queued = WCSession.default.outstandingFileTransfers.count + WCSession.default.outstandingUserInfoTransfers.count
-        return queued > 0 || (try? FileManager.default.contentsOfDirectory(atPath: outbox.path))?.isEmpty == false
+        return queued > 0 || !waitingFiles.isEmpty
     }
 
     var hasUnconfirmedSessions: Bool {
@@ -405,10 +447,22 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         transfer(url)
     }
 
+    /// Sessions and guided runs, each kept until the phone confirms it.
+    private var waitingFiles: [URL] {
+        [outbox, runOutbox].flatMap {
+            (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? []
+        }
+    }
+
+    private func metadata(_ url: URL) -> [String: Any] {
+        url.lastPathComponent.hasSuffix(GuidedRunRecording.fileSuffix)
+            ? ["type": GuidedRunRecording.transferType, "id": url.lastPathComponent]
+            : ["type": "session", "id": url.deletingPathExtension().lastPathComponent]
+    }
+
     private func transfer(_ url: URL) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
-        let id = url.deletingPathExtension().lastPathComponent
-        WCSession.default.transferFile(url, metadata: ["type": "session", "id": id])
+        WCSession.default.transferFile(url, metadata: metadata(url))
         wakePhone()
         resendLock.withLock {
             var policy = resendPolicy()
@@ -424,8 +478,8 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         resendKickFiles()
         // Delivered to the phone's system but not taken by the app yet: it only has to run.
         if isWaitingForPhone { wakePhone() }
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
-              let files = try? FileManager.default.contentsOfDirectory(at: outbox, includingPropertiesForKeys: nil) else { return }
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let files = waitingFiles
         let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
         let names = files.map(\.lastPathComponent)
         let due: Set<String> = resendLock.withLock {
@@ -437,7 +491,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         }
         for file in files where due.contains(file.lastPathComponent) {
             guard WCSession.default.activationState == .activated else { return }
-            WCSession.default.transferFile(file, metadata: ["type": "session", "id": file.deletingPathExtension().lastPathComponent])
+            WCSession.default.transferFile(file, metadata: metadata(file))
             wakePhone()
         }
     }
@@ -467,6 +521,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         for id in ids {
             try? FileManager.default.removeItem(at: outbox.appendingPathComponent("\(id).fbz"))
             try? FileManager.default.removeItem(at: outbox.appendingPathComponent("\(id).fbs"))
+            try? FileManager.default.removeItem(at: runOutbox.appendingPathComponent("\(id)\(GuidedRunRecording.fileSuffix)"))
         }
         if let onConfirmed {
             followUp { onConfirmed(ids) }
@@ -574,30 +629,12 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         return base.appendingPathComponent("RunOutbox", isDirectory: true)
     }
 
-    /// One compressed file per run, queued like a session; deleted when the transfer finished, sent again after a failure.
-    func sendGuidedRun(_ recording: GuidedRunRecording) {
-        do {
-            try FileManager.default.createDirectory(at: runOutbox, withIntermediateDirectories: true)
-            let url = runOutbox.appendingPathComponent(recording.fileName)
-            try TransferCompression.compress(recording.encoded()).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            transferRunFile(url)
-        } catch {
-            // The run is logged on the phone from its result; only the look-back is lost.
-        }
-    }
-
-    private func transferRunFile(_ url: URL) {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
-        WCSession.default.transferFile(url, metadata: ["type": GuidedRunRecording.transferType, "id": url.lastPathComponent])
-        wakePhone()
-    }
-
-    private func resendRunFiles() {
-        guard let files = try? FileManager.default.contentsOfDirectory(at: runOutbox, includingPropertiesForKeys: nil) else { return }
-        let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
-        for file in files where !inFlight.contains(file.lastPathComponent) {
-            transferRunFile(file)
-        }
+    /// One compressed file per run, kept like a session until the phone confirms it saved it.
+    func sendGuidedRun(_ recording: GuidedRunRecording) throws {
+        try FileManager.default.createDirectory(at: runOutbox, withIntermediateDirectories: true)
+        let url = runOutbox.appendingPathComponent(recording.fileName)
+        try TransferCompression.compress(recording.encoded()).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        transfer(url)
     }
 
     private func transferRepFile(_ url: URL) {
@@ -709,7 +746,6 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         try? session.updateApplicationContext([WatchSettings.kickSensorKey: HardwareProbe.current().highRateMotion])
         resendPending()
         resendRepFiles()
-        resendRunFiles()
         DispatchQueue.main.async {
             self.sendPendingGuidedResults()
             self.sendPendingGym()
@@ -734,10 +770,6 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
         // A long file may arrive after the phone app went back to sleep.
         if error == nil { wakePhone() }
-        if fileTransfer.file.metadata?["type"] as? String == GuidedRunRecording.transferType {
-            if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
-            return
-        }
         // Rep and kick recordings need no confirmation from the app: delivered is done.
         if let type = fileTransfer.file.metadata?["type"] as? String, [RepRecordingBatch.transferType, KickRecording.transferType].contains(type) {
             if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }

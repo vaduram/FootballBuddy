@@ -10,7 +10,7 @@ public enum RepCountability: String, Sendable, Hashable {
 
 /// Which exercises of today's library the watch counts, and how. The gym catalogue replaces this table with its
 /// own `countProfile` per exercise (raw values of `RepProfileID`); the rule stays: count only exercises rated
-/// countable whose movement class passed the benchmark, and only with the "beta" label.
+/// countable whose movement class passed the benchmark, and only with the "estimate" label.
 public enum RepCountingCatalog {
     public struct Entry: Sendable, Hashable {
         public var profile: RepProfileID

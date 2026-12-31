@@ -196,3 +196,5 @@ homestrength
 homestrengthsetup
 homestrengthswap
 homestrengthtoday
+notsaved
+dataunopened

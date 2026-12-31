@@ -548,7 +548,7 @@ struct SessionSummaryView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Shots and passes").font(.headline)
-                    Text("BETA").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+                    Text("Estimate").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.divider))
                         .foregroundStyle(Theme.secondary)
                 }

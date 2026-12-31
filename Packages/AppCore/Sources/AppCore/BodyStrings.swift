@@ -73,6 +73,8 @@ public struct BodyStrings: Sendable {
     public let settingsFooter: String
     public let compositionToggle: String
     public let compositionFooter: String
+    /// Instead of the switch while the year of birth is unknown.
+    public let compositionNeedsBirthYear: String
     public let backupToggle: String
     public let backupFooter: String
     public let sourceTitle: String
@@ -224,6 +226,7 @@ extension BodyStrings {
         settingsFooter: "Reads the body mass your scale saves to Apple Health, for a trend, a morning note and fluid lost in sessions. Off by default and never shared with the community. Delete all data turns it off; Apple Health keeps its measurements.",
         compositionToggle: "Body fat and lean mass",
         compositionFooter: "A separate switch: estimates from your scale, shown only as slow trends without a change figure.",
+        compositionNeedsBirthYear: "Body fat and lean mass are for adults only: add your year of birth under Maximum heart rate.",
         backupToggle: "Include in backups",
         backupFooter: "Measurements go into your backup files only when this is on. Football Buddy keeps no copy of its own, except measurements restored from a backup, which Delete all data removes.",
         sourceTitle: "Scale",
@@ -283,6 +286,7 @@ extension BodyStrings {
         settingsFooter: "Čte hmotnost, kterou tvoje váha ukládá do aplikace Zdraví, pro trend, ranní poznámku a úbytek tekutin při tréninku. Ve výchozím stavu vypnuto a s komunitou se nikdy nesdílí. Smazat všechna data volbu vypne; aplikace Zdraví si svá měření ponechá.",
         compositionToggle: "Tělesný tuk a beztuková hmota",
         compositionFooter: "Samostatná volba: odhady z tvé váhy, zobrazené jen jako pomalé trendy bez čísla změny.",
+        compositionNeedsBirthYear: "Tělesný tuk a beztuková hmota jsou jen pro dospělé: vyplň rok narození v části Maximální tep.",
         backupToggle: "Zahrnout do záloh",
         backupFooter: "Měření se do záložních souborů dostanou jen se zapnutou volbou. Football Buddy si vlastní kopii nedělá, kromě měření obnovených ze zálohy, která odstraní Smazat všechna data.",
         sourceTitle: "Váha",
@@ -342,6 +346,7 @@ extension BodyStrings {
         settingsFooter: "Liest das Gewicht, das deine Waage in Health speichert, für einen Trend, einen Morgenhinweis und den Flüssigkeitsverlust im Training. Standardmäßig aus und nie mit der Community geteilt. „Alle Daten löschen“ schaltet es aus; Health behält seine Messungen.",
         compositionToggle: "Körperfett und fettfreie Masse",
         compositionFooter: "Ein eigener Schalter: Schätzungen deiner Waage, nur als langsamer Trend ohne Veränderungswert.",
+        compositionNeedsBirthYear: "Körperfett und fettfreie Masse nur für Erwachsene: Trag dein Geburtsjahr unter „Maximale Herzfrequenz“ ein.",
         backupToggle: "In Backups aufnehmen",
         backupFooter: "Messungen kommen nur in deine Backup-Dateien, wenn das an ist. Football Buddy behält keine eigene Kopie, außer aus einem Backup wiederhergestellten Messungen, die „Alle Daten löschen“ entfernt.",
         sourceTitle: "Waage",
@@ -401,6 +406,7 @@ extension BodyStrings {
         settingsFooter: "Lit la masse que ta balance enregistre dans Santé, pour une tendance, une note du matin et les pertes de liquide en séance. Désactivé par défaut et jamais partagé avec la communauté. « Supprimer toutes les données » le désactive ; Santé conserve ses mesures.",
         compositionToggle: "Masse grasse et masse maigre",
         compositionFooter: "Un réglage à part : des estimations de ta balance, montrées seulement comme tendances lentes, sans chiffre d'évolution.",
+        compositionNeedsBirthYear: "Masse grasse et maigre réservées aux adultes : ajoute ton année de naissance sous « Fréquence cardiaque maximale ».",
         backupToggle: "Inclure dans les sauvegardes",
         backupFooter: "Les mesures n'entrent dans tes fichiers de sauvegarde que si cette option est activée. Football Buddy n'en garde aucune copie, sauf les mesures restaurées depuis une sauvegarde, que « Supprimer toutes les données » retire.",
         sourceTitle: "Balance",
@@ -460,6 +466,7 @@ extension BodyStrings {
         settingsFooter: "Lee la masa que tu báscula guarda en Salud, para una tendencia, una nota de la mañana y el líquido perdido en las sesiones. Desactivado por defecto y nunca se comparte con la comunidad. «Eliminar todos los datos» lo desactiva; Salud conserva sus mediciones.",
         compositionToggle: "Grasa corporal y masa magra",
         compositionFooter: "Un ajuste aparte: estimaciones de tu báscula, mostradas solo como tendencias lentas sin cifra de cambio.",
+        compositionNeedsBirthYear: "Grasa y masa magra solo para adultos: añade tu año de nacimiento en «Frecuencia cardiaca máxima».",
         backupToggle: "Incluir en las copias",
         backupFooter: "Las mediciones solo entran en tus archivos de copia de seguridad si esto está activado. Football Buddy no guarda copia propia, salvo las mediciones restauradas de una copia, que «Eliminar todos los datos» quita.",
         sourceTitle: "Báscula",
@@ -519,6 +526,7 @@ extension BodyStrings {
         settingsFooter: "Odczytuje masę ciała, którą twoja waga zapisuje w aplikacji Zdrowie, do trendu, porannej notatki i utraty płynów na treningu. Domyślnie wyłączone i nigdy nieudostępniane społeczności. „Usuń wszystkie dane” je wyłącza; aplikacja Zdrowie zachowuje swoje pomiary.",
         compositionToggle: "Tkanka tłuszczowa i masa beztłuszczowa",
         compositionFooter: "Osobny przełącznik: szacunki z twojej wagi, pokazywane tylko jako powolne trendy bez liczby zmiany.",
+        compositionNeedsBirthYear: "Tkanka tłuszczowa i masa beztłuszczowa tylko dla dorosłych: podaj rok urodzenia w części „Tętno maksymalne”.",
         backupToggle: "Dołącz do kopii zapasowych",
         backupFooter: "Pomiary trafiają do plików kopii zapasowej tylko wtedy, gdy to jest włączone. Football Buddy nie trzyma własnej kopii, poza pomiarami przywróconymi z kopii, które usuwa „Usuń wszystkie dane”.",
         sourceTitle: "Waga",

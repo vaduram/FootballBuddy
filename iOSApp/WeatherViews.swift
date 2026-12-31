@@ -37,7 +37,7 @@ struct WeatherConditionsView: View {
             }
             .font(.subheadline)
             if let details, details.weather != nil, let line = w.line(details) {
-                Text(linked(line, source: details.weather?.source))
+                Text(w.linked(line, source: details.weather?.source))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
             } else if let record, details?.effectiveTemperatureC == nil, let wait = model.weatherWait(record) {
@@ -67,9 +67,11 @@ struct WeatherConditionsView: View {
             }
         )
     }
+}
 
+extension WeatherStrings {
     /// The service name links to its site and "CC BY 4.0" to the licence; both stay untranslated.
-    private func linked(_ line: String, source: WeatherSource?) -> AttributedString {
+    func linked(_ line: String, source: WeatherSource?) -> AttributedString {
         var text = AttributedString(line)
         guard let source else { return text }
         let name = source == .openMeteo ? "Open-Meteo" : WeatherStrings.appleWeatherMark

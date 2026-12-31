@@ -18,6 +18,11 @@ enum Persistence {
         /// Kept alive for as long as the stores are used.
         let container: ModelContainer?
         var kind: Kind = .swiftData
+        /// Whether the last save of `sessions` and `state` reached the disk.
+        var saveStatus = SaveStatus()
+        /// `false` when a session saved now would be gone later (memory only, or the old storage that is no longer
+        /// merged): the watch must keep its copy.
+        var keepsSessions = true
     }
 
     static var legacySessionsDirectory: URL {
@@ -36,8 +41,13 @@ enum Persistence {
     static func stores(container: ModelContainer) -> Stores {
         let context = ModelContext(container)
         context.autosaveEnabled = false
-        return Stores(sessions: SwiftDataSessionStore(context: context), state: SwiftDataStateStore(context: context),
-                      container: container)
+        return swiftDataStores(context: context, container: container)
+    }
+
+    private static func swiftDataStores(context: ModelContext, container: ModelContainer) -> Stores {
+        let status = SaveStatus()
+        return Stores(sessions: SwiftDataSessionStore(context: context, status: status),
+                      state: SwiftDataStateStore(context: context, status: status), container: container, saveStatus: status)
     }
 
     /// Demo mode: an empty in-memory store every launch.
@@ -66,16 +76,18 @@ enum Persistence {
                 // The fallback storage stays and the next launch tries again; SwiftData works meanwhile.
                 log.error("Fallback storage not merged: \(String(describing: error), privacy: .public)")
             }
-            return Stores(sessions: SwiftDataSessionStore(context: context), state: SwiftDataStateStore(context: context),
-                          container: container)
+            return swiftDataStores(context: context, container: container)
         } catch {
             if defaults.bool(forKey: LegacyMigration.doneKey), let stores = FallbackStorage.open(defaults: defaults) {
                 log.error("SwiftData unavailable, using the fallback storage: \(String(describing: error), privacy: .public)")
                 return stores
             }
             log.error("SwiftData unavailable, using the old storage: \(String(describing: error), privacy: .public)")
-            let sessions: SessionStore = (try? FileSessionStore(directory: legacySessionsDirectory)) ?? InMemorySessionStore()
-            return Stores(sessions: sessions, state: UserDefaultsStateStore(defaults: defaults), container: nil, kind: .legacy)
+            let files = try? FileSessionStore(directory: legacySessionsDirectory)
+            // Before the migration the old files are read by it later; after it, nothing reads them again.
+            return Stores(sessions: files ?? InMemorySessionStore(), state: UserDefaultsStateStore(defaults: defaults),
+                          container: nil, kind: .legacy,
+                          keepsSessions: files != nil && !defaults.bool(forKey: LegacyMigration.doneKey))
         }
     }
 
@@ -98,13 +110,13 @@ enum Persistence {
                                      fallbackDirectory: URL = FallbackStorage.sessionsDirectory,
                                      fallbackSuite: String = FallbackStorage.suiteName,
                                      swiftDataDirectory: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]) {
-        if running == .fallback {
+        if running != .swiftData {
             removeSwiftDataStore(in: swiftDataDirectory)
         }
         if running != .legacy {
             LegacyMigration.removeOldStorage(defaults: defaults, sessionsDirectory: legacyDirectory)
         }
-        if running == .swiftData {
+        if running != .fallback {
             FallbackStorage.remove(defaults: defaults, directory: fallbackDirectory, suite: fallbackSuite)
         }
     }
@@ -218,10 +230,14 @@ enum FallbackStorage {
         let state = SwiftDataStateStore(context: context, savesImmediately: false)
         var records: [SessionRecord] = []
         var summaries: [UUID: SessionSummary] = [:]
+        var skipped = false
         if FileManager.default.fileExists(atPath: directory.path) {
             let files = try FileSessionStore(directory: directory)
             for summary in try files.summaries() {
-                guard let record = try? files.record(summary.id) else { continue }
+                guard let record = try? files.record(summary.id) else {
+                    skipped = true
+                    continue
+                }
                 records.append(record)
                 summaries[record.id] = summary
             }
@@ -270,7 +286,16 @@ enum FallbackStorage {
             context.rollback()
             throw error
         }
-        remove(defaults: defaults, directory: directory, suite: suite)
+        if skipped {
+            // What could not be read stays for a later version; the rest goes, so that no later merge brings back
+            // what the player deleted since.
+            let files = try FileSessionStore(directory: directory)
+            for record in records { try files.delete(record.id) }
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            Persistence.log.error("Fallback storage kept: a session could not be read")
+        } else {
+            remove(defaults: defaults, directory: directory, suite: suite)
+        }
         Persistence.log.info("Merged \(result.newSessions.count) sessions written while SwiftData was unavailable")
     }
 

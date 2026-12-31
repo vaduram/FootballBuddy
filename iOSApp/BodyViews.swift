@@ -36,7 +36,7 @@ struct BodyView: View {
                     .pickerStyle(.segmented)
                     AdaptiveColumns {
                         ForEach(overview.trends) { BodyTrendCard(trend: $0) }
-                        if model.settings.body.composition && overview.trends.count == 1 {
+                        if model.settings.body.composition && model.isBodyKnownAdult && overview.trends.count == 1 {
                             Text(verbatim: s.massOnly)
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
@@ -342,13 +342,17 @@ struct BodySettingsSection: View {
                 NavigationLink(value: Route.body) {
                     Text(verbatim: s.title)
                 }
-                if !model.isBodyMinor {
+                if model.isBodyKnownAdult {
                     Toggle(isOn: Binding(
                         get: { model.settings.body.composition },
                         set: { on in Task { await model.setBodyComposition(on) } }
                     )) {
                         Text(verbatim: s.compositionToggle)
                     }
+                } else if !model.isBodyMinor {
+                    Text(verbatim: s.compositionNeedsBirthYear)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
                 }
                 Toggle(isOn: Binding(
                     get: { model.settings.body.includeInBackups },

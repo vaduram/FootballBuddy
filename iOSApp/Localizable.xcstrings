@@ -258,6 +258,40 @@
         }
       }
     },
+    "Estimate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odhad"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schätzung"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szacunek"
+          }
+        }
+      }
+    },
     "Estimate from your data": {
       "localizations": {
         "cs": {
@@ -2526,71 +2560,36 @@
       }
     },
     "B": {},
-    "BETA": {},
-    "Beta: shots and passes": {
+    "Rep counting": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta: střely a přihrávky"
+            "value": "Počítání opakování"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta: Schüsse und Pässe"
+            "value": "Wiederholungen zählen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bêta : tirs et passes"
+            "value": "Comptage des répétitions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta: tiros y pases"
+            "value": "Conteo de repeticiones"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta: strzały i podania"
-          }
-        }
-      }
-    },
-    "Beta: rep counting": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta: počítání opakování"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta: Wiederholungen zählen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bêta : comptage des répétitions"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta: conteo de repeticiones"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta: liczenie powtórzeń"
+            "value": "Liczenie powtórzeń"
           }
         }
       }
@@ -13947,6 +13946,176 @@
         }
       }
     },
+    "Your data could not be opened. It is still on this iPhone; do not delete the app.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje data se nepodařilo otevřít. V iPhonu pořád jsou, aplikaci nemaž."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten konnten nicht geöffnet werden. Sie sind noch auf diesem iPhone; lösche die App nicht."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir tes données. Elles sont toujours sur cet iPhone : ne supprime pas l’app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron abrir tus datos. Siguen en este iPhone; no borres la app."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się otworzyć Twoich danych. Nadal są na tym iPhonie; nie usuwaj aplikacji."
+          }
+        }
+      }
+    },
+    "Not saved. Free up space on the iPhone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuloženo. Uvolni místo v iPhonu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gespeichert. Gib Speicherplatz auf dem iPhone frei."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non enregistré. Libère de l’espace sur l’iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se guardó. Libera espacio en el iPhone."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie zapisano. Zwolnij miejsce na iPhonie."
+          }
+        }
+      }
+    },
+    "This also deletes the data that could not be opened.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smažou se i data, která se nepodařilo otevřít."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dabei werden auch die Daten gelöscht, die nicht geöffnet werden konnten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les données impossibles à ouvrir seront aussi supprimées."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También se borran los datos que no se pudieron abrir."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunięte zostaną też dane, których nie udało się otworzyć."
+          }
+        }
+      }
+    },
+    "A session from the watch could not be saved. Free up space on the iPhone; the watch keeps it and sends it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trénink z hodinek se nepodařilo uložit. Uvolni místo v iPhonu; hodinky si ho nechají a pošlou znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Einheit von der Uhr konnte nicht gespeichert werden. Gib Speicherplatz auf dem iPhone frei; die Uhr behält sie und sendet sie erneut."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer une séance de la montre. Libère de l’espace sur l’iPhone : la montre la garde et la renvoie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar una sesión del reloj. Libera espacio en el iPhone; el reloj la conserva y la vuelve a enviar."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać treningu z zegarka. Zwolnij miejsce na iPhonie; zegarek go zachowa i wyśle ponownie."
+          }
+        }
+      }
+    },
+    "This backup is over 64 MB, so the app cannot restore it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záloha je větší než 64 MB, takže ji aplikace neumí obnovit."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Backup ist größer als 64 MB, die App kann es nicht wiederherstellen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette sauvegarde dépasse 64 Mo : l’app ne peut pas la restaurer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia supera los 64 MB y la app no puede restaurarla."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta kopia ma ponad 64 MB, więc aplikacja nie może jej przywrócić."
+          }
+        }
+      }
+    },
     "The backup could not be created.": {
       "localizations": {
         "cs": {
@@ -14418,6 +14587,142 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld było już w telefonie."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sessions could not be read and are not in the backup.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld session could not be read and is not in the backup."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sessions could not be read and are not in the backup."
+                }
+              }
+            }
+          }
+        },
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trénink nešel přečíst a v záloze není."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tréninky nešly přečíst a v záloze nejsou."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tréninku nešlo přečíst a v záloze není."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tréninků nešlo přečíst a v záloze není."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einheit konnte nicht gelesen werden und fehlt im Backup."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einheiten konnten nicht gelesen werden und fehlen im Backup."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld séance n’a pas pu être lue et ne figure pas dans la sauvegarde."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld séances n’ont pas pu être lues et ne figurent pas dans la sauvegarde."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesión no se pudo leer y no está en la copia."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesiones no se pudieron leer y no están en la copia."
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się odczytać %lld treningu; nie ma go w kopii."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się odczytać %lld treningów; nie ma ich w kopii."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się odczytać %lld treningów; nie ma ich w kopii."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nie udało się odczytać %lld treningu; nie ma go w kopii."
                 }
               }
             }
@@ -25043,36 +25348,36 @@
         }
       }
     },
-    "Found among the calendars on this iPhone. Only titles and times are read, and nothing leaves the phone.": {
+    "Found among the calendars on this iPhone. Only titles and times are read. Match details also go to your Apple Watch.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nalezeno mezi kalendáři v tomto iPhonu. Čtou se jen názvy a časy a nic neopustí telefon."
+            "value": "Nalezeno mezi kalendáři v tomto iPhonu. Čtou se jen názvy a časy. Údaje o zápasech jdou i do tvých Apple Watch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unter den Kalendern auf diesem iPhone gefunden. Gelesen werden nur Titel und Zeiten, nichts verlässt das Telefon."
+            "value": "Unter den Kalendern auf diesem iPhone gefunden. Gelesen werden nur Titel und Zeiten. Spieldaten gehen auch an deine Apple Watch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trouvé parmi les calendriers de cet iPhone. Seuls les titres et les heures sont lus, et rien ne quitte le téléphone."
+            "value": "Trouvé parmi les calendriers de cet iPhone. Seuls les titres et les heures sont lus. Les infos des matchs vont aussi sur ton Apple Watch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encontrado entre los calendarios de este iPhone. Solo se leen títulos y horas, y nada sale del teléfono."
+            "value": "Encontrado entre los calendarios de este iPhone. Solo se leen títulos y horas. Los datos de los partidos van también a tu Apple Watch."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Znalezione wśród kalendarzy na tym iPhonie. Odczytywane są tylko tytuły i godziny, nic nie opuszcza telefonu."
+            "value": "Znalezione wśród kalendarzy na tym iPhonie. Odczytywane są tylko tytuły i godziny. Dane o meczach trafiają też na twój Apple Watch."
           }
         }
       }
@@ -31079,36 +31384,36 @@
         }
       }
     },
-    "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements. Turn it all on in the sheet and you won't be asked again.": {
+    "Everything in one go, for the watch too: workouts, heart rate, HRV, sleep, date of birth and body measurements.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Všechno najednou, i pro hodinky: tréninky, tep, HRV, spánek, datum narození a tělesné míry. V okně zapni vše a appka se znovu ptát nebude."
+            "value": "Všechno najednou, i pro hodinky: tréninky, tep, HRV, spánek, datum narození a tělesné míry."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles auf einmal, auch für die Uhr: Trainings, Puls, HRV, Schlaf, Geburtsdatum und Körpermaße. Schalte im Fenster alles ein, dann wirst du nicht noch einmal gefragt."
+            "value": "Alles auf einmal, auch für die Uhr: Trainings, Puls, HRV, Schlaf, Geburtsdatum und Körpermaße."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout en une fois, aussi pour la montre : entraînements, fréquence cardiaque, VFC, sommeil, date de naissance et mesures corporelles. Active tout dans la fenêtre et on ne te le redemandera pas."
+            "value": "Tout en une fois, aussi pour la montre : entraînements, fréquence cardiaque, VFC, sommeil, date de naissance et mesures corporelles."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo de una vez, también para el reloj: entrenamientos, frecuencia cardiaca, VFC, sueño, fecha de nacimiento y medidas corporales. Actívalo todo en la ventana y no se te volverá a preguntar."
+            "value": "Todo de una vez, también para el reloj: entrenamientos, frecuencia cardiaca, VFC, sueño, fecha de nacimiento y medidas corporales."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszystko za jednym razem, także dla zegarka: treningi, tętno, HRV, sen, data urodzenia i pomiary ciała. Włącz wszystko w oknie, a aplikacja nie zapyta ponownie."
+            "value": "Wszystko za jednym razem, także dla zegarka: treningi, tętno, HRV, sen, data urodzenia i pomiary ciała."
           }
         }
       }

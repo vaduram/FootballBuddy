@@ -32,7 +32,7 @@ final class OnboardingTests: PhoneTestCase {
         expectText("Sleep and heart rate from your watch")
         expectText("Football Buddy keeps your data on your devices.")
         shot("onboarding-health")
-        tapButton("Allow")
+        tapButton("Continue")
         expectText("What year were you born?")
         shot("onboarding-birth")
         type("1988", into: app.textFields.firstMatch)
@@ -52,7 +52,7 @@ final class OnboardingTests: PhoneTestCase {
 
     func testBirthYearOutOfRangeIsNotSavedAndLookupsRefused() {
         goToHealth()
-        tapButton("Allow")
+        tapButton("Continue")
         type("1800", into: app.textFields.firstMatch)
         tapButton("Continue")
         finishFromClub(allowLookups: false)
@@ -65,7 +65,7 @@ final class OnboardingTests: PhoneTestCase {
 
     func testClubStepKeepsWhatWasTyped() {
         goToHealth()
-        tapButton("Skip for now")
+        tapButton("Continue")
         tapButton("Skip for now")
         type("SK Onboarding", into: app.textFields["Your club, as the fixtures write it"])
         app.typeText("\n")
@@ -92,7 +92,7 @@ final class OnboardingTests: PhoneTestCase {
 
     func testTourNextBackCloseAndOpenAgain() {
         goToHealth()
-        tapButton("Skip for now")
+        tapButton("Continue")
         tapButton("Skip for now")
         finishFromClub(allowLookups: false)
         expect(element("Page 1 of 8"))

@@ -2433,7 +2433,7 @@ extension LocalizationAuditTests {
             "collapseTitle": probe(s.collapseTitle),
             "collapseSummary": probe(s.collapseSummary),
             "collapseStepsHeading": probe(s.collapseStepsHeading),
-            "collapseSteps": probe(s.collapseSteps),
+            "collapseCall": probe(s.collapseCall), "collapseSteps": probe(s.collapseSteps),
             "callButton": probe(s.callButton),
             "collapseAEDHeading": probe(s.collapseAEDHeading),
             "collapseWhy": probe(s.collapseWhy),

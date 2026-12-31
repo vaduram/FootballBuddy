@@ -138,6 +138,8 @@ public struct SprintTest: Codable, Sendable, Hashable, Identifiable {
     public var heightM: Double
     /// Air temperature for the drag term, from a session that covers the test; 20 °C without one.
     public var temperatureC: Double?
+    /// The weather service `temperatureC` was looked up with, to be named next to it. `nil` for the player's own value.
+    public var temperatureSource: WeatherSource?
     /// Technique hints (beta) from the same video.
     public var technique: SprintTechnique?
 
@@ -201,6 +203,7 @@ extension SprintTest {
         guard SprintWatchStart.covers(session, test: self), let temperature = session.details.effectiveTemperatureC else { return self }
         var out = self
         out.temperatureC = temperature
+        out.temperatureSource = session.details.temperatureC == nil ? session.details.weather?.source : nil
         return out
     }
 }

@@ -319,7 +319,7 @@ struct SettingsGroupView: View {
             RecordingConsentRow()
             Button("Delete all data", role: .destructive) { confirmDeleteAll = true }
                 .sheet(isPresented: $confirmDeleteAll) {
-                    DeleteAllSheet {
+                    DeleteAllSheet(deletesUnopened: model.storageUnavailable) {
                         model.deleteAll()
                         exportURLs = []
                         consentFiles = []
@@ -421,7 +421,7 @@ struct SettingsGroupView: View {
                 KickFolderRow()
             }
         } header: {
-            SettingsHeader(String(localized: "Beta: shots and passes"),
+            SettingsHeader(String(localized: "Shots and passes"),
                            [AppBuild.isStore ? KickStrings.current.settingsFooterInStore : KickStrings.current.settingsFooter,
                             KickStrings.current.shareNote])
         } footer: {
@@ -436,7 +436,7 @@ struct SettingsGroupView: View {
                 set: { value in model.update { $0.collectRepMotion = value } }
             ))
         } header: {
-            SettingsHeader(String(localized: "Beta: rep counting"), [
+            SettingsHeader(String(localized: "Rep counting"), [
                 String(localized: "In guided strength sets the watch counts the reps of some exercises from wrist motion, and you confirm or correct the number after each set. With this on, the watch also keeps the motion of each counted set with your number (about 40 kB a set), to tune the counting. It stays on your watch and iPhone and leaves them only if you share your recordings yourself."),
             ])
         } footer: {
@@ -699,6 +699,7 @@ struct HeartRateSettingsView: View {
         let currentYear = Calendar.current.gregorian.component(.year, from: Date())
         guard let year = AppSettings.birthYear(fromHealthYear: Int(birthYear), currentYear: currentYear) else { return }
         model.update { $0.birthYear = year }
+        Task { await model.birthYearEntered() }
     }
 
     private func zoneModeNote(resting: Double?) -> String {
@@ -892,6 +893,7 @@ struct PitchOutline: View {
 
 /// Everything the deletion takes and leaves, then a button to hold: one tap by mistake deletes nothing.
 private struct DeleteAllSheet: View {
+    let deletesUnopened: Bool
     let delete: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -899,11 +901,17 @@ private struct DeleteAllSheet: View {
         let s = FeedbackStrings.current
         NavigationStack {
             ScrollView {
-                Text("Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting and kick recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
+                VStack(alignment: .leading, spacing: 12) {
+                    if deletesUnopened {
+                        Text("This also deletes the data that could not be opened.")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    Text("Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting and kick recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
             }
             .background(Theme.background)
             .safeAreaInset(edge: .bottom) {

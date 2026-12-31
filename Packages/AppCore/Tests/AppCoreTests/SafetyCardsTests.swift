@@ -241,14 +241,11 @@ struct SafetyCardsTests {
         #expect(record.details.pitchOverride?.aedNote == "behind the bar")
     }
 
-    @Test func onlyCzechGetsTheAEDLinkAndEveryLanguageGets112() {
+    @Test func onlyCzechGetsTheAEDLink() {
         for language in AppLanguage.allCases {
-            #expect(SafetyCards.emergencyNumbers(language).contains("112"))
             #expect((SafetyCards.aedLink(language) != nil) == (language == .cs))
         }
-        #expect(SafetyCards.emergencyNumbers(.cs) == ["155", "112"])
         #expect(SafetyCards.aedLink(.cs)?.absoluteString == "https://www.zachrankaapp.cz/aed")
-        #expect(SafetyCards.emergencyNumbers(.en) == ["112"])
     }
 
     // MARK: Over-drinking
@@ -302,9 +299,9 @@ struct SafetyCardsTests {
     }
 
     @Test func theCollapseCardKeepsTheCallFirst() {
-        let steps = SafetyCards.card(.collapse, .en).sections.first?.lines ?? []
+        let steps = SafetyCards.card(.collapse, .en, country: "DE").sections.first?.lines ?? []
         #expect(steps.first?.contains("112") == true)
-        let czech = SafetyCards.card(.collapse, .cs).sections.first?.lines ?? []
+        let czech = SafetyCards.card(.collapse, .cs, country: "CZ").sections.first?.lines ?? []
         #expect(czech.first?.contains("155") == true && czech.first?.contains("112") == true)
         #expect(L10n.safety(.en).callButton("112") == "Call 112")
     }

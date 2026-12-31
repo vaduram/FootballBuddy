@@ -4,6 +4,8 @@ import SwiftUI
 struct InfoTextButton: View {
     let title: String
     let lines: [String]
+    /// Below the lines, with its links: the source of a looked-up value.
+    var source: AttributedString?
     @State private var showing = false
 
     var body: some View {
@@ -24,6 +26,9 @@ struct InfoTextButton: View {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(lines, id: \.self) { line in
                             Text(verbatim: line).fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let source {
+                            Text(source).font(.footnote).foregroundStyle(Theme.secondary)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

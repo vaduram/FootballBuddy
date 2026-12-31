@@ -36,7 +36,6 @@ final class BackupAndDeleteTests: PhoneTestCase {
         openData()
         tapButton("Back up all data")
         expect(button("Share backup (0 sessions)", partly: true))
-        revealText("Last backup")
     }
 
     func testRestoreSheetCancel() {

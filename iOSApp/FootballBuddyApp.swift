@@ -32,7 +32,10 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
-        content
+        VStack(spacing: 0) {
+            StorageNotices()
+            content
+        }
             .modifier(DonePill())
             .sheet(item: $model.pendingRestore) { RestoreSheet(pending: $0) }
             .sheet(item: $model.editingPitch) { PitchMapEditor(target: $0) }
@@ -102,7 +105,8 @@ struct RootView: View {
         @Bindable var model = model
         if model.demoScreen == "widgets" {
             WidgetsDemoView()
-        } else if model.settings.onboardingDone && !model.settings.needsLookupAnswer {
+        } else if model.storageUnavailable || (model.settings.onboardingDone && !model.settings.needsLookupAnswer) {
+            // With the storage unopened the settings are empty: the app is not new, so no onboarding and no questions.
             TabView(selection: $model.tab) {
                 TodayView()
                     .tabItem { Label("Today", systemImage: "sun.max") }
@@ -123,7 +127,10 @@ struct RootView: View {
             .modifier(MinimizingTabBar())
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
             .onChange(of: scenePhase, initial: true) { oldPhase, phase in
-                if phase == .active {
+                // Without the player's settings the reminders and widgets would be rebuilt from nothing.
+                if phase == .active && model.storageUnavailable && !model.settings.onboardingDone {
+                    model.cameToFront()
+                } else if phase == .active {
                     model.cameToFront()
                     model.rollDay()
                     model.openRequestedScreen()
@@ -150,7 +157,7 @@ struct RootView: View {
                     if oldPhase != phase {
                         Task { await model.refreshHealth() }
                     }
-                } else if phase == .background {
+                } else if phase == .background && model.settings.onboardingDone {
                     // Some changes don't publish the snapshot themselves (an important match, the level
                     // questions); the widgets get them when the player leaves the app.
                     model.publishWidgetSnapshot()
