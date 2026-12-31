@@ -12,6 +12,7 @@ struct AboutAppView: View {
                 Text(verbatim: s.aboutEstimates)
                 Text(verbatim: s.aboutNotMedical)
                 Text(verbatim: AppBuild.isStore ? s.aboutDataWithoutPitchLookup : s.aboutData)
+                if CloudKitCommunityService.isEnabled { Text(verbatim: s.aboutCommunity) }
             }
             Section(s.noticesHeader) {
                 NavigationLink(s.refereeLink, value: Route.aboutReferee)

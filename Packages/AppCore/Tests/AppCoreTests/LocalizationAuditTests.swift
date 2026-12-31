@@ -1084,6 +1084,7 @@ extension LocalizationAuditTests {
             "aboutEstimates": probe(s.aboutEstimates),
             "aboutNotMedical": probe(s.aboutNotMedical),
             "aboutData": probe(s.aboutData), "aboutDataWithoutPitchLookup": probe(s.aboutDataWithoutPitchLookup),
+            "aboutCommunity": probe(s.aboutCommunity),
             "noticesHeader": probe(s.noticesHeader),
             "refereeLink": probe(s.refereeLink),
             "wearLink": probe(s.wearLink),
