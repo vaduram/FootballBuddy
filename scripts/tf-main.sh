@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# usage: bash tf-main.sh [team ID]
-# On the Mac: uploads what is on main to TestFlight, for internal testers.
+# usage: bash tf-main.sh [team ID] [--external]
+# On the Mac: uploads what is on main to TestFlight. Without --external only for internal testers; with it also for
+# external testers and the App Store: no Overpass pitch search, and iOSApp/AppLinks.swift needs both addresses.
 # Works in its own folder ~/FootballBuddy-main, which is reset to origin/main on every run; the identifier registered
 # with Apple is written only there. The team ID is needed once, scripts/mac-update.sh keeps it in ~/.footballbuddy-signing.
 set -euo pipefail
@@ -12,7 +13,16 @@ work="$HOME/FootballBuddy-main"
 saved="$HOME/.footballbuddy-signing"
 trap 'echo "STOPPED: nothing more was done. Send the lines above." >&2' ERR
 
-team=${1:-}
+team=""
+internal=true
+for argument in "$@"; do
+	case "$argument" in
+		--external) internal=false ;;
+		*) team=$argument ;;
+	esac
+done
+store=YES
+if [ "$internal" = true ]; then store=NO; fi
 complication=""
 if [ -f "$saved" ]; then
 	if [ -z "$team" ]; then team=$(awk -F= '$1 == "team" { print $2 }' "$saved"); fi
@@ -35,6 +45,14 @@ fi
 cd "$work"
 git checkout -q --force --detach origin/main
 echo "main: $(git log -1 --format='%h %s')"
+if [ "$store" = YES ]; then
+	for link in privacyPolicy support; do
+		if ! grep -Eq "static let $link: URL\\? = URL\\(string: \"(https://|mailto:)[^\"]+\"\\)" iOSApp/AppLinks.swift; then
+			echo "AppLinks.$link has no address yet, external testers need it" >&2
+			exit 1
+		fi
+	done
+fi
 
 export OLD="$old" NEW="$new" COMPLICATION="$complication"
 git grep -lzF "$old" | xargs -0 perl -pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/g'
@@ -56,7 +74,8 @@ mkdir -p "$out"
 echo "Building $number (this takes several minutes)"
 xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme iOSApp -configuration Release \
 	-destination 'generic/platform=iOS' -archivePath "$archive" -derivedDataPath build \
-	-allowProvisioningUpdates "DEVELOPMENT_TEAM=$team" "CURRENT_PROJECT_VERSION=$number" archive
+	-allowProvisioningUpdates "DEVELOPMENT_TEAM=$team" "CURRENT_PROJECT_VERSION=$number" \
+	"FOOTBALLBUDDY_APP_STORE=$store" archive
 
 app=$archive/Products/Applications/iOSApp.app
 for bundle in "$app" "$app/PlugIns/iOSWidgets.appex" "$app/Watch/WatchApp.app" "$app/Watch/WatchApp.app/PlugIns/WatchComplication.appex"; do
@@ -65,6 +84,11 @@ for bundle in "$app" "$app/PlugIns/iOSWidgets.appex" "$app/Watch/WatchApp.app" "
 	echo "$id ($build)"
 	if [ "$build" != "$number" ]; then echo "the build number is not $number in $bundle" >&2; exit 1; fi
 done
+
+if [ "$(plutil -extract FootballBuddyStore raw "$app/Info.plist")" != "$store" ]; then
+	echo "FootballBuddyStore is not $store" >&2
+	exit 1
+fi
 
 cat > "$out/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -82,7 +106,7 @@ cat > "$out/ExportOptions.plist" <<PLIST
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>
 	<key>testFlightInternalTestingOnly</key>
-	<true/>
+	<$internal/>
 </dict>
 </plist>
 PLIST
