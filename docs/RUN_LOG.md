@@ -8,8 +8,11 @@ and its values can count towards personal records. Everything below is a design 
 - The watch records a guided run that uses GPS (`GuidedPlan.usesGPS`: runs only) in `GuidedWorkoutController`: every fix, every heart rate (watch
   sensor or strap) and how each block of the plan ran (`GuidedBlockMark`: start, end, the step's targets).
 - At the end the watch sends one compressed file (`GuidedRunRecording`, file transfer type `guidedRun`, from `RunOutbox`) next to the existing
-  `GuidedResult`. The result still logs the workout for load and the plan; the file is only the look-back. The file is deleted on the watch when
-  its transfer finished, and sent again at the next activation after a failure.
+  `GuidedResult`. The result still logs the workout for load and the plan; the file is only the look-back. The watch keeps the
+  file until the phone confirms it saved the run (the same list and resend rule as for sessions).
+- While a guided workout runs, `RunJournal` on the watch holds its state (`GuidedRunState`, replaced every 10 s and at each block) and its samples
+  (`GuidedRunSamples`, appended). If the app stops, the workout goes on at the next launch within 5 minutes; later it ends where the journal stops
+  and goes to the phone without an effort rating.
 - The phone (`AppModel.ingestGuidedRun`) turns it into a `GuidedRunRecord` (`GuidedRunBuilder`) and keeps that, not the raw fixes: distance,
   average speed, top speed, fastest 1 km, average and maximum heart rate, seconds per heart-rate zone (the player's own zones as they are at
   the time), the reps, a route thinned to at most 400 points and a heart-rate line of one value per 10 s. It lives in `GuidedRunLog`: the app state

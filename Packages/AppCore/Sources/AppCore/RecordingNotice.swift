@@ -50,6 +50,8 @@ public struct RecordingNoticeStrings: Sendable {
     public let notSaved: String
     public let tryAgain: String
     public let discard: String
+    /// On the summary of a run whose app stopped before the end.
+    public let stoppedEarly: String
 
     public static var current: RecordingNoticeStrings { strings(.current) }
 
@@ -65,34 +67,40 @@ public struct RecordingNoticeStrings: Sendable {
     }
 
     public var all: [String] {
-        [storageFull, interrupted, gpsOff, gpsCoarse, healthOff, resumeQuestion, resumeDetail, resume, notNow, notSaved, tryAgain, discard]
+        [storageFull, interrupted, gpsOff, gpsCoarse, healthOff, resumeQuestion, resumeDetail, resume, notNow, notSaved, tryAgain, discard, stoppedEarly]
     }
 
     static let en = RecordingNoticeStrings(
         storageFull: "Watch full", interrupted: "Interrupted", gpsOff: "GPS off", gpsCoarse: "GPS imprecise", healthOff: "Health off",
         resumeQuestion: "Resume tracking?", resumeDetail: "Another app stopped the workout.", resume: "Resume", notNow: "Not now",
-        notSaved: "Not saved. Free up space on the watch, then try again.", tryAgain: "Try again", discard: "Discard recording")
+        notSaved: "Not saved. Free up space on the watch, then try again.", tryAgain: "Try again", discard: "Discard recording",
+        stoppedEarly: "The app stopped early. Saved up to that point.")
     static let cs = RecordingNoticeStrings(
         storageFull: "Plné hodinky", interrupted: "Přerušeno", gpsOff: "GPS vypnutá", gpsCoarse: "GPS nepřesná", healthOff: "Zdraví vypnuté",
         resumeQuestion: "Pokračovat v měření?", resumeDetail: "Trénink ukončila jiná aplikace.", resume: "Pokračovat", notNow: "Teď ne",
-        notSaved: "Neuloženo. Uvolni místo v hodinkách a zkus to znovu.", tryAgain: "Zkusit znovu", discard: "Zahodit záznam")
+        notSaved: "Neuloženo. Uvolni místo v hodinkách a zkus to znovu.", tryAgain: "Zkusit znovu", discard: "Zahodit záznam",
+        stoppedEarly: "Aplikace se předčasně ukončila. Uloženo je vše do té chvíle.")
     static let de = RecordingNoticeStrings(
         storageFull: "Uhr voll", interrupted: "Unterbrochen", gpsOff: "GPS aus", gpsCoarse: "GPS ungenau", healthOff: "Health aus",
         resumeQuestion: "Weiter messen?", resumeDetail: "Eine andere App hat das Workout beendet.", resume: "Weiter", notNow: "Nicht jetzt",
         notSaved: "Nicht gespeichert. Schaffe Platz auf der Uhr und versuche es erneut.", tryAgain: "Erneut versuchen",
-        discard: "Aufzeichnung verwerfen")
+        discard: "Aufzeichnung verwerfen",
+        stoppedEarly: "Die App wurde vorzeitig beendet. Bis dahin ist alles gespeichert.")
     static let fr = RecordingNoticeStrings(
         storageFull: "Montre pleine", interrupted: "Interrompu", gpsOff: "GPS coupé", gpsCoarse: "GPS imprécis", healthOff: "Santé désactivée",
         resumeQuestion: "Reprendre la mesure ?", resumeDetail: "Une autre app a arrêté l’entraînement.", resume: "Reprendre",
         notNow: "Pas maintenant", notSaved: "Non enregistré. Libère de l’espace sur la montre, puis réessaie.", tryAgain: "Réessayer",
-        discard: "Supprimer la séance")
+        discard: "Supprimer la séance",
+        stoppedEarly: "L’app s’est arrêtée avant la fin. Tout est enregistré jusque-là.")
     static let es = RecordingNoticeStrings(
         storageFull: "Reloj lleno", interrupted: "Interrumpido", gpsOff: "GPS apagado", gpsCoarse: "GPS impreciso", healthOff: "Salud apagado",
         resumeQuestion: "¿Seguir midiendo?", resumeDetail: "Otra app detuvo el entrenamiento.", resume: "Seguir", notNow: "Ahora no",
-        notSaved: "No guardado. Libera espacio en el reloj e inténtalo de nuevo.", tryAgain: "Reintentar", discard: "Descartar grabación")
+        notSaved: "No guardado. Libera espacio en el reloj e inténtalo de nuevo.", tryAgain: "Reintentar", discard: "Descartar grabación",
+        stoppedEarly: "La app se cerró antes de tiempo. Todo hasta ese momento está guardado.")
     static let pl = RecordingNoticeStrings(
         storageFull: "Zegarek pełny", interrupted: "Przerwano", gpsOff: "GPS wyłączony", gpsCoarse: "GPS niedokładny",
         healthOff: "Zdrowie wyłączone", resumeQuestion: "Mierzyć dalej?", resumeDetail: "Inna aplikacja zakończyła trening.",
         resume: "Wznów", notNow: "Nie teraz", notSaved: "Nie zapisano. Zwolnij miejsce w zegarku i spróbuj ponownie.",
-        tryAgain: "Spróbuj ponownie", discard: "Odrzuć nagranie")
+        tryAgain: "Spróbuj ponownie", discard: "Odrzuć nagranie",
+        stoppedEarly: "Aplikacja zakończyła się za wcześnie. Zapisano wszystko do tego momentu.")
 }
